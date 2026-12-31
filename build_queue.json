@@ -6604,6 +6604,15 @@
 "group": "Flats consistency audit",
 "deps": [],
 "status": "built"
+},
+{
+"id": "rules-pass-1",
+"title": "Rules pass: Marisol, Joss, Ray and Captain Brennan come out through their doors; people say only what is wrong and Tipsey offers; long speeches cut to a line or two; Ray's midnight line is a speech bubble",
+"spec": "Sir, 2026-12-31: \"Yes fix the five things then report back\"",
+"group": "Built, awaiting your test -- Fixes from testing",
+"deps": [],
+"status": "built",
+"note": "The fifth (Cone Slalom's Retry) was in a retired copy nobody can open; the live race already has Try again and Not now."
 }
 ],
 "meta": {

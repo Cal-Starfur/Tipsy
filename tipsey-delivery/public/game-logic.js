@@ -25434,7 +25434,7 @@ function cakeRunTick(scene, ow){
       if(!D.card && now - D.t0 > D.walkMs){
         D.card = true;
         if(D.why === 'cake') hospSayCard({ who: "Walter · Seabreeze Ballroom", btn: "Round the side!", ok: cakeDoorDone, at: cakeDoormanAt,
-          say: "The new top tier! The guests are coming in this way. Deliveries go down the lift, round the side." });
+          say: "The guests are coming in this way. Deliveries go down the lift, round the side." });
         else hospSayCard({ who: "Walter · Seabreeze Ballroom", btn: "OK", ok: cakeDoorDone, at: cakeDoormanAt,
           say: "Good evening. Gala Pass only tonight, I'm afraid." });
       }
@@ -25480,8 +25480,8 @@ function cakeRunTick(scene, ow){
   if(!shopStepOfferHit(scene, 'cake-run')) return;
   R.armed = false;
   R.stage = 'brief';
-  shopStepGo(scene, { shop: CAKE_SHOP, by: 'baker', here: true, offer: true, has: 'cakeTop', btn: "Got it, " + shopStepName(CAKE_SHOP, 'baker') + "!",
-    say: "Tipsey! The caterers dropped the Holloways' top tier. I've baked another. Smooth and steady to the Ballroom?",
+  shopStepGo(scene, { shop: CAKE_SHOP, by: 'baker', here: true, offer: true, has: 'cakeTop', btn: "I'll take it, " + shopStepName(CAKE_SHOP, 'baker') + "!",
+    say: "Tipsey! The Ballroom's caterers dropped the Holloways' top tier. I've baked another.",
     no: { btn: "Not now", ok: cakeDecline }, live: () => CAKE_RUN.stage === 'brief', done: cakeTake, nav: cakeNav, navClear: cakeNavClear });
 }
 /* "Not now" (R8): the baker takes it back in; the bay asks again once he has left it and come back */
@@ -25708,11 +25708,11 @@ function annivTick(scene, ow){
 /* the guard's turn (mallGuardTick): Gus asks the favour, or reads the note */
 function annivGuardSays(){
   if(ANNIV.stage === 'note') return { who: "Gus · Mall Security", btn: "Happy anniversary!", ok: annivDone,
-    say: "\"Ten years. Come home safe. I love you. R.\" ...Something in my eye. You're a friend of mine now, little fella. Front doors are yours." };
+    say: "\"Ten years. Come home safe. I love you. R.\" ...Something in my eye. The front doors are yours, little fella." };
   if(!annivCanAsk()) return { who: "Gus · Mall Security", btn: "OK", ok: mallGuardDone,
     say: "Sorry, little fella, no robots through the front. The skybridge from the garage is your way in." };
   return { who: "Gus · Mall Security", btn: "I can bring them to her!", ok: annivAccept, no: { btn: "Not now", ok: annivDecline },
-    say: "Sorry, little fella, no robots in the mall. Ten years tonight for me and my Rosa, and I'm stuck on this door. Her roses and cake are still at the shops." };
+    say: "No robots in the mall, little fella. Ten years with my Rosa tonight, and her roses and cake are still at the shops." };
 }
 /* ==================== LUNA'S UNIFORM (Sir, 2026-10-15: the goth mission --
    "she left her uniform at home we have to go get it from her mom at her
@@ -26029,7 +26029,7 @@ function gothTick(scene, ow){
         else if(R.stage === 'ask') hospSayCard({ who: "Luna", btn: "I'll get it.", ok: gothAccept, at: gothLunaAt,
           say: "Hey. Robot. Sorry about back there. My work uniform's still at my mom's, " + ((gothHome(scene) || {}).addr || "on the edge of the Flats") + ", and my shift's about to start. They can't know." });
         else if(R.stage === 'meet') hospSayCard({ who: "Luna", btn: "Deal, friend.", ok: gothFinish, at: gothLunaAt,
-          say: "You got it! Yes, it's pink. Not one word to anybody. We're friends now, okay? Don't make it weird." });
+          say: "You got it! Yes, it's pink. We're friends now, okay? Don't make it weird." });
       }
     }
     if(R.stage !== 'ask' || (M && M.leave == null)) return;
@@ -26985,7 +26985,7 @@ function tixTick(scene, ow){
     if(!M.card && now - M.t0 > M.walkMs){
       M.card = true;
       if(R.stage === 'stop') hospSayCard({ who: "Marisol", btn: "I'll get it for you!", ok: tixAccept, at: tixHerAt,
-        say: "Sorry, sweetie, no robots on the floor. Manager's rules. And I'm starving: my pizza's down at Forno Marino, and I can't leave the desk." });
+        say: "Sorry, sweetie, no robots on the floor. My pizza's down at Forno Marino, and I can't leave the desk." });
       else hospSayCard({ who: "Marisol", btn: "Thanks, Marisol!", ok: tixFinish, at: tixHerAt,
         say: "My pizza! You're an angel. Come on in. Here's a game card, have fun!" });
     }
@@ -58258,7 +58258,7 @@ function fourthTick(scene, ow){
       } else if(R.stage === 'thanks' && M.card === 'tipsey2' && now - M.saidT > 3200){
         M.card = 'judge';
         hospSayCard({ who: "The judge", btn: "He earned it.", ok: fourthHandOver, at: fourthJudgeAt,
-          say: "You did that? Your own trophy, your very first one... for a kid you've never even met. Tipsey, I don't know what to say. Thank you. Truly, from the bottom of my heart. Come on. Let's give it to him together." });
+          say: "Your own trophy, for a kid you've never even met? Come on. Let's give it to him together." });
       }
     }
     return;
@@ -58297,12 +58297,12 @@ function fourthTick(scene, ow){
           else if(M.card === 'who' && now - M.saidT > 3200){
             M.card = true;
             hospSayCard({ who: "Gerald, the engraver", btn: "Thank you!", ok: fourthEngTake, at: fourthEngAt,
-              say: "Ooh, a gold one. First Delivery, huh? Fourth place, for the kid at the soapbox derby... Oh, that's lovely. Give me a minute, I'll do it right now." });
+              say: "Fourth place, for the kid at the derby? Oh, that's lovely. Give me a minute." });
           }
         } else if(!M.card){
           M.card = true;
           hospSayCard({ who: "Gerald, the engraver", btn: "You're the best!", ok: fourthEngGive, at: fourthEngAt,
-            say: "Here you go. FOURTH PLACE, Tidewater Green Soapbox Derby. And underneath I put 'First off the ramp.' He earned that. No charge, little guy." });
+            say: "Here you go. Underneath I put 'First off the ramp.' No charge, little guy." });
         }
       }
       return;
@@ -60752,7 +60752,7 @@ function hospCollectPlace(plan){
 const HOSP_ERRANDS = {
   scalpel:  { floor: 1, room: 'theatre',    role: 'surgeon',    kind: 'surgeon',    who: 'Surgeon',    to: 'the surgeon', gift: 'crew',
               label: "It's engraved: Operating Theatre, ground floor.",
-              say: "There's my scalpel! It went walkabout after rounds on the ward, and I've been borrowing one all morning. Thank you, Tipsey.",
+              say: "There's my scalpel! I've been borrowing one all morning. Thank you, Tipsey.",
               thanks: "Here's an extra life. If you ever tip over, it's on us.", btn: "Glad I found it!" }
 };
 function hospFloorName(n){ return n === 1 ? 'the ground floor' : 'floor ' + n; }
@@ -62868,8 +62868,8 @@ function sdClockTick(now){
   const tm = document.getElementById("lhTimer"); if(!tm) return;
   if(SD.stage === 'deliver' && SD.dlT0){
     const left = Math.max(0, SD_RUN.clockMs - (now - SD.dlT0)), s = Math.ceil(left/1000), txt = "Midnight in " + Math.floor(s/60) + ":" + String(s % 60).padStart(2, "0");
-    tm.classList.remove("hidden"); if(tm.textContent !== txt) tm.textContent = txt; tm._sd = true;
-    if(left <= 0 && !SD.lateSaid){ SD.lateSaid = true; tpToast("Ray, on the radio: \"Clock's on midnight. Keep coming, we'll hold the door.\""); }
+    tm.classList.toggle("hidden", left <= 0); if(tm.textContent !== txt) tm.textContent = txt; tm._sd = true;   // (midnight gone, the pill goes: Ray's word is where it was)
+    if(left <= 0 && !SD.lateSaid){ SD.lateSaid = true; const sc = scn(); if(sc) sc.npcSay("sd|radio", () => ({ x: sc.ow.px, y: sc.ow.py, z: 0, h: 110 }), "Keep coming, we'll hold the door!", 3600); }
   } else if(tm._sd){ tm._sd = false; tm.classList.add("hidden"); }
 }
 function sdTick(scene, ow){
@@ -62887,7 +62887,7 @@ function sdTick(scene, ow){
       if(!missionWindowOpen('special-delivery')){ missionWindowSay('special-delivery', scene); return; }
       SD.stage = 'ask'; ow.vel = 0; cineBars(true); SD.cCard = SD.bSaid = SD.lateSaid = false;
       const side = meetSide(ow, NW_PLAN.door, scene);
-      SD.ray = Object.assign(meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now + 2200, side, scene), {});
+      SD.ray = Object.assign(meetWalk(ow, NW_PLAN.inner, now + 2200, side, scene), { post: true });   // (from inside the post, seen out through its door)
       SD.radioUp = true; radioCard("Silverline isn't a courier. It's the Caldwells. Don't sign.", () => { SD.radioUp = false; const f = SD.radioThen; SD.radioThen = null; if(f) f(); }, "KTDE 98.1, Roxy");
       if(typeof sfxThump === "function") sfxThump(0.2);
       return;
@@ -62895,7 +62895,7 @@ function sdTick(scene, ow){
     case 'ask':
       ow.vel = 0;
       meet(SD.ray, () => { const f = () => hospSayCard({ who: "Ray Dominguez", btn: "Show me.", ok: sdAccept, no: { btn: "Not now", ok: sdDecline }, at: n => sdPersonAt(SD.ray, n),
-        say: "Silverline gave every shop till midnight. My cameras caught their vans at the ones that said no. The drone's on one now." }); if(SD.radioUp) SD.radioThen = f; else f(); });
+        say: "My cameras caught Silverline's vans at the shops that said no. The drone's on one now." }); if(SD.radioUp) SD.radioThen = f; else f(); });
       return;
     case 'tail':
       if(d && armed(d.gate)){ SD.stage = 'gate'; ow.vel = 0; cineBars(true);
@@ -62919,8 +62919,9 @@ function sdTick(scene, ow){
     case 'deliver':
       if(armed(OH_PLAN.start)){
         SD.stage = 'handIn'; ow.vel = 0; cineBars(true);
-        SD.capt = Object.assign(meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y }, now, -1, scene), { has: null });
-        const R = meetWalk(ow, { x: OH_PLAN.door.x + 60, y: OH_PLAN.door.y + 50 }, now + 300, 1, scene); SD.ray = R;
+        /* (both from inside the station, out through its door one after the other: ohDoorWalkers) */
+        SD.capt = Object.assign(meetWalk(ow, OH_PLAN.inside, now, -1, scene), { has: null });
+        SD.ray = meetWalk(ow, OH_PLAN.inside, now + 700, 1, scene);
       }
       return;
     case 'handIn':
@@ -62968,8 +62969,9 @@ function sdQueue(scene, t, queuePerson, keyQueue, layerFor){
       const gift = has ? () => scene.drawHandGift(gg, scene.handWorldPos(x, y, thW, L.build, lift), has) : null;
       scene.drawPersonHull(gg, x, y, z || 0, thW, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, lift, gift, L.uniform, false, { dress: L.dress }); });
   };
-  if(SD.ray){ const p = sdPersonAt(SD.ray, now); if(p) person(p, sdRayLook(), SD.stage === 'ask' && typeof spZ === "function" ? spZ(p.x, p.y) : 0); else SD.ray = null; }
-  if(SD.capt){ const p = sdPersonAt(SD.capt, now); if(p) person(p, fyLook('capt')); else SD.capt = null; }
+  if(SD.ray){ const p = sdPersonAt(SD.ray, now); if(!p) SD.ray = null; else if(now < SD.ray.t0 || ohCaptAtDoor(p)){ /* (still inside; at the station's door: ohDoorWalkers) */ }
+    else if(!SD.ray.post) person(p, sdRayLook()); else if(!spDoorThrough(scene, p, sdRayLook(), queuePerson, layerFor)) person(p, sdRayLook(), spZ(p.x, p.y)); }
+  if(SD.capt){ const p = sdPersonAt(SD.capt, now); if(!p) SD.capt = null; else if(!ohCaptAtDoor(p)) person(p, fyLook('capt')); }
   if(SD.party){
     if(SD.kid){ const p = sdPersonAt(SD.kid, now); if(p) person(p, partyLook(KW_RUN.look, 'kid')); }
     else person({ x: SD.party.kid.x, y: SD.party.kid.y, th: Math.PI*0.25 }, partyLook(KW_RUN.look, 'kid'));
@@ -63303,7 +63305,7 @@ function pfCookLook(){
 }
 FU_DEFS['pier-fry'] = {
   name: 'Pier Fry', icon: 'fish', giverName: "Nell, Pelican Fish Market", takerName: "Pier Fry's cook", destName: "Pier Fry, Arcade Plaza",
-  askLine: "Pier Fry's out of cod, up by Arcade Plaza. Take them a box?", askBtn: "On it.",
+  askLine: "Pier Fry's out of cod, up by Arcade Plaza.", askBtn: "I'll take them some!",
   goLine: "Keep it level. They're frying.", goBtn: "Will do.",
   doneLine: "Cod! Just in time. Fryer's hot.", doneBtn: "Enjoy!",
   spillToast: "The cod went over. Nell has another box ready.",
@@ -63340,7 +63342,7 @@ function pcGiverAt(n){ const R = FU.run, M = R && R.id === 'prize-counter' ? R.g
 function pcAttendantLook(){ return pcAttendantLook.c || (pcAttendantLook.c = Object.assign({}, partyLook(0xa12f, 'attendant'), { build: PEOPLE_BUILD[0] })); }
 FU_DEFS['prize-counter'] = {
   name: 'Prize Counter', icon: 'gift', giverName: "Marisol, High Tide Arcade", takerName: "High Tide's prize truck", destName: "Prize truck, Taffy Grove",
-  askLine: "Our prize truck at Taffy Grove is out of plush. Run them a sack?", askBtn: "On it.",
+  askLine: "Our prize truck at Taffy Grove is out of plush.", askBtn: "I'll bring them a sack!",
   goLine: "Big sack, light load. Don't tip.", goBtn: "Will do.",
   doneLine: "Plush! The kids were lining up.", doneBtn: "Enjoy!",
   spillToast: "The plush went over. Marisol has another sack.",
@@ -63376,7 +63378,7 @@ function paMarshalLook(){
 }
 FU_DEFS['pro-am'] = {
   name: 'Pro-Am', icon: 'flag', giverName: "Mele, Sunset Shore Surf School", takerName: "The Pro-Am's marshal", destName: "Pro-Am van, Sugar Hill Commons",
-  askLine: "The Pro-Am van left without my boards. Sugar Hill Commons. Take them?", askBtn: "On it.",
+  askLine: "The Pro-Am van left for Sugar Hill Commons without my boards.", askBtn: "I'll take them!",
   goLine: "Heat's at four. No bumps.", goBtn: "Will do.",
   doneLine: "Mele's boards? Just made the heat.", doneBtn: "Good luck!",
   spillToast: "The boards went over. Mele has the spares ready.",
@@ -64322,7 +64324,7 @@ function crDjLook(){
 }
 FU_DEFS['campus-radio'] = {
   name: 'Campus Radio', icon: 'note', giverName: "Ollie", takerName: "KQAD's late-show DJ", destName: "KQAD 88.7, University",
-  askLine: "Maya's at the University now. Their late show's playing our song. Take them the record?", askBtn: "On it.",
+  askLine: "Maya's at the University now. Their late show hasn't got our song.", askBtn: "I'll bring them the record!",
   goLine: "It's vinyl. Don't let it bounce.", goBtn: "Will do.",
   doneLine: "Sea of Love, on vinyl! Maya's going to cry.", doneBtn: "Play it loud!",
   spillToast: "The record went over. Ollie's got KTDE's copy.",
@@ -64358,7 +64360,7 @@ function thGiverAt(n){ const R = FU.run, M = R && R.id === 'teaching-hospital' ?
 function thTechLook(){ return thTechLook.c || (thTechLook.c = streetLook(0x7e51, { adult: true, aid: 'none', type: 'scrubs', sex: 'm' })); }
 FU_DEFS['teaching-hospital'] = {
   name: 'Teaching Hospital', icon: 'cross', giverName: "Dr. Okafor", takerName: "The lab tech", destName: "Lab van, The Flats",
-  askLine: "These samples need the lab van before they warm. Can you run them?", askBtn: "On it.",
+  askLine: "These samples need the lab van before they warm.", askBtn: "I'll hurry!",
   goLine: "Keep the lid shut. Go.", goBtn: "Will do.",
   doneLine: "Still cold. Nice driving.", doneBtn: "Anytime!",
   spillToast: "The samples went over. Dr. Okafor has a fresh set.",
@@ -64583,7 +64585,7 @@ SEASON_HOOKS.tick.push((scene, ow) => {
 });
 FU_DEFS['dorm-drill'] = {
   name: 'Dorm Drill', icon: 'flag', giverName: "Captain Dana Brennan", takerName: "Lieutenant Moss", destName: "Fire engine, University halls",
-  askLine: "Fire drill at the University halls, and they've no hose. Take them the cart?", askBtn: "On it.",
+  askLine: "Fire drill at the University halls, and they've no hose.", askBtn: "I'll take them one!",
   goLine: "It swings wide. So go wide.", goBtn: "Will do.",
   doneLine: "Round the three flags, then the barrel. One minute.", doneBtn: "Ready!",
   spillToast: "The hose cart went over. Captain Brennan has another reel.",
@@ -64691,7 +64693,7 @@ function vsHomeQueue(scene, vq){
 function vsBeside(p){ const C = FU_CART, a = C.yaw + Math.PI/2, d = Math.sign((p.x - C.x)*Math.cos(a) + (p.y - C.y)*Math.sin(a)) || 1; return { x: C.x + Math.cos(a)*62*d, y: C.y + Math.sin(a)*62*d }; }
 FU_DEFS['vet-school'] = {
   name: 'Vet School', icon: 'paw', giverName: "Maeve Ashby, shelter manager", takerName: "The vet", destName: "Pet clinic van, The Flats",
-  askLine: "Waffles is due her check-up at the pet clinic's van. Take her there and back?", askBtn: "Hop in, Waffles!",
+  askLine: "Waffles is due her check-up at the pet clinic's van.", askBtn: "Hop in, Waffles!",
   goLine: "No sharp turns. She slides.", goBtn: "Will do.",
   doneLine: "Hello, Waffles. Let's have a look at you.", doneBtn: "She's a good girl.",
   spillToast: "The wagon went over. Waffles is fine: she's run home to Maeve.",
@@ -66466,7 +66468,7 @@ FU_DEFS['caldwells-yard'] = {
   start: () => NW_PLAN.start, dest: () => { const S = cySite(); return S && S.bay; },
   giverAt: n => { const R = fbRun('caldwells-yard'), p = R && R.giver && hospWalkAt(R.giver, n); return p ? { x: p.x, y: p.y, z: spZ(p.x, p.y), h: 150 } : null; },
   giverPath: (M, n) => ({ there: M.leave == null && n - M.t0 >= M.walkMs }),
-  giverWalk: (scene, ow, now) => meetWalk(ow, { x: NW_PLAN.door.x, y: NW_PLAN.door.y + 40 }, now, meetSide(ow, NW_PLAN.door, scene) || 1, scene),
+  giverWalk: (scene, ow, now) => meetWalk(ow, NW_PLAN.inner, now, meetSide(ow, NW_PLAN.door, scene) || 1, scene),
   giverLeave: now => { const R = FU.run; if(R && R.giver){ R.giver.leave = now; CY.ray = R.giver; } },
   navStart: (scene, R) => { R.stage = 'fb:go'; CY.him = CY.her = CY.off = null; CY.gone = false; fuNav(scene, cySite().bay, "The Caldwells' yard, Warehouse District"); },
   queue: cyQueue,
@@ -66482,7 +66484,7 @@ MISSIONS['caldwells-yard'] = { name: "The Caldwells' Yard", giver: 'Ray Domingue
 SEASON_HOOKS.tick.push(cyTick);
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => {
   if(scene._inside) return; const now = scene.time.now, R = FU.run, ray = R && R.id === 'caldwells-yard' && R.stage === 'ask' ? R.giver : CY.ray;
-  if(ray){ const p = hospWalkAt(ray, now); if(p) fbPerson(scene, keyQueue, layerFor, p, sdRayLook(), spZ(p.x, p.y)); else if(ray === CY.ray) CY.ray = null; }
+  if(ray){ const p = hospWalkAt(ray, now); if(!p){ if(ray === CY.ray) CY.ray = null; } else if(!spDoorThrough(scene, p, sdRayLook(), queuePerson, layerFor)) fbPerson(scene, keyQueue, layerFor, p, sdRayLook(), spZ(p.x, p.y)); }
   if(!CY.up) return; const S = cySite(), L = cyLooks(), th = Math.atan2(S.e.rv.y, S.e.rv.x);
   for(const k of ['him', 'her']){ const M = CY[k], p = CY.off ? cyGoAt(CY.off.go[k], now) : M ? walkPathAt(M, now) : { x: S[k].x, y: S[k].y, th: k === 'him' ? S.yaw + Math.PI : S.yaw, moving: false }; if(p) fbPerson(scene, keyQueue, layerFor, p, L[k]); }
 });
@@ -67019,7 +67021,7 @@ function hospHeartTick(scene, ow){
     if(M && !M.card && scene.time.now - M.t0 > M.walkMs){
       M.card = true;
       hospSayCard({ who: "Flight Medic Reyes \u00b7 LifeWing Air", btn: "Got it!", ok: hospHandoffDone,
-        say: "You must be Tipsey! Dr. Okafor said you'd be coming. Here's the heart, packed on ice in this cooler. It's only good for a few hours, so the clock starts the moment it's yours. Smooth and steady now, no tipping!" });
+        say: "You must be Tipsey! Here's the heart, on ice. Smooth and steady now, no tipping!" });
     }
     return;
   }
@@ -67079,7 +67081,7 @@ function hospCrashTick(scene, ow){
     if(!R.cop.card && now - R.cop.t0 > R.cop.walkMs){
       R.cop.card = true;
       hospSayCard({ who: "Officer Diaz \u00b7 Marina PD", btn: "Thanks, officer!", ok: hospCopDone,
-        say: "Whoa there, little guy! Main entrance is closed, there's been a bad crash. If you need to get inside, take the parking garage lift up to the roof and cross the skybridge." });
+        say: "Whoa, little guy! There's been a crash, this way's closed. Only the skybridge is open, off the parking garage roof." });
     }
   }
   const inside = (x, y) => x > x0 - rB && x < x1 + rB && y > y0 - rB && y < y1 + rB;
@@ -67517,8 +67519,8 @@ function hospSayCardPlace(scene){
   hospReplyPlace(scene, r, el.getBoundingClientRect());
 }
 function hospDocCard(on){
-  hospSayCard(on ? { who: "Dr. Okafor \u00b7 Marina General", code: HOSP_RUN.code, btn: "On my way!", ok: hospBriefDone, no: { btn: "Not now", ok: hospBriefDecline },
-    say: "Tipsey, thank goodness! A donor heart just landed at Sun Deck Airfield. It's on the twin by the hangar. Get it here as fast as you can, I'll be waiting for it. And whatever you do, don't tip over with it!" } : null);
+  hospSayCard(on ? { who: "Dr. Okafor \u00b7 Marina General", code: HOSP_RUN.code, btn: "I'll bring it to you!", ok: hospBriefDone, no: { btn: "Not now", ok: hospBriefDecline },
+    say: "Tipsey, thank goodness! A donor heart just landed at Sun Deck Airfield, and there's no one to bring it." } : null);
 }
 /* the officer's "thanks": he goes back to the tape, the GPS to the garage */
 function hospCopDone(){
@@ -203217,7 +203219,7 @@ function vdTick(scene, ow){
     }
     case 'ask':
       if(R.bruce && R.bruce.leave == null) meet(R.bruce, () => hospSayCard({ who: "Bruce · Tide Pool Elementary", btn: "I'll fetch it!", ok: vdAccept, no: { btn: "Not now", ok: vdDecline },
-        at: vdBruceAt, say: "Tipsey! Mia's volcano is out of baking soda, and the judges are on their way. Seabreeze Grocer has some." }));
+        at: vdBruceAt, say: "Tipsey! Mia's volcano is out of baking soda, and the judges are on their way." }));
       return;
     case 'shop': return;                                             // (the grocer's: SHOP_STEP)
     case 'back':
@@ -205200,10 +205202,10 @@ function hsTick(scene, ow){
       meetTick(scene, ow, M);
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
-        if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "On it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
-          say: "Tipsey! The basin's silting up. Take the survey boat and sound four marks for me?" });
+        if(R.stage === 'ask') hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "I can do it!", ok: hsLoan, no: { btn: "Not now", ok: hsDecline },
+          say: "Tipsey! The basin's silting up, and there's no one to take the survey boat out." });
         else hospSayCard({ who: "The harbour master", at: hsMasterSayAt, btn: "Thanks!", ok: hsFinish,
-          say: "Four clean soundings. Keep the boat, she's yours. Silverline's Riptide has the towing now. Beat him and that's yours too." });
+          say: "Four clean soundings. Keep the boat, she's yours. Silverline's Riptide has the towing now." });
       }
       return;
     }
@@ -205334,8 +205336,8 @@ function sbTick(scene, ow){
       if(R.snooze || matHighlightState(scene, B.mat, scene.mode) !== "armed") return;
       ow.vel = 0; R.stage = 'ask'; cineBars(true);
       if(typeof sfxThump === "function") sfxThump(0.2);
-      hospSayCard({ who: SB_WHO, at: sbRadioAt, btn: "On it!", ok: sbLoan, no: { btn: "Not now", ok: sbDecline },
-        say: "The moorings off the beach need sounding. Your boat's waiting. Four marks?" });
+      hospSayCard({ who: SB_WHO, at: sbRadioAt, btn: "I'll take my boat!", ok: sbLoan, no: { btn: "Not now", ok: sbDecline },
+        say: "The moorings off the beach need sounding." });
       return;
     }
     case 'survey': {
@@ -205565,8 +205567,8 @@ function ftTick(scene, ow){
       meetTick(scene, ow, M);
       if(!M.card && now - M.t0 > M.walkMs){
         M.card = true;
-        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "On my way!", ok: ftLoan, no: { btn: "Not now", ok: ftDecline },
-          say: "Feeding time, and our boat's laid up. Run the seals' fish down to the pier in the water taxi?" });
+        if(R.stage === 'ask') hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "I'll take their fish!", ok: ftLoan, no: { btn: "Not now", ok: ftDecline },
+          say: "Feeding time, and our boat's laid up. The seals are waiting down at the pier." });
         else hospSayCard({ who: "Theo, Sunset Pier Aquarium", at: ftTheoSayAt, btn: "Anytime!", ok: ftFinish,
           say: "Ana says they ate the lot. Thanks, Tipsey. Silverline came round asking us to sign. We didn't." });
       }
@@ -207807,7 +207809,15 @@ function ohCaptAt(now){
 }
 /* she is drawn and listed with the station's door while she is at it (shopDoorWalkers: the door opens for her) */
 function ohCaptAtDoor(p){ return !!p && Math.hypot(p.x - OH_PLAN.door.x, p.y - OH_PLAN.door.y) < 220; }
-function ohDoorWalkers(now){ const p = ohCaptAt(now); return p && ohCaptAtDoor(p) ? [{ p, U: FIRE_CAPTAIN_UNIFORM, seed: 0xf1c01, L: fyLook('capt'), kind: 'fire captain' }] : []; }
+function ohDoorWalkers(now){
+  const p = ohCaptAt(now), out = p && ohCaptAtDoor(p) ? [{ p, U: FIRE_CAPTAIN_UNIFORM, seed: 0xf1c01, L: fyLook('capt'), kind: 'fire captain' }] : [];
+  /* SPECIAL DELIVERY's two, her and Ray, out of the same door to him */
+  if(typeof SD !== "undefined") for(const [M, L, kind] of [[SD.capt, 'capt', 'fire captain'], [SD.ray, 'ray', 'security guard']]){
+    if(!M || M.post || now < M.t0) continue;
+    const q = sdPersonAt(M, now), K = q && ohCaptAtDoor(q) ? (L === 'ray' ? sdRayLook() : fyLook(L)) : null;
+    if(K) out.push({ p: q, U: K.uniform, seed: 0xf1c02, L: K, kind }); }
+  return out;
+}
 /* the bay (and beacon) the story shows now (R7); a gate on the drill is the beacon alone */
 function ohBayNow(scene){
   const ow = scene.ow;
@@ -207935,7 +207945,7 @@ function ohTick(scene, ow){
     case 'brief':
       if(R.capt && R.capt.leave == null) meet(R.capt, () => { R.captHas = 'helmet';
         hospSayCard({ who: "Captain Dana Brennan", btn: "Ready!", ok: ohGo, at: ohCaptAt,
-          say: "That's the one. I'll keep it safe for the kids. Now: one lap of the hose drill. Every gate round the lane, and back over the start line, and I'm on the stopwatch. The yard record's forty seconds dead. The kids are watching, Tipsey. Make it count." }); });
+          say: "That's the one! Now, the hose drill: one lap, every gate. The yard record's forty seconds." }); });
       return;
     case 'drill': {
       const G = OH_PLAN.gates[R.gate];
@@ -210246,7 +210256,7 @@ function ppTick(scene, ow){
     }
     case 'ask':
       if(R.mgr && R.mgr.leave == null) meet(R.mgr, () => hospSayCard({ who: "Maeve Ashby, shelter manager", btn: "Don't worry, I know what to do.", ok: adAccept, no: { btn: "Not now", ok: adDecline }, at: adMgrAt,
-        say: "Tipsey! It's adoption day, and nothing's ready. The banner's at Seabreeze Trophies, the treats are at Brew & Bolt, and Biscuit won't come out of her kennel." }));
+        say: "Tipsey! It's adoption day, and nothing's ready. No banner, no treats, and Biscuit won't come out of her kennel." }));
       return;
     case 'press': case 'pets': return;                                 // (inside Seabreeze Trophies and Brew & Bolt: SHOP_STEP)
     case 'back':
@@ -211284,7 +211294,7 @@ function msTellTick(scene, ow, now){
     /* THE THANKS, MET THE SAME WAY (Sir, 2026-11-15: "Gideon is getting Tipsey's dialog ... have them meet in the same place like when he
        leaves to go to the hardware store"): out of the back room, Tipsey comes out to him; Gideon's word over Gideon, Tipsey's answer over Tipsey */
     if(MS.stage === 'finTell'){ hospSayCard({ who: "G1D30N", btn: "Anytime, G1D30N.", ok: msFinish, say: "Screen's back on. Thanks for minding the shop, Tipsey.", at, replyAt }); return; }
-    hospSayCard({ who: "G1D30N", btn: "Go on, I've got it.", ok: msTellDone, no: { btn: "Not now", ok: msTellNo }, say: "Off to Breakwater Hardware for parts. You alright minding the shop?",
+    hospSayCard({ who: "G1D30N", btn: "Go on, I've got it.", ok: msTellDone, no: { btn: "Not now", ok: msTellNo }, say: "I need parts from Breakwater Hardware, and there's no one to mind the shop.",
       at: () => { const sc = scn(); return sc ? { x: sc.botX, y: sc.botY } : null; },   // (his line over him)
       replyAt: now2 => { const sc = scn(), pk = sc && sc._inside, V = pk && pk.view ? pk.view() : { dx: 0, dy: 0 }, T = msTipAt(now2);   // (and the answers over Tipsey: they are his --
         return T ? { x: T.x - V.dx, y: T.y - V.dy, h: 90 } : null; } }); }                                                               //  his street spot back into the room's frame, as the bot's is)
@@ -211328,7 +211338,7 @@ function msTick(scene, ow){
       return; }
     case 'ask':
       if(R.gid && R.gid.leave == null) meet(R.gid, () => hospSayCard({ who: "G1D30N · Brew & Bolt", btn: "Go on, I'll mind the shop", ok: msAccept, no: { btn: "Not now", ok: msDecline }, at: msGidAt,
-        say: "Tipsey! The screen's gone dark. I'm off up to the roof. Can you mind the shop?" }));
+        say: "Tipsey! The screen's gone dark. I'm off up to the roof, and there's no one on the counter." }));
       return;
     case 'shift': return;                                                       // (up the ladder: his own climb, msLadTick)
     case 'roof':
@@ -214498,7 +214508,7 @@ const SVR = { stage: 'idle', run: null, leg: 0, again: null, armed: true, bots: 
               left: 0, lastT: 0, giver: null, trap: null, side: 1, px: null, py: null, dx: 0, dy: 0 };
 /* the mall's front and the ballroom's: a bay on the pavement, and the way out of the door to him */
 function svrMallBay(){ return svrMallBay.c || (svrMallBay.c = hospBay(3*BLOCK + 4212, -736 + 190)); }
-function svrMallWay(){ return [{ x: 3*BLOCK + 4452, y: -1000 }, { x: 3*BLOCK + 4452, y: -736 - 70 }]; }
+function svrMallWay(){ return [{ x: PC.door.x, y: PC.door.y }, { x: 3*BLOCK + 4452, y: -736 - 70 }]; }
 function svrBallBay(){ const B = cakeBallroom(); return B ? svrBallBay.c || (svrBallBay.c = hospBay(B.front.x + 330, B.front.y + 190)) : null; }
 function svrBallWay(){ const B = cakeBallroom(); return [{ x: B.front.x, y: B.front.y - 40 }, { x: B.front.x + 40, y: B.front.y + 110 }]; }
 function svrDeskLook(){ return svrDeskLook.c || (svrDeskLook.c = partyLook(0x51d4, 'attendant')); }
@@ -219503,7 +219513,10 @@ function nwGuardRoomAt(now){
   return { x: p.x - v.dx - (v.rise || 0), y: p.y - v.dy - (v.rise || 0), th: p.th };
 }
 function nwRoomW(a, b){ return { x: 8990 + a, y: -6390 + b }; }
-function nwBodies(now){ const p = nwGuardAt(now), C = nwCopsAt(now), out = p ? [p] : []; if(C){ if(C.off) out.push(C.off); for(const m of C.held) if(m.on) out.push(m); } return out; }
+function nwBodies(now){ const p = nwGuardAt(now), C = nwCopsAt(now), out = p ? [p] : []; if(C){ if(C.off) out.push(C.off); for(const m of C.held) if(m.on) out.push(m); }
+  /* (Ray, out to him in SPECIAL DELIVERY and THE CALDWELLS' YARD: the post's door opens for him too) */
+  for(const M of [SD.ray && SD.ray.post ? SD.ray : null, FU.run && FU.run.id === 'caldwells-yard' ? FU.run.giver : null, CY.ray]){ const q = M && now >= M.t0 - 300 ? hospWalkAt(M, now) : null; if(q) out.push(q); }
+  return out; }
 function nwPocket(){ return nwPocket.c || (nwPocket.c = POCKETS.find(p => p.name === SP_PLAN.room) || null); }
 /* the console's bay, in the room (pocket) frame */
 function nwConsoleBay(){ const pk = nwPocket(); return nwConsoleBay.c || (nwConsoleBay.c = pk ? hospBay(pk.x0 + NW_PLAN.console[0], pk.y0 + NW_PLAN.console[1]) : null); }
@@ -219672,7 +219685,7 @@ function spTick(scene, ow){
       const M = R.guardM, g = nwGuardAt(now);
       if(M){ meetTick(scene, ow, M); if(!M.card && g && g.there){ M.card = true;
         hospSayCard({ who: "Ray Dominguez, Vista Ridge Security", btn: "Go! I've got it.", ok: nwAccept, no: { btn: "Not now", ok: nwDecline }, at: nwGuardAt,
-          say: "Tipsey! My wife's having the baby. Can you sit my shift till six?" }); } }
+          say: "Tipsey! My wife's having the baby, and I'm on shift till six!" }); } }
       return;
     }
     case 'post':
@@ -219993,6 +220006,21 @@ function nwBeastsQueue(scene, queuePerson, layerFor){
     const zg = Math.max(spZ(x, y), fxGZ(x, y) || 0);   // (on the ground where it stands, the hills' and the post's lawn's -- at z 0 it was under them)
     queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, zg, th, look, { t: tt || 0, walkPhase: b.mv ? scene.time.now*0.012*(b.run ? 2 : 1)/Math.sqrt(Math.max(1, look.B.leg || 1)) : 0, walkAmt: b.mv ? 1 : 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0 })); }
 }
+/* someone inside the post's walls, from the street: just behind its door they are seen through the open doorway (nwQueue's guard, and Ray out
+   to him in SPECIAL DELIVERY and THE CALDWELLS' YARD), further in or with it shut not at all. True: they are inside, and seen to */
+function spDoorThrough(scene, g, L, queuePerson, layerFor){
+  const B = SP_PLAN.POST, D = SP_PLAN.DOOR;
+  if(!(g.x > B.x0 && g.x < B.x1 && g.y > B.y0 && g.y < B.y1 - 6)) return false;
+  if(!(g.y > B.y1 - 110 && g.x > D.x0 - 30 && g.x < D.x1 + 30 && SP_LIFE.door > 0.05)) return true;
+  const dm = (D.x0 + D.x1)/2;
+  queuePerson(dm + B.y1 + 0.2 - g.y, g.y, () => { const z0 = spZ(dm, B.y1 + 2), W = (a, h) => scene.W(a, B.y1 + 1, z0 + h);
+    const c0 = scene.drawClip, st0 = scene._seenThrough;
+    scene.drawClip = [W(D.x0, 0), W(D.x1, 0), W(D.x1, D.h), W(D.x0, D.h)].map(q => ({ x: q.x, y: q.y })); scene._seenThrough = true;
+    try { scene.keyPerson(() => { const x = g.x, y = g.y, mv = !!g.moving;
+      scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), g.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); }); }
+    finally { scene.drawClip = c0; scene._seenThrough = st0; } });
+  return true;
+}
 function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
   const now = scene.time.now, R = NW;
   nwBeastsQueue(scene, queuePerson, layerFor);   // (on a live camera feed: the night's animals, in the town)
@@ -220015,14 +220043,7 @@ function nwQueue(scene, t, queuePerson, keyQueue, layerFor){
       if(!inside || inRoom) person(g, look, keyQueue, null, inside ? SP_SHELL_D - 1e-4 : null);
       /* (THROUGH THE DOOR, NOT POPPING -- Sir, 2026-12-29, "Ray is appearing and disappearing in the door way": just inside it he is seen through
          the open doorway, clipped to its opening, over the shell and under the leaves, so he walks out of the room and back into it) */
-      else if(g.y > B.y1 - 110 && g.x > SP_PLAN.DOOR.x0 - 30 && g.x < SP_PLAN.DOOR.x1 + 30 && SP_LIFE.door > 0.05){
-        const D = SP_PLAN.DOOR, dm = (D.x0 + D.x1)/2;
-        queuePerson(dm + B.y1 + 0.2 - g.y, g.y, (gg, tt) => { const z0 = spZ(dm, B.y1 + 2), W = (a, h) => scene.W(a, B.y1 + 1, z0 + h);
-          const c0 = scene.drawClip, st0 = scene._seenThrough;
-          scene.drawClip = [W(D.x0, 0), W(D.x1, 0), W(D.x1, D.h), W(D.x0, D.h)].map(q => ({ x: q.x, y: q.y })); scene._seenThrough = true;
-          try { scene.keyPerson(() => { const L = look, x = g.x, y = g.y, mv = !!g.moving;
-            scene.drawPersonHull(layerFor(x, y), x, y, spZ(x, y), g.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, L.uniform, false, { dress: L.dress }); }); }
-          finally { scene.drawClip = c0; scene._seenThrough = st0; } }); } } }
+      else spDoorThrough(scene, g, look, queuePerson, layerFor); } }
   nwCopsQueue(scene, now, queuePerson, layerFor);   // (the police for the held, in the morning)
   nwRayCarQueue(scene, now, queuePerson, layerFor);   // (Ray's car in the yard, and away in it)
   if(scene._inside && (scene._inside.name === SP_PLAN.cells || scene._inside.name === SP_PLAN.room)) for(const m of nwCellHeld(now)) person(m, m.L, keyQueue, { pose: { lift: [0.05, 0.05], bend: [0.15, 0.15], armOut: [-0.25, -0.25] } }, nwLinkD(scene, m.x, m.y));   // (the held, in the cell, while he is in its block: the room is drawn where the post stands)
@@ -220413,7 +220434,7 @@ function kwTick(scene, ow){
     }
     case 'ask':
       if(R.kid && R.kid.leave == null) meet(R.kid, () => hospSayCard({ who: "Number 4", btn: "Leave it to me!", ok: kwAccept, no: { btn: "Not now", ok: kwDecline }, at: kwKidAt,
-        say: "Tipsey! I still have the trophy you gave me. But look at my kart: the front axle's bent clean through, and Dad's tried everything." }));
+        say: "Tipsey! Look at my kart. The axle's bent clean through, and Dad's tried everything." }));
       return;
     case 'shop': case 'back':
       if(inRoom && armed(kwInBay())){
@@ -220425,7 +220446,7 @@ function kwTick(scene, ow){
       return;
     case 'mech':
       if(R.mech && R.mech.leave == null) meet(R.mech, () => hospSayCard({ who: "Rocco, the Kart Works' mechanic", btn: "I'll find some!", ok: kwMechOk, at: kwMechAt,
-        say: "Number 4's kart? That old tub's done, but I've a new chassis on the stand. No wheels for it, though, and no red paint." }));
+        say: "That old tub's done, but I've a new chassis on the stand. No wheels for it, though, and no red paint." }));
       return;
     case 'paint': return;                                             // (inside Dune Home & Garden: SHOP_STEP)
     case 'wheels': {
@@ -220881,7 +220902,7 @@ function rlTick(scene, ow){
     }
     case 'ask':
       if(RL.kid && RL.kid.leave == null) meet(RL.kid, () => hospSayCard({ who: RL_RUN.kidName, btn: "I'll take it!", ok: rlAccept, no: { btn: "Not now", ok: rlDecline }, at: rlKidAt,
-        say: "Um. Hi. My best friend Maya moves away tomorrow. I want KTDE to play our song for her, but the DJ hasn't got the record. And I wrote her a note." }));
+        say: "Um. Hi. My best friend Maya moves away tomorrow. KTDE hasn't got our song. And I wrote her a note." }));
       return;
     case 'music': return;                                             // (inside Low Tide Music: SHOP_STEP)
     case 'station':
@@ -220894,7 +220915,7 @@ function rlTick(scene, ow){
       return;
     case 'recep':
       if(RL.recep) meet(RL.recep, () => hospSayCard({ who: "Tina, KTDE's receptionist", btn: "Going through!", ok: rlBuzzed, at: rlRecepAt,
-        say: "A request, with the record? Oh, he'll love that. Go on through. Quietly, he's on the air." }));
+        say: "With the record? Oh, he'll love that. Go on through, he's on the air." }));
       return;
     case 'studio':
       if(inRoom && armed(rlStudioBay())){
@@ -220920,7 +220941,7 @@ function rlTick(scene, ow){
     }
     case 'maya':
       if(RL.maya && RL.maya.leave == null) meet(RL.maya, () => hospSayCard({ who: RL_RUN.friend, btn: "I'll take it to him", ok: rlMayaDone, at: rlMayaAt,
-        say: "It's on, on the porch radio! Is that from him? ...Oh. I wrote him one too. Tell him I'll write. Every week." }));
+        say: "It's on the radio! Is that from him? ...Oh. I wrote him one too." }));
       return;
     case 'back':
       if(K && armed(K.bay) && !RL_KO.ollie.knock){
@@ -220932,7 +220953,7 @@ function rlTick(scene, ow){
       return;
     case 'thanks':
       if(RL.kid && RL.kid.leave == null) meet(RL.kid, () => hospSayCard({ who: RL_RUN.kidName, btn: "Anytime, Ollie", ok: rlFinish, at: rlKidAt,
-        say: "I heard it! And she wrote back? \"Every week.\" ...Okay. That's good. Here, a sticker from the station. Thanks, Tipsey." }));
+        say: "She wrote back? \"Every week.\" ...Okay. That's good. Here, a sticker from the station." }));
       return;
   }
 }
@@ -221587,7 +221608,7 @@ function ssTick(scene, ow){
     case 'ask':
       ow.vel = 0;
       if(W && W.st === 'meet' && W.M.leave == null) meet(W.M, () => hospSayCard({ who: "Walt", btn: "I'll get it, Walt.", ok: ssAccept, no: { btn: "Not now", ok: ssDecline }, at: ssWaltAt,
-        say: "Evening, son. They left my best friend off this wall. The Veterans Hall has his plate, across town. Get it here before the sun's gone?" }));
+        say: "They left my best friend off this wall, son. The Veterans Hall has his plate, and the sun's going." }));
       return;
     case 'office': return;                                          // (inside the Veterans Hall: SHOP_STEP)
     case 'back':
