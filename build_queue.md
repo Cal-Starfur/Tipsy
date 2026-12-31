@@ -349,6 +349,7 @@ graph LR
   people-arms --> people-arms-sweep
   people-arms-sweep --> people-held
   people-look --> people-images
+  mt-byways --> mt-mine
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1076,3 +1077,5 @@ graph LR
 ## mt
 - [?] `mt-forest` Mountain trails: forest vs open -- woods thickening toward the peaks in stands with meadows between, open grassland along the plateau's lip and at the lookouts, the dam and trail meetings, a gallery of trees down Mirador Creek, the lakes wooded on their far sides and open where the trails come in, the dry range more open (MT_FOREST, mtLandF) [Sir, 2026-12-30: "Do another pass on all the mountain trails and look to see where forest should be vs more open"]
 - [?] `mt-byways` Plateau byways: West and East Tarn Loops, the Plateau Cross Trail, the Long Plateau Trail to a lookout over the river with the Ferris Link, the Palma West Spur, the Palma North-East Trail and the Palma East Link (mtTrails) (The Long Plateau Trail ends at a lookout on the river's west bank (the gorge is not crossed); the Ferris Link meets the Ferris Climb at the top of its switchbacks, not on them.) [Sir, 2026-12-30: "Let's ad trials where I've marked" (marked on the plateau planting map)]
+- [?] `mt-creekside` Creekside Trail: from the Palma Reservoir Loop's plateau head east along Mirador Creek's north bank to the High Plateau Traverse north of its ford [Sir, 2026-12-30: "I'm thinkin another trail by the river here"]
+- [ ] `mt-mine` Mine shaft system: the two plateau dead ends (the Long Plateau Trail's river lookout and the Traverse Lookout) joined underground by a mine (Design open: entrances, how Tipsey goes through (drives the tunnels, or rides a cart), what is down there.) [Sir, 2026-12-30: "the two dead end spots we will connect underground via a mine shaft system"]

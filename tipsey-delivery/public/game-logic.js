@@ -294196,7 +294196,11 @@ function mtTrails(){
     out.push({ name: 'Palma West Spur', pts: [on(TV, 64680, -16600), [66400, -14400], on(PL, 69600, -13120)] });
     const fk2 = [85800, -14600];
     out.push({ name: 'Palma North-East Trail', pts: [on(PL, 79200, -12920), [82400, -13000], [84600, -13400], fk2, [88000, -16200], on(TV, 89600, -17000)] });
-    out.push({ name: 'Palma East Link', pts: [fk2, [87600, -13600], [90800, -12000], [92800, -11800], on(TV, 96200, -12000)] }); }
+    out.push({ name: 'Palma East Link', pts: [fk2, [87600, -13600], [90800, -12000], [92800, -11800], on(TV, 96200, -12000)] });
+    /* THE CREEKSIDE TRAIL (Sir, 2026-12-30: "another trail by the river here"): from the Palma Reservoir Loop's head on the plateau east
+       along Mirador Creek's north bank, some 650 off its water and kept back of the lip where the creek runs below it, to the Traverse
+       just north of its ford (clear of the bridge) */
+    out.push({ name: 'Creekside Trail', pts: [on(PL, 81800, -7300), [84500, -7300], [87000, -7700], [90000, -8600], [92600, -9250], [94500, -9650], on(TV, 95750, -10300)] }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
