@@ -6917,6 +6917,92 @@
 ],
 "status": "pending",
 "note": "A Night Watch-style overnight camera shift (secShiftGame, NW_SHIFT's model: cams, floodlight, patrol bots with net and zap, the held taken in the morning). Gang to design: a lighter shift -- stall raiders (each its own mask and haul: fruit, spice sacks, a cheese wheel) with the critters doing most of the raiding (raccoons, possums, rats, gulls). Each needs its own guard who asks, its own keepsake item (trophies.md) and its own camera framings."
+},
+{
+"id": "nw-vineyard",
+"title": "Vineyard night shift (Old Town): harvest night at the vineyard and winery, grape thieves, deer and raccoons in the rows; the shack by the tasting room",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Waits on the vineyard itself (edge site, block 232, Season 2: not built). Gang to design: grape pickers by night, a crate-loader at the crush shed; deer and raccoons."
+},
+{
+"id": "nw-golf",
+"title": "Golf course night shift (Scooter Row): kids joyriding the carts, gophers on the greens, ball snatchers at the range; the shack by the clubhouse",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Waits on the golf course (edge site, top street, Season 4: not built). Gang to design: cart joyriders, a flag thief, ball snatchers; gophers and geese."
+},
+{
+"id": "nw-solar",
+"title": "Solar farm and water works night shift (The Bluffs): copper-cable thieves on the ridge, coyotes and owls; the shack by the inverter shed",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Waits on the solar farm (east hills, Season 4: not built). Gang to design: cable cutters, a panel lifter, a van on the service track; coyotes and owls."
+},
+{
+"id": "nw-storage",
+"title": "Self-storage night shift (Palm Gardens): burglars at the roll-up units, a raccoon family moved into one; the shack at its gate and keypad",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Waits on the self-storage (east edge, Season 5: not built). Gang to design: unit burglars (bolt cutters, a dolly, a lookout); the raccoon family."
+},
+{
+"id": "nw-boatyard",
+"title": "Boatyard night shift (Little Harbor): outboard-motor thieves by the lighthouse, sea lions and gulls on the docks; the shack at the boatyard gate",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "pending",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Gang to design: motor thieves, a dinghy borrower, a rope-and-buoy snatcher; sea lions, gulls, otters."
+},
+{
+"id": "nw-glasshouses",
+"title": "Beach patrol night shift (Meridian Hts.): the glass beach houses on the Strand, party crashers on the decks, sea lions on the stairs; the shack at the beach access",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "pending",
+"note": "A Night Watch-style overnight camera shift with its own guard who asks, its own control shack, its own patrol bots, its own gang to design, its own keepsake item (trophies.md) and its own camera framings. Gang to design: deck party crashers, a hot-tub sneak, a beach-fire starter; sea lions and crabs."
+},
+{
+"id": "nw-sunset-terrace",
+"title": "Sunset Terrace night shift: nothing on the map there to guard yet -- OPEN decision: which site (proposed: a gated villa row on the slope, as Sierra Vista)",
+"spec": "Sir, 2026-12-31: \"I think there are other places too that tipsey could take a guard shift let's look deeply into the map and fine one per hood atleast\"; \"they all need their own guard and control shack and bots\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "OPEN decision (Sir to choose the site)."
+},
+{
+"id": "museum-night",
+"title": "Night at the museum (Tidewater Museum, The Flats): a story set in the museum after dark -- IDEA only, not a guard shift (the Flats keeps Night Watch as its one shift)",
+"spec": "Sir, 2026-12-31: \"I would like a night at the museum mission to happen\"",
+"group": "Ideas",
+"deps": [],
+"status": "blocked",
+"note": "IDEA only (Sir, 2026-12-31: \"We don't need a second in the flats but I would like a night at the museum mission to happen but that will have to just be an idea for now\"). Its daytime story is docs/museum-mission.md (The Last Bone)."
 }
 ],
 "meta": {
