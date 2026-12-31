@@ -222930,6 +222930,15 @@ function shiftGangMenu(gid){
     add(M.shirts, W.shirt); add(M.pants, W.pants); add(M.shoes, W.shoe); add(M.bodies, { base: m.base, sex: m.sex, hair: W.hair || null }); }
   return (C[gid] = M);
 }
+/* (no shorts, no bright colours on a gang: Sir, 2026-12-31: "I don't want any of them in shorts and bright colors that seems off brand" --
+   every colour of their clothes drawn down to a night's dull, dark one: its saturation capped, its lightness kept low) */
+function shiftGangMute(c){
+  let r = (c >> 16 & 255)/255, g = (c >> 8 & 255)/255, b = (c & 255)/255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sa = 0, l = (mx + mn)/2;
+  if(mx !== mn){ const d = mx - mn; sa = l > 0.5 ? d/(2 - mx - mn) : d/(mx + mn); h = mx === r ? (g - b)/d + (g < b ? 6 : 0) : mx === g ? (b - r)/d + 2 : (r - g)/d + 4; h /= 6; }
+  sa = Math.min(sa, 0.3); l = Math.max(0.1, Math.min(l, 0.4));
+  const q = l < 0.5 ? l*(1 + sa) : l + sa - l*sa, p2 = 2*l - q, f = t => { t = (t + 1) % 1; return t < 1/6 ? p2 + (q - p2)*6*t : t < 1/2 ? q : t < 2/3 ? p2 + (q - p2)*(2/3 - t)*6 : p2; };
+  return (Math.round(f(h + 1/3)*255) << 16) | (Math.round(f(h)*255) << 8) | Math.round(f(h - 1/3)*255);
+}
 function shiftGangLook(gid, seed){
   const C = shiftGangLook.c || (shiftGangLook.c = {}), key = gid + ':' + seed; if(C[key]) return C[key];
   const M = shiftGangMenu(gid); if(!M) return null;
@@ -222945,7 +222954,13 @@ function shiftGangLook(gid, seed){
   const U = Object.assign({}, head || {}, extra || {}, mask || {});
   if(U.rubber) delete U.band;   // (no headband round a pull-over mask)
   const out = Object.assign({}, L, { shirt: shade(pick(M.shirts)), pants: shade(pick(M.pants)), dress: null, uniform: U });
-  const sh = pick(M.shoes); if(sh) out.shoe = Object.assign(_pcol(sh[0]), { kind: sh[1] });
+  const sh = pick(M.shoes); if(sh) out.shoe = Object.assign(_pcol(sh[0]), { kind: 'boot' });   // (boots on all of them: a sneaker takes a bright shop colour of its own, the folk drawer's palette)
+  { const mc = o => o && o.c != null ? Object.assign({}, o, { c: shiftGangMute(o.c), dk: _pdk(shiftGangMute(o.c), 0.78) }) : o;
+    out.shirt = mc(out.shirt); delete out.shirt.tank; out.pants = mc(out.pants); delete out.pants.shorts; if(out.shoe) out.shoe = mc(out.shoe);
+    const V = out.uniform = Object.assign({}, out.uniform);
+    for(const k of ['cap', 'beanie', 'hood', 'band']) if(V[k]) V[k] = Object.assign(mc(V[k]), V[k].top != null ? { top: shiftGangMute(V[k].top) } : {});
+    if(V.vest) V.vest = mc(V.vest);   // (a hi-vis too: dulled, its bands still on it)
+    if(V.hat) V.hat = Object.assign({}, V.hat, { col: shiftGangMute(V.hat.col) }); if(V.chain) V.chain = shiftGangMute(V.chain); }
   /* (their hair a dark or plain one of the town's, never the street roll's red: under a cap or a beanie it is the band round the back of the head) */
   { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5], hs = B.hair || (B.sex === 'f' ? pick(['pony', 'long', 'bun']) : pick(['crop', 'buzz']));
     out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8), style: hs }) : { c: hc, dk: _pdk(hc, 0.8), style: hs }; }
