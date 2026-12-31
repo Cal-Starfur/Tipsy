@@ -299008,15 +299008,28 @@ function mnCartDraw(T, S, now, put, mat){
    hand takes it; a short rod out to the points */
 function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
   const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - 200)/160)) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
-  /* THE WAY IT'S SET (Sir, 2026-12-31: "make the switches more obvious"): a board on a post by the lever, facing him as he comes, a lit arrow on
-     it pointing down the branch the points are set to, flipped the moment Rusty throws it, a lamp over it; the lever itself made big */
-  { const sx = a.x + ux*(lat + 26), sy = a.y + uy*(lat + 26), dir = S.thrA === set && t < 0.5 ? -set : set;   // (the old way till the lever is halfway over)
-    put(mnMesh('swPost', (M, o) => { M.box(o, -4, 4, -4, 4, 0, 150, 0x5a3d26, 1); M.box(o, -3, 3, -34, 34, 96, 150, 0x2a2420, 2); M.box(o, -3.6, 3.6, -36, 36, 94, 98, 0x3d4349); M.box(o, -3.6, 3.6, -36, 36, 148, 152, 0x3d4349); }), mat(sx, sy, a.z, a.th), 0);
-    put(mnMesh(dir > 0 ? 'swArrL' : 'swArrR', (M, o) => { const d = dir; M.box(o, -4.4, -3.2, d < 0 ? -10 : -24, d < 0 ? 24 : 10, 118, 128, 0xffd24a);
-      for(const [y0, y1, h] of [[10, 15, 17], [15, 20, 13], [20, 25, 9], [25, 29, 5]]) M.box(o, -4.4, -3.2, d > 0 ? y0 : -y1, d > 0 ? y1 : -y0, 123 - h, 123 + h, 0xffd24a); }), mat(sx, sy, a.z, a.th), 1);
-    put(mnMesh('swLamp', (M, o) => { M.ball(o, 0, 0, 160, 7, 0xfff0b0, 7, 6); }), mat(sx, sy, a.z, a.th), 1); }
-  put(mnMesh('levBase', (M, o) => { M.box(o, -14, 14, -9, 9, 0, 12, 0x5a3d26, 2); M.box(o, -12, 12, -7, 7, 12, 15, 0x3d4349); M.box(o, -4, 4, -lat + 12, -8, 3, 7, 0x3d4349); }), mat(x, y, a.z, a.th, 0, 0, 1.5), 0);
-  put(mnMesh('levArm', (M, o) => { M.box(o, -1.6, 1.6, -1.6, 1.6, 0, 40, 0x2e3238); M.box(o, -2.6, 2.6, -2.6, 2.6, 36, 48, 0xc8402e, 1); }), mat(x, y, a.z + 21, a.th, ang, 0, 1.5), 0); }); }
+  /* THE SWITCH STAND (Sir, 2026-12-31: "make the switches more obvious"; "I don't like the look of the switches, let's do an art pass"): a cast-iron
+     stand bolted to a long head timber that runs out from under the rails, its throw rod along the timber to the points; on it the hand lever
+     (red grip, where Rusty's hand comes to) and, behind, its spindle up to a round target facing him as he comes -- a lit arrow on it down the
+     branch the points are set to, flipped as the lever goes over -- and a switch lamp on top. Mesh terms: x along the track, y out from it, the
+     faces he sees turned to -x */
+  const F = (M, pts, x, c) => { const P = pts.map(([yy, zz]) => [x, yy, zz]), n = (P[1][1] - P[0][1])*(P[2][2] - P[0][2]) - (P[1][2] - P[0][2])*(P[2][1] - P[0][1]); if(n > 0) P.reverse(); for(let k = 1; k < P.length - 1; k++) M.quad(P[0], P[k], P[k + 1], P[k + 1], c); };
+  const ring = (r, n, cy, cz, a0) => Array.from({ length: n }, (_, k) => [cy + Math.cos(a0 + k/n*6.2832)*r, cz + Math.sin(a0 + k/n*6.2832)*r]);
+  const SY = 24, TZ = 124, IRON = 0x34383e, IRN2 = 0x484d54;
+  { const dir = S.thrA === set && t < 0.5 ? -set : set;   // (the old way till the lever is halfway over)
+    put(mnMesh('swStand', (M, o) => {
+      M.box(o, -10, 10, -112, 44, -3, 5, 0x5e4128, 1.5); M.box(o, -1.6, 1.6, -96, -10, 5, 8.5, IRN2); M.box(o, -3, 3, -98, -92, 4, 10, IRON, 1);   // head timber; throw rod to the points
+      M.box(o, -17, 17, -14, 38, 5, 9, IRON, 1); for(const [u, v] of [[-13, -10], [13, -10], [-13, 34], [13, 34]]) M.cyl(o, u, v, 9, 11.5, 2.2, 1.6, 6, IRN2);   // base plate, bolts
+      M.box(o, -11, 11, -9, 33, 9, 30, IRON, 3); M.box(o, -12.5, 12.5, -10.5, 34.5, 30, 34, IRN2, 1.5); M.cyl(o, 0, -10.5, 18, 30, 6.5, 6.5, 10, IRN2);   // housing, its cap, the lever's hub
+      M.cyl(o, 0, SY, 34, TZ - 24, 3.2, 2.6, 8, IRON); M.cyl(o, 0, SY, 34, 40, 5, 4, 8, IRN2);   // the spindle
+      F(M, ring(26, 16, SY, TZ, 0), -2.5, 0xe9dcc0); F(M, ring(22.5, 16, SY, TZ, 0), -3, 0x1f2226); M.box(o, -2.4, 2.4, SY - 26, SY + 26, TZ - 1.5, TZ + 1.5, IRON); M.box(o, -2.4, 2.4, SY - 1.5, SY + 1.5, TZ - 26, TZ + 26, IRON);   // the target: cream rim, dark face, iron cross behind
+      M.cyl(o, 0, SY, TZ + 26, TZ + 34, 2.6, 2.6, 8, IRON); M.box(o, -7, 7, SY - 7, SY + 7, TZ + 34, TZ + 37, IRON, 1);   // the lamp's post and foot
+      for(const [u, v] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) M.box(o, u - 1, u + 1, SY + v - 1, SY + v + 1, TZ + 37, TZ + 51, IRON);
+      M.cyl(o, 0, SY, TZ + 51, TZ + 59, 9.5, 2.5, 4, IRON); M.cyl(o, 0, SY, TZ + 59, TZ + 62, 2.2, 1.2, 6, IRN2); }), mat(x, y, a.z, a.th), 0);
+    put(mnMesh(dir > 0 ? 'swArL' : 'swArR', (M, o) => { const d = dir, A = [[SY - 15*d, TZ - 4], [SY + 2*d, TZ - 4], [SY + 2*d, TZ + 4], [SY - 15*d, TZ + 4]], H = [[SY + 2*d, TZ - 13], [SY + 16*d, TZ], [SY + 2*d, TZ + 13]];
+      F(M, A, -3.4, 0xffd24a); F(M, H, -3.4, 0xffd24a); M.box(o, -5, 5, SY - 5, SY + 5, TZ + 37.5, TZ + 50.5, 0xffd890); }), mat(x, y, a.z, a.th), 1); }
+  put(mnMesh('levArm2', (M, o) => { M.box(o, -2.2, 2.2, -2.2, 2.2, -4, 50, 0x2a2e33, 1); M.box(o, -3, 3, -3, 3, 50, 52, IRN2); M.cyl(o, 0, 0, 52, 66, 3.4, 3.4, 8, 0xc8402e); M.ball(o, 0, 0, 67, 4.2, 0xd84a34, 4.2, 8); }),
+    mat(x, y - 14, a.z + 24, a.th, ang, 0, 1), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
