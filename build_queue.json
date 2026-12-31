@@ -302,6 +302,16 @@
 "orig_group": "Edge lands"
 },
 {
+"id": "sugar-fairgrounds",
+"title": "The fairgrounds (Sugar Hill, round Ferris Field and its carousel): the five plan blocks from the top street down to Ferris Field's south street, about x 48300-57400, y -760-7200",
+"spec": "Sir, 2026-12-30 (on the city map, the area outlined): \"im thinking we make this the fair grounds\"",
+"group": "Season 1: to build -- Edge lands",
+"deps": [],
+"status": "blocked",
+"orig_group": "Edge lands",
+"note": "Needs from Sir: whether the streets between the blocks close (one gated site, SP20) or stay open, and what is in it. There now: the carousel, its booth and the band's concert (Ferris Field), a charging depot for lease and a picnic lawn (the north block), three bare blocks; the Ferris Climb trailhead stays, along the top street. If it is built, the carousel stays here: Carousel Lights then does not move to the coast (ul-boardwalk)"
+},
+{
 "id": "map-pier-plaza",
 "title": "Pier Plaza, the high-end shops and The Strand's beach houses on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
