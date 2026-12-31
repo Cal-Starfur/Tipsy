@@ -222389,6 +222389,121 @@ function nwPirateLook(mk){
   return (C[mk] = Object.assign({}, L, { shirt: Object.assign({}, L.shirt, { long: true }), hair: { c: NW_RUB_TOP[mk], dk: _pdk(NW_RUB_TOP[mk], 0.8), style: 'buzz' },
     uniform: Object.assign({}, L.uniform, { mask: null, gaiter: false, hood: null, rubber: mk, hoodUp: { c: L.shirt.c, dk: L.shirt.dk } }) }));
 }
+/* THE SHIFT GANGS (Sir, 2026-12-31: "they will all need their own group of porch pirates so that will need some designing"; "start building
+   all the gangs"): each guard shift in the new hoods (build_queue 'nw-*') has its own gang, dressed from the town's own people (streetLook,
+   then their clothes from the hull's wardrobe: caps, beanies, hoods, gaiters, vests, hard hats, visors, party hats -- no new garment, no
+   look already in the game changes: asked for by gang only, never rolled on the street, people kit P19/P20). Night Watch keeps its
+   rubber masks: these gangs never wear them. Each member: who they are, the base they are built on, what they go for and how.
+   Its critters: what of them the game already draws (SEC_CAST_DRAW, WILD_BREEDS) and what is still to draw (on the queue). */
+const SHIFT_GANGS = (() => {
+  const C = _pcol, cap = (c, badge, top) => ({ c, dk: _pdk(c, 0.7), top: top || _pdk(c, 1.12), badge: badge || null, round: true }),
+    hat = (kind, col, band) => ({ kind, col, band }), hood = c => ({ c, dk: _pdk(c, 0.78) }), dark = [0x1e2024, 0x2a2e36, 0x23304a, 0x3a3f2e];
+  return {
+    kickstand: { shift: 'nw-kickstand-works', name: 'The Yard Crew', crew: [
+      { who: 'Fence cutter', base: 'man', sex: 'm', takes: 'the fence', how: 'snips a hole at the back fence with bolt cutters',
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+      { who: 'Van driver', base: 'man', sex: 'm', takes: 'scooters and crates', how: 'backs a plain van up to the gate',
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { cap: cap(0x2a2e36), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
+      { who: 'Rack climber', base: 'woman', sex: 'f', takes: 'batteries', how: 'climbs the racks and drops packs down',
+        wear: { shirt: C(0x3a4658), pants: C(0x1a1a1e), uniform: { vest: C(0xff7a1a), hivis: true, hat: hat('hardhat', 0xe8c15a), mask: 0x3a3f46, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } } ],
+      critters: [] },
+    campus: { shift: 'nw-campus', name: 'Northgate pranksters', colors: [0x2a6a3a, 0xe8c15a], crew: [
+      { who: 'Mascot snatcher', base: 'teen', sex: 'm', takes: 'the mascot costume', how: 'runs off with the costume over a shoulder',
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { vest: C(0x2a6a3a), cap: cap(0x2a6a3a, 0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+      { who: 'Tower painter', base: 'teen', sex: 'f', takes: 'the bell tower', how: 'paints NORTHGATE on its face',
+        wear: { shirt: C(0x2a6a3a), pants: C(0x3a4658), uniform: { band: C(0xe8c15a) }, shoe: [0xe2483d, 'sneaker'], hair: 'pony' } },
+      { who: 'Statue dresser', base: 'teen', sex: 'm', takes: 'the founder\'s statue', how: 'puts a party hat and a scarf on it',
+        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { partyHat: C(0x2a6a3a), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
+      { who: 'TP thrower', base: 'teen', sex: 'f', takes: 'the quad\'s trees', how: 'throws toilet paper up into them',
+        wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a6a3a), beanie: C(0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
+      critters: [] },
+    fairground: { shift: 'nw-fairground', name: 'The Midway kids', crew: [
+      { who: 'Carousel rider', base: 'kid', sex: 'm', takes: 'the carousel', how: 'sneaks on and gets it turning',
+        wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { cap: cap(0x4f9ad8) }, shoe: [0xf6f6f2, 'sneaker'] } },
+      { who: 'Gondola climber', base: 'kid', sex: 'f', takes: 'a Ferris wheel gondola', how: 'climbs into the bottom car',
+        wear: { shirt: C(0xffb02e), pants: C(0x5a5e66), uniform: { band: C(0xff4fa3) }, shoe: [0xe2483d, 'sneaker'] } },
+      { who: 'Prize grabber', base: 'teen', sex: 'm', takes: 'the arcade\'s prize booth', how: 'reaches over for the big bear',
+        wear: { shirt: C(0x7fd36a), pants: C(0x2b2d33), uniform: { hood: hood(0x7fd36a) }, shoe: [0x4f9ad8, 'sneaker'], hair: 'crop' } } ],
+      critters: [['raccoon', true], ['gull', false]] },
+    market: { shift: 'nw-market', name: 'Stall raiders', light: true, crew: [
+      { who: 'Fruit lifter', base: 'man', sex: 'm', takes: 'a crate of fruit', how: 'lifts it off the stall under the awning',
+        wear: { shirt: C(0x6b4a34), pants: C(0x3a4658), uniform: { hat: hat('bucket', 0x4a4a40) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+      { who: 'Spice sneak', base: 'woman', sex: 'f', takes: 'a spice sack', how: 'drags it off along the back of the stalls',
+        wear: { shirt: C(0x8a2a24), pants: C(0x2b2d33), uniform: { hood: hood(0x8a2a24), mask: 0x3a3428, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'long' } },
+      { who: 'Cheese roller', base: 'man', sex: 'm', takes: 'a cheese wheel', how: 'rolls it off down the aisle',
+        wear: { shirt: C(0xe8c15a), pants: C(0x5a5444), uniform: { beanie: C(0x2a5a3a), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+      critters: [['raccoon', true], ['possum', true], ['gull', false], ['cat', true]] },
+    boatyard: { shift: 'nw-boatyard', name: 'Dockside crew', crew: [
+      { who: 'Motor thief', base: 'man', sex: 'm', takes: 'an outboard motor', how: 'unbolts it off a boat on its stand',
+        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+      { who: 'Dinghy borrower', base: 'woman', sex: 'f', takes: 'a dinghy', how: 'drags it to the slip',
+        wear: { shirt: C(0x23304a), pants: C(0x3a4658), uniform: { beanie: C(0xe2483d) }, shoe: [0x1a1a1e, 'boot'], hair: 'pony' } },
+      { who: 'Rope snatcher', base: 'man', sex: 'm', takes: 'rope and buoys', how: 'piles them in a handcart',
+        wear: { shirt: C(0x3a3f2e), pants: C(0x5a5444), uniform: { cap: cap(0x23304a), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } } ],
+      critters: [['sea lion', false], ['gull', false], ['otter', false]] },
+    glasshouses: { shift: 'nw-glasshouses', name: 'Party crashers', crew: [
+      { who: 'Deck crasher', base: 'man', sex: 'm', takes: 'a deck', how: 'turns its speaker up and dances',
+        wear: { shirt: C(0xff7aa8), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { glasses: 0x1c1e24, chain: 0xe8c15a }, shoe: [0x3a2e24, 'sandal'], hair: 'crop' } },
+      { who: 'Hot-tub sneak', base: 'woman', sex: 'f', takes: 'a hot tub', how: 'climbs the deck rail to get in',
+        wear: { shirt: Object.assign(C(0x2fbfae), { tank: true }), pants: Object.assign(C(0x1a1a1e), { shorts: true }), uniform: { hat: hat('sunhat', 0xf2e6c8) }, shoe: [0xe2483d, 'sandal'], hair: 'long' } },
+      { who: 'Bonfire starter', base: 'man', sex: 'm', takes: 'the beach under the decks', how: 'lights a fire on the sand',
+        wear: { shirt: C(0x4f9ad8), pants: C(0x2b3a4a), uniform: { hood: hood(0x4f9ad8), partyHat: C(0xffd34a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+      critters: [['sea lion', false], ['crab', false]] },
+    vineyard: { shift: 'nw-vineyard', name: 'Moonlight pickers', crew: [
+      { who: 'Night picker', base: 'woman', sex: 'f', takes: 'bunches off the vines', how: 'fills a picking tub down a row',
+        wear: { shirt: C(0x3a4a6a), pants: C(0x5a5444), uniform: { hat: hat('sunhat', 0xd8c49a), mask: 0x6a1a28, gaiter: true }, shoe: [0x5c4530, 'boot'], hair: 'long' } },
+      { who: 'Crate loader', base: 'man', sex: 'm', takes: 'crates at the crush shed', how: 'loads them on a pickup',
+        wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { hat: hat('cowboy', 0x3a2e24) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+      { who: 'Barrel roller', base: 'man', sex: 'm', takes: 'a wine barrel', how: 'rolls it out of the tasting room',
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x6a1a28), vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
+      critters: [['raccoon', true], ['deer', true]] },
+    golf: { shift: 'nw-golf', name: 'Back nine joyriders', crew: [
+      { who: 'Cart joyrider', base: 'teen', sex: 'm', takes: 'a golf cart', how: 'drives it round the greens',
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { hat: hat('visor', 0xe2483d) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+      { who: 'Flag thief', base: 'teen', sex: 'f', takes: 'the pin flags', how: 'pulls them out hole by hole',
+        wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { cap: cap(0xf6f6f2) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
+      { who: 'Ball snatcher', base: 'man', sex: 'm', takes: 'the range\'s balls', how: 'scoops them into a bucket',
+        wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x3a3f46, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
+      critters: [['gopher', false], ['goose', false]] },
+    solar: { shift: 'nw-solar', name: 'Copper cutters', crew: [
+      { who: 'Cable cutter', base: 'man', sex: 'm', takes: 'copper cable', how: 'cuts it from under the panel rows',
+        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+      { who: 'Panel lifter', base: 'woman', sex: 'f', takes: 'a solar panel', how: 'unbolts it and carries it off',
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+      { who: 'Van driver', base: 'man', sex: 'm', takes: 'the haul', how: 'waits on the service track, lights off',
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { cap: cap(0x1e2024), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
+      critters: [['coyote', true], ['owl', false]] },
+    storage: { shift: 'nw-storage', name: 'Unit burglars', crew: [
+      { who: 'Bolt cutter', base: 'man', sex: 'm', takes: 'a unit\'s padlock', how: 'cuts it and rolls the door up',
+        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { beanie: C(0x1a1a1e), mask: 0x1e2024, gaiter: true, glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
+      { who: 'Dolly pusher', base: 'man', sex: 'm', takes: 'a unit\'s boxes', how: 'wheels them out on a dolly',
+        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+      { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
+        wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { hood: hood(0x5a1e22), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
+      critters: [['raccoon', true]] },
+    sunset: { shift: 'nw-sunset-terrace', name: 'Doorstep pirates', crew: [
+      { who: 'Parcel grabber', base: 'man', sex: 'm', takes: 'a holiday parcel', how: 'runs up the path and off with it',
+        wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x2a2c30, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } },
+      { who: 'Fake courier', base: 'woman', sex: 'f', takes: 'parcels on the step', how: 'walks up as if delivering, walks off with them',
+        wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+      { who: 'Lookout on a bike', base: 'teen', sex: 'm', takes: 'the street', how: 'circles the block and whistles',
+        wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { beanie: C(0x1a1a1e) }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
+      critters: [['dog', true], ['raccoon', true]] },
+  };
+})();
+function shiftGangLook(gid, i){
+  const C = shiftGangLook.c || (shiftGangLook.c = {}), key = gid + ':' + i; if(C[key]) return C[key];
+  const G = SHIFT_GANGS[gid], m = G && G.crew[i]; if(!m) return null;
+  let h = 0x5e1a0; for(const ch of key) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  const L = m.base === 'kid' ? Object.assign({}, partyLook(h, 'kid')) : streetLook(h, { adult: m.base !== 'teen', aid: 'none', type: m.base, sex: m.sex }), W = m.wear;
+  const out = Object.assign({}, L, { shirt: W.shirt || L.shirt, pants: W.pants || L.pants, dress: null, uniform: Object.assign({}, W.uniform) });
+  if(W.shoe) out.shoe = Object.assign(_pcol(W.shoe[0]), { kind: W.shoe[1] });
+  /* (their hair a dark or plain one of the town's, never the street roll's red: under a cap or a beanie it is the band round the back of the head) */
+  { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5];
+    out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8) }, W.hair ? { style: W.hair } : {})
+      : { c: hc, dk: _pdk(hc, 0.8), style: W.hair || (m.sex === 'f' ? 'pony' : 'crop') }; }   // (a bare colour from the roll: an elder's grey)
+  return (C[key] = out);
+}
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
 function nwCopsAt(now){
   const P = NW.cops; if(!P) return null;

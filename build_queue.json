@@ -7003,6 +7003,24 @@
 "deps": [],
 "status": "blocked",
 "note": "IDEA only (Sir, 2026-12-31: \"We don't need a second in the flats but I would like a night at the museum mission to happen but that will have to just be an idea for now\"). Its daytime story is docs/museum-mission.md (The Last Bone)."
+},
+{
+"id": "shift-gang-critters",
+"title": "Shift gangs' critters still to draw: gull, sea lion, otter, crab, gopher, goose, owl (SEC_CAST_DRAW's way: a lurk and a run, flat for the feeds), for the market, fairground, boatyard, beach patrol, golf and solar shifts",
+"spec": "Sir, 2026-12-31: \"start building all the gangs\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [],
+"status": "pending",
+"note": "The gangs themselves are SHIFT_GANGS / shiftGangLook (built 2026-12-31; line-up: node tools/review/shift_gangs.js --png dir)."
+},
+{
+"id": "shift-gang-props",
+"title": "Shift gangs' carried things: bolt cutters, a mascot costume, paint can, toilet paper, prize bear, fruit crate, spice sack, cheese wheel, outboard motor, rope coil, picking tub, wine barrel, golf flag, ball bucket, cable reel, solar panel, dolly, parcel (held in the hand, pose.held / P23)",
+"spec": "Sir, 2026-12-31: \"start building all the gangs\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [],
+"status": "pending",
+"note": "The gangs themselves are SHIFT_GANGS / shiftGangLook (built 2026-12-31; line-up: node tools/review/shift_gangs.js --png dir)."
 }
 ],
 "meta": {
