@@ -289554,6 +289554,8 @@ function kgTick(scene, ow){
 }
 SEASON_HOOKS.tick.push(kgTick);
 /* THE GROUND (planBlockGround, on the block's lawn): the paddock's slabs, the pit lane, the circuit a sample at a time, its lines, kerbs, grid and line */
+/* where a league track's pit lane runs in or out over the road's edge: no kerb across it */
+const kgMouth = (q, sd, H) => kglPitPath().near(q.x - Math.sin(q.th)*sd*(H + 10), q.y + Math.cos(q.th)*sd*(H + 10)).d < 116;
 function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase view)
   const P = kgPlan(id); if(!P) return;
   const q4 = (Q, col, z, a) => { const R = Q.map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(R)) S.quadOn(g, R, col, a == null ? 1 : a); };
@@ -289571,7 +289573,10 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
   rect(PT.x, KG.wall.y1, P.sx - P.half + 6, 13560, KG.asphP, 0.45);
   /* the circuit (a league layout's own ground under it, its strips over it: KGT); a league race's pit lane is wide enough to pass a racer in his box, PIT painted on the way in */
   const KT = KGT[P.key]; if(KT && KT.under) KT.under(S, P, q4, line);
-  if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45); line([30042, KG.wall.y1], [30042, KG.wall.y0], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
+  if(KT){ line([29926, 13760], [29926, 11440], 118, KG.asphP, 0.45);
+    /* (its way out swung onto the road in one sweep, both its edges smooth) */
+    { const A = [[29808, 11560], [29826, 11400], [29876, 11270], [29956, 11150], [30060, 11040], [30180, 10930], [30330, 10795]], B = [[30044, 11560], [30048, 11440], [30075, 11330], [30120, 11240], [30185, 11150], [30300, 11050], [30420, 10900]]; for(let i = 0; i < A.length - 1; i++) q4([A[i], A[i + 1], B[i + 1], B[i]], KG.asphP, 0.46); }
+    line([30042, KG.wall.y1], [30042, KG.wall.y0], 2.5, KG.edge, 0.5); for(let y = 13640; y > 11740; y -= 90) line([29921, y], [29921, y - 46], 2.5, KG.edge, 0.5);
     const G = kglPitPath(), d = G.near(30080, 13990).s, a = G.at(d - 20), b = G.at(d + 20), th = Math.atan2(b.y - a.y, b.x - a.x), c = Math.cos(th), s = Math.sin(th), bar = (u0, u1, v0, v1) => q4([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const m = [(a.x + b.x)/2, (a.y + b.y)/2]; return [m[0] + c*u - s*v, m[1] + s*u + c*v]; }), KG.edge, 0.85);
     bar(-60, 60, -66, -52); bar(46, 60, -52, -26); bar(-8, 6, -52, -26); bar(6, 46, -40, -26); bar(-60, 60, -8, 8); bar(-60, 60, 39, 53); bar(46, 60, 24, 68); }
   const ss = P.ss, N = P.N, e = (q, v) => [q.x + q.nx*v, q.y + q.ny*v], H = P.half;
@@ -289581,7 +289586,7 @@ function kgGroundPaint(S, g, id){   // (id: a league layout's, for the chase vie
   for(let i = 0; i < N; i++){ if(up(i)) continue; const a = ss[i], c = ss[(i + 1) % N];
     q4([e(a, -9), e(c, -9), e(c, 26), e(a, 26)], 0x4b4e55, 0.7, 0.35);                                     // (the rubbered line)
     const tight = Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900;
-    for(const sd of [-1, 1]){ if(tight) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
+    for(const sd of [-1, 1]){ if(tight && !(KT && kgMouth(a, sd, H))) for(let k = 0; k < 2; k++){ const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, nx: (a.nx + c.nx)/2, ny: (a.ny + c.ny)/2 }, u = k ? m : a, v = k ? c : m; q4([e(u, sd*(H - 4)), e(v, sd*(H - 4)), e(v, sd*(H + 20)), e(u, sd*(H + 20))], k ? KG.white : KG.red, 0.8); }
       else q4([e(a, sd*(H - 13)), e(c, sd*(H - 13)), e(c, sd*(H - 8)), e(a, sd*(H - 8))], KG.edge, 0.8); } }
   /* the line, and the grid behind it: two by two, staggered */
   const SX = P.sx, gl = KT ? KT.lane : 62, x0 = SX - H + 14, w = (2*H - 28)/10, y = KG.line;
@@ -290387,7 +290392,6 @@ function kglDefine(id, D){
 /* ---- PICNIC PARK, the first: wide, fast sweeps round a pond; two mowers out on the grass that cross the road, a dirt path that cuts the far bend ---- */
 const PKP = { pond: { x: 33150, y: 12850, rx: 540, ry: 400 }, mow: [[32060, 11300, 0], [32700, 14190, 3.1]], span: 400, period: 7.5,
   tables: [[31000, 11350], [31450, 11200], [32800, 11200], [33860, 12860], [31600, 14370]], rugs: [[31200, 11520, 0.3, 0xd8352a], [30900, 11120, -0.2, 0x2f6fd0], [32900, 11400, -0.2, 0x2f6fd0], [33300, 13500, 0.6, 0xe8b32a], [34880, 11700, -0.4, 0xd8352a]],
-  folk: [[31110, 11440, -0.6], [31330, 11530, 2.2], [31570, 11290, 3.6], [32660, 11320, 0.4], [32920, 11290, 3.1], [33420, 13580, 3.4], [30700, 11900, 3.1], [30700, 12300, 3.1], [30700, 13050, 3.1]],
   beds: [[31250, 10990, 170, 60], [32520, 10900, 110, 100], [32950, 13500, 180, 70], [31695, 13150, 60, 200], [34850, 14500, 170, 120], [35000, 12100, 60, 170]] };
 const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cutHalf: 90,
   /* (up the start straight, round the top, down under the bridge, round the pond, up the bank and over it, and down to the last bend) */
@@ -290399,7 +290403,7 @@ const KGT = { picnic: { name: "Picnic Park", half: 230, lane: 100, sx: 30332, cu
   trees: [[29200, 14500], [29900, 14700], [29180, 15300], [30150, 15400], [29500, 15950], [30250, 16500], [29200, 16900], [29850, 17300], [30220, 17750], [29250, 17700], [30950, 11620], [31500, 11480], [31250, 11250], [32620, 11480], [33050, 11000], [33520, 11330], [32700, 10740], [32420, 10640], [32520, 13050], [32600, 13560], [33120, 13720], [33620, 13420], [33900, 12560], [34460, 12800], [34420, 13250], [34150, 13800], [31680, 12700], [31520, 13620], [31560, 14120], [31950, 14560], [31350, 14680], [32100, 14740], [35000, 14720], [34600, 14720], [35020, 11500], [34720, 11620], [34400, 11520], [34050, 11680], [34880, 11950], [35700, 10500], [36250, 10350], [36000, 10800], [35300, 10750], [29400, 10550], [29250, 11050], [31500, 14700]],
   lawn: 0x5e9e54, under: (S, P, q4, line) => pkpGround(S, P, q4, line), hazards: P => pkpMowers(P), stand: (M, P, dot) => pkpStand(M, P, dot), own: U => pkpOwn(U), cards: () => pkpCards(),
   movers: P => pkpMowers(P).map(m => ({ x: m.x, y: m.y, z: 0, yaw: m.yaw, roll: 0, pitch: 0, s: 0.8, haz: true, key: 'mow' + m.i, live: pkpMowerRide(m) })),
-  solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; for(const [a, b] of PKP.folk) if(Math.hypot(x - a, y - b) < R + 16) return true; return false; } } };
+  solid: (P, x, y, R) => { const O = PKP.pond, u = (x - O.x)/(O.rx + 26 + R), v = (y - O.y)/(O.ry + 26 + R); if(u*u + v*v < 1) return true; for(const [a, b] of PKP.tables) if(Math.abs(x - a) < 72 + R && Math.abs(y - b) < 58 + R) return true; return false; } } };
 /* its ground: the grass mown in stripes, the dirt path, the pond in its stone rim, rugs, flower beds */
 function pkpGround(S, P, q4, line){
   const cut = KGT.picnic.cut, HF = KGT.picnic.cutHalf, F = P.F, dot = (x, y, r, col, z, a, n, ry) => { const Q = []; n = n || 9; for(let i = 0; i < n; i++) Q.push([x + Math.cos(i/n*Math.PI*2)*r, y + Math.sin(i/n*Math.PI*2)*(ry || r)]); q4(Q, col, z, a); };
@@ -290413,10 +290417,10 @@ function pkpGround(S, P, q4, line){
   for(const [x, y, th, col] of PKP.rugs){ const c = Math.cos(th), s = Math.sin(th), n = 6, w = 26, at = (i, j) => { const u = (i - n/2)*w, v = (j - n/2)*w; return [x + c*u - s*v, y + s*u + c*v]; }; q4([at(-0.2, -0.2), at(n + 0.2, -0.2), at(n + 0.2, n + 0.2), at(-0.2, n + 0.2)], 0xf6f2e8, 0.5); for(let i = 0; i < n; i++) for(let j = 0; j < n; j++) if((i + j) % 2) q4([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], col, 0.55); }
   for(const [x, y, rx, ry] of PKP.beds){ dot(x, y, rx + 8, 0x8f897b, 0.44, 1, 26, ry + 8); dot(x, y, rx, 0x6d4f33, 0.45, 1, 26, ry); }
 }
-/* what the game draws itself: its picnic tables; its flowering shrubs in the beds and its own people (cards: kgvCard) */
+/* what the game draws itself: its picnic tables; its flowering shrubs in the beds (cards: kgvCard). Nobody watches from the grass (Sir, 2026-12-31: "lets get rid of the spectators in the infield") */
 function pkpOwn(U){ for(const [x, y] of PKP.tables) kgvOwn(U, x, y, (S, g) => S.drawPicnicTable(g, x, y, { x: 1, y: 0 })); }
 function pkpCards(){ const rr = mulberry32(0x71c1), o = [], B = [0xf25c7a, 0xffd23e, 0xf6f2e8, 0xb06ae0]; PKP.beds.forEach(([x, y, rx, ry], b) => { for(let i = 0; i < 15; i++){ const a = i*2.4, r = Math.sqrt((i + 0.5)/15)*0.82, k = (b + i % 2) % 4, v = i % 3; o.push({ x: x + Math.cos(a)*rx*r, y: y + Math.sin(a)*ry*r, s: 0.9 + rr()*0.25, key: 'shrub|' + k + v, draw: (Z, g) => Z.drawParkShrub(g, { x: 0, y: 0, r: 19, col: 0x4c8a44, bloom: B[k] }, mulberry32(77 + v)) }); } });
-  PKP.folk.forEach(([x, y, yaw], i) => { const L = streetLook(0x6a11 + i*37, { adult: true, aid: 'none', type: i % 2 ? 'man' : 'woman', sex: i % 2 ? 'm' : 'f' }); o.push({ x, y, yaw, s: 1, key: 'folk|' + i, draw: (Z, g, a) => Z.drawPersonHull(g, 0, 0, 0, a - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress, noShadow: true }) }); }); return o; }
+  return o; }
 /* the two mowers: out and back across the road, each at its own time (moving: live) */
 function pkpMowers(P){ const t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000, M = PKP;
   return M.mow.map(([x, y, ph], i) => { const q = (P._mw || (P._mw = {}))[i] || (P._mw[i] = kglNearS(P, x, y)), f = ((t + ph)/M.period) % 1, up = f < 0.5, w = up ? f*2 : 2 - f*2, v = (w*w*(3 - 2*w)*2 - 1)*M.span; const g = (f + 0.06) % 1, sm = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); }, tn = g < 0.5 ? 1 - sm(g/0.12) : sm((g - 0.5)/0.12);   // (he comes round at each end, never flips)
@@ -290425,11 +290429,10 @@ function pkpMowers(P){ const t = ((scn() ? scn().time.now : 0) - KGL.t0)/1000, M
    wheel of a ride-on built off the league's kart (KGL_OWN.keeper: the reel turning in front, a hood with lamps, the grass bag heaped behind) */
 function pkpMowerRide(m){ const R = PKP.ride || (PKP.ride = []), r = R[m.i] || (R[m.i] = { loadout: kglKart(m.i % 2 ? 'keeper2' : 'keeper', 0xe8622a, 0xf4ead0), wheelPhase: 0, moving: true }); r.wheelPhase += r.mx == null ? 0 : Math.min(20, Math.hypot(m.x - r.mx, m.y - r.my))/8; const now = scn() ? scn().time.now : 0;
   if(r.mx != null && Math.abs(m.v) > 235 && KGV.puffs.length < 80 && now > (r.t || 0)){ r.t = now + 90; for(const v of [-22, 22]) KGV.puffs.push({ x: m.x + Math.cos(m.yaw)*52 - Math.sin(m.yaw)*v, y: m.y + Math.sin(m.yaw)*52 + Math.cos(m.yaw)*v, z: 10 + (now % 7), l: 0.7, c: [0.42, 0.72, 0.3] }); } r.mx = m.x; r.my = m.y; return r; }
-/* what stands in the park: the picnics, their people, lampposts of bunting along the straight, a sign over the path */
+/* what stands in the park: the picnics, lampposts of bunting along the straight, a sign over the path */
 function pkpStand(M, P, dot){ const Q = PKP, wood = 0xb07a45, O = { x: 0, y: 0 };
   for(const [x, y] of Q.tables) dot(x + 8, y - 6, 88, 66, 0x1c3a1c, 0.2);
   for(const [x, y, th] of Q.rugs){ const o = { x, y, yaw: th }; M.box(o, 4, 44, -30, -4, 0, 21, wood); M.box(o, 3, 45, -31, -3, 18, 23, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -28, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -6, -3, 23, 36, _pdk(wood, 0.75)); M.box(o, 22, 26, -31, -3, 36, 39, _pdk(wood, 0.75)); }
-  for(const [x, y] of Q.folk) dot(x, y, 26, 22, 0x1c3a1c, 0.25);
   /* bunting down the inside of the start straight */
   for(let y = 13500; y > 11300; y -= 340){ const x = P.sx + P.half + 60; M.cyl(O, x, y, 0, 130, 5, 4, 6, 0xf6f2e8); if(y - 340 > 11300) for(let i = 0; i < 9; i++){ const a = y - 340*(i + 0.5)/9, z = 126 - Math.sin((i + 0.5)/9*Math.PI)*26; for(const n of [1, -1]) M.tri([x, a - 15, z], [x, a + 15, z], [x, a, z - 27], [n, 0, 0], [0xd8352a, 0xf2c230, 0x3f7fd0, 0xf6f2e8][i % 4]); } }
 }
@@ -290578,7 +290581,7 @@ function kgvDress(P, T, G, M, U, K, dot){ const ss = P.ss, N = P.N, H = P.half, 
   kgvRoadArt(P, T, G, K, rr, open);
   /* the kerbs stand up: a rise from the road, a crown, down to the grass */
   for(let i = 0; i < N; i++){ const a = ss[i], c = ss[(i + 1) % N]; if(a.z > 0 || c.z > 0 || !(Math.abs(a.k) > 1/900 || Math.abs(c.k) > 1/900)) continue; const m = { x: (a.x + c.x)/2, y: (a.y + c.y)/2, th: a.th + owWrapAngle(c.th - a.th)/2 };
-    for(const sd of [-1, 1]) for(const [p, q, col] of [[a, m, KG.red], [m, c, KG.white]]){ for(const [v0, z0, v1, z1, t] of [[-5, 0.6, 3, 5.5, 1], [3, 5.5, 14, 7, 1.04], [14, 7, 21, 0.4, 0.78]]) M.quad(e(p, sd*(H + v0), z0), e(q, sd*(H + v0), z0), e(q, sd*(H + v1), z1), e(p, sd*(H + v1), z1), t > 1 ? _pmix(col, 0xffffff, 0.12) : _pdk(col, t)); } }
+    for(const sd of [-1, 1]) if(!kgMouth(a, sd, H)) for(const [p, q, col] of [[a, m, KG.red], [m, c, KG.white]]){ for(const [v0, z0, v1, z1, t] of [[-5, 0.6, 3, 5.5, 1], [3, 5.5, 14, 7, 1.04], [14, 7, 21, 0.4, 0.78]]) M.quad(e(p, sd*(H + v0), z0), e(q, sd*(H + v0), z0), e(q, sd*(H + v1), z1), e(p, sd*(H + v1), z1), t > 1 ? _pmix(col, 0xffffff, 0.12) : _pdk(col, t)); } }
   /* the grass: tufts, thick by the road and thinner away from it, and wildflowers in drifts */
   const blade = (x, y, h, w, l, col) => { const a = rr()*6.2832, c = Math.cos(a), s = Math.sin(a); M.tri([x - s*w, y + c*w, 0], [x + s*w, y - c*w, 0], [x + c*l, y + s*l, h], [0, 0, 1], col); }, GR = [0x4c8f45, 0x6fb35c, 0x85c069, 0x3f7f3e, 0x9acb6e];
   const tuft = (x, y, k) => { dot(x + 2, y - 2, 9*k, 7*k, 0x1c3a1c, 0.2); for(let i = 0; i < 6; i++) blade(x + (rr() - 0.5)*11*k, y + (rr() - 0.5)*11*k, (9 + rr()*10)*k, 2.6*k, 7*k*rr(), GR[(rr()*5) | 0]); };
