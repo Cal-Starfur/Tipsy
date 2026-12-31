@@ -5079,7 +5079,7 @@ const WILLIAM_FITS = [
     shorts:{ c:0xc8b48a, dk:0xa08e6a } }
 ];
 /* the rubber masks' own colours (uniform.rubber: the porch pirates') */
-const RUBBER_C = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xd8d6cc, frog: 0x5a7a38 };
+const RUBBER_C = { grin: 0xece4d4, gull: 0xf4f4f0, pig: 0xc79a98, skull: 0xe6dfc8, clown: 0xd8d6cc, frog: 0x5a7a38, bear: 0x9a6a40, bala: 0x1e2024 };
 /* WILLIAM ON THE PEOPLE'S BODY (Sir, 2026-10-27: "he uses the old flat body ... give him the new body"): the heavier
    man's build (PEOPLE_HEAVY, or the fit's own body) in his fit -- the loud shirt with its print (uniform.print), bermudas of the same, the
    clashing bucket hat (uniform.bucket), beard (uniform.beard), the gold chain, white sneakers.
@@ -222410,93 +222410,93 @@ const SHIFT_GANGS = (() => {
   return {
     kickstand: { shift: 'nw-kickstand-works', name: 'The Yard Crew', crew: [
       { who: 'Fence cutter', base: 'man', sex: 'm', takes: 'the fence', how: 'snips a hole at the back fence with bolt cutters',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Van driver', base: 'man', sex: 'm', takes: 'scooters and crates', how: 'backs a plain van up to the gate',
-        wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { cap: cap(0x2a2e36), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { cap: cap(0x2a2e36), mask: 0x3a3428, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
       { who: 'Rack climber', base: 'woman', sex: 'f', takes: 'batteries', how: 'climbs the racks and drops packs down',
         wear: { shirt: C(0x3a4658), pants: C(0x1a1a1e), uniform: { vest: C(0xff7a1a), hivis: true, hat: hat('hardhat', 0xe8c15a), mask: 0x3a3f46, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } } ],
       critters: [] },
     campus: { shift: 'nw-campus', name: 'Northgate pranksters', colors: [0x2a6a3a, 0xe8c15a], crew: [
       { who: 'Mascot snatcher', base: 'teen', sex: 'm', takes: 'the mascot costume', how: 'runs off with the costume over a shoulder',
-        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { vest: C(0x2a6a3a), cap: cap(0x2a6a3a, 0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { vest: C(0x2a6a3a), rubber: 'bear' }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
       { who: 'Tower painter', base: 'teen', sex: 'f', takes: 'the bell tower', how: 'paints NORTHGATE on its face',
-        wear: { shirt: C(0x2a6a3a), pants: C(0x3a4658), uniform: { band: C(0xe8c15a) }, shoe: [0xe2483d, 'sneaker'], hair: 'pony' } },
+        wear: { shirt: C(0x2a6a3a), pants: C(0x3a4658), uniform: { domino: 0xe8c15a }, shoe: [0xe2483d, 'sneaker'], hair: 'pony' } },
       { who: 'Statue dresser', base: 'teen', sex: 'm', takes: 'the founder\'s statue', how: 'puts a party hat and a scarf on it',
-        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { partyHat: C(0x2a6a3a), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
+        wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { hockey: true, beanie: C(0x2a6a3a) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
       { who: 'TP thrower', base: 'teen', sex: 'f', takes: 'the quad\'s trees', how: 'throws toilet paper up into them',
-        wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a6a3a), beanie: C(0xe8c15a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
+        wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a6a3a), beanie: C(0xe8c15a), mask: 0xe8c15a, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
       critters: [] },
     fairground: { shift: 'nw-fairground', name: 'The Midway kids', crew: [
       { who: 'Carousel rider', base: 'kid', sex: 'm', takes: 'the carousel', how: 'sneaks on and gets it turning',
-        wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { cap: cap(0x4f9ad8) }, shoe: [0xf6f6f2, 'sneaker'] } },
+        wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { domino: 0xe2483d }, shoe: [0xf6f6f2, 'sneaker'] } },
       { who: 'Gondola climber', base: 'kid', sex: 'f', takes: 'a Ferris wheel gondola', how: 'climbs into the bottom car',
-        wear: { shirt: C(0xffb02e), pants: C(0x5a5e66), uniform: { band: C(0xff4fa3) }, shoe: [0xe2483d, 'sneaker'] } },
+        wear: { shirt: C(0xffb02e), pants: C(0x5a5e66), uniform: { rubber: 'bear' }, shoe: [0xe2483d, 'sneaker'] } },
       { who: 'Prize grabber', base: 'teen', sex: 'm', takes: 'the arcade\'s prize booth', how: 'reaches over for the big bear',
-        wear: { shirt: C(0x7fd36a), pants: C(0x2b2d33), uniform: { hood: hood(0x7fd36a) }, shoe: [0x4f9ad8, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0x7fd36a), pants: C(0x2b2d33), uniform: { hood: hood(0x7fd36a), mask: 0x2a2e36, gaiter: true }, shoe: [0x4f9ad8, 'sneaker'], hair: 'crop' } } ],
       critters: [['raccoon', true], ['gull', false]] },
     market: { shift: 'nw-market', name: 'Stall raiders', light: true, crew: [
       { who: 'Fruit lifter', base: 'man', sex: 'm', takes: 'a crate of fruit', how: 'lifts it off the stall under the awning',
-        wear: { shirt: C(0x6b4a34), pants: C(0x3a4658), uniform: { hat: hat('bucket', 0x4a4a40) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x6b4a34), pants: C(0x3a4658), uniform: { hat: hat('bucket', 0x4a4a40), mask: 0x6b4a34, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Spice sneak', base: 'woman', sex: 'f', takes: 'a spice sack', how: 'drags it off along the back of the stalls',
         wear: { shirt: C(0x8a2a24), pants: C(0x2b2d33), uniform: { hood: hood(0x8a2a24), mask: 0x3a3428, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'long' } },
       { who: 'Cheese roller', base: 'man', sex: 'm', takes: 'a cheese wheel', how: 'rolls it off down the aisle',
-        wear: { shirt: C(0xe8c15a), pants: C(0x5a5444), uniform: { beanie: C(0x2a5a3a), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+        wear: { shirt: C(0xe8c15a), pants: C(0x5a5444), uniform: { beanie: C(0x2a5a3a), domino: 0x1a1a1e }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
       critters: [['raccoon', true], ['possum', true], ['gull', false], ['cat', true]] },
     boatyard: { shift: 'nw-boatyard', name: 'Dockside crew', crew: [
       { who: 'Motor thief', base: 'man', sex: 'm', takes: 'an outboard motor', how: 'unbolts it off a boat on its stand',
         wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Dinghy borrower', base: 'woman', sex: 'f', takes: 'a dinghy', how: 'drags it to the slip',
-        wear: { shirt: C(0x23304a), pants: C(0x3a4658), uniform: { beanie: C(0xe2483d) }, shoe: [0x1a1a1e, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x23304a), pants: C(0x3a4658), uniform: { rubber: 'bala', rubC: 0x23304a }, shoe: [0x1a1a1e, 'boot'], hair: 'pony' } },
       { who: 'Rope snatcher', base: 'man', sex: 'm', takes: 'rope and buoys', how: 'piles them in a handcart',
-        wear: { shirt: C(0x3a3f2e), pants: C(0x5a5444), uniform: { cap: cap(0x23304a), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } } ],
+        wear: { shirt: C(0x3a3f2e), pants: C(0x5a5444), uniform: { cap: cap(0x23304a), vest: C(0x1e2024), mask: 0x3a3f2e, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } } ],
       critters: [['sea lion', false], ['gull', false], ['otter', false]] },
     glasshouses: { shift: 'nw-glasshouses', name: 'Party crashers', crew: [
       { who: 'Deck crasher', base: 'man', sex: 'm', takes: 'a deck', how: 'turns its speaker up and dances',
-        wear: { shirt: C(0xff7aa8), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { glasses: 0x1c1e24, chain: 0xe8c15a }, shoe: [0x3a2e24, 'sandal'], hair: 'crop' } },
+        wear: { shirt: C(0xff7aa8), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { domino: 0xe8c15a, chain: 0xe8c15a }, shoe: [0x3a2e24, 'sandal'], hair: 'crop' } },
       { who: 'Hot-tub sneak', base: 'woman', sex: 'f', takes: 'a hot tub', how: 'climbs the deck rail to get in',
-        wear: { shirt: Object.assign(C(0x2fbfae), { tank: true }), pants: Object.assign(C(0x1a1a1e), { shorts: true }), uniform: { hat: hat('sunhat', 0xf2e6c8) }, shoe: [0xe2483d, 'sandal'], hair: 'long' } },
+        wear: { shirt: Object.assign(C(0x2fbfae), { tank: true }), pants: Object.assign(C(0x1a1a1e), { shorts: true }), uniform: { hat: hat('sunhat', 0xf2e6c8), domino: 0xff4fa3 }, shoe: [0xe2483d, 'sandal'], hair: 'long' } },
       { who: 'Bonfire starter', base: 'man', sex: 'm', takes: 'the beach under the decks', how: 'lights a fire on the sand',
-        wear: { shirt: C(0x4f9ad8), pants: C(0x2b3a4a), uniform: { hood: hood(0x4f9ad8), partyHat: C(0xffd34a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
+        wear: { shirt: C(0x4f9ad8), pants: C(0x2b3a4a), uniform: { hood: hood(0x4f9ad8), hockey: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } } ],
       critters: [['sea lion', false], ['crab', false]] },
     vineyard: { shift: 'nw-vineyard', name: 'Moonlight pickers', crew: [
       { who: 'Night picker', base: 'woman', sex: 'f', takes: 'bunches off the vines', how: 'fills a picking tub down a row',
         wear: { shirt: C(0x3a4a6a), pants: C(0x5a5444), uniform: { hat: hat('sunhat', 0xd8c49a), mask: 0x6a1a28, gaiter: true }, shoe: [0x5c4530, 'boot'], hair: 'long' } },
       { who: 'Crate loader', base: 'man', sex: 'm', takes: 'crates at the crush shed', how: 'loads them on a pickup',
-        wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { hat: hat('cowboy', 0x3a2e24) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { hat: hat('cowboy', 0x3a2e24), mask: 0x8a2a24, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Barrel roller', base: 'man', sex: 'm', takes: 'a wine barrel', how: 'rolls it out of the tasting room',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { beanie: C(0x6a1a28), vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { rubber: 'bala', rubC: 0x6a1a28, vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
       critters: [['raccoon', true], ['deer', true]] },
     golf: { shift: 'nw-golf', name: 'Back nine joyriders', crew: [
       { who: 'Cart joyrider', base: 'teen', sex: 'm', takes: 'a golf cart', how: 'drives it round the greens',
-        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { hat: hat('visor', 0xe2483d) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
+        wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { hat: hat('visor', 0xe2483d), domino: 0x1a1a1e }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
       { who: 'Flag thief', base: 'teen', sex: 'f', takes: 'the pin flags', how: 'pulls them out hole by hole',
-        wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { cap: cap(0xf6f6f2) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
+        wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { cap: cap(0xf6f6f2), mask: 0xf6f6f2, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
       { who: 'Ball snatcher', base: 'man', sex: 'm', takes: 'the range\'s balls', how: 'scoops them into a bucket',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x3a3f46, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
       critters: [['gopher', false], ['goose', false]] },
     solar: { shift: 'nw-solar', name: 'Copper cutters', crew: [
       { who: 'Cable cutter', base: 'man', sex: 'm', takes: 'copper cable', how: 'cuts it from under the panel rows',
-        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { beanie: C(0x1a1a1e), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { rubber: 'bala', rubC: 0x3a3f2e }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
       { who: 'Panel lifter', base: 'woman', sex: 'f', takes: 'a solar panel', how: 'unbolts it and carries it off',
-        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Van driver', base: 'man', sex: 'm', takes: 'the haul', how: 'waits on the service track, lights off',
-        wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { cap: cap(0x1e2024), glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { cap: cap(0x1e2024), mask: 0x1e2024, gaiter: true }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
       critters: [['coyote', true], ['owl', false]] },
     storage: { shift: 'nw-storage', name: 'Unit burglars', crew: [
       { who: 'Bolt cutter', base: 'man', sex: 'm', takes: 'a unit\'s padlock', how: 'cuts it and rolls the door up',
-        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { beanie: C(0x1a1a1e), mask: 0x1e2024, gaiter: true, glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
+        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
       { who: 'Dolly pusher', base: 'man', sex: 'm', takes: 'a unit\'s boxes', how: 'wheels them out on a dolly',
-        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
+        wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { cap: cap(0x3a4658), vest: C(0x2a2c30), mask: 0x2a2c30, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
-        wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { hood: hood(0x5a1e22), glasses: 0x1c1e24 }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
+        wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { hood: hood(0x5a1e22), hockey: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
       critters: [['raccoon', true]] },
     sunset: { shift: 'nw-sunset-terrace', name: 'Doorstep pirates', crew: [
       { who: 'Parcel grabber', base: 'man', sex: 'm', takes: 'a holiday parcel', how: 'runs up the path and off with it',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { hood: hood(0x2a2e36), mask: 0x2a2c30, gaiter: true }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } },
       { who: 'Fake courier', base: 'woman', sex: 'f', takes: 'parcels on the step', how: 'walks up as if delivering, walks off with them',
-        wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
+        wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a), mask: 0x33363c, gaiter: true }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Lookout on a bike', base: 'teen', sex: 'm', takes: 'the street', how: 'circles the block and whistles',
-        wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { beanie: C(0x1a1a1e) }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
+        wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { beanie: C(0x1a1a1e), domino: 0xe2483d }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
       critters: [['dog', true], ['raccoon', true]] },
   };
 })();
@@ -222511,6 +222511,8 @@ function shiftGangLook(gid, i){
   { const hc = [0x2a2420, 0x3a2e24, 0x1c1a18, 0x6a5a3a, 0x4a3426][h % 5];
     out.hair = L.hair && typeof L.hair === 'object' ? Object.assign({}, L.hair, { c: hc, dk: _pdk(hc, 0.8) }, W.hair ? { style: W.hair } : {})
       : { c: hc, dk: _pdk(hc, 0.8), style: W.hair || (m.sex === 'f' ? 'pony' : 'crop') }; }   // (a bare colour from the roll: an elder's grey)
+  { const U = out.uniform; if(U.rubber){ const mc = U.rubC || RUBBER_C[U.rubber]; out.hair = { c: _pdk(mc, 0.86), dk: _pdk(mc, 0.7), style: 'buzz' };
+    if(U.rubber === 'bala' && !U.cap && !U.hat && !U.hood) out.uniform = Object.assign({}, U, { beanie: _pcol(mc) }); } }   // (the balaclava's knit crown: the head's top is the skin's under a buzz cut, so its own knit over it)   // (under a pull-over mask the head is the mask's: no hair out of it, as nwPirateLook's)
   return (C[key] = out);
 }
 /* where everyone is: the wagon (x, y, fdir, rear open 0..1, the back's looks, whether its driver is in), the officer, the held */
@@ -252146,7 +252148,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       else {
       /* (under a rubber mask there is no head to draw: the mask is his face -- its colour the head's own, no face beneath, and with the hood up no hair -- Sir, 2026-12-28: "can we just build him with the mask
          as his face and the hood so no hair") */
-      const hSkin = !RB && uniform && uniform.rubber ? { c: RUBBER_C[uniform.rubber] || 0xece4d4, dk: _pdk(RUBBER_C[uniform.rubber] || 0xece4d4, 0.86) } : pSkin;
+      const hSkin = !RB && uniform && uniform.rubber ? { c: uniform.rubC || RUBBER_C[uniform.rubber] || 0xece4d4, dk: _pdk(uniform.rubC || RUBBER_C[uniform.rubber] || 0xece4d4, 0.86) } : pSkin;   // (rubC: a knit balaclava's own colour)
       if(FB){ if(hairStyle === 'mohawk' && !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie || uniform.cap || uniform.hat || uniform.bucket))) FB.crest(); FB.skull(hSkin.c, !(uniform && (uniform.rubber || uniform.hoodUp || uniform.beanie)) && !['long', 'bob', 'curlsBig'].includes(hairStyle)); } else { prism(0, 0, r*hx, r*hy, z0, zj, hSkin, { bot: kc, noTop: true, n: 12, soft: !RB });            // the jaw, in to the chin (fuller on a heavier build; a maker's own)
       if(HS && HS.dome){ const K = 6, dm = t => tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - t*t));   // (a dome: the crown in bands, rounding over to its lid)
         for(let i = 0; i < K; i++){ const fA = dm(i/K), fB = dm((i + 1)/K); prism(0, 0, r*hx*fA, r*hy*fA, zj + (z1 - zj)*i/K, zj + (z1 - zj)*(i + 1)/K, pSkin, { top: fB/fA, noTop: i < K - 1, edge: false, n: 12, topCol: hullTones(pSkin).c }); } }
@@ -252409,11 +252411,22 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         const RUBC = RUBBER_C, fwd = faceB > -0.15, hb = r*hy + 0.8;
         const disc = (cx2, yy, cz, rw, rh, col) => { const pts = []; for(let i = 0; i < 10; i++){ const an = i/10*Math.PI*2; pts.push(G(cx2 + Math.cos(an)*rw, yy, cz + Math.sin(an)*rh)); } this.quadOn(g, pts, col); };
         /* (hoodless, the mask is the whole head, a rubber pull-over: round the back and over the crown in its own colour, then its face) */
-        if(!uniform.hoodUp){ const mc = RUBC[rk] || 0xece4d4, md = _pdk(mc, 0.78);
+        if(!uniform.hoodUp){ const mc = uniform.rubC || RUBC[rk] || 0xece4d4, md = _pdk(mc, 0.78);
           wrap(1.2, Math.PI*2 - 1.2, z0 - 0.6, z1 + 0.6, rk === 'frog' ? 0x3a5424 : rk === 'gull' ? 0xa3a9b2 : md, r*0.12);
         }   // (its crown: the buzz cut under it laid in the mask's colour, close to the head -- nwPirateLook, NW_RUB_TOP)
-        wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, RUBC[rk] || 0xece4d4, 0.7);
-        if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
+        wrap(-1.35, 1.35, z0 - 0.4, z1 - hz*0.1, uniform.rubC || RUBC[rk] || 0xece4d4, 0.7);
+        /* (the shift gangs' full-head masks, Sir, 2026-12-31: "they need to have masks they don't all need to be animals like or scary": 'bala' a knit
+           balaclava in its own colour (uniform.rubC), its eye slot open on the skin and the eyes in it, a ribbed rim round the slot; 'bear' a friendly
+           mascot bear, round ears on the crown, a pale muzzle stood out, a button nose) */
+        if(rk === 'bala'){ const kc = uniform.rubC || 0x1e2024;
+          wrap(-0.8, 0.8, fz - r*0.1, fz + r*0.24, _pdk(kc, 1.3), 0.75); wrap(-0.68, 0.68, fz - r*0.05, fz + r*0.19, pSkin.c, 0.8);   // the slot's rib, the skin in it (under the knit crown's rim)
+          for(const sd of [-1, 1]){ wrap(sd*0.18, sd*0.48, fz - r*0.01, fz + r*0.15, 0xf4f2ec, 0.85); wrap(sd*0.27, sd*0.39, fz + r*0.01, fz + r*0.13, ink, 0.9); } }   // the eyes
+        else if(rk === 'bear'){ const bc = RUBC.bear;
+          for(const sd of [-1, 1]){ disc(sd*r*0.62, 0, z1 + r*0.05, r*0.3, r*0.3, _pdk(bc, 0.86)); if(fwd) disc(sd*r*0.62, r*0.2, z1 + r*0.05, r*0.16, r*0.16, 0xe8c8a0); }   // the ears, their insides
+          for(const sd of [-1, 1]) wrap(sd*0.24, sd*0.5, fz + r*0.12, fz + r*0.3, ink, 0.85);   // the eye holes
+          if(fwd){ disc(0, hb + 0.8, fz - r*0.22, r*0.42, r*0.3, 0xe8c8a0); disc(0, hb + 1.6, fz - r*0.12, r*0.14, r*0.1, 0x2a1a12);   // the muzzle, the nose
+            this.quadOn(g, [G(-r*0.16, hb + 1.4, fz - r*0.34), G(r*0.16, hb + 1.4, fz - r*0.34), G(0, hb + 1.5, fz - r*0.42)], 0x6a3a2a); } }   // a smile
+        else if(rk === 'frog'){ wrap(-1.35, 1.35, z1 - hz*0.36, z1 - hz*0.1, 0x3a5424, 0.8); wrap(-0.95, 0.95, z0 - 0.4, fz - r*0.5, 0x8a9a5a, 0.8);
           wrap(-1.05, 1.05, fz - r*0.52, fz - r*0.3, 0x1a0306, 0.9); for(let k = -4; k <= 4; k++) wrap(k*0.2 - 0.05, k*0.2 + 0.05, fz - r*0.4, fz - r*0.3, 0xe8e4c8, 0.95); }   // (made scary: swamp-dark, the mouth split wide on needle teeth)                                            // the frog's green crown, pale chin, its wide mouth
         else if(rk === 'pig'){ for(const sd of [-1, 1]){ wrap(sd*0.22, sd*0.62, fz + r*0.08, fz + r*0.32, ink, 0.85); wrap(sd*0.36, sd*0.46, fz + r*0.16, fz + r*0.24, 0xc0281e, 0.9); }   // deep eye holes, a red eye far in (made scary)
           wrap(-0.5, 0.5, fz - r*0.64, fz - r*0.4, 0x120202, 0.85); for(const sd of [-1, 1]) wrap(sd*0.34, sd*0.46, fz - r*0.5, fz - r*0.18, 0xe8d690, 0.95);   // the dropped jaw, its tusks
@@ -252445,6 +252458,16 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         /* (lifted off the face, Sir, 2026-12-22: "just the hats were too low it was covering their faces": the crown from the brow up, its rim over it) */
         prism(0, -r*0.03, r*hx*1.2, r*hy*1.2, z1 - hz*0.16, z1 + 3.8, hu, { top: 0.8, n: 12 });               // its crown, round and close, out past the brow (short of it, the bare forehead stood out in front, seen from behind and the side)
         wrap(-1.22, 1.22, z1 + 0.2, z1 + 1.8, hu.dk, r*0.14); }                                              // its edge, over the brow
+      /* THE FRONT-ONLY MASKS (the shift gangs, Sir, 2026-12-31): their face shows round them, the head and hair their own. uniform.domino a
+         band across the eyes in its colour, open round each eye (the real eyes show through); uniform.hockey a white goalie's mask over the face,
+         its eye holes, a few breathing holes and a red stripe up its middle */
+      if(uniform && uniform.domino && !RB && faceB > -0.6){ const dc = uniform.domino, ink2 = _pdk(dc, 0.6), zA = fz + r*0.02, zB = fz + r*0.38;
+        for(const [a0, a1] of [[-1.12, -0.6], [-0.18, 0.18], [0.6, 1.12]]) wrap(a0, a1, zA, zB, dc, 0.8);
+        wrap(-0.6, 0.6, zB - r*0.08, zB, dc, 0.8); wrap(-0.6, 0.6, zA, zA + r*0.07, dc, 0.8); wrap(-1.12, 1.12, zA - r*0.03, zA, ink2, 0.8); }
+      if(uniform && uniform.hockey && !RB && faceB > -0.6){ const hc = uniform.hockey === true ? 0xf2f0ea : uniform.hockey, ink3 = 0x181818;
+        wrap(-1.0, 1.0, fz - r*0.72, fz + r*0.56, hc, 0.9); wrap(-0.12, 0.12, fz - r*0.72, fz + r*0.56, 0xc0281e, 0.95);   // the mask, its stripe
+        for(const sd of [-1, 1]){ wrap(sd*0.22, sd*0.6, fz + r*0.08, fz + r*0.3, ink3, 0.95);   // the eye holes
+          for(const [ax, az] of [[0.3, -0.18], [0.5, -0.32], [0.3, -0.46], [0.66, -0.06]]) wrap(sd*ax - 0.04, sd*ax + 0.04, fz + r*az - 0.5, fz + r*az + 0.5, ink3, 0.95); } }   // its breathing holes
       if(uniform && uniform.rubber === 'frog' && !RB && faceB > -0.15){ const hb = r*hy + 0.8;   // (the frog's eyes, stood out over the brow: after the hood, whose rim they sit on)
         for(const sd of [-1, 1]){ const e = G(sd*r*0.42, hb - 0.6, fz + r*0.62), pu = G(sd*r*0.42, hb + 1.4, fz + r*0.62);
           g.fillStyle(0x2a3a16, 1); g.fillCircle(e.x, e.y, r*0.34*this.K); g.fillStyle(0xf0c828, 1); g.fillCircle(e.x, e.y, r*0.26*this.K); g.fillStyle(0x050505, 1); g.fillEllipse(pu.x, pu.y, r*0.1*this.K, r*0.42*this.K); } }   // (yellow, a black slit)
