@@ -6553,12 +6553,13 @@
 },
 {
 "id": "fleet-housing-by-slice",
-"title": "Fleet housing follows the unlock (Sir, 2026-12-31): each fleet hall is in the hood/slice of the missions that unlock its vehicles (the Heavy Yard in Warehouse District holds four vehicles unlocked in the Flats and at Mirador Heights; air taxi, planes and forklift likewise); every planned hall marked on the city plan map, built or not -- the boathouse, Marina road bays, site shed, airfield hangar and a plane hangar are not on it yet",
+"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); an airstrip on Scooter Row's east edge with hangars on the block beside it (air taxi, delivery plane, cargo drone); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
 "spec": "docs/fleet-unlock-and-housing.md",
 "group": "Season 1: to build -- Fleet and missions",
 "deps": [],
 "status": "pending",
-"orig_group": "Fleet and missions"
+"orig_group": "Fleet and missions",
+"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449 / plb105818,22700 and the east lawn x 110260-113060, y 21161-24639. Needs Sir's yes on each site"
 },
 {
 "id": "mt-byways",

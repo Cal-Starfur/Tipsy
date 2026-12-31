@@ -50,28 +50,25 @@ The cargo bot and courier bot are open from the start. Saves: unlocks derive fro
 
 **Ambient fleet.** Section 5 of the redesign (unlocked vehicles working in town) is not built: the `ambient` field on each `FLEET` entry is data only.
 
-## 2. Housing follows the unlock (Sir, 2026-12-31)
+## 2. Fresh depot assignment (Sir, 2026-12-31: "start fresh ... anything not unlocked in the Flats and doesn't have a depot yet will need to be placed")
 
-The rule: the mission that unlocks a vehicle is in the hood/slice that will house it. Checked against what is built and what is planned (the hood of a mission not yet built is where its named place stands):
+The rule: the mission that unlocks a vehicle is in the hood that houses it, in that hood's season. The new hoods are mostly unbuilt, so depots and missions are placed together on the city plan map. What is unlocked in the Flats keeps a Flats depot; everything else is placed below. Sites are real plan blocks (`plBlocks(P).list` keys) or edge lawn from `docs/city-plan.md`; all of them are on the map now, labelled "(planned)".
 
-| Vehicle | Unlock mission, where | Home today / planned | Match |
+**Stays in the Flats (Season One, unchanged):** Drone Hangar (built, block 0,7: delivery drone); the boathouse in the harbor basin (survey boat, water taxi; the Harbour Survey and Feeding Time missions); the Marina Parking road bays (robotaxi, shuttle, and the sweeper, which unlocks at the Veterans Memorial and so leaves the Heavy Yard); the airfield hangar (heavy-lift drone, Letters on the Hill); Gideon and the patrol robot at charging depots. None of the Flats' halls except the drone hangar is switched on yet.
+
+| Hood (season) | Depot, site | Vehicles | Missions there |
 |---|---|---|---|
-| Delivery drone | Lighthouse Run, Pelican Harbor (Flats, Season 1) | Drone Hangar, Flats 0,7 (built, on the map) | yes |
-| Survey boat | Harbour Survey, Pelican Harbor (Season 1) | boathouse, harbor basin (off, not on the map) | yes, not built |
-| Gideon, patrol robot | Brew & Bolt; Vista Ridge post (Season 1) | charging depots (on the map) | yes |
-| Robotaxi, shuttle | The Getaway, Sun Deck; Sunset Salute, Veterans Memorial (Flats) | Marina Parking road bays, Flats (off) | same hood, not built |
-| Water taxi | Feeding Time, Sunset Pier (Flats) | boathouse (off) | yes, not built |
-| Heavy-lift drone | Letters on the Hill (Flats) | airfield hangar (off, not on the map) | same hood, not built |
-| Sweeper | Sunset Salute, Veterans Memorial (Flats) | Heavy Yard, **Warehouse District** | **no** |
-| Garbage truck | Contest Day (dropped from the queue) | Heavy Yard, Warehouse District | **no mission** |
-| Dump truck, semi | Topping Out, Moving Day, Mirador Heights (the redesign put it in The Bluffs) | Heavy Yard, Warehouse District | **no** |
-| Forklift | Topping Out, Mirador Heights | shed at Lagoon Market Hall, Flats (off) | **no** |
-| Warehouse robot | Warehouse District's season (Sir, 2026-12-11) | no depot marked there | planned yes |
-| Air taxi | Fire Watch, Sierra Palma lookout (foothills) | airfield hangar (off) | **no** |
-| Delivery plane, cargo drone | Air Mail (Mirador Heights), Lookout Supply (Sierra Palma lookout) | no plane hangar exists | **no** |
-| Delivery pod | Beach Fest, Driftwood Beach Club | Marina Parking (off) | to check |
+| **Warehouse Dist.** (2) | **Heavy Yard**, stays (`plb34512,32144`, built) | semi, garbage truck, dump truck; the fourth lane is free (the sweeper left) | Moving Day (semi); Topping Out (dump truck); a bin-day run for the garbage truck (Contest Day was dropped) |
+| | **Site shed**, new, the block beside the Heavy Yard (`plb36847,33545`), its building site on the same block | forklift | Topping Out (forklift's leg) |
+| | a charging depot for lease (the plan's own badges; the Kickstand Works end) | warehouse robot | Number 4 Builds a Winner, re-homed here (`so-warehouse-unlock`) |
+| **Market Dist.** (3) | **Fleet road bays**, new, a commercial block near the south coast (`plb32037,75449`) | delivery pod | Beach Fest at Driftwood Beach Club |
+| **Scooter Row** (4) | **Fleet airstrip**, new, on the east edge lawn (x 110260-113060, y 21161-24639, the Petting farm's site, 648: it moves) with the **fleet hangars** on the block beside it (`plb105818,22700`) | air taxi, delivery plane, cargo drone | Fire Watch (the lookout over Scooter Row, where the High Plateau Traverse ends), Air Mail (to Mirador, the lake and trailhead on the same edge), Lookout Supply (supply runs to that lookout) |
 
-So only the Season One four and the boats line up. The Heavy Yard is the one that breaks it: it is built in Season 2's hood but its four vehicles unlock in the Flats and at Mirador Heights. To follow the rule each hall is sited in (or each mission moved to) the hood of the vehicles it holds, and every planned hall goes on the city plan map as soon as it is sited, built or not (queue item `fleet-housing-by-slice`).
+Notes and open points:
+- "Mirador Heights" and "the Sierra Palma lookout" are taken as Scooter Row's east hills (Mirador Lake, the trailhead, the bike park, the traverse's lookout over the hood); the old redesign had put Mirador Heights in The Bluffs.
+- The airstrip needs a plane hangar kit (`planeHangar` is named, not built) and a runway; the two planes wait on the flight controller (P9) either way. The air taxi can come first.
+- The season order follows the hoods: Warehouse Dist. 2, Market Dist. 3, Scooter Row 4. Until a hood's season opens its depot stays shut and its vehicle shows "Comes in <hood>'s season" in the Fleet tab (today the generic "a later season", `F.later`).
+- The Heavy Yard being the one hall already built in a later hood is why it stays: its missions move to it.
 
 ## 3. The plan
 
