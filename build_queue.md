@@ -49,6 +49,7 @@ graph LR
   sugar-fairgrounds --> fair-barn
   sugar-fairgrounds --> fair-games
   sugar-fairgrounds --> fair-food
+  sugar-fairgrounds --> fair-bigtop
   ul-boardwalk --> map-pier-plaza
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
@@ -426,12 +427,13 @@ graph LR
 - [?] `edge-scout-camp` Scout camp (north edge, Sugar Hill, Season 1; plan blocks 402, 223 + lawn x 44381-48400, y -3560--760): cabins, a campfire ring, a flagpole and a canoe rack [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [?] `edge-ferris-trailhead` Ferris Climb trailhead (north edge, Sugar Hill, Season 1; plan block 224 + lawn x 49398-54200, y -2060--760): car park, trail map board, fountain and snack hut where the Ferris Climb leaves the top street (x 53176) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [?] `sugar-fairgrounds` The fairgrounds (Sugar Hill, round the carousel): the wall, four gates, paths, two car parks and the Ferris wheel, over plan blocks 224-228 and the streets between them (Sir, 2026-12-31: "Let's build it". Agreed: a wall round it at the kerb, no sidewalk outside it; the Ferris wheel in the middle of the midway, north of the carousel. Parking on block 304 and block 667 with the triangle beside it. The streets round it and the top street by the Ferris Climb trailhead are open. The depot for lease on 224 moved. The rest of the drawing: fair-coaster, fair-swing, fair-bumper, fair-barn, fair-games, fair-food) [docs/city-plan/fairgrounds.png (drawn by fairgrounds.js beside it). Sir, 2026-12-30: "im thinking we make this the fair grounds"; "draw the fairgroudn here and even over the roadways the fairgroudns will have its ouwn paths inside of it and it will need parking"; "No side walk that should be a wall around the park"; "We need a Ferris wheel where the fountain is planned"]
-- [ ] `fair-coaster` Fairgrounds: the roller coaster, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
-- [ ] `fair-swing` Fairgrounds: the swing ride, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
-- [ ] `fair-bumper` Fairgrounds: the bumper cars, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
-- [ ] `fair-barn` Fairgrounds: the show barn, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
-- [ ] `fair-games` Fairgrounds: the games row along the midway, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
-- [ ] `fair-food` Fairgrounds: the food court and the toilets, where the drawing puts it (On the drawing Sir approved, 2026-12-31. One at a time) [docs/city-plan/fairgrounds.png]
+- [?] `fair-coaster` Fairgrounds: the roller coaster, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [?] `fair-swing` Fairgrounds: the swing ride, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [?] `fair-bumper` Fairgrounds: the bumper cars, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [?] `fair-barn` Fairgrounds: the show barn, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [?] `fair-games` Fairgrounds: the games row along the midway, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [?] `fair-food` Fairgrounds: the food court and the toilets, where the drawing puts it (Sir, 2026-12-31: "Let's build all of the pieces of the fairgrounds now". In FAIR_RIDES) [docs/city-plan/fairgrounds.png]
+- [!] `fair-bigtop` Fairgrounds: a circus big top on the picnic lawn, with a show inside he can drive in and watch (proposed; Sir to say) (Sir, 2026-12-31: "Is there a circus big top anywhere with a show inside?"; "Is there room for one?". Measured: a round tent of radius about 600 at (52100, 1950), no path moved; the six picnic tables would go by the food court. Waiting on his yes) [docs/city-plan/fairgrounds.png]
 - [ ] `sugar-midrise` The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first [docs/city-plan.md]
 
 ## Season 1: to build -- City map: planned landmarks (by season)

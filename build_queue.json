@@ -377,9 +377,9 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
 },
 {
 "id": "fair-swing",
@@ -389,9 +389,9 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
 },
 {
 "id": "fair-bumper",
@@ -401,9 +401,9 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
 },
 {
 "id": "fair-barn",
@@ -413,9 +413,9 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
 },
 {
 "id": "fair-games",
@@ -425,9 +425,9 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
 },
 {
 "id": "fair-food",
@@ -437,9 +437,21 @@
 "deps": [
 "sugar-fairgrounds"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "On the drawing Sir approved, 2026-12-31. One at a time"
+"note": "Sir, 2026-12-31: \"Let's build all of the pieces of the fairgrounds now\". In FAIR_RIDES"
+},
+{
+"id": "fair-bigtop",
+"title": "Fairgrounds: a circus big top on the picnic lawn, with a show inside he can drive in and watch (proposed; Sir to say)",
+"spec": "docs/city-plan/fairgrounds.png",
+"group": "Season 1: to build -- Edge lands",
+"deps": [
+"sugar-fairgrounds"
+],
+"status": "blocked",
+"orig_group": "Edge lands",
+"note": "Sir, 2026-12-31: \"Is there a circus big top anywhere with a show inside?\"; \"Is there room for one?\". Measured: a round tent of radius about 600 at (52100, 1950), no path moved; the six picnic tables would go by the food court. Waiting on his yes"
 },
 {
 "id": "sugar-midrise",

@@ -101,7 +101,7 @@ Each site is built INTO the city's edge, not as a box beside it:
   streets open, a gate and driveway each side: `diDrives`), so the Foothill Scramble keeps its start and finish on the lawn over the street.
 - **The Fairgrounds** (Sir, 2026-12-31: "Let's build it"; the drawing docs/city-plan/fairgrounds.png; `FAIR` in `game/index.html`): Sugar Hill's blocks
   224-228 and the streets between them are one walled ground (`fairMark`), no pavement round it, four gates (main south, north, east, deliveries west), its
-  own paths; the carousel stands where it did; the Ferris wheel (`FW`) in the middle of the midway. Parking: block 304 and block 667 with the triangle beside it
+  own paths; the carousel stands where it did; the Ferris wheel (`FW`) in the middle of the midway. The rides and stands (`FAIR_RIDES`): the roller coaster west, the swings north-west, the bumper cars west of the carousel, the games row and food court east, the show barn north-east, two toilet blocks. Parking: block 304 and block 667 with the triangle beside it
   (the short street between them closed). Every other block keeps its number: `b.num`, no longer its place in `plBlocks(P).list`. The top street between
   224 and the Ferris Climb trailhead is open again. The rides still to build are on the queue (`fair-*`). The mid-rise and the shops planned on 224-227 are off them;
   the depot for lease on 224 moved to the hood's next free corner (`depotPlanLots`).

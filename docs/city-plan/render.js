@@ -451,7 +451,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
      c.fillStyle='#e3d3a8';for(const [x,y,r] of FAIR.plazas){const [a,q]=T(x,y);c.beginPath();c.arc(a,q,r*SC,0,Math.PI*2);c.fill()}
      frMarks(c,T);poly(f.poly);c.closePath();c.strokeStyle='#a8583f';c.lineWidth=focus?3:2;c.stroke();
      {const [a,q]=T(...fwAt(-FW.R,0)),[d,e]=T(...fwAt(FW.R,0));c.beginPath();c.moveTo(a,q);c.lineTo(d,e);c.strokeStyle='#c8322a';c.lineWidth=focus?5:3;c.stroke()}
-     lab(53250,1900,'FAIRGROUNDS','#7a3a28',focus?15:11);if(focus)for(const S of FAIR.lots)lab(S.at[0],S.at[1],'FAIR PARKING','#3c434c',10)}
+     lab(53250,1900,'FAIRGROUNDS','#7a3a28',focus?15:11);if(focus)for(const [x,y,t] of [[50150,3600,'COASTER'],[50750,1290,'SWINGS'],[52240,3930,'BUMPER CARS'],[54760,4500,'GAMES ROW'],[55850,5450,'FOOD COURT'],[54370,1000,'SHOW BARN'],[53330,2700,'FERRIS WHEEL']])lab(x,y,t,'#4d3a6a',9);if(focus)for(const S of FAIR.lots)lab(S.at[0],S.at[1],'FAIR PARKING','#3c434c',10)}
    /* CAROUSEL LIGHTS at Ferris Field (clCarPlan) */
    try{const C=clCarPlan(grid);if(C&&cityOK(C.x,C.y)){const [a,q]=T(C.x,C.y);c.beginPath();c.arc(a,q,Math.max(3,CL_CAR.R*SC),0,Math.PI*2);c.fillStyle='#c8322a';c.fill();c.strokeStyle='#f4f2ec';c.lineWidth=1.5;c.stroke();lab(C.x,C.y+520,'CAROUSEL LIGHTS','#8a2420',focus?13:10)}}catch(e){}
    /* the plan's two test buildings (plLots) */
