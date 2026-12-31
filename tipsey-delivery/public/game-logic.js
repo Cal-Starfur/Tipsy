@@ -8041,6 +8041,7 @@ function owBuildWorld(route){
      stone's road face, and the stone itself answers 'kerb'. Everything else answers exactly as surfaceAt does. */
   const surfaceK = (x, y, kerb) => {
     if(pocketAt(x, y)) return 'sidewalk';                        // an interior's floor (see POCKETS)
+    { const hs = htSurface(g2, x, y); if(hs) return hs; }        // THE HILL NEIGHBOURHOODS: their lanes, courts and gardens (HILL_TOWNS)
     { const ms = miradorSurface(g2, x, y); if(ms) return ms; }   // MIRADOR HEIGHTS' road up the hills, its drives and pads (miradorSurface)
     if(y < -1500){ const ft = fhTrailSurface(x, y); if(ft) return ft; }   // THE FOOTHILL TRAILS, behind the mall and the school (fhTrailSurface)
     if(y < -1500 && plateauOpen(x, y)) return 'lot';                 // THE HIGH PLATEAU, open ground off the trails (plateauOpen)
@@ -21811,6 +21812,7 @@ function nssGardensOf(grid){
   return _nssGardens;
 }
 function nssBlocked(grid, x, y, R){
+  if(grid && grid.plan && htBlocked(grid, x, y, R)) return true;   // (THE HILL NEIGHBOURHOODS: their walls, drops, slopes and houses)
   if(WORLDGEN_COAST && grid && y < 0 && miradorBlocked(grid, x, y, R)) return true;   // (and MIRADOR HEIGHTS' houses up the hills: miradorBlocked)
   if(!WORLDGEN_COAST || !grid || x > -ROAD_HALF - SIDEWALK_W + R + 4) return false;
   /* THE GARDEN IS DRIVABLE (Sir, 2026-10-25: "tipsy should also be able to
@@ -24291,7 +24293,7 @@ function hoodDrivewaysOf(grid){
   for(const dw of FLEET_BAY_DRIVES)
     out.push({ col: "#a9a7a0", lines: false, arrows: "none", lane: true, blockKey: "fleet", edge: -1, e: dw.e, al0: dw.al0, al1: dw.al1 });
   /* ...and the garages of the plan's houses (planHomeDrives) */
-  if(grid.plan) out.push(...planHomeDrives(grid));
+  if(grid.plan) out.push(...planHomeDrives(grid), ...htDrives(grid));   // (and the ways up to THE HILL NEIGHBOURHOODS)
   driveJoin(out);
   return (grid._drives = out);
 }
@@ -85162,6 +85164,13 @@ function houseOfParts(o){
     back(p){ const c = this.liv[state.pal % this.liv.length]; this.yard(c); houseInOrder(this.parts(c), -1); } }, o,
     { vol: Object.assign({ marks: { door: [da, db], mat: [da, db + 35.4] }, solids: [] }, o.vol) });
 }
+/* Orchard Rise's fieldstone and its boards, on the plane b */
+function orchardStone(a0, a1, z0, z1, b, col, d){
+  F(a0, a1, z0, z1, shade(col, .84), null, 0, b);
+  for(let z = z0 + 2, r = 0; z < z1 - 4; z += 12, r++) for(let a = a0 + 2 - (r % 2)*11; a < a1 - 5; a += 24){ const h = natHash((r*911 + Math.round(a)*31) >>> 0), x0 = Math.max(a0 + 1, a), x1 = Math.min(a1 - 1, a + 21); if(x1 - x0 > 4) F(x0, x1, z, Math.min(z1 - 1, z + 10), shade(col, .92 + h*.26), null, 0, b + .2*(d || 1)); }
+}
+function orchardStoneEnd(a0, a1, b0, b1, z, col){ const A = FLANK_RIGHT ? a1 : a0; S(A, b0, b1, 0, z, shade(col, .66)); for(let k = 0, r = 0; k < z - 6; k += 12, r++) for(let b = b0 + 2 + (r % 2)*10; b < b1 - 22; b += 24) S(A, b, b + 20, k + 2, k + 11, shade(col, .72 + .2*natHash((r*911 + Math.round(b)*37) >>> 0))); }
+function orchardBoards(a0, a1, z0, z1, b, col, d){ for(let a = a0 + 12; a < a1 - 2; a += 14) F(a, a + 1.6, z0, z1, shade(col, .88), null, 0, b + .1*(d || 1)); }
 function hoodHouses(){
   const SC1 = CITY_HOUSE_SC, rect = (a0, a1, bf, bb) => [[a0, bf], [a1, bf], [a1, bb], [a0, bb]], BLK = houseBlockPart;
   const sash = (c, L, b, d, o) => { for(const [a0, a1, z0, z1] of L) houseWin(a0, a1, z0, z1, b, c.trim, c.trim, d, o); };
@@ -85258,6 +85267,72 @@ function hoodHouses(){
         deck(76, 384, -170, -500, 188), tub(92, 368, -190, 188),
         ...[[150, -270], [310, -270], [150, -430], [310, -430]].map(([a, b]) => housePostPart(a, b, 188, 246, 4, c.leaf)), [[136, 324, -446, -254, 246, 256], () => { for(let b = -440; b <= -260; b += 20) box(136, 324, b - 3, b + 3, 246, 254, shade(c.leaf, 1.2), c.leaf, shade(c.leaf, .8)); }],
         [[180, 232, -528, -500, 0, 36], () => acUnit(206, 0, 500)] ]; } }),
+  /* ---- THE HILL NEIGHBOURHOODS (HILL_TOWNS; Sir, 2026-12-31: "keep them different per community but similar with in the community") ----
+     GOLDEN STEPS, on Sunset Terrace's hill: warm stucco, round arches, a band of tile and a roof to sit out on at sundown */
+  houseOfParts({ name: 'Golden Steps Terrace House', hood: 'Sunset Terrace', tier: 'single', door: [118, -76], head: 'Hill house in stucco: an arched window wall below, a roof terrace with a pergola, one room more above',
+    liv: [{ wall: '#f0a03c', upper: '#ffe0a0', trim: '#fff0d8', roof: '#b5532f', leaf: '#7a2f5a', accent: '#7a2f5a', tile: '#2f7f8a', wood: '#6b4632' }],
+    vol: { foot: rect(40, 420, -76, -500), h: 206 },
+    parts(c){ const W = c.wall, U = c.upper || W;
+      return [ BLK(40, 420, -76, -500, 0, 100, W, c.trim, { rows: [[34, 84]], wo: { pitch: 110, plain: true },
+        front: () => { F(40, 420, 0, 14, shade(W, .82), null, 0, -75.8); F(40, 420, 88, 96, c.tile, null, 0, -75.7); for(let a = 44; a < 416; a += 14) F(a, a + 7, 90, 94, c.trim, null, 0, -75.5); for(const a of [190, 264, 338]) houseArchWin(a, a + 58, 22, 80, -76, c.trim, 1); houseDoorway(118, -76, SC1, c.trim, c.leaf, 1); },
+        rear: () => { sash(c, [[80, 160, 34, 84]], -500, -1, { plain: true }); rearDoor(300, W, c.leaf, 500, 88); } }),
+        [[40, 420, -500, -76, 100, 114], () => houseParapetRoof(40, 420, -76, -500, 100, 14, 8, c.trim)],
+        BLK(214, 408, -210, -490, 101, 190, U, c.trim, { rows: [[126, 172]], wo: { pitch: 120, plain: true }, front: () => { for(const a of [236, 318]) houseArchWin(a, a + 62, 116, 172, -210, c.trim, 1); }, rear: () => sash(c, [[250, 340, 124, 172]], -490, -1, { plain: true }) }),
+        [[204, 418, -500, -200, 190, 224], () => houseHipRoof(214, 408, -210, -490, 190, 222, 9, c.roof)],
+        ...[[66, -110], [190, -110], [66, -300], [190, -300]].map(([a, b]) => housePostPart(a, b, 101, 158, 4, c.wood)), [[54, 202, -314, -96, 158, 168], () => { for(let b = -308; b <= -100; b += 17) box(54, 202, b - 2.5, b + 2.5, 158, 166, shade(c.wood, 1.25), c.wood, shade(c.wood, .8)); }],
+        [[92, 164, -232, -176, 101, 124], () => { box(92, 164, -232, -176, 101, 111, shade(c.accent, 1.25), c.accent, shade(c.accent, .8)); box(92, 164, -232, -222, 111, 124, shade(c.accent, 1.3), shade(c.accent, 1.1), shade(c.accent, .8)); }],
+        ...[[60, 90], [316, 400]].map(([a0, a1]) => [[a0, a1, -104, -88, 101, 126], () => { box(a0, a1, -104, -88, 101, 110, '#8a4a30', c.roof, shade(c.roof, .8)); for(let a = a0 + 7; a < a1 - 3; a += 11) ball(a, -96, 115 + (a % 3)*2, 8, (a/11 | 0) % 3 ? '#5f8f4a' : '#e8568a'); }]),
+        [[180, 232, -528, -500, 0, 36], () => acUnit(206, 0, 500)] ]; } }),
+  houseOfParts({ name: 'Golden Steps Loggia House', hood: 'Sunset Terrace', tier: 'single', door: [230, -140], head: 'Hill house in stucco: a three-arched loggia along the front under a clay roof, a square lantern tower',
+    liv: [{ wall: '#f07f62', upper: '#ffd2a8', trim: '#fff0d8', roof: '#b5532f', leaf: '#4a3568', accent: '#4a3568', tile: '#2f7f8a', wood: '#6b4632' }],
+    vol: { foot: rect(40, 420, -140, -500), h: 250, solids: [post('pier 1', 52, -82, 12, 100), post('pier 2', 168, -82, 12, 100), post('pier 3', 292, -82, 12, 100), post('pier 4', 408, -82, 12, 100)] },
+    parts(c){ const W = c.wall, U = c.upper || W, pier = a => [[a - 12, a + 12, -94, -70, 0, 72], () => { box(a - 12, a + 12, -94, -70, 0, 10, shade(W, .9), shade(W, .8), shade(W, .66)); box(a - 11, a + 11, -93, -71, 10, 72, shade(W, 1.05), W, shade(W, .8)); }];
+      return [ BLK(40, 420, -140, -500, 0, 126, W, c.trim, { rows: [[34, 86]], wo: { pitch: 110, plain: true }, front: () => { F(40, 420, 0, 22, c.tile, null, 0, -139.8); for(let a = 44; a < 416; a += 16) F(a, a + 8, 6, 16, c.trim, null, 0, -139.6); sash(c, [[70, 146, 36, 88], [316, 392, 36, 88]], -140, 1, { plain: true }); houseDoorway(230, -140, SC1, c.trim, c.leaf, 1); },
+          rear: () => { sash(c, [[80, 160, 34, 86]], -500, -1, { plain: true }); rearDoor(300, W, c.leaf, 500, 88); } }),
+        ...[52, 168, 292, 408].map(pier),
+        /* (the arcade over the piers: its face with the three round heads cut out of it, so the loggia's shade is really behind) */
+        [[40, 420, -94, -70, 72, 126], () => { const arch = (b, col) => { const pts = [P(40, b, 126), P(420, b, 126), P(420, b, 72)]; for(const [x0, x1] of [[303, 397], [179, 281], [63, 157]].map(q => q)){ pts.push(P(x1, b, 72)); for(let k = 0; k <= 10; k++){ const t = Math.PI*k/10; pts.push(P((x0 + x1)/2 + (x1 - x0)/2*Math.cos(t), b, 72 + 36*Math.sin(t))); } pts.push(P(x0, b, 72)); } pts.push(P(40, b, 72)); poly(pts, col, null); };
+          arch(state.back ? -70 : -94, shade(W, .62)); const A = FLANK_RIGHT ? 420 : 40; S(A, -94, -70, 72, 126, shade(W, .8)); arch(state.back ? -94 : -70, W); if(!state.back) F(40, 420, 116, 121, c.tile, null, 0, -69.6); }],
+        [[28, 432, -512, -56, 126, 188], () => houseHipRoof(40, 420, -70, -500, 126, 184, 8, c.roof)],
+        BLK(300, 396, -300, -396, 160, 218, U, c.trim, { rows: [[176, 210]], wo: { w: 50, pitch: 90, plain: true }, front: () => houseArchWin(322, 374, 174, 210, -300, c.trim, 1), rear: () => houseArchWin(322, 374, 174, 210, -396, c.trim, -1) }),
+        [[288, 408, -408, -288, 218, 260], () => { houseHipRoof(300, 396, -300, -396, 218, 254, 11, c.roof); ball(348, -348, 257, 4, c.accent); }],
+        [[80, 132, -528, -500, 0, 36], () => acUnit(106, 0, 500)] ]; } }),
+  /* ORCHARD RISE, on the north-east edge below the hills: fieldstone below, board and batten above, steep red metal roofs */
+  houseOfParts({ name: 'Orchard Rise Cottage', hood: 'Orchard Rise', tier: 'single', door: [230, -104], head: 'Hill cottage: fieldstone below, white boards above, a steep red metal roof with a cross gable, a porch',
+    liv: [{ wall: '#f2ead8', trim: '#4a3a2e', roof: '#a83a2c', leaf: '#2f5f4a', accent: '#2f5f4a', stone: '#9a8f7d' }],
+    vol: { foot: rect(50, 410, -104, -490), h: 286, solids: [post('porch post 1', 62, -60, 7, 96), post('porch post 2', 398, -60, 7, 96)] },
+    parts(c){ const W = c.wall, H = 112, base = (a0, a1, b, d) => orchardStone(a0, a1, 0, 38, b, c.stone, d);
+      return [ BLK(50, 410, -104, -490, 0, H, W, c.trim, { side: () => orchardStoneEnd(50, 410, -490, -104, 38, c.stone), rows: [[46, 94]], wo: { pitch: 110 }, front: () => { orchardBoards(50, 410, 36, H, -103.9, W, 1); base(50, 410, -103.8, 1); sash(c, [[78, 148, 44, 94], [312, 382, 44, 94]], -104, 1, { shutter: c.accent }); houseDoorway(230, -104, SC1, c.trim, c.leaf, 1); },
+          rear: () => { orchardBoards(50, 410, 36, H, -490.1, W, -1); base(50, 410, -490.2, -1); sash(c, [[80, 150, 44, 94], [210, 270, 44, 94]], -490, -1); rearDoor(340, W, c.leaf, 490, 92); } }),
+        [[36, 424, -504, -90, H, 290], () => houseGableRoof(50, 410, -104, -490, H, 286, 14, c.roof, W)],
+        ...[62, 398].map(a => housePostPart(a, -60, 0, 96, 6, c.trim)), [[44, 416, -104, -46, 96, 126], () => houseProfileRoof(50, 410, [[-48, 98], [-104, 122]], 0, c.roof, W, { ext0: false, ext1: false, noEnds: true, noStrips: true, seams: 22 })],
+        [[150, 310, -300, -106, 126, 268], d => { if(d > 0){ houseFrontGable(164, 296, -106, -150, 150, 262, 9, c.roof, W, 1, { back0: true, barge: c.trim, valley: [-146, -270] }); F(166, 294, 128, 151, W, null, 0, -105.9); houseWin(206, 254, 158, 206, -106, c.trim, c.trim, 1); } }],
+        [[330, 372, -360, -318, 170, 316], () => { box(332, 370, -358, -320, 170, 306, shade(c.stone, 1.12), c.stone, shade(c.stone, .8)); box(328, 374, -362, -316, 306, 314, '#6f6a60', '#625d54', '#544f47'); }],
+        [[94, 146, -518, -490, 0, 36], () => acUnit(120, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Orchard Rise Lookout', hood: 'Orchard Rise', tier: 'single', door: [286, -96], head: 'Hill house with a square fieldstone tower: a glazed lookout up top under a red pyramid, a gabled wing',
+    liv: [{ wall: '#f2ead8', trim: '#4a3a2e', roof: '#a83a2c', leaf: '#2f5f4a', accent: '#2f5f4a', stone: '#9a8f7d' }],
+    vol: { foot: rect(188, 420, -96, -490), h: 250, solids: [{ name: 'tower', poly: [[52, -60], [186, -60], [186, -200], [52, -200]], h: 330 }] },
+    parts(c){ const W = c.wall, H = 116;
+      return [ BLK(188, 420, -96, -490, 0, H, W, c.trim, { side: () => orchardStoneEnd(188, 420, -490, -96, 38, c.stone), rows: [[46, 96]], wo: { pitch: 110 }, front: () => { orchardBoards(188, 420, 36, H, -95.9, W, 1); orchardStone(188, 420, 0, 38, -95.8, c.stone, 1); sash(c, [[348, 402, 46, 96]], -96, 1, { plain: false }); houseDoorway(286, -96, SC1, c.trim, c.leaf, 1); },
+          rear: () => { orchardBoards(188, 420, 36, H, -490.1, W, -1); orchardStone(188, 420, 0, 38, -490.2, c.stone, -1); sash(c, [[320, 390, 46, 96]], -490, -1); rearDoor(250, W, c.leaf, 490, 92); } }),
+        [[194, 434, -504, -82, H, 254], () => houseGableRoof(200, 420, -96, -490, H, 250, 13, c.roof, W)],
+        [[44, 194, -208, -52, 0, 346], d => { houseMass(52, 186, -60, -200, 220, c.stone, d, 0); if(d > 0) orchardStone(52, 186, 0, 220, -59.8, c.stone, 1); { const A = FLANK_RIGHT ? 186 : 52; for(const z of [60, 120, 180]) S(A, -196, -64, z, z + 1.4, shade(c.stone, .62)); }
+          if(d > 0){ houseWin(98, 140, 50, 104, -60, c.trim, c.trim, 1); houseWin(98, 140, 138, 188, -60, c.trim, c.trim, 1); }
+          box(44, 194, -208, -52, 220, 228, shade(c.trim, 1.3), c.trim, shade(c.trim, .8)); houseMass(56, 182, -64, -196, 276, W, d, 228); if(d > 0) houseSteelWin(64, 174, 234, 272, -64, c.trim, 1, 4, 1); { const A = FLANK_RIGHT ? 182.3 : 55.7; S(A, -190, -70, 234, 272, '#34424b'); for(const b of [-160, -130, -100]) S(A, b - 1.5, b + 1.5, 234, 272, c.trim); }
+          houseHipRoof(56, 182, -64, -196, 276, 340, 12, c.roof); }],
+        [[334, 386, -518, -490, 0, 36], () => acUnit(360, 0, 490)] ]; } }),
+  houseOfParts({ name: 'Orchard Rise Barn House', hood: 'Orchard Rise', tier: 'double', door: [560, -104], head: 'Barn made a home: a great glazed gable, red metal roofs, a cupola, a long low wing on fieldstone',
+    liv: [{ wall: '#f2ead8', trim: '#4a3a2e', roof: '#a83a2c', leaf: '#2f5f4a', accent: '#2f5f4a', stone: '#9a8f7d' }],
+    vol: { foot: rect(40, 770, -80, -500), h: 300 },
+    parts(c){ const W = c.wall, H = 104, G0 = 60, G1 = 370;
+      return [ BLK(G1, 770, -104, -490, 0, H, W, c.trim, { side: () => orchardStoneEnd(G1, 770, -490, -104, 38, c.stone), rows: [[44, 92]], wo: { pitch: 110 }, front: () => { orchardBoards(G1, 770, 36, H, -103.9, W, 1); orchardStone(G1, 770, 0, 38, -103.8, c.stone, 1); sash(c, [[418, 488, 44, 92], [626, 686, 44, 92], [704, 752, 44, 92]], -104, 1, { shutter: null }); houseDoorway(560, -104, SC1, c.trim, c.leaf, 1); },
+          rear: () => { orchardBoards(G1, 770, 36, H, -490.1, W, -1); orchardStone(G1, 770, 0, 38, -490.2, c.stone, -1); sash(c, [[420, 500, 44, 92], [560, 640, 44, 92]], -490, -1); rearDoor(700, W, c.leaf, 490, 92); } }),
+        [[G1, 784, -504, -90, H, 214], () => houseGableRoof(G1, 770, -104, -490, H, 210, 13, c.roof, W)],
+        BLK(G0, G1, -80, -500, 0, 140, W, c.trim, { side: () => orchardStoneEnd(G0, G1, -500, -80, 38, c.stone), rows: [[46, 100]], wo: { pitch: 110 }, front: () => { orchardBoards(G0, G1, 36, 140, -79.9, W, 1); orchardStone(G0, G1, 0, 38, -79.8, c.stone, 1); houseSteelWin(128, 302, 42, 136, -80, c.trim, 1, 4, 2); },
+          rear: () => { orchardBoards(G0, G1, 36, 140, -500.1, W, -1); orchardStone(G0, G1, 0, 38, -500.2, c.stone, -1); sash(c, [[110, 180, 46, 100], [250, 320, 46, 100]], -500, -1); } }),
+        [[G0 - 16, G1 + 16, -514, -66, 140, 300], d => { houseFrontGable(G0, G1, -80, -500, 140, 292, 15, c.roof, W, d, { barge: c.trim }); if(d > 0){ poly([P(128, -79.6, 146), P(302, -79.6, 146), P(302, -79.6, 196), P(215, -79.6, 272), P(128, -79.6, 196)], '#34424b', c.trim, 2); for(const [a, z] of [[171, 236], [215, 270], [259, 236]]) F(a - 2, a + 2, 146, z, c.trim, null, 0, -79.4); poly([P(134, -79.5, 150), P(166, -79.5, 150), P(166, -79.5, 224), P(134, -79.5, 196)], 'rgba(200,228,238,.3)'); } }],
+        [[190, 240, -320, -270, 270, 356], d => { box(192, 238, -318, -272, 262, 312, W, W, shade(W, .8)); F(200, 230, 290, 308, '#34424b', c.trim, 1, d > 0 ? -271.7 : -318.3); houseHipRoof(192, 238, -272, -318, 312, 346, 7, c.roof); ball(215, -295, 350, 3.4, c.accent); }],
+        [[540, 592, -518, -490, 0, 36], () => acUnit(566, 0, 490)] ]; } }),
   /* ---- MERIDIAN HEIGHTS ---- */
   houseOfParts({ name: 'Cable Car Row House', hood: 'Meridian Hts.', tier: 'single', door: [318, -96], head: 'Hill-street row house: a two-storey bay, bracketed cornice, a tall false front',
     liv: [{ wall: '#6f9fb8', upper: '#f0e2b8', trim: '#fbf8ee', roof: '#474d57', leaf: '#8a2f3f', accent: '#8a2f3f' }],
@@ -229776,6 +229851,7 @@ class WorldScene extends Phaser.Scene {
     if(this.ow && this.ow.deck && (this.ow.deck.name === HOSP_GARAGE_SITE || this.ow.deck.name === MARINA_GARAGE_SITE)){ const h = garageDeckHeightAt(x, y); if(h !== null) return h; }
     { const fh = fleetBayBuiltHeight(x, y, this._garage && this._garage.key); if(fh !== null) return fh; }   // a fleet hall (fleetBayBuiltHeight)
     { const _pg = this.route && this.route.grid, pd = planDepotAt(_pg, x, y, 0); if(pd){ const dh = depotBuiltHeight(pd, x, y); if(dh !== null) return dh; } }   // a charge depot on the plan
+    { const hh = htBuiltAt(this.route && this.route.grid, x, y, this.ow && this.ow.on && !this.ow.fly ? sierraZ(this.botX, this.botY) : 0); if(hh !== null) return hh; }   // THE HILL NEIGHBOURHOODS' houses, from the ground he stands on
     { const ph = planHomeHeightAt(this.route && this.route.grid, x, y); if(ph !== null) return ph; }   // the plan's houses
     { const fm = fmHeightAt(x, y); if(fm !== null) return fm; }                                            // THE PELICAN FISH MARKET's roof (open while he is under it)
     { const pp = ppHeightAt(x, y); if(pp !== null) return pp; }
@@ -238430,6 +238506,7 @@ class WorldScene extends Phaser.Scene {
     yield;
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
     yield;
+    htGround(this, g, onScreen); yield;     // THE HILL NEIGHBOURHOODS: their slopes, terraces, walls and lanes (HILL_TOWNS)
     if(WORLDGEN_COAST){ miradorGround(this, g, onScreen); yield;   // MIRADOR HEIGHTS' road up the hills, its drives and pads (each a step of its own: together one tile's step held a frame 50 ms)
       fhGround(this, g, onScreen); yield; }                        // THE FOOTHILL TRAILS
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
@@ -245921,7 +245998,7 @@ class WorldScene extends Phaser.Scene {
   hillPlantBlocked(x, y, m){
     const G = flyHillsGeo(), S = sierraGeo(), P = SP_PLAN;
     if(x < G.X0 + m || x > this.hillXMax() - m || y > G.Y0 - 40 - m) return true;
-    if(this.route && this.route.grid && miradorClaims(this.route.grid, x, y, m)) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
+    if(this.route && this.route.grid && (htClaims(this.route.grid, x, y, m) || miradorClaims(this.route.grid, x, y, m))) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
     if(WORLDGEN_COAST && fhClaims(x, y, m)) return true;                                       // THE FOOTHILL TRAILS
     if(WORLDGEN_COAST && riverHillClaims(x, y, m)) return true;                                // THE PALMA RIVER's falls, Lake Palma and its creek
     if(WORLDGEN_COAST && creekClaims(x, y, m)) return true;                                    // MIRADOR CREEK
@@ -294061,6 +294138,8 @@ function plParks(P, list){
     const hd = HOODS.find(q => q.n === h) || {}, names = (hd.parks || []).concat(PLAN_PARKS.extra[h] || []).filter(n => !held.has(n));
     pk.forEach((b, i) => { b.type = "park"; b.park = { name: names[i] || (h + " Park " + (i + 1)), hood: h, n: i + 1 }; });
     for(const b of lm) b.landmark = h; }
+  /* a hill neighbourhood's block (HILL_TOWNS), after the deal so no other park moves: no park, no shops, no lots of its own */
+  for(const T of HILL_TOWNS) if(T.park){ const b = list.find(b => inPoly(b.poly, T.at[0], T.at[1])); if(b){ b.type = "housing"; b.park = b.landmark = null; b.gap = { name: T.id, at: T.at }; } }
   /* names pinned to a place (PLAN_PARK_PIN): the park under the point takes the name, and whichever park was dealt it takes that park's
      own, so each stays one of a kind (Sir, 2026-12-18: keeping the airfield re-dealt the names; "name it Ferris Field again") */
   for(const nm in PLAN_PARK_PIN){ const [x, y] = PLAN_PARK_PIN[nm], at = list.find(b => b.type === "park" && inPoly(b.poly, x, y)); if(!at || at.park.name === nm) continue;
@@ -295555,7 +295634,7 @@ function plFurniture(grid){
     for(let u = step*0.5; u < L.len; u += step*2.5){ if(R() > 0.35) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
       propSpawnState("bin", place("bin", sp), R, () => {}); }
   });
-  { const HD = planHomeDrives(grid); for(let i = out.length - 1; i >= 0; i--) if(HD.some(d => { const q = driveFrame(d, out[i].wx, out[i].wy); return q.al > d.al0 - T2 - 60 && q.al < d.al1 + T2 + 60 && q.lat > -20 && q.lat < SIDEWALK_W + 20; })) out.splice(i, 1); }   // (off the houses' drives)
+  { const HD = planHomeDrives(grid).concat(htDrives(grid)); for(let i = out.length - 1; i >= 0; i--) if(HD.some(d => { const q = driveFrame(d, out[i].wx, out[i].wy); return q.al > d.al0 - T2 - 60 && q.al < d.al1 + T2 + 60 && q.lat > -20 && q.lat < SIDEWALK_W + 20; })) out.splice(i, 1); }   // (off the houses' drives)
   { const DD = plDrives(P); for(let i = out.length - 1; i >= 0; i--) if(fairIn(P, out[i].wx, out[i].wy) || DD.some(D => { const dx = out[i].wx - D.x, dy = out[i].wy - D.y; return Math.abs(dx*D.e[0] + dy*D.e[1]) < D.w + T2 + 80 && Math.abs(dx*D.n[0] + dy*D.n[1]) < SIDEWALK_W + 60; })) out.splice(i, 1); }   // (off the drive-in's driveways; taken out after, so every other prop keeps its place and key)
   const H = new Map(); for(const pr of out){ const k = Math.floor(pr.wx/BLOCK) + "," + Math.floor(pr.wy/BLOCK); if(!H.has(k)) H.set(k, []); H.get(k).push(pr); }
   return (P._furn = { list: out, H });
@@ -297958,6 +298037,7 @@ function sierraDriveAt(x, y){
 }
 /* the ground height at (x, y): the shelf you stand on, or the ramp */
 function sierraZ(x, y){
+  { const hz = htZ(x, y); if(hz !== null) return hz; }           // (THE HILL NEIGHBOURHOODS: a terrace's or a lane's height)
   if(!WORLDGEN_COAST) return 0;
   { const mz = miradorZ(x, y); if(mz !== null) return mz; }      // (MIRADOR HEIGHTS' road up the hills: the hill's own height under it)
   { const fz = fhTrailZ(x, y); if(fz !== null) return fz; }       // (THE FOOTHILL TRAILS: the hill's own height under them)
@@ -298570,6 +298650,7 @@ function eastTrailDist(G, x, y, lim){
 }
 /* is (x, y) someone else's: the trail and the two pads, the band's edges */
 function eastPlantBlocked(G, x, y, m){
+  if(G.grid && htClaims(G.grid, x, y, m)) return true;             // (Orchard Rise's hill: HILL_TOWNS)
   const E = EAST_EDGE, H = G.head, L = G.look;
   if(x < G.X1 + E.verge + m || x > (WORLDGEN_COAST && x < MT_LAND.lakeX && (ncLakeShore(x, y) > 0 || mtTrailDist(x, y) < MT_LAND.far) ? MT_LAND.lakeX : G.X1 + G.F*E.reach) - m || y < G.Y0 + 60 + m || y > G.Yend - 260 - m) return true;   // (past the band only round the range's lakes: MT_LAND)
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
@@ -298671,6 +298752,7 @@ function eastDrawMarker(S, g, x, y){
 /* THE HOOK (the world queue): the planting and the trail's furniture */
 function eastQueue(S, vq){
   if(!WORLDGEN_COAST || !S.route || !S.route.grid) return;
+  htQueue(S, vq);                                                 // THE HILL NEIGHBOURHOODS: their houses, rails, planting and lamps
   miradorQueue(S, vq);                                            // MIRADOR HEIGHTS: its houses, decks, guardrail and lamps
   mtQueue(S, vq);                                                 // THE MOUNTAIN TRAILS: trailheads and lookouts
   const G = eastGeo(S.route.grid), E = EAST_EDGE;
@@ -298724,6 +298806,7 @@ function eastSolidAt(grid, x, y, R){
 /* the minimap's trail (drawMinimap): the trail's line and the two pads, in the trail's dirt */
 function eastMapTrail(grid, toScreen, ctx, roadCol){
   const G = eastGeo(grid), T = G.tr;
+  htMap(grid, toScreen, ctx, roadCol);
   miradorMap(grid, toScreen, ctx, roadCol);
   fhMap(toScreen, ctx);                                           // THE FOOTHILL TRAILS
   ctx.save(); ctx.strokeStyle = "#bfa676"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
@@ -299139,6 +299222,242 @@ function miradorMap(grid, toScreen, ctx, roadCol){
   ctx.fillStyle = "#b07a52";
   for(const h of P.houses){ const a = toScreen({ x: h.x0, y: h.yBack }), b = toScreen({ x: h.x1, y: h.oy }); ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); }
   ctx.restore();
+}
+/* ==================== THE HILL NEIGHBOURHOODS (Sir, 2026-12-31: "Let's start building all the hill side houses keep them different per
+   community but similar with in the community. Also source the sunset terraces and build them too") ====================
+   A hill of level terraces, one drawer for every community, each with its own houses, walls, rails and colours (HILL_TOWNS). A town stands in
+   its own frame: b straight up the hill (v), a across it (u); a house looks down the hill (its front to -b), as the eye does.
+     THE TERRACES  row k from B[k] back to the next, at Z[k]: its court (paved, level, `court` deep, the houses' own street), the houses, the
+                   next row's retaining wall behind them. Its left edge is `left` (a at b), its right the lane's.
+     THE LANE      up the right side (`lane`: its middle, a at b): level past each court, a ramp between them, ending in the top court; its way
+                   in off the street a dropped kerb (htDrives).
+     THE STEPS     (steps: their width) up the left edge, a flight beside each wall. For feet: they stop him.
+     THE SLOPES    the ground falls from the terraces to the block's own level: `skirt` wide on the left and right (sides the eye sees end on),
+                   and off the back at least as far as it drops, so nothing behind the hill is hidden by it.
+   DRIVING    htSurface ('lot'), htZ (its height), htBlocked (a wall, a drop, a slope, a house, a trunk). htRegion says what a spot is.
+   DRAWN      the ground in the ground pass (htGround), the houses, rails, plants and lamps in the world queue (htQueue), from miradorQueue's hook.
+   Fixed numbers only: never time. */
+const HILL_TOWNS = [
+  { id: 'goldensteps', name: 'Golden Steps', hood: 'Sunset Terrace', park: 'Vista Green', at: [57300, 53700], O: [57800, 54500], u: [Math.SQRT1_2, -Math.SQRT1_2], v: [-Math.SQRT1_2, -Math.SQRT1_2],
+    B: [-150, 610, 1370, 2130], Z: [0, 105, 210, 315], court: 225, end: 2905, back: 3375, hw: 108, sc: 1, steps: 88, skirt: 46,
+    left: [[-400, -160], [-150, -246], [217, -498], [533, -614], [1049, -530], [2186, -264], [2905, -176], [3400, -110]],
+    lane: [[40, 812], [300, 815], [650, 800], [1087, 722], [1582, 682], [2087, 734], [2360, 780], [2905, 860], [3400, 1000]], way: { at: [57825, 54912], in: [[40, -226], [300, -236], [590, -214], [770, -96]] },
+    trees: [['spire', 928, 330], ['spire', 916, 560], ['spire', 890, 800], ['spire', 846, 1010], ['spire', 804, 1240], ['spire', 794, 1480], ['spire', 804, 1700], ['spire', 836, 1930], ['spire', 890, 2180], ['spire', 934, 2400], ['spire', 960, 2640], ['spire', 1000, 2880],
+            ['tree', 330, -470, { col: 0x8f86c8, h: 0.8 }], ['tree', 90, -590, { col: 0x5a8f45, h: 0.75 }], ['spire', 620, -370], ['spire', 520, -400], ['shrub', 200, -430], ['shrub', 450, -390], ['shrub', -20, -420], ['spire', 1040, 170], ['spire', 1080, 340],
+            ['palmDwarf', 90, 640], ['palmDwarf', 560, 2160], ['shrub', 560, 330], ['shrub', 520, 500], ['shrub', 90, 440], ['shrub', 600, 1290], ['shrub', 40, 1240], ['shrub', 80, 2010], ['shrub', 190, 2760], ['spire', 700, 2600], ['spire', 760, 2760], ['spire', 690, 2820]],
+    look: { wall: 0xe0a06a, wallDk: 0xc98654, cap: 0xf6dfb8, band: 0x2f7f8a, court: 0xdcc49c, joint: 0xc3a87e, lane: 0x8d7f74, laneEdge: 0xe9d9b8, lawn: 0x62a055, slope: [0x5e9c50, 0x579349], step: 0xf2c76a, riser: 0xd09a3e, rail: 'parapet', stone: false },
+    paint: [{ wall: '#f0a03c', upper: '#ffe0a0', leaf: '#7a2f5a' }, { wall: '#f07f62', upper: '#ffd2a8', leaf: '#4a3568' }, { wall: '#f7c65a', upper: '#fbe3b4', leaf: '#a83a4a' }, { wall: '#d9707a', upper: '#ffdcb0', leaf: '#5a3a7a' }, { wall: '#c9603a', upper: '#f6c88a', leaf: '#2f5f7a' }, { wall: '#c58ab0', upper: '#f7c79a', leaf: '#7a2f5a' }],
+    /* [row, how far along from the terrace's left edge its lot stands, the house, its paint, how far it is turned] */
+    homes: [[0, 98, 'Golden Steps Loggia House', 1, 0.14], [0, 560, 'Golden Steps Terrace House', 2, -0.12], [1, 60, 'Golden Steps Terrace House', 0, 0.14], [1, 620, 'Golden Steps Loggia House', 3, -0.14],
+            [2, 8, 'Golden Steps Loggia House', 5, 0.1], [2, 462, 'Golden Steps Terrace House', 4, -0.1], [3, 40, 'Golden Steps Terrace House', 3, 0.14], [3, 530, 'Golden Steps Loggia House', 0, -0.12]],
+    plants: ['spire', 'shrub', 'palmDwarf'], bloom: [0xe8568a, 0xf2a03c, 0xd9457a] },
+  /* ORCHARD RISE: the open land on the city's north-east edge, by Scooter Row, climbing north toward the foothills -- square to the city's grid, so
+     its walls face south and its lane's bank east. Its west slope runs out further than it drops (skirtL), so the edge street is never hidden by it */
+  { id: 'orchardrise', name: 'Orchard Rise', hood: 'Scooter Row', at: [111400, 7000], O: [110216, 8700], u: [1, 0], v: [0, -1], site: () => WORLDGEN_COAST,
+    B: [0, 1060, 2120, 3180], Z: [0, 125, 250, 375], court: 265, end: 4230, back: 4760, hw: 118, sc: 1.3, steps: 0, skirtL: 1.06, skirtR: 0.62,
+    left: [[-200, 420], [300, 440], [1060, 500], [1700, 470], [2120, 455], [2800, 500], [3180, 520], [4230, 470], [4800, 440]],
+    lane: [[190, 2560], [700, 2590], [1300, 2540], [2000, 2470], [2700, 2520], [3300, 2600], [4230, 2640], [4800, 2600]], way: { e: { ox: 110216, oy: 8700, dv: { x: 0, y: -1 }, rv: { x: -1, y: 0 }, len: 4000 }, al: -170, in: [[620, -170], [1500, -160], [2200, -130], [2470, -10]] },
+    look: { wall: 0xa79c89, wallDk: 0x7d7364, cap: 0xc9bfac, court: 0xb9ad97, joint: 0x9d927d, lane: 0x77736c, laneEdge: 0xa79c86, lawn: 0x62a055, slope: [0x679b52, 0x63974e], rail: 'timber', wood: 0x7a5a3e, stone: true },
+    paint: [{ wall: '#f2ead8', leaf: '#2f5f4a' }, { wall: '#b9c9b4', leaf: '#7a3328' }, { wall: '#e8d49a', leaf: '#33506b' }, { wall: '#b8c6cf', leaf: '#8a4a26' }, { wall: '#e6cdb8', leaf: '#3f5a3a' }],
+    homes: [[0, 30, 'Orchard Rise Cottage', 0, 0.07], [0, 660, 'Orchard Rise Lookout', 3, -0.05], [0, 1290, 'Orchard Rise Cottage', 2, 0.06], [1, 20, 'Orchard Rise Barn House', 1, 0.05], [1, 1180, 'Orchard Rise Cottage', 4, -0.07],
+            [2, 40, 'Orchard Rise Lookout', 2, 0.06], [2, 670, 'Orchard Rise Cottage', 3, -0.06], [2, 1270, 'Orchard Rise Lookout', 0, 0.05], [3, 20, 'Orchard Rise Cottage', 4, 0.07], [3, 660, 'Orchard Rise Barn House', 0, -0.05]],
+    trees: [['tree', 2330, 900, { h: 0.75, col: 0x5a8f45 }], ['tree', 2090, 1800, { h: 0.8, col: 0x679a4e }], ['tree', 2250, 3850, { h: 0.8, col: 0x4f8440 }], ['tree', 1960, 4130, { h: 0.7, col: 0x679a4e }], ['tree', 2420, 4080, { h: 0.7, col: 0x5a8f45 }], ['tree', 700, 4150, { h: 0.7, col: 0x5a8f45 }],
+            ['tree', 2860, 520, { h: 0.8, col: 0x679a4e }], ['tree', 2900, 1000, { h: 0.7, col: 0x5a8f45 }], ['tree', 2960, 1900, { h: 0.8, col: 0x4f8440 }], ['tree', 2990, 2700, { h: 0.75, col: 0x679a4e }], ['tree', 3080, 3500, { h: 0.8, col: 0x5a8f45 }],
+            ['shrub', 330, -40], ['shrub', 420, 560], ['shrub', 300, 1500], ['shrub', 330, 2300], ['shrub', 360, 3300], ['shrub', 900, -330], ['shrub', 1700, -320], ['shrub', 2300, -290]],
+    plants: ['shrub'], bloom: [0xffffff, 0xf2b8c6, 0xf2d27a] },
+];
+/* ...and its upper hill, up to the city's corner: the same houses, walls and rails, a hill of its own; its lane comes in opposite the street that ends there */
+HILL_TOWNS.push(Object.assign({}, HILL_TOWNS.find(t => t.id === 'orchardrise'), { id: 'orchardtop', at: [111400, 1800], O: [110216, 3230], B: [0, 1060, 2120], Z: [0, 125, 250], end: 3170, back: 3560,
+  left: [[-200, 440], [300, 400], [1060, 380], [1700, 420], [2120, 400], [2800, 360], [3170, 380], [3700, 400]],
+  lane: [[190, 2480], [700, 2440], [1300, 2500], [2000, 2560], [2500, 2520], [3170, 2440], [3700, 2420]], way: { e: { ox: 110216, oy: 3230, dv: { x: 0, y: -1 }, rv: { x: -1, y: 0 }, len: 4000 }, al: -170, in: [[620, -170], [1450, -165], [2100, -140], [2390, -20]] },
+  homes: [[0, 30, 'Orchard Rise Barn House', 2, -0.05], [0, 1190, 'Orchard Rise Lookout', 4, 0.06], [1, 40, 'Orchard Rise Cottage', 3, 0.06], [1, 690, 'Orchard Rise Lookout', 1, -0.05], [1, 1330, 'Orchard Rise Cottage', 0, 0.05], [2, 40, 'Orchard Rise Lookout', 0, -0.06], [2, 720, 'Orchard Rise Barn House', 3, 0.05]],
+  trees: [['tree', 2150, 860, { h: 0.75, col: 0x679a4e }], ['tree', 2230, 1880, { h: 0.7, col: 0x5a8f45 }], ['tree', 2180, 2960, { h: 0.8, col: 0x4f8440 }], ['tree', 2380, 3060, { h: 0.7, col: 0x679a4e }], ['tree', 600, 3080, { h: 0.7, col: 0x5a8f45 }], ['tree', 2720, 480, { h: 0.8, col: 0x5a8f45 }], ['tree', 2800, 1200, { h: 0.75, col: 0x4f8440 }], ['tree', 2920, 2200, { h: 0.8, col: 0x679a4e }],
+          ['shrub', 330, -30], ['shrub', 260, 1500], ['shrub', 240, 2600], ['shrub', 1000, -330], ['shrub', 1800, -320]] }));
+function htLerp(L, b){ if(b <= L[0][0]) return L[0][1]; for(let i = 1; i < L.length; i++) if(b <= L[i][0]){ const p = L[i - 1], q = L[i]; return p[1] + (q[1] - p[1])*(b - p[0])/(q[0] - p[0]); } return L[L.length - 1][1]; }
+function htXY(T, a, b){ return [T.O[0] + T.u[0]*a + T.v[0]*b, T.O[1] + T.u[1]*a + T.v[1]*b]; }
+function htAB(T, x, y){ const dx = x - T.O[0], dy = y - T.O[1]; return [dx*T.u[0] + dy*T.u[1], dx*T.v[0] + dy*T.v[1]]; }
+/* the row a b is in (-1: below the first; the last runs to `end`) */
+function htRow(T, b){ for(let k = T.B.length - 1; k >= 0; k--) if(b >= T.B[k]) return k; return -1; }
+/* the lane's height at b: level past each court, a ramp up to the next */
+function htLaneZ(T, b){ const k = htRow(T, b); if(k < 0) return 0; if(k === T.B.length - 1) return T.Z[k]; const b0 = T.B[k] + T.court - 30, b1 = T.B[k + 1] + 6; return b <= b0 ? T.Z[k] : b >= b1 ? T.Z[k + 1] : T.Z[k] + (T.Z[k + 1] - T.Z[k])*(b - b0)/(b1 - b0); }
+/* the steps' height at b: level with its terrace, a flight up to the next beside its wall */
+const HT_FLIGHT = 210;
+function htStepZ(T, b){ const k = htRow(T, b); if(k < 0) return 0; if(k === T.B.length - 1) return T.Z[k]; const b0 = T.B[k + 1] - HT_FLIGHT; return b <= b0 ? T.Z[k] : T.Z[k] + (T.Z[k + 1] - T.Z[k])*(b - b0)/HT_FLIGHT; }
+function htLaneEnd(T){ return T.B[T.B.length - 1] + T.court; }
+/* THE TOWNS, laid out once a grid: each with its houses, rails, plants, lamps and its way in */
+function htTowns(grid){
+  if(!grid || !grid.plan || typeof LIB === "undefined") return [];
+  if(grid.plan._hillTowns) return grid.plan._hillTowns;
+  const out = (grid.plan._hillTowns = []);
+  for(const T0 of HILL_TOWNS){ const T = Object.assign(Object.create(T0), { grid }); if(T.site && !T.site(grid)) continue;
+    const N = T.B.length, hw = T.hw, C = b => htLerp(T.lane, b), L = b => htLerp(T.left, b), xy = (a, b) => htXY(T, a, b);
+    T.way1 = htWay(grid, T); if(T.way1){ const [pa, pb] = htAB(T, T.way1.x, T.way1.y); T.entry = mirSample(mirCurve([[pa, pb]].concat(T.way1.inn ? [htAB(T, T.way1.inn[0], T.way1.inn[1])] : [], T.way.in, [[C(T.lane[0][0]), T.lane[0][0]]]), 40), 40); } else T.entry = [];
+    /* the houses: square to the hill, each turned a little (about its lot's middle), its lot's front on the court's back */
+    const dv = { x: -T.u[0], y: -T.u[1] }, rv = { x: -T.v[0], y: -T.v[1] };
+    T.houses = T.homes.map(([k, along, lib, paint, turn, sc]) => { const e0 = LIB.get(lib), SC = sc || T.sc, sh = Object.assign(Object.create(e0), { sc: SC }), w = e0.ww*SC, D = e0.dd*SC, b = T.B[k] + T.court, a = L(b + 300*SC) + along + w/2;
+      const c = Math.cos(turn), s = Math.sin(turn), d = { x: dv.x*c - dv.y*s, y: dv.x*s + dv.y*c }, r = { x: d.y, y: -d.x }, [mx, my] = xy(a, b + D/2 - 26*SC);
+      const e = { ox: mx - d.x*w/2 + r.x*D/2, oy: my - d.y*w/2 + r.y*D/2, dv: d, rv: r, len: w }, h = { k, lib, paint, e, sh, unit: { start: 0, w, shop: { lib, name: lib }, house: true }, z: T.Z[k], sc: SC, cx: mx, cy: my, r: Math.hypot(w, D)/2 };
+      const f = LIB.vol(lib).foot, as = f.map(q => q[0]), bs = f.map(q => q[1]), W = (p, q) => { const o = hoodShopWorld(e, h.unit, sh, p, q); return [o.x, o.y]; };
+      const a0 = Math.min(...as), a1 = Math.max(...as), b0 = Math.min(...bs), b1 = Math.max(...bs, ...(LIB.vol(lib).solids || []).flatMap(q => q.poly ? q.poly.map(t => t[1]) : q.c ? [q.c[1] + 8] : [])); h.quad = [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)]; h.key = (h.quad[0][0] + h.quad[2][0] + h.quad[0][1] + h.quad[2][1])/2; h.qr = Math.hypot(h.quad[2][0] - h.quad[0][0], h.quad[2][1] - h.quad[0][1]); return h; });
+    /* the rails: each terrace's lip, in runs of ~200, and the lane's outer edge */
+    T.rails = []; const rail = (P, kind) => { for(let i = 0; i < P.length - 1; i++) T.rails.push({ p: P[i], q: P[i + 1], kind, last: i === P.length - 2 }); };
+    for(let k = 1; k < N; k++){ const b = T.B[k] + 9, a0 = L(b) + 4, a1 = C(b) - hw - 6, n = Math.max(1, Math.round((a1 - a0)/200)); rail(Array.from({ length: n + 1 }, (_, i) => { const p = xy(a0 + (a1 - a0)*i/n, b); return [p[0], p[1], T.Z[k]]; }), 'lip'); }
+    { const P = []; for(let b = T.B[0] + T.court; b <= htLaneEnd(T) + 1; b += 100){ const p = xy(C(b) + hw + 8, b); P.push([p[0], p[1], htLaneZ(T, b)]); } rail(P, 'lane'); }
+    /* the planting: on the slopes either side and off the back, and in the gardens where no house stands; lamps by the courts' mouths */
+    const R = mulberry32(hashStr(T.id) ^ 0x51f), ps = T.pl = []; const put = (kind, a, b, z, o) => { const [x, y] = xy(a, b); if(T.houses.some(h => Math.hypot(h.cx - x, h.cy - y) < h.r*0.86) && !o) return; if(ps.some(q => Math.hypot(q.x - x, q.y - y) < 80)) return;
+      ps.push({ kind, x: Math.round(x), y: Math.round(y), z, a, b, p: Object.assign({ kind, x: Math.round(x), y: Math.round(y), h: 0.7 + R()*0.3, r: 19 + R()*9, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: 'young', bloom: T.bloom[Math.floor(R()*T.bloom.length)] }, o) }); };
+    for(const q of T.trees || []) put(q[0], q[1], q[2], htGroundZ(T, q[1], q[2]), q[3] || {});
+    for(let k = 0; k < N; k++) for(let j = 0; j < 14; j++){ const b = T.B[k] + T.court + 60 + R()*((k === N - 1 ? T.end : T.B[k + 1]) - T.B[k] - T.court - 110), a0 = L(b) + 50, a1 = C(b) - hw - 46; put(R() < 0.3 ? T.plants[0] : 'shrub', a0 + R()*(a1 - a0), b, T.Z[k]); }
+    for(let b = T.end + 60; b < T.back - 40; b += 90) for(let a = L(b) - 10; a < C(b) + hw; a += 130) if(R() < 0.6) put('shrub', a + R()*70, b + R()*50, htGroundZ(T, a, b));
+    T.lamps = []; for(let k = 0; k < N; k++){ const b = T.B[k] + T.court + 26, a = C(b) - hw - 26, [x, y] = xy(a, b); T.lamps.push({ x: Math.round(x), y: Math.round(y), z: T.Z[k], f: 0, seed: (hashStr(T.id) + k*7919) >>> 0 }); }
+    const bb = [Infinity, Infinity, -Infinity, -Infinity], grow = (x, y) => { bb[0] = Math.min(bb[0], x); bb[1] = Math.min(bb[1], y); bb[2] = Math.max(bb[2], x); bb[3] = Math.max(bb[3], y); };
+    for(let b = T.B[0] - 260; b <= T.back + 40; b += 100){ grow(...xy(L(b) - htSkirt(T, b, -1) - T.steps - 60, b)); grow(...xy(C(b) + hw + htSkirt(T, b, 1) + 60, b)); } for(const s of T.entry) grow(...xy(s.x, s.y)); T.bb = bb;
+    out.push(T); }
+  return out;
+}
+/* how wide the slope is off the left (-1) or right (1) side at b */
+function htSkirt(T, b, side){ const f = side < 0 ? T.skirtL : T.skirtR; return f ? f*Math.max(0, side > 0 && b <= htLaneEnd(T) ? htLaneZ(T, b) : htEdgeZ(T, b)) + 20 : T.skirt; }
+/* the terraces' height at b, off the back too */
+function htEdgeZ(T, b){ if(b > T.end){ const z = T.Z[T.Z.length - 1]; return z*Math.max(0, 1 - (b - T.end)/(T.back - T.end)); } const k = htRow(T, b); return k < 0 ? 0 : T.Z[k]; }
+/* a town's way in: the frontage its lane meets the street on, the kerb dropped there (a drive's record: hoodDrivewaysOf) */
+function htWay(grid, T){
+  if(T.way.drive) return T.way.drive(grid, T);
+  const P = grid.plan, b = T.way.e ? { fr: [] } : plBlockAt(P, T.at[0], T.at[1]); if(!b) return null;
+  let best = T.way.e ? { e: T.way.e, al: T.way.al } : null; const [x, y] = T.way.at || T.at; for(const e of b.fr){ const dx = x - e.ox, dy = y - e.oy, al = dx*e.dv.x + dy*e.dv.y, o = Math.abs(dx*e.rv.x + dy*e.rv.y); if(al > 160 && al < e.len - 160 && (!best || o < best.o)) best = { e, al, o }; }
+  if(!best) return null; const { e, al } = best, kerbs = plKit(P).kerbs, hw = T.hw - 8, at = q => { const l = planKerbOut(kerbs, e, q); return isFinite(l) ? l : T.way.e ? SIDEWALK_W : l; }, l0 = at(al - hw), l1 = at(al + hw), traced = isFinite(planKerbOut(kerbs, e, al)); if(!isFinite(l0 + l1)) return null;   // (the edge street's kerb is the lattice's own: it opens off the record)
+  const back = (l0 + l1)/2 - SIDEWALK_W, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = q => [f.ox + f.dv.x*q + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*q + f.rv.y*SIDEWALK_W];
+  return { x: f.ox + f.dv.x*al, y: f.oy + f.dv.y*al, inn: [f.ox + f.dv.x*al - f.rv.x*90, f.oy + f.dv.y*al - f.rv.y*90], cut: traced ? [K(al - hw), K(al + hw)] : null, rec: { col: "#8d8378", lines: false, arrows: "none", lane: true, blockKey: "ht" + T.id, edge: -1, e: f, al0: al - hw, al1: al + hw } };
+}
+function htDrives(grid){ const out = []; for(const T of htTowns(grid)) if(T.way1){ if(T.way1.cut) plDriveCut(plKit(grid.plan).kerbs, T.way1.cut[0], T.way1.cut[1]); out.push(T.way1.rec); } return out; }
+/* what a spot is, by the town's own a, b: 'lane', 'court', 'yard', 'walk' (the steps' level stretches), 'steps', 'slope', or null (not the hill's).
+   Row 0 stands on the block's own ground: outside its lane and court it is the lawn, nobody's */
+function htRegion(T, a, b){
+  if(b < T.B[0] - 260 || b > T.back) return null;
+  const c = htLerp(T.lane, b), l = htLerp(T.left, b), hw = T.hw, k = htRow(T, b), end = htLaneEnd(T);
+  if(b >= T.lane[0][0] && b <= end && Math.abs(a - c) <= hw) return 'lane';
+  if(k <= 0 && b < T.B[0] + 460) for(const s of T.entry) if(Math.hypot(s.x - a, s.y - b) <= hw) return 'lane';
+  if(k < 0) return null;
+  const r = b <= end ? c - hw : c + hw;
+  if(b <= T.end && a >= l && a <= r) return b < T.B[k] + T.court ? 'court' : 'yard';
+  if(b <= T.end && a < l && a >= l - T.steps) return k < T.B.length - 1 && b > T.B[k + 1] - HT_FLIGHT ? 'steps' : 'walk';
+  if(k === 0 && b < T.B[0] + T.court) return null;
+  const zz = b > T.end ? 1 : 0; if(!zz && htEdgeZ(T, b) <= 0 && htLaneZ(T, b) <= 0) return null;
+  if(a > l - T.steps - htSkirt(T, b, -1) && a < c + hw + htSkirt(T, b, 1)) return a < l && !zz && k === 0 ? null : 'slope';
+  return null;
+}
+/* the ground's height at a, b (0 off the hill) */
+function htGroundZ(T, a, b){
+  const q = htRegion(T, a, b); if(!q) return 0; if(q === 'lane') return b >= T.lane[0][0] ? htLaneZ(T, b) : 0; if(q === 'court' || q === 'yard') return T.Z[htRow(T, b)]; if(q === 'walk' || q === 'steps') return htStepZ(T, b);
+  const c = htLerp(T.lane, b), l = htLerp(T.left, b) - T.steps; if(a < l) return htEdgeZ(T, b)*Math.max(0, 1 - (l - a)/htSkirt(T, b, -1));
+  const R = c + T.hw; if(a > R) return (b > htLaneEnd(T) ? htEdgeZ(T, b) : htLaneZ(T, b))*Math.max(0, 1 - (a - R)/htSkirt(T, b, 1)); return htEdgeZ(T, b);
+}
+function htAt(grid, x, y, m){ for(const T of htTowns(grid)) if(x > T.bb[0] - m && x < T.bb[2] + m && y > T.bb[1] - m && y < T.bb[3] + m) return T; return null; }
+let _htGrid = null;
+function htSurface(grid, x, y){ _htGrid = grid; const T = htAt(grid, x, y, 0); if(!T) return null; const q = htRegion(T, ...htAB(T, x, y)); return q ? 'lot' : null; }
+/* (null off the hill: sierraZ asks on) */
+function htZ(x, y){ if(!_htGrid) return null; const T = htAt(_htGrid, x, y, 0); if(!T) return null; const [a, b] = htAB(T, x, y); return htRegion(T, a, b) ? htGroundZ(T, a, b) : null; }
+/* what stops him: a slope or the steps under any of him, a drop or a wall (his edge at another height than his middle), a house, a trunk */
+function htBlocked(grid, x, y, R){
+  const T = htAt(grid, x, y, R); if(!T) return false; const [a, b] = htAB(T, x, y), z = htGroundZ(T, a, b), shut = q => q === 'slope' || q === 'steps';
+  if(shut(htRegion(T, a, b))) return true;
+  for(let i = 0; i < 8; i++){ const t = i*Math.PI/4, a1 = a + Math.cos(t)*(R + 4), b1 = b + Math.sin(t)*(R + 4); if(shut(htRegion(T, a1, b1)) || Math.abs(htGroundZ(T, a1, b1) - z) > (R + 4)*0.34 + 3) return true; }
+  for(const p of T.pl) if(Math.hypot(p.x - x, p.y - y) < R + (p.kind === 'shrub' ? p.p.r*0.8 : 14)) return true;
+  for(const p of T.lamps) if(Math.hypot(p.x - x, p.y - y) < R + 9) return true;
+  return !!htHouseAt(T, x, y, R, (h, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? 1 : null);
+}
+function htHouseAt(T, x, y, m, fn){ for(const h of T.houses){ if(Math.hypot(x - h.cx, y - h.cy) > h.r + m) continue; const v = LIB.vol(h.lib), q = hoodShopLab(h.e, h.unit, h.sh, x, y), M = m/q.SC; if(q.a < v.lot.a0 - M || q.a > v.lot.a1 + M || q.b < v.lot.b0 - M || q.b > v.lot.b1 + M) continue; const r = fn(h, v, q); if(r !== null) return r; } return null; }
+/* the x-ray's built height, from the ground he stands on (zRef): a house's roof, and the hill itself where it stands over him */
+function htBuiltAt(grid, x, y, zRef){
+  const T = htAt(grid, x, y, 0); if(!T) return null;
+  return htHouseAt(T, x, y, 0, (h, v, q) => { let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null; if(z > 0){ const rz = LIB.roofAt(h.lib, q.a, q.b); if(rz !== null) z = Math.min(z, rz); } return Math.max(0, h.z - (zRef || 0) + z*q.SC*(h.sh.zs === undefined ? 1.5 : h.sh.zs)); });
+}
+/* planting kept off it (miradorClaims' question) */
+function htClaims(grid, x, y, m){ const T = htAt(grid, x, y, m); if(!T) return false; const [a, b] = htAB(T, x, y); for(let i = 0; i < 9; i++){ const t = i*Math.PI/4, r = i === 8 ? 0 : m + 30; if(htRegion(T, a + Math.cos(t)*r, b + Math.sin(t)*r)) return true; } return false; }
+/* THE GROUND: back to front, a slice of the hill at a time -- its slopes, its terrace, the steps -- each row's wall after the row it holds up,
+   then the lane. Every face in small pieces, each point through W (the bend) */
+function htGround(S, g, onScreen){
+  for(const T of htTowns(S.route.grid)){
+    const span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1200, bb = T.bb;
+    if(Math.abs(Math.max(bb[0], Math.min(bb[2], S.camX)) - S.camX) + Math.abs(Math.max(bb[1], Math.min(bb[3], S.camY)) - S.camY) > span) continue;
+    const Y = T.look, N = T.B.length, hw = T.hw, C = b => htLerp(T.lane, b), L = b => htLerp(T.left, b), end = htLaneEnd(T), W = (a, b, z) => { const p = htXY(T, a, b); return S.W(p[0], p[1], z); };
+    const Q = (pts, col) => { const P = pts.map(p => W(p[0], p[1], p[2])); if(onScreen(P)) S.quadOn(g, P, col); }, Rr = b => b <= end ? C(b) - hw : C(b) + hw, Ro = b => C(b) + hw, hv = (i, j) => natHash((Math.round(i)*911 + Math.round(j)*31 + 7) >>> 0);
+    const bs = new Set([T.B[0], T.end, T.back, end]); for(let k = 0; k < N; k++){ const b0 = T.B[k], b1 = k < N - 1 ? T.B[k + 1] : T.end, n = Math.round((b1 - b0 - T.court)/90); bs.add(b0); bs.add(b0 + T.court/2); bs.add(b0 + T.court); for(let i = 1; i <= n; i++) bs.add(b0 + T.court + (b1 - b0 - T.court)*i/n); } for(let i = 1; i < 6; i++) bs.add(T.end + (T.back - T.end)*i/6);
+    const cut = [...bs].sort((p, q) => q - p), eastSeen = T.u[0] + T.u[1] > 0.01, topR = b => b > end ? htEdgeZ(T, b) : htLaneZ(T, b);
+    for(let i = 0; i < cut.length - 1; i++){ const b1 = cut[i], b0 = cut[i + 1], mid = (b0 + b1)/2, k = htRow(T, mid), off = mid > T.end, z0 = off ? htEdgeZ(T, b0) : T.Z[k], z1 = off ? htEdgeZ(T, b1) : T.Z[k], col = Y.slope[i % 2];
+      const st = T.steps, l0 = L(b0) - st, l1 = L(b1) - st, k0 = htSkirt(T, b0 + 0.01, -1), k1 = htSkirt(T, b1 - 0.01, -1);
+      if(z0 > 0) Q([[l0 - k0, b0, 0], [l0, b0, z0], [l1, b1, z1], [l1 - k1, b1, 0]], hillShade(col, 0.93));
+      /* the terrace: its court paved, its garden grass; off the back the slope */
+      const court = !off && mid < T.B[k] + T.court, a0 = off ? l0 : L(b0), a1 = off ? l1 : L(b1), r0 = Rr(b0 + 0.01), r1 = Rr(b1 - 0.01), n = Math.max(1, Math.round((r0 - a0)/(court ? 110 : 190)));
+      for(let j = 0; j < n; j++){ const f0 = j/n, f1 = (j + 1)/n, q = [[a0 + (r0 - a0)*f0, b0, z0], [a0 + (r0 - a0)*f1, b0, z0], [a1 + (r1 - a1)*f1, b1, z1], [a1 + (r1 - a1)*f0, b1, z1]]; if(court){ Q(q, Y.joint); Q([[q[0][0] + 2, b0 + 2, z0], [q[1][0] - 2, b0 + 2, z0], [q[2][0] - 2, b1 - 2, z1], [q[3][0] + 2, b1 - 2, z1]], hillShade(Y.court, 0.96 + 0.07*hv(j, b0))); } else Q(q, off ? col : Y.lawn); }
+      /* the steps and their level stretches */
+      if(!off && st){ const fl = k < N - 1 && mid > T.B[k + 1] - HT_FLIGHT; if(!fl) Q([[l0, b0, z0], [L(b0), b0, z0], [L(b1), b1, z1], [l1, b1, z1]], Y.court); }
+      if(topR(mid) > 0 || topR(b1 - 0.01) > 0){ const s0 = htSkirt(T, b0 + 0.01, 1), s1 = htSkirt(T, b1 - 0.01, 1), n2 = Math.max(1, Math.round(Math.max(s0, s1)/200)), t0 = topR(b0 + 0.01), t1 = topR(b1 - 0.01); for(let j = 0; j < n2; j++){ const f = j/n2, h = (j + 1)/n2; Q([[Ro(b0) + s0*f, b0, t0*(1 - f)], [Ro(b0) + s0*h, b0, t0*(1 - h)], [Ro(b1) + s1*h, b1, t1*(1 - h)], [Ro(b1) + s1*f, b1, t1*(1 - f)]], hillShade(col, eastSeen ? 0.88 : 1.03)); } }
+      /* the wall under this slice's front, when it is a row's first */
+      if(!off && k > 0 && b0 === T.B[k]) htWallPaint(T, Q, k, L(b0), C(b0) - hw, b0, hv);
+      if(!off && k > 0 && b0 === T.B[k]){ const zb = T.Z[k - 1], zt = T.Z[k], b = b0; Q([[l0, b, zt], [l0, b, zb], [l0 - htSkirt(T, b - 1, -1), b, 0], [l0 - k0, b, 0]], hillShade(Y.wall, 0.95));   // (its end, down the slope)
+        if(st) for(let s = 9; s >= 0; s--){ const y0 = b - HT_FLIGHT + HT_FLIGHT*s/10, y1 = y0 + HT_FLIGHT/10, h = zb + (zt - zb)*(s + 1)/10, h0 = zb + (zt - zb)*s/10, x = (q) => L(q) - st + 6; Q([[x(y0), y0, h], [x(y0) + st - 12, y0, h], [x(y1) + st - 12, y1, h], [x(y1), y1, h]], Y.step); Q([[x(y0), y0, h0], [x(y0) + st - 12, y0, h0], [x(y0) + st - 12, y0, h], [x(y0), y0, h]], Y.riser); } }
+    }
+    /* the lane: in from the street on the flat, then up; its edges, its setts */
+    const rib = (P, w, col, lift) => { for(let i = 0; i < P.length - 1; i++){ const p = P[i], q = P[i + 1]; Q([[p.x + p.nx*w, p.y + p.ny*w, p.z + lift], [q.x + q.nx*w, q.y + q.ny*w, q.z + lift], [q.x - q.nx*w, q.y - q.ny*w, q.z + lift], [p.x - p.nx*w, p.y - p.ny*w, p.z + lift]], col); } };
+    if(!T.road){ const P = T.entry.slice(0, -1).map(s => [s.x, s.y]); for(let b = T.lane[0][0]; b <= end; b += 45) P.push([C(b), b]); P.push([C(end), end]); T.road = mirSample(P, 45); for(const s of T.road) s.z = s.y > T.lane[0][0] ? htLaneZ(T, s.y) : 0; }
+    rib(T.road, hw, Y.laneEdge, 0.4); rib(T.road, hw - 9, Y.lane, 0.6);
+    for(let i = 0; i < T.road.length - 1; i++){ const p = T.road[i], q = T.road[i + 1]; if(i % 2) rib([p, { x: p.x + (q.x - p.x)*0.12, y: p.y + (q.y - p.y)*0.12, nx: p.nx, ny: p.ny, z: p.z + (q.z - p.z)*0.12 }], hw - 9, hillShade(Y.lane, 0.93), 0.7); }
+  }
+}
+/* a terrace's retaining wall, seen from below: its face in lengths of ~150, a course at its foot, its cap, and what grows down it */
+function htWallPaint(T, Q, k, a0, a1, b, hv){
+  const Y = T.look, zb = T.Z[k - 1], zt = T.Z[k], n = Math.max(1, Math.round((a1 - a0)/150)), H = zt - zb;
+  for(let i = 0; i < n; i++){ const x0 = a0 + (a1 - a0)*i/n, x1 = a0 + (a1 - a0)*(i + 1)/n, F = (p0, p1, z0, z1, col) => Q([[p0, b, z0], [p1, b, z0], [p1, b, z1], [p0, b, z1]], col);
+    if(Y.stone){ F(x0, x1, zb, zt, Y.wallDk); for(let z = zb + 2, r = 0; z < zt - 12; z += 15, r++) for(let x = x0 + 2 - (r % 2)*12, j = 0; x < x1 - 4; x += 27, j++){ const p0 = Math.max(x0 + 1, x), p1 = Math.min(x1 - 1, x + 24); if(p1 - p0 > 4) F(p0, p1, z, z + 12, hillShade(Y.wall, 0.9 + 0.24*hv(x + k*57, z))); } }
+    else { F(x0, x1, zb, zt, Y.wall); F(x0, x1, zb, zb + 16, Y.wallDk); F(x0, x1, zt - 30, zt - 22, Y.band); for(let x = x0 + 5; x < x1 - 9; x += 15) F(x, x + 7, zt - 28, zt - 24, Y.cap); F(x0, x0 + 12, zb, zt - 12, hillShade(Y.wall, 1.06)); }
+    F(x0, x1, zt - 12, zt, Y.cap);
+    /* (what hangs down it: leaves, then blooms) */
+    if(hv(i + k*17, 5) < 0.55){ const m = x0 + (x1 - x0)*(0.3 + 0.4*hv(i, k)), w = 26 + 26*hv(k, i); for(let j = 0; j < 26; j++){ const p = m + (hv(j, i + k*7) - 0.5)*2*w, d = hv(i + j*3, k + 11), z = zt + 3 - d*H*0.62*(1 - Math.abs(p - m)/w*0.7), s = 5 + 4*hv(j, 3); Q([[p - s, b, z], [p, b, z - s], [p + s, b, z], [p, b, z + s]], j % 3 ? [0x5f8f45, 0x4f7f3c][j % 2] : T.bloom[(i + k + (j % 2)) % T.bloom.length]); } } }
+}
+/* a house in its community's paint, at its own scale (planHomePainted's way: the entry put back after) */
+function htDrawHouse(S, gg, T, h){
+  const e = LIB.get(h.lib), was = e.liv, sc0 = e.sc, G = (a, b, z) => S.W(h.e.ox + h.e.dv.x*a + h.e.rv.x*b, h.e.oy + h.e.dv.y*a + h.e.rv.y*b, z), p = T.paint[h.paint % T.paint.length];
+  e.liv = [Object.assign({}, was[0], p, p.leaf ? { accent: p.leaf } : null)]; e.sc = h.sc; LIB.setLivery(0); LIB.setOpenLot(true);
+  try { LIB.draw(h.lib, gg, G, null, S.K, null, (h.e.dv.x + h.e.dv.y) > 0, (h.e.rv.x + h.e.rv.y) < 0); } finally { e.liv = was; e.sc = sc0; LIB.setOpenLot(false); }
+}
+/* a length of rail between two points on the ground: a low stucco wall with a cap, or posts and two rails; its faces the eye sees only */
+function htDrawRail(S, g, T, r){
+  const Y = T.look, [x0, y0, z0] = r.p, [x1, y1, z1] = r.q, l = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0)/l, uy = (y1 - y0)/l; let nx = -uy, ny = ux; if(nx + ny < 0){ nx = -nx; ny = -ny; }
+  const W = (t, o, z) => S.W(x0 + (x1 - x0)*t + nx*o, y0 + (y1 - y0)*t + ny*o, z0 + (z1 - z0)*t + z), q = (P, c) => S.quadOn(g, P, c), edge = ux + uy > 0 ? 1 : 0, endSeen = Math.abs(ux + uy) > 0.02;
+  if(Y.rail === 'parapet'){ const h = 24, w = 6; if(nx + ny > 0.02) q([W(0, w, 0), W(1, w, 0), W(1, w, h), W(0, w, h)], Y.wall); if(endSeen) q([W(edge, -w, 0), W(edge, w, 0), W(edge, w, h), W(edge, -w, h)], Y.wallDk); q([W(0, -w - 2, h), W(1, -w - 2, h), W(1, w + 2, h), W(0, w + 2, h)], Y.cap); if(nx + ny > 0.02) q([W(0, w + 2, h - 4), W(1, w + 2, h - 4), W(1, w + 2, h), W(0, w + 2, h)], hillShade(Y.cap, 0.86)); return; }
+  const post = t => { const k = 5/l, H = 40; q([W(t - k, 5, 0), W(t + k, 5, 0), W(t + k, 5, H), W(t - k, 5, H)], Y.wood); if(endSeen){ const s = edge ? t + k : t - k; q([W(s, -5, 0), W(s, 5, 0), W(s, 5, H), W(s, -5, H)], hillShade(Y.wood, 0.75)); } q([W(t - k, -5, H), W(t + k, -5, H), W(t + k, 5, H), W(t - k, 5, H)], hillShade(Y.wood, 1.25)); };
+  const rails = () => { for(const z of [14, 28]){ q([W(0, 2, z), W(1, 2, z), W(1, 2, z + 6), W(0, 2, z + 6)], hillShade(Y.wood, 1.1)); q([W(0, -2, z + 6), W(1, -2, z + 6), W(1, 2, z + 6), W(0, 2, z + 6)], hillShade(Y.wood, 1.35)); } };
+  rails(); for(const t of (edge ? [0, 0.5, 1] : [1, 0.5, 0])) if(t < 1 || r.last) post(t);
+}
+/* an Italian cypress: a tall dark spire, its lit side to the light (+x), tufts up it */
+function htDrawSpire(S, g, p){
+  const o = S.W(p.x, p.y, p.z), h = 175*p.p.h + 40, top = S.W(p.x, p.y, p.z + h), K = S.K, H = o.y - top.y, w = t => 25*K*Math.pow(Math.sin(Math.PI*Math.pow(1 - t, 0.62)*0.93 + 0.12), 0.8)*(t > 0.97 ? 0.2 : 1), at = (t, f) => ({ x: o.x + (top.x - o.x)*t + w(t)*f, y: o.y - H*(0.07 + 0.93*t) }), T = Array.from({ length: 13 }, (_, i) => i/12);
+  S.quadOn(g, [{ x: o.x - 3*K, y: o.y }, { x: o.x + 3*K, y: o.y }, { x: o.x + 3*K, y: o.y - H*0.12 }, { x: o.x - 3*K, y: o.y - H*0.12 }], 0x5a4030);
+  S.quadOn(g, T.map(t => at(t, -1)).concat(T.slice().reverse().map(t => at(t, 1))), 0x2f5a3a); S.quadOn(g, T.map(t => at(t, 0.1)).concat(T.slice().reverse().map(t => at(t, 0.92))), 0x3d6e45);
+  for(let i = 0; i < 9; i++){ const t = 0.08 + i*0.095, f = [0.45, -0.4, 0.15][i % 3], c = at(t, f), r = w(t)*0.34; S.quadOn(g, [{ x: c.x - r, y: c.y }, { x: c.x, y: c.y - r*2.4 }, { x: c.x + r, y: c.y }, { x: c.x, y: c.y + r*0.6 }], f > 0 ? 0x4f8553 : 0x386443); }
+}
+/* THE HOOK (miradorQueue's): the houses at their heights, the rails, the planting, the lamps. What he is before goes under him, what he is behind over */
+function htQueue(S, vq){
+  const span = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1200, bx = S.botX, by = S.botY, on = S.ow && S.ow.on && !S.ow.deck, he = [[bx - 6, by - 6], [bx + 6, by - 6], [bx + 6, by + 6], [bx - 6, by + 6]], nl = nightLevel();
+  for(const T of htTowns(S.route.grid)){ const bb = T.bb; if(Math.abs(Math.max(bb[0], Math.min(bb[2], S.camX)) - S.camX) + Math.abs(Math.max(bb[1], Math.min(bb[3], S.camY)) - S.camY) > span) continue;
+    for(const h of T.houses){ const pts = []; for(const [x, y] of h.quad) pts.push(S.W(x, y, h.z - 40), S.W(x, y, h.z + 640)); if(!S.ptsOnScreen(pts)) continue; let key = h.key; const bd = bx + by;
+      if(on && Math.hypot(h.cx - bx, h.cy - by) < h.qr + 400){ const d = planFront(h.quad, he); if(d > 0 && key > bd - 0.5) key = bd - 0.5; else if(d < 0 && key < bd + 0.5) key = bd + 0.5; }
+      vq.push({ depth: key, fn: g => S.bcDraw(S.propLayer(g, h.cx, h.cy), "ht|" + T.id + "|" + Math.round(h.cx) + "," + Math.round(h.cy), h.cx, h.cy, gg => S.hillLift(h.z, () => htDrawHouse(S, gg, T, h))) }); }
+    for(const r of T.rails){ const x = (r.p[0] + r.q[0])/2, y = (r.p[1] + r.q[1])/2, pts = [S.W(r.p[0], r.p[1], r.p[2]), S.W(r.q[0], r.q[1], r.q[2]), S.W(r.p[0], r.p[1], r.p[2] + 50), S.W(r.q[0], r.q[1], r.q[2] + 50)]; if(!S.ptsOnScreen(pts)) continue;
+      vq.push({ depth: x + y, fn: g => S.bcDraw(g, "ht|r|" + T.id + "|" + Math.round(x) + "," + Math.round(y), x, y, gg => htDrawRail(S, gg, T, r)) }); }
+    for(const p of T.pl){ const c = p.c || (p.c = { ax: p.x, ay: p.y, cx: p.x, cy: p.y, rad: 0, across: p.kind === 'tree' ? 170 : p.kind === 'spire' ? 60 : p.kind === 'shrub' ? 70 : 110, up: p.kind === 'tree' ? 360 : p.kind === 'spire' ? 260 : p.kind === 'shrub' ? 90 : 170, z: p.z, ps: [p.p] }); if(!S.hillClumpVis(c)) continue;
+      vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "ht|p|" + p.x + "," + p.y, p.x, p.y, gg => p.kind === 'spire' ? htDrawSpire(S, gg, p) : S.hillDrawClump(gg, c)) }); }
+    for(const p of T.lamps){ if(!S.visProp("lamp", p.x, p.y, p.z)) continue; const ld = { lampSeed: p.seed, armSign: -1, mal: false };
+      vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "ht|l|" + p.x + "," + p.y, p.x, p.y, gg => S.drawProp(gg, "lamp", p.x, p.y, 0, p.f, p.z, null, null, ld)) });
+      if(nl > 0.02) vq.push({ depth: p.x + p.y + 2, fn: () => S.glowInWorld((gg, fill) => S.hillLift(p.z, () => S.landmarkLampGlow(gg, fill, p.x, p.y, 300, 260, LANDMARK_LAMP_COL, nl))) }); }
+  }
+}
+/* the minimap: the terraces' ground, the lane, the houses */
+function htMap(grid, toScreen, ctx, roadCol){
+  for(const T of htTowns(grid)){ const pt = (a, b) => { const p = htXY(T, a, b); return toScreen({ x: p[0], y: p[1] }); }, C = b => htLerp(T.lane, b), poly = (P, col) => { ctx.fillStyle = col; ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill(); };
+    ctx.save(); const css = c => '#' + c.toString(16).padStart(6, '0'); for(let k = T.B.length - 1; k >= 1; k--){ const b0 = T.B[k], b1 = k < T.B.length - 1 ? T.B[k + 1] : T.end, L = b => htLerp(T.left, b) - T.steps; poly([pt(L(b0), b0), pt(C(b0) + T.hw, b0), pt(C(b1) + T.hw, b1), pt(L(b1), b1)], css(hillShade(T.look.lawn, 0.92 + 0.07*k))); ctx.strokeStyle = css(T.look.wallDk); ctx.lineWidth = 1.5; ctx.beginPath(); const p = pt(L(b0), b0), q = pt(C(b0) - T.hw, b0); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+    const o = toScreen({ x: 0, y: 0 }), w = toScreen({ x: 2*T.hw, y: 0 }); ctx.strokeStyle = roadCol || "#6a6d72"; ctx.lineWidth = Math.max(1.5, Math.hypot(w.x - o.x, w.y - o.y)); ctx.lineJoin = ctx.lineCap = "round"; ctx.beginPath(); const P = T.entry.map(s => [s.x, s.y]); for(let b = T.lane[0][0]; b <= htLaneEnd(T); b += 90) P.push([C(b), b]); P.forEach((s, i) => { const p = pt(s[0], s[1]); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke();
+    for(const h of T.houses) poly(h.quad.map(q => toScreen({ x: q[0], y: q[1] })), T.paint[h.paint % T.paint.length].wall || LIB.get(h.lib).liv[0].wall); ctx.restore(); }
 }
 /* ==================== THE FOOTHILL TRAILS (Sir, 2026-12-02: "What about off road in these hills?"; "make this entrance to these
    trials at the park just past the school where the las palmas sign is"; "open any time") ====================
