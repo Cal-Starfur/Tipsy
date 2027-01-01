@@ -7729,6 +7729,25 @@
 "mt-mine-branch"
 ],
 "status": "done"
+},
+{
+"id": "dead-air",
+"title": "Dead Air: the hackers' night at KTDE 98.1's mast in 3D -- the yard's four cameras from the hut (Lights sends drones off) and Tipsey rolling out in the yard to knock the raid bots over",
+"spec": "Sir, 2027-01-01: \"Let's build our next porch pirate challenge in 3d like we we've been doing\"; \"Which one has the matrix hackers?\"; 3D part: \"Both\"; \"It needs to be something that the matrix characters would be after so something else\" -> \"KTDE 98.1's mast\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [],
+"status": "built",
+"test": "?go=111470,76600&hour=23 (stop in front of the radio mast's hut)",
+"note": "Mara Quill (KTDE's night engineer) at the hut door at night; keepsake KTDE's ON AIR light (onairlight). 3D on KGV's canvas: daSite (the site as ED_BUILD.radiomast lays it), DA_CAMS, DA_WAVES, DA_T, the raid bots (bot, humanoid, drone) out of the hackers' van; three parts down = off the air (Try again), 6 AM = won, the van drives off."
+},
+{
+"id": "dead-air-crew",
+"title": "Dead Air: the hackers themselves in the 3D yard (at the van's open door at their screens, and driving it off at six)",
+"spec": "follow-up of dead-air (the gang is drawn in 2D: SHIFT_GANGS.hackers)",
+"group": "Night Watch shifts in the new hoods",
+"deps": ["dead-air"],
+"status": "pending",
+"note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
 }
 ],
 "meta": {
