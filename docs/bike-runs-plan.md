@@ -10,7 +10,7 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 |---|---|---|---|---|---|
 | Scooter Row | THUNDERHEAD (built) | Hard, 1:30 | Roz Tallis | the number plate | `bike-run-champion` |
 | The Flats | SALTLINE | Easy, about 2:00 | Tavi Lund | a brass weather vane | `bike-run-flats` |
-| Sugar Hill | WHITEOUT | Medium, about 1:20 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
+| Sugar Hill | WHITEOUT (built) | Medium, 1:23 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
 | Old Town | THE OLD FLUME | Medium, about 1:30 | Cruz Hadley | a dented flume lantern | `bike-run-oldtown` |
 | Palm Gardens | MONSOON | Hard, about 1:50 | Nalani Brooks | a wind-torn red umbrella | `bike-run-palm` |
 | The Bluffs | KNIFE EDGE | Hardest, about 1:10 | Ottoline Crane | a snapped bike chain on a hook | `bike-run-bluffs` |
