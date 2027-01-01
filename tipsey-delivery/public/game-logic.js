@@ -264102,26 +264102,22 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const wn = this.R(0, 0, 1), lox = LID.ox || 0, PL = (x, y, z) => this.P(x + lox, y, z);   // (under a lid set forward: the Night Cruiser's)
       if(wn.x + wn.y + wn.z > 0){
         const zc = LID.z0 + bobZ + 0.5;
-        const ring = (hx, hy) => [
-          PL(hx,-hy,zc), PL(hx,hy,zc), PL(-hx,hy,zc), PL(-hx,-hy,zc)
-        ];
-        this.quadOn(g, ring(LID.hx-2, LID.hy-2), SKIN.cavityWall);                  // (the lip round the opening)
-        /* A REAL HOLLOW (Sir, 2026-11-06: "give it actual empty volume"): the opening is a hole in the top, its four inner walls going down
-           to a floor CAVITY_DEPTH below, and everything inside is cut to the opening's outline (drawClip) -- so the near wall hides the
-           lower part of what stands on the floor, as it does looking down into a box. Only the walls that face the eye are drawn. */
-        const ohx = LID.hx - 6, ohy = LID.hy - 6, zf = zc - CAVITY_DEPTH, clip0 = this.drawClip;
+        /* THE OPENING (Sir, 2027-01-01: "I really don't like the way Tipsy's cavity is built, the border is a rigid grey square"): shaped as he is --
+           chamfered like his hull -- a narrow lip in his own top's tone just under it, a dark seal round the hole, and the hole's eight walls going down */
+        const oct = (hx, hy, c, z) => [[hx, -hy + c], [hx, hy - c], [hx - c, hy], [-hx + c, hy], [-hx, hy - c], [-hx, -hy + c], [-hx + c, -hy], [hx - c, -hy]].map(([x, y]) => PL(x, y, z));
+        const ring = (hx, hy) => oct(hx, hy, Math.max(2.5, LID.ch - (LID.hx - hx)*0.45), zc);
         const dk = (c, k = 0.78) => (Math.round((c >> 16 & 255)*k) << 16) | (Math.round((c >> 8 & 255)*k) << 8) | Math.round((c & 255)*k);
+        const mixc = (c, d, t) => { const m = (k) => Math.round((c >> k & 255) + ((d >> k & 255) - (c >> k & 255))*t); return (m(16) << 16) | (m(8) << 8) | m(0); };
+        const ohx = LID.hx - 5, ohy = LID.hy - 5, zf = zc - CAVITY_DEPTH, clip0 = this.drawClip;
+        this.quadOn(g, ring(LID.hx - 1.2, LID.hy - 1.2), mixc(SKIN.bodyTop, SKIN.cavityWall, 0.35));   // (the lip, just in from his edge)
+        this.quadOn(g, ring(ohx + 1.3, ohy + 1.3), dk(SKIN.cavityWall, 0.62));                          // (the seal round the hole)
         this.drawClip = ring(ohx, ohy);
         try {
-          this.quadOn(g, [PL(ohx,-ohy,zf), PL(ohx,ohy,zf), PL(-ohx,ohy,zf), PL(-ohx,-ohy,zf)], dk(SKIN.cavityFloor, 0.7));
-          const wall = (nx, ny, a, b, c2, d2, col) => {           // (a wall's normal into the hollow, and its two top corners)
-            const w = this.R(nx, ny, 0); if(w.x + w.y + w.z <= 0) return;
-            this.quadOn(g, [PL(a[0], a[1], zc), PL(b[0], b[1], zc), PL(b[0], b[1], zf), PL(a[0], a[1], zf)], col);
-          };
-          wall(-1, 0, [ohx,-ohy], [ohx, ohy], 0, 0, dk(SKIN.cavityWall, 0.72));
-          wall( 1, 0, [-ohx,-ohy], [-ohx, ohy], 0, 0, dk(SKIN.cavityWall, 0.72));
-          wall( 0,-1, [-ohx, ohy], [ohx, ohy], 0, 0, dk(SKIN.cavityWall, 0.55));
-          wall( 0, 1, [-ohx,-ohy], [ohx,-ohy], 0, 0, dk(SKIN.cavityWall, 0.55));
+          { const c = Math.max(2.5, LID.ch - 5*0.45), Q = [[ohx, -ohy + c], [ohx, ohy - c], [ohx - c, ohy], [-ohx + c, ohy], [-ohx, ohy - c], [-ohx, -ohy + c], [-ohx + c, -ohy], [ohx - c, -ohy]];
+            this.quadOn(g, Q.map(([x, y]) => PL(x, y, zf)), dk(SKIN.cavityFloor, 0.7));
+            for(let i = 0; i < 8; i++){ const A = Q[i], B = Q[(i + 1) % 8], ex = B[0] - A[0], ey = B[1] - A[1], l = Math.hypot(ex, ey), nx = -ey/l, ny = ex/l;   // (the wall's normal, into the hollow)
+              const w = this.R(nx, ny, 0); if(w.x + w.y + w.z <= 0) continue;
+              this.quadOn(g, [PL(A[0], A[1], zc), PL(B[0], B[1], zc), PL(B[0], B[1], zf), PL(A[0], A[1], zf)], dk(SKIN.cavityWall, 0.5 + 0.25*Math.abs(nx))); } }
           if(!npc && this.state !== "tipped") this.drawMissionCarried(zf);   // (R6: what a mission has him carry, on the floor of it: seen when the lid opens)
           if(this._mnRider) mnRiderDraw(this, g, zf, zc, this._mnRider, true);   // (the mine's miner: what of him is inside the box)
           if(STP && STP.guts){   // (a robot being parted out, its insides not yet taken: the battery pack and a board on its floor, the far one first)
