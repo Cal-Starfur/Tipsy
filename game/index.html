@@ -68021,7 +68021,7 @@ function kcTryTick(scene, ow, now){
   const beside = L.stairs ? kcOnStair(ow.px, ow.py, R*0.8 + 10) : kcOnLedge(ow.px, ow.py, R*0.8 + 10), need = L.stairs ? KC_WIN.stairs : KC_WIN.need;
   if(L.up){ if(z < 1 && !beside) L.up = false; }
   else if(onTop){ L.up = true; L.wins++; if(!L.stairs || L.wins < need) kcJulesSay(scene, KC_SAYS.climb[(L.wins - 1) % KC_SAYS.climb.length]); }
-  if(!L.up && !onTop && L.pv > 0.012 && v < L.pv*0.6 && z < 3 && beside && now - (L.bumpT || -1e9) > KC_WIN.bumpMs){   // (stopped dead, or glanced: the kerb keeps half)
+  if(!L.up && !onTop && L.pv > 0.012 && v < L.pv*0.6 && z < 3 && beside && !(STREET_PAD.on && STREET_PAD.climb) && now - (L.bumpT || -1e9) > KC_WIN.bumpMs){   // (stopped dead, or glanced: the kerb keeps half; never while held -- the step is open then, and what slows him is his climbing it)
     L.bumpT = now; L.misses++; if(typeof sfxThump === "function") sfxThump(0.35);
     kcJulesSay(scene, KC_SAYS.miss[(L.misses - 1) % KC_SAYS.miss.length]); }
   L.pv = v;
@@ -68073,8 +68073,8 @@ function kcLessonTick(scene, ow, R, now){
   }
   if(R.stage === 'fb:stairs'){
     const L = KC.L; kcTryTick(scene, ow, now);
-    if(L.wins >= KC_WIN.stairs && Math.abs(ow.vel || 0) < 0.01){ R.stage = 'fb:win'; cineBars(true); const p = kcJulesAt(now), from = { x: p.x, y: p.y };   // (stopped, wherever he is: Jules comes to him)
-      KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene) }; }
+    if(L.wins >= KC_WIN.stairs && Math.abs(ow.vel || 0) < 0.01 && !kcOnStair(ow.px, ow.py, OW_D.botR)){ R.stage = 'fb:win'; cineBars(true); const p = kcJulesAt(now), from = { x: p.x, y: p.y };   // (stopped, wherever he is off the set -- down the bank or back down the steps: Jules comes to him on the open floor)
+      KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene, kcStairAvoid()) }; }   // (the set as cover: never stood behind it)
     return;
   }
   if(R.stage === 'fb:win'){
@@ -68098,7 +68098,7 @@ function kcAfterTick(scene, now){
   const A = KC.after; if(!A) return;
   if(A.M){ const q = hospWalkAt(A.M, now); if(q){ A.at = { x: q.x, y: q.y }; return; } A.M = null; const at = A.at || KC_JS;   // (back where the meet left him, then on his board to the ledge: never popped there)
     if(Math.hypot(at.x - KC_JS.x, at.y - KC_JS.y) < 60){ KC.J = kcLegs([{ k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 450 }], now); A.loopT = now + 450; return; }
-    const pts = [at].concat(at.x < 17400 ? KC_TO_STAIRS.slice(0, -1).reverse() : [], [KC_JS]);
+    const pts = [at].concat(at.y < 20640 ? KC_TO_STAIRS.slice(0, -1).reverse() : [], [KC_JS]);   // (from the stairs: back down past the fun box)
     KC.J = kcLegs([{ k: 'stand', at, hd: 0, board: true, ms: 450 }, { k: 'ride', v: KC_RIDE_V, pts, f: 1 }, { k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 1 }], now);
     A.loopT = KC.J.last + 1; return; }
   if(KC.J && !KC.J.loop && now >= A.loopT){ const len = walkPathLen({ pts: KC_LOOP }); KC.J = { loop: { pts: KC_LOOP, len, t0: now } }; }
@@ -68107,16 +68107,25 @@ function kcAfterTick(scene, now){
 }
 /* ---- THE STAIRS (Sir, 2027-01-01: "It should just be part of what he's learning in this session, curb then stairs. Are there steps in the skate
    park they can go to next?") ----
-   A classic skate-park set in Driftwood Skate Park's open south-west strip, between the bowl and the south fence, west of the gate: three steps up
-   (climbed going west, their risers to the east, toward the camera) to a raised deck, a handrail down the steps' south side, and a bank down off the
-   deck's west end (a way off; or back down the steps). Clear of the bowl's rim (some 60 to its north), the gate's way in (east of it) and the
-   rail's and the fun box's lines (north-east). The park's concrete, as the ledge's, in pieces cached through bcDraw ('kcs|...'). To Tipsey each
+   A classic skate-park set on Driftwood Skate Park's open middle floor (Sir, 2027-01-01: "The stairs are crammed in there isn't room there for
+   Jules"), straight up from the gate, north of the fun box: three steps up (climbed going west, their risers to the east, toward the camera) to a
+   raised deck, a handrail down the steps' south side, and a bank down off the deck's west end (a way off; or back down the steps). Some 80 clear
+   all round: the fun box (120 south), the west quarter pipe's run-up (86 west of the bank), the north quarter pipe's (140 north); the pump and
+   line skaters' lines were moved off this floor for it (SK_LINES). A run-up of 400 from the east, the floor at the steps' foot (north-east)
+   Jules's to wait on, land on and watch from. The park's concrete, as the ledge's, in pieces cached through bcDraw ('kcs|...'). To Tipsey each
    step is a step held to climb (KERB CLIMB BY HOLDING: KC_STAIR_STEPS, nested, their tops 10, 20, 30), its sides a kerb he never climbs (more
    than one step over him), the bank his to ride up and down; the rail solid. Till he has Kerb Climb (outside its lesson) all of it is solid */
-const KC_STAIR = { y0: 21000, y1: 21110, xb: 16984, tr: 28, rise: 10, n: 3, xd: 16790, xbk: 16730, rail: { y: 21119, h: 30 } };
+const KC_STAIR = { y0: 20300, y1: 20410, xb: 17350, tr: 28, rise: 10, n: 3, xd: 17156, xbk: 17096, rail: { y: 20419, h: 30 } };
 function kcStairTop(){ const S = KC_STAIR; return S.xb - S.n*S.tr; }   // (the top step's back edge: the deck from here west)
 function kcOnStair(x, y, m){ const S = KC_STAIR; m = m || 0; return x > S.xbk - m && x < S.xb + m && y > S.y0 - m && y < S.y1 + m; }
 function kcOnBank(x, y){ const S = KC_STAIR; return x >= S.xbk && x < S.xd && y >= S.y0 && y <= S.y1; }
+/* the set as the meet kit's cover (meetHiddenBy's posts, along its edges and its middle, each as tall as the set there): whoever comes up to
+   Tipsey by it stands where it does not hide their feet -- in front of it, never just behind its deck */
+function kcStairAvoid(){
+  const S = KC_STAIR, out = [];
+  for(let x = S.xbk; x <= S.xb + 1; x += 28) for(const y of [S.y0, (S.y0 + S.y1)/2, S.y1]) out.push({ x, y, z0: 0, z1: Math.max(4, kcStairZ(Math.min(x, S.xb - 1), (S.y0 + S.y1)/2)), w: 28 });
+  return out;
+}
 /* the set's height under a point: a step's top, the deck, the bank's slope; 0 off it */
 function kcStairZ(x, y){
   const S = KC_STAIR; if(y < S.y0 || y > S.y1 || x < S.xbk || x > S.xb) return 0;
@@ -68196,10 +68205,10 @@ function kcStairQueue(scene, vq){
 /* the lesson's stairs part: Jules rides over from the ledge (KC_TO_STAIRS, to KC_SJW, beside the run-up), Tipsey stopped at the run-up (KC_SMAT:
    no mat, Jules the trigger) has them shown -- Jules pops up all three, rolls along the deck, turns and rolls back down them, and stands to watch
    (KC_SJS) -- then they are his */
-const KC_SMAT = { x: 17150, y: 21072 }, KC_SJW = { x: 17130, y: 20972 }, KC_SJS = { x: 17095, y: 20962 };   // (Jules well north of the run-up's lane, out of his way)
-const KC_TO_STAIRS = [{ x: 17500, y: 21040 }, { x: 17260, y: 21040 }, { x: 17170, y: 21000 }, KC_SJW];
-const KC_SDEMO = [KC_SJW, { x: 17070, y: 21030 }, { x: 17020, y: 21042 }, { x: 16960, y: 21042 }, { x: 16880, y: 21042 }, { x: 16840, y: 21052 }, { x: 16832, y: 21070 }, { x: 16852, y: 21084 },
-                  { x: 16920, y: 21084 }, { x: 17010, y: 21084 }, { x: 17070, y: 21040 }, { x: 17100, y: 20995 }, KC_SJS];
+const KC_SMAT = { x: 17530, y: 20370 }, KC_SJW = { x: 17500, y: 20236 }, KC_SJS = { x: 17462, y: 20226 };   // (Jules north-east of the foot, well off the run-up's lane)
+const KC_TO_STAIRS = [{ x: 17690, y: 20800 }, { x: 17770, y: 20560 }, { x: 17640, y: 20330 }, { x: 17560, y: 20262 }, KC_SJW];   // (up past the fun box's east end)
+const KC_SDEMO = [KC_SJW, { x: 17436, y: 20330 }, { x: 17386, y: 20342 }, { x: 17326, y: 20342 }, { x: 17246, y: 20342 }, { x: 17206, y: 20352 }, { x: 17198, y: 20370 }, { x: 17218, y: 20384 },
+                  { x: 17286, y: 20384 }, { x: 17376, y: 20384 }, { x: 17436, y: 20340 }, { x: 17466, y: 20295 }, KC_SJS];
 /* ==================== THE STREET CLUSTER (Sir, 2026-12-31: "let's make it the go button from the bottom and give tipsy his break button too
    automatically then we can also give him the look behind button but give it the view changes ... The hop button will be visible but ghosted until
    you earn it and so will the curb climb button") ====================
@@ -211349,10 +211358,12 @@ function skSeen(scene){ return !!(scene && scene.visWorldPt && scene.visWorldPt(
 const SK_LINES = [
   { k: 'carve', v: 0.2, bowl: 0.7, wall: 0.13, vMin: 0.1 },              // round the bowl, up its walls three times a lap and back down (skateboard-riding)
   /* west to east over the fun box (its run-up and run-out), round, and up the north quarter pipe to a kick turn */
-  { k: 'line', v: 0.17, pts: [[17020, 20620], [17330, 20620], [17670, 20620], [17880, 20600], [17920, 20420], [17780, 20160], [17690, 19900],
-                             [17672, 19748], [17636, 19752], [17600, 19880], [17420, 20200], [17150, 20480]] },
+  /* (and back down the east side and west over the box, its north lane, to turn at its west end: the middle floor is the stairs', KC_STAIR) */
+  { k: 'line', v: 0.17, pts: [[17150, 20652], [17330, 20652], [17670, 20652], [17880, 20630], [17920, 20420], [17780, 20160], [17690, 19900],
+                             [17672, 19748], [17636, 19752], [17600, 19880], [17700, 20160], [17810, 20400], [17760, 20550], [17600, 20585], [17330, 20585],
+                             [17160, 20580], [17095, 20616]] },
   /* across the flat to the west quarter pipe, up to a kick turn under its coping, back */
-  { k: 'pump', v: 0.16, pts: [[17150, 20150], [16900, 20150], [16612, 20160], [16598, 20200], [16612, 20240], [16900, 20250], [17150, 20250], [17200, 20200]] },
+  { k: 'pump', v: 0.16, pts: [[16940, 20150], [16860, 20150], [16612, 20160], [16598, 20200], [16612, 20240], [16860, 20250], [16940, 20250], [16980, 20200]] },   // (kept well west of the stairs' bank and the floor he rolls off it onto)
   /* east to west over the pyramid, its run-out by the west fence, back along the flat */
   { k: 'pyr', v: 0.17, pts: [[17250, 19660], [16950, 19660], [16560, 19660], [16470, 19700], [16470, 19800], [16900, 19830], [17250, 19800], [17300, 19730]] }
 ];
