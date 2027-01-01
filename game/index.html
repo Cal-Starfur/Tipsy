@@ -221496,9 +221496,81 @@ function secStretch(){ return SEC_GAIT.mode === 'gallop' ? 1 : 0; }             
    the sea lion (boatyard, beach: up on its fore flippers barking, or galumphing off), the otter (boatyard: sat up, its paws at its chest, or
    bounding), the crab (beach: claws up, or scuttling sideways), the gopher (golf: up out of its mound, or scurrying), the goose (golf: neck
    up hissing, or a flapping waddle-run), the owl (solar: perched, the big eyes down the camera, or off on wide wings) */
+/* (and five more, Sir, 2027-01-01, so every gang has two at least: the rat (Kickstand Works, Storage: hunched, the long bare tail, or off low along
+   a wall), the pigeon (Kickstand Works, Campus: bobbing, or clattering up -- the town's own, PIG's colours; in the street a gang's pigeons ARE the town's, drawProp('pigeons'), and its gulls drawSeagull: these are for the camera feeds), the squirrel (Campus: up on its haunches, the tail curled over its back, or
+   bounding), the skunk (Storage, Sunset Terrace: the tail up in warning, or off at its waddle), the jackrabbit (Vineyard, Golf, Solar: the tall ears up,
+   sat, or away in long bounds) */
+Object.assign(SEC_CAST_SIZE, { rat: 0.42, pigeon: 0.42, squirrel: 0.5, skunk: 0.7, jackrabbit: 0.75 });
+Object.assign(SEC_CAST_DRAW, {
+  rat(x, cx, cy, s, o){ const P = secPal(o, ['#6a625a', '#4a443e', '#a89c90', '#1a1614', '#d89a9a']), f = o.f || 1, T = secT(cx, cy, s, f), run = o.pose === 'run', ph = o.ph || 0;
+    const tail = run ? [[-0.2, 0.08], [-0.42, 0.1], [-0.62, 0.06]] : [[-0.2, 0.06], [-0.4, 0.02], [-0.58, 0.06]];
+    x.strokeStyle = P[4]; x.lineCap = 'round'; x.lineWidth = Math.max(1, s*0.025); x.beginPath(); x.moveTo(...T(...tail[0])); x.quadraticCurveTo(...T(...tail[1]), ...T(...tail[2])); x.stroke();   // the long bare tail
+    if(run) secLeg(x, T, s, -0.1, 0.08, 0.05, 0.05, secGait(ph, 0.5, 1), secGait(ph, 0.5, 1), 0.04, P[1], P[4]);
+    const hb = run ? 0.18 : 0.24; secBlob(x, [T(-0.24, 0.06), T(-0.18, hb), T(0.04, hb + 0.02), T(0.18, 0.14), T(0.16, 0.05), T(-0.2, 0.03)], P[0]);   // the body, hunched (or low, running)
+    secBlob(x, [T(-0.1, 0.05), T(0.12, 0.07), T(0.1, 0.11), T(-0.08, 0.1)], P[2]);
+    if(run) secLeg(x, T, s, 0.1, 0.07, 0.05, 0.05, secGait(ph, 0, 1), secGait(ph, 0, 1), 0.035, P[1], P[4]); else for(const u of [-0.12, 0.1]) secEll(x, ...T(u, 0.02), s*0.03, s*0.015, P[4]);
+    const hy = run ? 0.13 : 0.15; secBlob(x, [T(0.12, hy + 0.06), T(0.2, hy + 0.06), T(0.32, hy - 0.02), T(0.18, hy - 0.05), T(0.12, hy - 0.02)], P[0]);   // the pointed head
+    secEll(x, ...T(0.15, hy + 0.08), s*0.035, s*0.035, P[4]); secEll(x, ...T(0.32, hy - 0.02), s*0.012, s*0.01, P[4]);   // the round ear, the pink nose
+    x.globalAlpha = 0.6; x.strokeStyle = P[2]; x.lineWidth = Math.max(1, s*0.005); x.beginPath(); for(const d of [-0.02, 0.01]){ x.moveTo(...T(0.3, hy - 0.02)); x.lineTo(...T(0.42, hy - 0.02 + d*2)); } x.stroke(); x.globalAlpha = 1;
+    secEye1(x, ...T(0.22, hy + 0.02), s*0.012, o, '#2a1a1a'); },
+  pigeon(x, cx, cy, s, o){ const P = secPal(o, ['#8d939e', '#565b66', '#3f8f7a', '#1a1c21', '#d97b24', '#6c727d', '#b4bac4'])   /* (the town's pigeon: PIG, PIG_VARIANTS' mid -- body, head, the green fleck, eye, legs, wing, breast) */, f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*2), y = 0.45;
+      secBlob(x, [T(-0.1, y + 0.02), T(0.0, y + 0.03 + fl*0.3), T(0.12, y + 0.02 + fl*0.34), T(0.06, y)], P[5]);
+      secBlob(x, [T(-0.24, y), T(-0.14, y + 0.05), T(0.1, y + 0.05), T(0.18, y + 0.02), T(0.12, y - 0.04), T(-0.2, y - 0.02)], P[0]); secBlob(x, [T(-0.3, y), T(-0.22, y + 0.03), T(-0.22, y - 0.02)], P[3]);
+      secEll(x, ...T(0.18, y + 0.04), s*0.05, s*0.045, P[1]); secBlob(x, [T(0.22, y + 0.045), T(0.27, y + 0.035), T(0.22, y + 0.025)], '#e8912c'); secEye1(x, ...T(0.19, y + 0.06), s*0.01, o, '#e8742a');
+      secBlob(x, [T(-0.08, y + 0.02), T(0.0, y + 0.02 - fl*0.3), T(0.12, y + 0.01 - fl*0.34), T(0.06, y + 0.01)], P[5]); return; }
+    const bob = Math.sin((o.t || 0)*6)*0.02;
+    for(const u of [-0.02, 0.04]){ x.strokeStyle = P[4]; x.lineWidth = Math.max(1, s*0.018); x.beginPath(); x.moveTo(...T(u, 0.1)); x.lineTo(...T(u, 0.0)); x.lineTo(...T(u + 0.04, 0.0)); x.stroke(); }
+    secBlob(x, [T(-0.22, 0.18), T(-0.12, 0.28), T(0.1, 0.28), T(0.16, 0.18), T(0.08, 0.08), T(-0.12, 0.1)], P[0]);   // the plump body
+    secBlob(x, [T(-0.26, 0.2), T(-0.08, 0.26), T(0.06, 0.2), T(-0.12, 0.15)], P[5]); for(const v of [0.17, 0.21]) secBlob(x, [T(-0.14, v), T(-0.02, v + 0.01), T(-0.02, v - 0.015)], P[3]);   // the wing, its two bars
+    secBlob(x, [T(-0.3, 0.2), T(-0.2, 0.24), T(-0.2, 0.16)], P[3]);
+    secBlob(x, [T(0.04, 0.24), T(0.1, 0.3 + bob), T(0.18, 0.3 + bob), T(0.16, 0.2)], P[1]); secBlob(x, [T(0.07, 0.25), T(0.12, 0.29 + bob), T(0.16, 0.23)], P[2]); secBlob(x, [T(0.02, 0.12), T(0.14, 0.14), T(0.14, 0.22), T(0.04, 0.2)], P[6]);   // the neck, its one green fleck; the pale breast
+    secEll(x, ...T(0.15, 0.34 + bob), s*0.045, s*0.042, P[1]); secBlob(x, [T(0.19, 0.345 + bob), T(0.25, 0.33 + bob), T(0.19, 0.32 + bob)], '#e8912c'); secEll(x, ...T(0.19, 0.345 + bob), s*0.01, s*0.007, '#f2f0ea');
+    secEye1(x, ...T(0.16, 0.355 + bob), s*0.01, o, '#e8742a'); },
+  squirrel(x, cx, cy, s, o){ const P = secPal(o, ['#8a8480', '#5a5450', '#ece6dc', '#1a1614', '#a87a52', '#c8beb2']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.abs(Math.sin(ph))*0.08;
+      secBlob(x, [T(-0.16, 0.12 + b), T(-0.36, 0.24 + b), T(-0.5, 0.36 + b), T(-0.42, 0.22 + b), T(-0.26, 0.1 + b)], P[0]); secBlob(x, [T(-0.3, 0.2 + b), T(-0.46, 0.34 + b), T(-0.44, 0.26 + b)], P[5]);   // the tail streaming
+      secLeg(x, T, s, -0.1, 0.1 + b, 0.06, 0.06, secGait(ph, 0.5, 1.1), secGait(ph, 0.5, 1.1) + 0.5, 0.05, P[1]);
+      secBlob(x, [T(-0.18, 0.1 + b), T(-0.08, 0.2 + b), T(0.1, 0.2 + b), T(0.2, 0.14 + b), T(0.14, 0.06 + b), T(-0.14, 0.05 + b)], P[0]);
+      secLeg(x, T, s, 0.12, 0.08 + b, 0.05, 0.05, secGait(ph, 0, 1.1), secGait(ph, 0, 1.1), 0.04, P[1]);
+      secEll(x, ...T(0.22, 0.17 + b), s*0.06, s*0.05, P[0]); secBlob(x, [T(0.18, 0.2 + b), T(0.2, 0.27 + b), T(0.23, 0.21 + b)], P[0]); secEye1(x, ...T(0.24, 0.19 + b), s*0.013, o, '#1a1414'); return; }
+    secBlob(x, [T(-0.1, 0.04), T(-0.26, 0.12), T(-0.32, 0.36), T(-0.22, 0.56), T(-0.06, 0.6), T(-0.02, 0.52), T(-0.16, 0.44), T(-0.16, 0.2), T(-0.04, 0.08)], P[0]);   // the big tail up its back, curled over
+    secBlob(x, [T(-0.24, 0.3), T(-0.24, 0.5), T(-0.1, 0.56), T(-0.18, 0.44)], P[5]);
+    secBlob(x, [T(-0.1, 0.02), T(-0.12, 0.2), T(-0.04, 0.34), T(0.06, 0.34), T(0.1, 0.2), T(0.08, 0.02)], P[0]);   // sat up on its haunches
+    secBlob(x, [T(-0.02, 0.06), T(-0.04, 0.24), T(0.04, 0.3), T(0.07, 0.2), T(0.05, 0.06)], P[2]);
+    secEll(x, ...T(0.06, 0.26), s*0.03, s*0.025, P[1]); secEll(x, ...T(0.08, 0.27), s*0.025, s*0.02, P[4]);   // its paws at its chest, an acorn in them
+    secEll(x, ...T(0.02, 0.4), s*0.07, s*0.06, P[0]); for(const u of [-0.02, 0.04]) secBlob(x, [T(u - 0.02, 0.44), T(u, 0.5), T(u + 0.02, 0.44)], P[0]);
+    secEll(x, ...T(0.08, 0.38), s*0.03, s*0.025, P[2]); secEll(x, ...T(0.1, 0.39), s*0.01, s*0.008, P[3]); secEye1(x, ...T(0.05, 0.42), s*0.013, o, '#1a1414'); },
+  skunk(x, cx, cy, s, o){ const P = secPal(o, ['#1c1a1c', '#0e0c0e', '#f4f2ee', '#1a1614', '#2a2628']), f = o.f || 1, T = secT(cx, cy, s, f), run = o.pose === 'run', ph = o.ph || 0, b = run ? Math.sin(ph*2)*0.015 : 0;
+    const tl = run ? [[-0.24, 0.2], [-0.42, 0.28], [-0.52, 0.22]] : [[-0.24, 0.22], [-0.36, 0.46], [-0.2, 0.62]];   // the tail: up in warning, or out behind
+    secBlob(x, [T(tl[0][0], tl[0][1] - 0.06), T(tl[1][0] - 0.08, tl[1][1]), T(tl[2][0] - 0.04, tl[2][1] + 0.06), T(tl[2][0] + 0.08, tl[2][1]), T(tl[1][0] + 0.08, tl[1][1] - 0.04), T(tl[0][0] + 0.06, tl[0][1] + 0.02)], P[0]);
+    secBlob(x, [T(tl[1][0] - 0.03, tl[1][1]), T(tl[2][0], tl[2][1] + 0.04), T(tl[1][0] + 0.03, tl[1][1] - 0.02)], P[2]);
+    secLeg(x, T, s, -0.16, 0.1 + b, 0.05, 0.05, secGait(ph, 0.5, 0.8), secGait(ph, 0.5, 0.8), 0.05, P[1]);
+    secBlob(x, [T(-0.28, 0.1 + b), T(-0.18, 0.28 + b), T(0.04, 0.3 + b), T(0.22, 0.2 + b), T(0.2, 0.08 + b), T(-0.22, 0.06 + b)], P[0]);   // the round body
+    secBlob(x, [T(-0.24, 0.2 + b), T(-0.1, 0.29 + b), T(0.12, 0.27 + b), T(0.18, 0.22 + b), T(0.02, 0.25 + b), T(-0.16, 0.22 + b)], P[2]);   // the white stripe along its back
+    secLeg(x, T, s, 0.12, 0.09 + b, 0.05, 0.05, secGait(ph, 0, 0.8), secGait(ph, 0, 0.8), 0.045, P[1]);
+    secEll(x, ...T(0.24, 0.17 + b), s*0.075, s*0.065, P[0]); secBlob(x, [T(0.28, 0.17 + b), T(0.36, 0.13 + b), T(0.28, 0.11 + b)], P[0]); secBlob(x, [T(0.2, 0.23 + b), T(0.3, 0.2 + b), T(0.33, 0.15 + b), T(0.26, 0.18 + b)], P[2]);   // the head, the blaze down its nose
+    secEll(x, ...T(0.36, 0.13 + b), s*0.012, s*0.01, P[3]); secEll(x, ...T(0.2, 0.23 + b), s*0.025, s*0.02, P[0]); secEye1(x, ...T(0.27, 0.19 + b), s*0.012, o, '#1a1414'); },
+  jackrabbit(x, cx, cy, s, o){ const P = secPal(o, ['#a89074', '#7a6650', '#ece2d2', '#1a1614', '#d8a8a0', '#2a2220']), f = o.f || 1, T = secT(cx, cy, s, f);
+    if(o.pose === 'run'){ const ph = o.ph || 0, st = Math.sin(ph)*0.1, b = Math.abs(Math.sin(ph))*0.1;
+      secLeg(x, T, s, -0.2, 0.18 + b, 0.12, 0.14, 0.9 + st*4, 1.6 + st*4, 0.05, P[1]);
+      secBlob(x, [T(-0.32, 0.18 + b), T(-0.2, 0.32 + b), T(0.12, 0.34 + b), T(0.28, 0.26 + b), T(0.22, 0.16 + b), T(-0.24, 0.12 + b)], P[0]);   // stretched in the bound
+      secEll(x, ...T(-0.32, 0.22 + b), s*0.04, s*0.04, P[2]);
+      secLeg(x, T, s, 0.2, 0.18 + b, 0.1, 0.1, -0.9 - st*3, -1.2 - st*3, 0.035, P[1]);
+      secEll(x, ...T(0.32, 0.3 + b), s*0.07, s*0.06, P[0]); for(const d of [0, 0.04]) secBlob(x, [T(0.24 + d, 0.34 + b), T(0.06 + d, 0.46 + b), T(0.08 + d, 0.42 + b), T(0.28 + d, 0.3 + b)], d ? P[0] : P[1]);   // the ears laid back
+      secEye1(x, ...T(0.34, 0.32 + b), s*0.014, o, '#2a1a10'); return; }
+    secBlob(x, [T(-0.22, 0.02), T(-0.26, 0.18), T(-0.12, 0.32), T(0.08, 0.34), T(0.16, 0.2), T(0.14, 0.02)], P[0]);   // sat, the long haunch
+    secEll(x, ...T(-0.14, 0.12), s*0.13, s*0.11, P[0]); secBlob(x, [T(-0.28, 0.0), T(0.0, 0.0), T(-0.02, 0.03), T(-0.26, 0.04)], P[1]);   // the long hind foot
+    secEll(x, ...T(-0.26, 0.16), s*0.045, s*0.045, P[2]); secBlob(x, [T(0.02, 0.08), T(0.12, 0.1), T(0.1, 0.24), T(0.04, 0.22)], P[2]);
+    for(const u of [0.08, 0.12]) x.strokeStyle = P[1], x.lineWidth = s*0.03, x.lineCap = 'round', x.beginPath(), x.moveTo(...T(u, 0.2)), x.lineTo(...T(u + 0.01, 0.02)), x.stroke();   // the fore legs straight
+    secBlob(x, [T(0.02, 0.3), T(0.1, 0.42), T(0.2, 0.4), T(0.16, 0.24)], P[0]);   // the neck, into the head
+    secEll(x, ...T(0.16, 0.4), s*0.075, s*0.065, P[0]);
+    for(const [d, c] of [[-0.03, P[1]], [0.02, P[0]]]){ secBlob(x, [T(0.1 + d, 0.44), T(0.06 + d, 0.74), T(0.11 + d, 0.76), T(0.16 + d, 0.46)], c); secBlob(x, [T(0.11 + d, 0.5), T(0.09 + d, 0.7), T(0.12 + d, 0.7), T(0.14 + d, 0.5)], P[4]); secBlob(x, [T(0.06 + d, 0.72), T(0.11 + d, 0.77), T(0.09 + d, 0.7)], P[5]); }   // the tall ears up, black tipped
+    secEll(x, ...T(0.22, 0.38), s*0.03, s*0.025, P[2]); secEll(x, ...T(0.24, 0.39), s*0.01, s*0.008, P[4]); secEye1(x, ...T(0.18, 0.42), s*0.015, o, '#2a1a10'); }
+});
 Object.assign(SEC_CAST_SIZE, { gull: 0.62, sealion: 1.3, otter: 0.85, crab: 0.42, gopher: 0.5, goose: 0.85, owl: 0.62 });
 Object.assign(SEC_CAST_DRAW, {
-  gull(x, cx, cy, s, o){ const P = secPal(o, ['#f4f4f0', '#a9b0b8', '#1c1c1e', '#e8b42a', '#d04a3a', '#e89a7a', '#cfd4d8']), f = o.f || 1, T = secT(cx, cy, s, f);
+  gull(x, cx, cy, s, o){ const P = secPal(o, ['#f7f6f2', '#b9c2c8', '#33383d', '#e8b13c', '#d04a3a', '#dba98c', '#cfd4d8'])   /* (the town's gull, drawSeagull's RH_D colours) */, f = o.f || 1, T = secT(cx, cy, s, f);
     if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*1.6), y = 0.55 + Math.sin(ph*1.6 + 1)*0.03;
       secBlob(x, [T(-0.16, y + 0.02), T(-0.02, y + 0.02 + fl*0.34), T(0.14, y + 0.03 + fl*0.42), T(0.08, y + 0.03)], P[1]);   // the far wing
       secBlob(x, [T(-0.3, y + 0.02), T(-0.22, y + 0.06), T(0.1, y + 0.07), T(0.22, y + 0.04), T(0.2, y - 0.03), T(-0.06, y - 0.05), T(-0.28, y - 0.02)], P[0]);   // the body
@@ -221597,7 +221669,7 @@ Object.assign(SEC_CAST_DRAW, {
     secEyes(x, ...T(0, 0.55), s*0.05, s*0.026, o, '#f2c02a');
     if(o.lit) for(const sd of [-1, 1]) secEll(x, ...T(sd*0.05, 0.55), s*0.012, s*0.012, '#111'); }
 });
-for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl']){ const f0 = SEC_CAST_DRAW[k];
+for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl', 'rat', 'pigeon', 'squirrel', 'skunk', 'jackrabbit']){ const f0 = SEC_CAST_DRAW[k];
   SEC_CAST_DRAW[k] = (x, cx, cy, s, o) => { const was = SEC_SHADE.on, mn = SEC_SHADE.min, bg = SEC_SHADE.big; SEC_SHADE.on = !o.dark; SEC_SHADE.min = Math.max(3, s*0.07); SEC_SHADE.big = s*0.16;
     try { f0(x, cx, cy, s, o); } finally { SEC_SHADE.on = was; SEC_SHADE.min = mn; SEC_SHADE.big = bg; } }; }
 function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
@@ -224060,7 +224132,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x5a5e66), pants: C(0x2b2d33), uniform: { face: { k: 'respirator', c: 0x5a5e66, c2: 0xe8c15a }, cap: cap(0x2a2e36) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } },
       { who: 'Rack climber', base: 'woman', sex: 'f', takes: 'batteries', how: 'climbs the racks and drops packs down',
         wear: { shirt: C(0x3a4658), pants: C(0x1a1a1e), uniform: { face: { k: 'goggles', c: 0x2a2a2a }, mask: 0x3a3f46, gaiter: true, vest: C(0xff7a1a), hivis: true, hat: hat('hardhat', 0xe8c15a) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } } ],
-      critters: [] },
+      critters: [['rat', true], ['pigeon', false]] },
     campus: { shift: 'nw-campus', name: 'Northgate pranksters', colors: [0x2a6a3a, 0xe8c15a], crew: [
       { who: 'Mascot snatcher', base: 'teen', sex: 'm', takes: 'the mascot costume', how: 'runs off with the costume over a shoulder',
         wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { rubber: 'bear', rubC: 0x9a6a40, vest: C(0x2a6a3a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
@@ -224070,7 +224142,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0xe8c15a), pants: C(0x2b2d33), uniform: { rubber: 'luchador', rubC: 0x2a6a3a, rubC2: 0xe8c15a }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } },
       { who: 'TP thrower', base: 'teen', sex: 'f', takes: 'the quad\'s trees', how: 'throws toilet paper up into them',
         wear: { shirt: C(0x2a6a3a), pants: C(0x1a1a1e), uniform: { rubber: 'bag', rubC: 0xc8a878, hood: hood(0x2a6a3a) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'long' } } ],
-      critters: [] },
+      critters: [['squirrel', false], ['pigeon', false]] },
     fairground: { shift: 'nw-fairground', name: 'The Midway kids', crew: [
       { who: 'Carousel rider', base: 'kid', sex: 'm', takes: 'the carousel', how: 'sneaks on and gets it turning',
         wear: { shirt: C(0xe2483d), pants: C(0x34465e), uniform: { rubber: 'fox', rubC: 0xd8742a }, shoe: [0xf6f6f2, 'sneaker'] } },
@@ -224110,7 +224182,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x6a1a28), pants: C(0x2b2d33), uniform: { mask: 0xd8c49a, gaiter: true, hat: hat('cowboy', 0x3a2e24) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Barrel roller', base: 'man', sex: 'm', takes: 'a wine barrel', how: 'rolls it out of the tasting room',
         wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { rubber: 'ski', rubC: 0x6a1a28, rubC2: 0xe8c8a0, vest: C(0x3a4230) }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } } ],
-      critters: [['raccoon', true], ['deer', true]] },
+      critters: [['raccoon', true], ['deer', true], ['jackrabbit', false]] },
     golf: { shift: 'nw-golf', name: 'Back nine joyriders', crew: [
       { who: 'Cart joyrider', base: 'teen', sex: 'm', takes: 'a golf cart', how: 'drives it round the greens',
         wear: { shirt: C(0xf6f6f2), pants: C(0x2b3a4a), uniform: { face: { k: 'domino', c: 0xc0281e }, hat: hat('visor', 0xe2483d) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'crop' } },
@@ -224118,7 +224190,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x7fd36a), pants: Object.assign(C(0xc8b48a), { shorts: true }), uniform: { mask: 0xf6f6f2, gaiter: true, cap: cap(0xf6f6f2) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } },
       { who: 'Ball snatcher', base: 'man', sex: 'm', takes: 'the range\'s balls', how: 'scoops them into a bucket',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { rubber: 'bala3', rubC: 0x5a5e66, hood: hood(0x2a2e36) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'buzz' } } ],
-      critters: [['gopher', false], ['goose', false]] },
+      critters: [['gopher', false], ['goose', false], ['jackrabbit', false]] },
     solar: { shift: 'nw-solar', name: 'Copper cutters', crew: [
       { who: 'Cable cutter', base: 'man', sex: 'm', takes: 'copper cable', how: 'cuts it from under the panel rows',
         wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { rubber: 'ski', rubC: 0x2a2e24, rubC2: 0x6a7a3a }, shoe: [0x3a2e24, 'boot'], hair: 'buzz' } },
@@ -224126,7 +224198,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x2a2e36), pants: C(0x3a3428), uniform: { face: { k: 'respirator', c: 0xe8e4dc, c2: 0xc0281e }, hat: hat('hardhat', 0xf6f6f2), vest: C(0x1e2024) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Van driver', base: 'man', sex: 'm', takes: 'the haul', how: 'waits on the service track, lights off',
         wear: { shirt: C(0x5a5e66), pants: C(0x2b3a4a), uniform: { mask: 0x1e2024, gaiter: true, cap: cap(0x1e2024) }, shoe: [0x1a1a1e, 'sneaker'], hair: 'crop' } } ],
-      critters: [['coyote', true], ['owl', false]] },
+      critters: [['coyote', true], ['owl', false], ['jackrabbit', false]] },
     storage: { shift: 'nw-storage', name: 'Unit burglars', crew: [
       { who: 'Bolt cutter', base: 'man', sex: 'm', takes: 'a unit\'s padlock', how: 'cuts it and rolls the door up',
         wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
@@ -224134,7 +224206,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x3a4658), pants: C(0x2b2d33), uniform: { rubber: 'bala3', rubC: 0x2a2c30, cap: cap(0x3a4658), vest: C(0x2a2c30) }, shoe: [0x3a2e24, 'boot'], hair: 'crop' } },
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
         wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { face: { k: 'hockey', c: 0xe8e4dc, c2: 0x1a1a1e }, hood: hood(0x5a1e22) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
-      critters: [['raccoon', true]] },
+      critters: [['raccoon', true], ['rat', true], ['skunk', true]] },
     /* (the look, Sir, 2027-01-01: "Let's base the hackers on the matrix characters" -- the look of that kind of film only, no one from it: long coats,
        small black shades, hair slicked back. "these guys don't need their faces as covered with the masks. And all the characters should not be in
        black only": their faces bare behind the shades, no mask; coats and clothes in dark colours, not all black -- charcoal, bottle green, oxblood,
@@ -224154,7 +224226,7 @@ const SHIFT_GANGS = (() => {
         wear: { shirt: C(0x33363c), pants: C(0x5a5444), uniform: { face: { k: 'surgical', c: 0xe8f0f6 }, vest: C(0xff7a1a), hivis: true, cap: cap(0xff7a1a) }, shoe: [0x3a2e24, 'boot'], hair: 'pony' } },
       { who: 'Lookout on a bike', base: 'teen', sex: 'm', takes: 'the street', how: 'circles the block and whistles',
         wear: { shirt: C(0xe2483d), pants: C(0x2b3a4a), uniform: { face: { k: 'goggles', c: 0x1a1a1e, c2: 0xf2c830 }, mask: 0xe2483d, gaiter: true }, shoe: [0xe2483d, 'sneaker'], hair: 'crop' } } ],
-      critters: [['dog', true], ['raccoon', true]] },
+      critters: [['dog', true], ['raccoon', true], ['skunk', true]] },
   };
 })();
 /* A GANG MEMBER, ROLLED FROM THE GANG'S MENU (Sir, 2026-12-31: "each gang is a set of 3 and they all look identical let's make each member have a

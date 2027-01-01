@@ -7199,7 +7199,7 @@
 },
 {
 "id": "shift-gang-critters",
-"title": "Shift gangs' critters still to draw: gull, sea lion, otter, crab, gopher, goose, owl (SEC_CAST_DRAW's way: a lurk and a run, flat for the feeds), for the market, fairground, boatyard, beach patrol, golf and solar shifts",
+"title": "Shift gangs' critters: gull, sea lion, otter, crab, gopher, goose, owl, and rat, pigeon, squirrel, skunk, jackrabbit (every gang two at least; the feed's pigeon and gull in the town's own colours -- in the street they are the town's drawProp('pigeons') and drawSeagull)",
 "spec": "Sir, 2026-12-31: \"start building all the gangs\"",
 "group": "Night Watch shifts in the new hoods",
 "deps": [],
