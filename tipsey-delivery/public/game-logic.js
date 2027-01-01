@@ -305595,7 +305595,7 @@ SEASON_HOOKS.tick.push(crTick); SEASON_HOOKS.people.push(crQueue); SEASON_HOOKS.
    Out of the far end he is in the daylight at the other adit.
    The mine has its own small shader (MINE_VS/FS): dark rock lit by the lanterns near the eye and his own lamp, fog to black. Fixed numbers
    and the course's own layout (MINE_COURSE): never random per frame */
-const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0.0021 }, hop: { vz: 0.6, g: 0.0017 }, gauge: 32, fork: 230,
+const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0.0008 }, hop: { vz: 0.6, g: 0.0017 }, gauge: 32, fork: 230,
   W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 2100, fall: 1300, lever: 140, chunk: 1600, ahead: 5200, behind: 900,
   cam: { back: 380, up: 240, look: 460, lookZ: -10, fov: 64, side: 70 },   // (up over him, looking down the line: the track just ahead shows past him, not behind him -- MN_HAZ) tip: 1.14, rockR: 44, rockZ: 36,
   rock: [0x5a4a3c, 0x4f4134, 0x63533f, 0x574536], floor: 0x40372f, tie: 0x6b4f33, rail: 0x8e949a, railTop: 0xc8ccd0, post: 0x75573a, cap: 0x86663f,
@@ -305610,17 +305610,16 @@ const MINE_COURSE = [
   { len: 900, cp: [80], beam: [760] },
   { len: 1400, turn: -0.9 },
   { len: 1600, dz: -240, beam: [1150], wig: [0.38, 2] },
-  { len: 1300, turn: 0.5, gap: [[620, 260]] },
+  { len: 1300, turn: 0.5 },
   { len: 1500, turn: 1.3, beam: [1100] },
-  { len: 1400, rock: [[650]], wig: [0.34, 2] },
+  { len: 1400, wig: [0.34, 2] },
   { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]], side: [450, 2250] },
   { len: 1100, cp: [200], beam: [380], wig: [0.3, 1] },   // (the beam well before the switch lever: his lid up again in time to throw it)
-  { len: 3400, fork: 1,
-    rock: [[1400, 'L']], gap: [[900, 280, 'R'], [1680, 320, 'R'], [2500, 300, 'R']] },
-  { len: 1600, dz: 260, beam: [1000], turn: -0.8, side: [250, 1600] },   // (the climb and the drop seen side-on, cut away: mnCutAt)
-  { len: 1400, dz: -420, wig: [0.34, 2], side: [0, 1150] },
+  { len: 3400, fork: 1 },
+  { len: 1600, dz: 260, turn: -0.8, side: [250, 1600], rock: [[450]], gap: [[1300, 240]] },   // (the climb and the drop seen side-on, cut away: mnCutAt)
+  { len: 1400, dz: -420, wig: [0.34, 2], side: [0, 1300], rock: [[250]], gap: [[1050, 260]] },   // (a hop is ~650 long at speed: each hazard clear of the last one's landing)
   { len: 1000, turn: -1.6, lim: 1 },
-  { len: 1900, cp: [80], rock: [[500], [1100]], gap: [[1500, 280]], turn: 1.1 },
+  { len: 1900, cp: [80], turn: 1.1 },
   { len: 1400, turn: 0.9, beam: [1050], wig: [0.25, 1] },
   { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]], wig: [0.4, 2], side: [350, 1900] },
   { len: 900, turn: -0.8, lim: 1.08 },
@@ -305651,6 +305650,8 @@ function mnTrack(){
   });
   ss.push(Object.assign({}, ss[ss.length - 1], { x, y, s }));
   const T = { ss, len: s, gaps, rocks, cps, forks, lims, beams, beamZ: mnBeamZ() };
+  /* rocks and pits only where the eye is out to his side (Sir, 2027-01-01: "let's only have rocks and pits in the side view") */
+  for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]) if(!mnTrack.sides.some(z => q > z.a && q < z.b)) console.error('MINE_COURSE: a rock or pit outside the side view at', q);
   /* the lanterns: on a timber set every MINE.lamp, and over each post he comes back to */
   T.lights = []; for(let q = 150; q < s; q += M.lamp){ const a = mnAt(T, q, 0), sd = !mnCutAt(q) && (Math.floor(q/M.lamp) % 2) ? 1 : -1, W = mnHalf(T, q) - 34; T.lights.push({ x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + M.H*0.62*(1 + a.cave*1.5), s: q, side: sd }); }
   /* the caverns' glow: the crystals light the rock round them, cool */
@@ -306158,7 +306159,7 @@ function mnStep(scene, dt, now){
   const brk = !!(KGP.brake || KGP.key.b), dk = !!(KGP.d || KGP.key.brake); S.look = kgpHas('look');
   S.duck = Math.max(0, Math.min(1, S.duck + (dk ? 1 : -1)*dt/(dk ? 120 : 170)));
   const want = brk ? M.v.brake : kgpHas('gas') ? M.v.gas : M.v.cruise, a = mnAt(T, S.s, S.ln);
-  S.v += Math.max(-M.v.ease*dt*1.6, Math.min(M.v.ease*dt, want - S.v)); if(S.z <= 0.01) S.v = Math.max(0.2, S.v - a.sl*M.v.slope*dt*8);
+  S.v += Math.max(-M.v.ease*dt*1.6, Math.min(M.v.ease*dt, want - S.v)); if(S.z <= 0.01) S.v = Math.max(a.sl > 0 ? Math.min(S.v, 0.72) : 0.2, S.v - a.sl*M.v.slope*dt*8);   // (an uphill takes only a little off him, never below a steady climb: Sir, 2027-01-01, "the up hill shouldn't slow us down so much")
   const s0 = S.s; S.s += S.v*dt;
   /* the switch: the pad picks the branch on the way up to it */
   /* THE SWITCH (Sir, 2026-12-31: "he has to hit the switches we need to include him in that move"): a lever by the rails before each split. Left or right

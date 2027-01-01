@@ -538,21 +538,10 @@
 "deps": [
 "josie-m3"
 ],
-"note": "Agreed, all six (Sir, 2027-01-01): bars; hoops; flaming hoops; clowns crossing with a rolling ball and a seesaw ramp; juggling pins thrown for Josie to catch; lights down, a finale of everything faster. Sir, 2027-01-01: \"maybe it gets harder per lap. Flameing hoops come to mind. What else\".",
+"note": "Open: which acts go in. Proposed: bars; hoops; flaming hoops; clowns crossing with a rolling ball and a seesaw ramp; juggling pins thrown for Josie to catch; lights down, a finale of everything faster. Sir, 2027-01-01: \"maybe it gets harder per lap. Flameing hoops come to mind. What else\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "built"
-},
-{
-"id": "josie-ring-art",
-"title": "Center Ring art pass: the audience",
-"deps": [
-"josie-ring-animals"
-],
-"note": "\"We need a pass on the art. The audience first they seem generic\" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Next: the rest of the ring's art, when Sir says what.",
-"group": "Season 1: to build -- Edge lands",
-"orig_group": "Edge lands",
-"status": "built"
+"status": "pending"
 },
 {
 "id": "sugar-midrise",
@@ -569,11 +558,12 @@
 "title": "Pier Plaza and the high-end shops on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 1: to build -- City map: planned landmarks (by season)",
-"deps": [],
-"status": "built",
+"deps": [
+"ul-boardwalk"
+],
+"status": "pending",
 "orig_group": "City map: planned landmarks (by season)",
-"note": "The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this. Built 2027-01-01, outside only (PIER PLAZA): the square, six shops, four patios, two car parks; the boutique row's gold awnings and courtyard. The seaside follow-ups still move there with ul-boardwalk.",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-960,40780&view=3&free=1"
+"note": "The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this."
 },
 {
 "id": "da13",
@@ -725,7 +715,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "2027-01-01 (BUILT; Sir: \"Do all the other carts pit? They should have to as well to make it fair\"): every rival pits once in every race. (BUILT; Sir: \"If not let's place one in the real city there\"): Sugar Hill's race bridge is a real overpass in the city, by the drive-in, and the race's matches it (the street over the avenue). On each other track's pass: is its bridge in the city? If not, OVERPASS.sites. Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road. Each hood track also goes onto its real streets on its pass (Sir, 2027-01-01: \"Is this track the actual streets at times it's seems like it's not\"; RK35, tools/review/kart_route.js): Sugar Hill done, the other ten still cut across blocks in places. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
+"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road. Each hood track also goes onto its real streets on its pass (Sir, 2027-01-01: \"Is this track the actual streets at times it's seems like it's not\"; RK35, tools/review/kart_route.js): Sugar Hill done, the other ten still cut across blocks in places. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
 },
 {
 "id": "picnic-park-land",
@@ -1308,11 +1298,12 @@
 "title": "Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18",
 "spec": "docs/kits/streets.md (Lost to the plan)",
 "group": "Season 3 -- Lost to the plan",
-"deps": [],
-"status": "built",
-"note": "Sir, 2026-12-23: sited on the map, not to be built yet. Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), outside only, on the civic kit (THE SCHOOLS).",
-"orig_group": "Lost to the plan",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=37397,71734&view=3&free=1"
+"deps": [
+"ul-s3"
+],
+"status": "blocked",
+"note": "Sir, 2026-12-23: sited on the map, not to be built yet",
+"orig_group": "Lost to the plan"
 },
 {
 "id": "map-south-boardwalk",
@@ -1343,12 +1334,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
-"status": "built",
+"status": "blocked",
 "orig_group": "Edge lands",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): nine holes, not 18 -- the lawn is one hole deep and the hill homes stand behind it. Timberline (built 2027-01-01) climbs the hills behind it at x 81000-93300, its lane crossing the lawn at x 90200: along there the course keeps to the flat in front of the hills (y -2000--760).",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=79200,-1080&view=3&free=1"
+"note": "Timberline (built 2027-01-01) climbs the hills behind it at x 81000-93300, its lane crossing the lawn at x 90200: along there the course keeps to the flat in front of the hills (y -2000--760)."
 },
 {
 "id": "edge-homes",
@@ -1427,12 +1418,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111700,27900&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-water-works",
@@ -1440,12 +1430,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111215,33530&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-wind-farm",
@@ -1453,12 +1442,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111400,39100&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-range-lakes-trailhead",
@@ -1478,12 +1466,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s4"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111500,47200&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-solar-farm",
@@ -1525,11 +1512,11 @@
 "title": "Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 4 -- City map: planned landmarks (by season)",
-"deps": [],
-"status": "built",
-"orig_group": "City map: planned landmarks (by season)",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=88900,4650&view=3&free=1",
-"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): nine blocks, DT_SITES in the DOWNTOWN section. Left out: block plb93138,3520, where the Scooter Row Charging 2 depot stands; and the mid-rise planned on plb78296,21686 in Old Town (free)."
+"deps": [
+"ul-s4"
+],
+"status": "blocked",
+"orig_group": "City map: planned landmarks (by season)"
 },
 {
 "id": "ul-s5",
@@ -1549,12 +1536,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s5"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111500,57150&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-spa-hotel",
@@ -1562,12 +1548,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s5"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111600,66600&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-campground",
@@ -1575,12 +1560,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s5"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111400,78300&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-storage",
@@ -1588,12 +1572,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s5"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=110980,82080&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-radio-mast",
@@ -1601,12 +1584,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground"
+"edge-ground",
+"ul-s5"
 ],
-"status": "built",
-"orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111560,75000&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "map-river-harbour",
@@ -6938,13 +6920,13 @@
 },
 {
 "id": "fleet-housing-by-slice",
-"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); a fleet airport for the air taxi, delivery plane and cargo drone, its site still to choose (fleet-airport); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
+"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); an airstrip on Scooter Row's east edge with hangars on the block beside it (air taxi, delivery plane, cargo drone); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
 "spec": "docs/fleet-unlock-and-housing.md",
 "group": "Season 1: to build -- Fleet and missions",
 "deps": [],
 "status": "pending",
 "orig_group": "Fleet and missions",
-"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449. Needs Sir's yes on each site. The airstrip came off the east lawn 2027-01-01: the petting farm has it"
+"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449 / plb105818,22700 and the east lawn x 110260-113060, y 21161-24639. Needs Sir's yes on each site"
 },
 {
 "id": "mt-byways",
@@ -7407,82 +7389,14 @@
 "status": "done"
 },
 {
-"id": "critters-in-the-world",
-"title": "All the critters in the world where they would be naturally (secWorld): raccoons, possums and rats by bins and alleys at night; cats on walls and porches; coyotes and deer on the hill edges at dusk; skunks in the Sunset Terrace yards at night; squirrels in the parks' trees and the campus; gophers on the golf course; geese on its ponds; jackrabbits in the vineyard rows, the golf rough and the solar fields; owls on posts in the solar fields and the pines at night; sea lions hauled out on the harbour's floats; otters in the boatyard's water; crabs on the beach; pigeons and gulls as now -- each with its own hours, a few at a time, running off when Tipsey comes by",
-"spec": "Sir, 2027-01-01: \"I want to put all the critters into the world where they would be naturally\"",
-"group": "Critters in the world",
-"deps": [],
-"status": "built",
-"note": "Sir said Yes (2027-01-01). Built into WILD_TOWN (wildTownPlan): rats at every 9th street bin (night), skunks at every 10th Sunset Terrace house (night), squirrels in every other park and the Quad/Bell Tower (day), owls by HS_SITES and Timberline cabins (night), gophers/jackrabbits on the golf holes and geese on golfpond (day), jackrabbits in the vineyard (day), sea lions on the harbour fingers, otters by the harbour rocks, crabs on the west strand (any). Drawn by secWorld; they flee Tipsey, owls and geese fly up. Raccoons, possums, coyotes, deer and cats were already in WILD_TOWN. Test: ?go=92305,-1363&view=1&hour=12 (geese)."
-},
-{
-"id": "critters-solar-storage",
-"title": "Owls and jackrabbits on the solar fields, raccoons/rats/skunks at the self-storage, once those sites are built",
-"spec": "Sir, 2027-01-01: \"where they would be naturally\" (homes table)",
-"group": "Critters in the world",
-"deps": [],
-"status": "pending",
-"note": "The solar farm and self-storage are not in the world yet; add their WILD_TOWN homes when they are."
-},
-{
-"id": "josie-ring-animals",
-"title": "Center Ring: lions, zebras, elephants and the ringmaster in the laps, and in the big top's own show",
+"id": "mt-mine-sidehaz",
+"title": "Old Seam Mine: rocks and pits only in the side-view stretches; the climb eased (the switch now has no hazard to choose round -- open)",
+"spec": "Sir, 2027-01-01: \"Let's only have rocks and pits in the side view\"; \"The up hill shouldn't slow us down so much\"",
+"group": "mt",
 "deps": [
-"josie-ring-laps"
+"mt-mine"
 ],
-"note": "Agreed (Sir, 2027-01-01): \"We need to jump the lions mout and a lion tamer is ther his jaws open waiting under us. Let's have the hoops being held by elephants\". The elephants hold the hoops, plain and flaming, in their trunks; a lion lies across the way with his jaws open under the jump, his tamer beside him; zebras canter across in a line; the ringmaster on a drum in the middle presents each new thing with his hat and bows at the end; all of them round the ring for the finale. The same animals in the big top's own show. First asked: \"we need lions and zebras and elephants involved too and the ring leader or something I'm not sure\".",
-"group": "Season 1: to build -- Edge lands",
-"orig_group": "Edge lands",
-"status": "built"
-},
-{
-"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
-"group": "Season 2 -- City map: planned landmarks (by season)",
-"orig_group": "City map: planned landmarks (by season)",
-"id": "map-schools",
-"title": "The hood schools on their city plan blocks: Amberlight, Cable Hill, Kitewind, Lanterngate, Halyard, Tuberosa High, Copperwheel, Quillstone High, Girderworks Technical High",
-"deps": [],
-"status": "built",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), outside only, on the civic kit (THE SCHOOLS).",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=21184,39073&view=3&free=1"
-},
-{
-"id": "town-birds-critter-style",
-"title": "The town's pigeons and gulls built like the gangs' critters: the feeds' drawers (SEC_CAST_DRAW pigeon, gull) drawn into the world through secVec/secWorld -- rounded parts in three fills, side on the way each heads; the pigeons' three plumages, peck, flight and the roof birds' cached body / live head kept",
-"spec": "Sir, 2027-01-01: \"Let's make the towns pigeons and gulls built like these\"",
-"group": "Built, awaiting your test -- the town's birds",
-"deps": [],
-"status": "built",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=8758,2150&view=2&hour=12"
-},
-{
-"id": "fleet-airport",
-"title": "Fleet airport: a runway and hangars for the air taxi, delivery plane and cargo drone -- NEEDS A SITE (its east edge lawn went to the petting farm)",
-"spec": "docs/fleet-unlock-and-housing.md",
-"group": "Waiting on your decision -- Needs Sir",
-"deps": [],
-"status": "blocked",
-"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Was planned on x 110260-113060, y 21161-24639 with hangars on block plb105818,22700. Choose the site on the city map first; it needs a plane hangar kit and a runway.",
-"orig_group": "Needs Sir"
-},
-{
-"id": "map-school-sugar-hill",
-"title": "Sugar Hill's school: its planned block (494, plb38634,10098) has three homes on it -- build on the empty block plb46510,9062, or clear the homes?",
-"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
-"group": "Waiting on your decision -- Needs Sir",
-"deps": [],
-"status": "blocked",
-"note": "Needs Sir: which block.",
-"orig_group": "Needs Sir"
-},
-{
-"id": "birds-on-the-wing",
-"title": "Gulls and ducks on the wing: a perched gull goes up as Tipsey comes by, loops out over the water and lands back on its post (GULL_FLY); gulls soar over the harbour and the pier (gullsSoaring); a lake's ducks go up together now and then or when he comes to the shore, fly a lap and splash down on their swim line (MT_DUCK_FLY, SEC_CAST_DRAW.duck)",
-"spec": "Sir, 2027-01-01: \"Let's get the sea gulls flying too\"; \"I know when we made lakes we put ducks in them so maybe they deserve a flying pass too\"",
-"group": "Built, awaiting your test -- the town's birds",
-"deps": [],
-"status": "built",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-5780,-2600&view=2&hour=12"
+"status": "done"
 }
 ],
 "meta": {
