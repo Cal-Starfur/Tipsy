@@ -7763,6 +7763,16 @@
 "note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
 },
 {
+"id": "streets-kerb-corners",
+"title": "Streets: no sharp kerb corners",
+"spec": "Every kerb corner of the street plan is a curve, the kerb round the outside of a bend goes with the asphalt, and bare strips of paving left out in the road are road.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (streets.md, No sharp kerb corners; tools/review/kerb_corners.js). Sir: \"This steet edge is funky what going on can we find more like it and fix them\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "kart-far-town",
 "title": "Races: the town stands out to the horizon",
 "spec": "Every street race draws the city's own homes, shops, landmarks, civic buildings, parks and trees as far as 7400 from the road (they stopped at 2600 and the ground went on bare).",

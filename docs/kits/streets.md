@@ -102,6 +102,10 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
   folded out the same way takes a traced outline (`plBlockOutline`), or goes if it is all sidewalk. It takes seconds, so it is baked: after any change to the
   streets run `node tools/bake_homes.js` (twice if it says so); `--check` fails if any kerb is worked out live. Signs, lights and crossings there need pavement
   under them (`planPosts`, `planCrossings`, `X.ok`).
+- **No sharp kerb corners** (Sir, 2027-01-01, Quarterdeck's point at the roundabout: "This steet edge is funky what going on can we find more like it and fix them"): a kerb corner is always a curve. `plKerbNose` rolls a
+  circle into each: on the block's side for a block's own point (`PL_KERB_R`; the tip past it is road), on the road's side (the street's half width) for the outside of a bend, so the kerb goes round with the asphalt and
+  leaves no dead pocket. What is left with no road over it and no kerb round it is paved as road (`plKerbGaps`, baked: `PLAN_GAP_BAKE`, by `node tools/bake_homes.js`). Only the stone's line: blocks are laid from
+  `plKerbLoop`. After any change to the streets `node tools/review/kerb_corners.js` must PASS.
 - **The seam.** Every Flats street carries on out into the plan: each lattice street end on the Flats' rim seeds a street square to the
   rim (`flatsRun`, spaced as the Flats are). The field squares up by the Flats and eases to the land's grain over `STREETPLAN.ease`
   (2.6 blocks); hills turn it only past that. The rim counts as a street of the family running along it, and other plan streets keep
