@@ -7441,6 +7441,24 @@
 "status": "blocked",
 "note": "Needs Sir: which block.",
 "orig_group": "Needs Sir"
+},
+{
+"id": "birds-on-the-wing",
+"title": "Gulls and ducks on the wing: a perched gull goes up as Tipsey comes by, loops out over the water and lands back on its post (GULL_FLY); gulls soar over the harbour and the pier (gullsSoaring); a lake's ducks go up together now and then or when he comes to the shore, fly a lap and splash down on their swim line (MT_DUCK_FLY, SEC_CAST_DRAW.duck)",
+"spec": "Sir, 2027-01-01: \"Let's get the sea gulls flying too\"; \"I know when we made lakes we put ducks in them so maybe they deserve a flying pass too\"",
+"group": "Built, awaiting your test -- the town's birds",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-5780,-2600&view=2&hour=12"
+},
+{
+"id": "critters-in-the-world",
+"title": "All the critters in the world where they would be naturally (secWorld): raccoons, possums and rats by bins and alleys at night; cats on walls and porches; coyotes and deer on the hill edges at dusk; skunks in the Sunset Terrace yards at night; squirrels in the parks' trees and the campus; gophers on the golf course; geese on its ponds; jackrabbits in the vineyard rows, the golf rough and the solar fields; owls on posts in the solar fields and the pines at night; sea lions hauled out on the harbour's floats; otters in the boatyard's water; crabs on the beach; pigeons and gulls as now -- each with its own hours, a few at a time, running off when Tipsey comes by",
+"spec": "Sir, 2027-01-01: \"I want to put all the critters into the world where they would be naturally\"",
+"group": "Critters in the world",
+"deps": [],
+"status": "pending",
+"note": "OPEN: confirm the homes and hours above before building."
 }
 ],
 "meta": {

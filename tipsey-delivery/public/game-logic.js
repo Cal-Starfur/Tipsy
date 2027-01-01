@@ -75407,10 +75407,12 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
    (the right-hand lane in the path, the cars dir +1, laneOffset 0): the face's middle line offset TRAF_LANE to the right, mitred, the
    corners rounded (Chaikin), and emitted as straights at any heading ("pline": segsPosAt/segsHeadingAt; nothing that wants a lattice
    axis reads one). Each street is on two faces, so both its lanes carry cars. The outer face (the whole plan round) is left out. */
-/* a side street that ends at an overpass's ramp (ovT): cut back from its wall, so a car turns round clear of it */
-function ovWallEnds(P, E, NX){ const back = ROAD_HALF + OVP_LOOK.bt + TRAF_LANE + 150; return E.map(e => { const ea = P.nodes[e.a].ovT && !e.overLine, eb = P.nodes[e.b].ovT && !e.overLine; if(!ea && !eb) return e; let Q = ea ? e.pts.slice().reverse() : e.pts.slice(), l = back;
-    while(Q.length > 1){ const p = Q[Q.length - 1], q = Q[Q.length - 2], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if(d > l){ Q[Q.length - 1] = [p[0] + (q[0] - p[0])*l/d, p[1] + (q[1] - p[1])*l/d]; break; } l -= d; Q.pop(); } const t = Q[Q.length - 1], n = NX.push({ x: t[0], y: t[1], deg: 1, ring: false }) - 1;
-    return Object.assign({}, e, ea ? { a: n, pts: Q.reverse() } : { b: n, pts: Q }); }); }
+/* A SIDE STREET THAT MET AN OVERPASS'S RAMP (ovT; Sir, 2027-01-01: "Does this road dead end now?", a street run into the wall) ends as the town's other dead ends do: its edge cut back to an end of its own, so its
+   kerb goes round it, the pavement running on across in front of the wall (`walk` of it), and the cars turn round in it. Done once the blocks are dealt (fairMark), which keep their outlines */
+function ovWallEnds(P){ const walk = 230, back = ROAD_HALF + OVP_LOOK.bt + walk + ROAD_HALF;
+  P.edges.forEach((e, i) => { if(e.overLine || e.kind === "river") return; const ea = P.nodes[e.a].ovT, eb = P.nodes[e.b].ovT; if(!ea && !eb) return; const Q = ea ? e.pts.slice().reverse() : e.pts.slice(); let l = back;
+    while(Q.length > 1){ const p = Q[Q.length - 1], q = Q[Q.length - 2], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if(d > l){ Q[Q.length - 1] = [p[0] + (q[0] - p[0])*l/d, p[1] + (q[1] - p[1])*l/d]; break; } l -= d; Q.pop(); } if(Q.length < 2) return;
+    const t = Q[Q.length - 1], n = P.nodes.push({ x: t[0], y: t[1], deg: 1, ring: false }) - 1; P.nodes[ea ? e.a : e.b].deg--; P.edges[i] = Object.assign({}, e, ea ? { a: n, pts: Q.reverse() } : { b: n, pts: Q }); }); }
 function ovDeckLoop(E, inc, endOf, h0){ const len = h => { let l = 0; const p = E[h >> 1].pts; for(let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return l; }, D = new Map([[h0, 0]]), from = new Map(), done = new Set(), goal = endOf(h0 ^ 1);
   for(let g = 0; g < 3000; g++){ let h = -1, d = 30*BLOCK; for(const [k, v] of D) if(!done.has(k) && v < d){ d = v; h = k; } if(h < 0) return null; done.add(h);
     if(endOf(h) === goal && h !== h0){ const hs = [h]; while(hs[0] !== h0) hs.unshift(from.get(hs[0])); return hs; }
@@ -75420,7 +75422,7 @@ function spTrafficWalks(grid){
   const C = TRAF_LANE, TAU = Math.PI*2;
   /* (SP17 stage 3: each overpass's deck an edge of its own between the avenue's two ends under its ramps (ovEnd), along its curve: the
      faces run on over it as the avenue did, and the cars with them) */
-  const NX = P.nodes.slice(), E = edgeCutStreets(grid.plan, ovWallEnds(P, P.edges.filter(e => !e.indClosed && !e.under), NX), NX), inc = NX.map(() => []), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
+  const NX = P.nodes.slice(), E = edgeCutStreets(grid.plan, P.edges.filter(e => !e.indClosed && !e.under), NX), inc = NX.map(() => []), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
   for(const o of PP.overs || []){ const ends = P.nodes.map((n, ni) => ni).filter(ni => P.nodes[ni].ovEnd === o.id); if(ends.length !== 2) continue;
     const G = spOverGeo(o, PP), ss = ends.map(ni => spOverST(G, P.nodes[ni].x, P.nodes[ni].y, 9e9).s), [a, b] = ss[0] < ss[1] ? ends : ends.slice().reverse(), sa = Math.min(...ss), sb = Math.max(...ss);
     const pts = [[P.nodes[a].x, P.nodes[a].y]]; for(let u = Math.ceil((sa + 1)/150)*150; u < sb - 1; u += 150){ const q = G.C.at(u, 0); pts.push([q.x, q.y]); }
@@ -219771,10 +219773,29 @@ Object.assign(SEC_CAST_DRAW, {
     for(const [d, c] of [[-0.03, P[1]], [0.02, P[0]]]){ secBlob(x, [T(0.1 + d, 0.44), T(0.06 + d, 0.74), T(0.11 + d, 0.76), T(0.16 + d, 0.46)], c); secBlob(x, [T(0.11 + d, 0.5), T(0.09 + d, 0.7), T(0.12 + d, 0.7), T(0.14 + d, 0.5)], P[4]); secBlob(x, [T(0.06 + d, 0.72), T(0.11 + d, 0.77), T(0.09 + d, 0.7)], P[5]); }   // the tall ears up, black tipped
     secEll(x, ...T(0.22, 0.38), s*0.03, s*0.025, P[2]); secEll(x, ...T(0.24, 0.39), s*0.01, s*0.008, P[4]); secEye1(x, ...T(0.18, 0.42), s*0.015, o, '#2a1a10'); }
 });
+/* (the lakes' mallard, Sir, 2027-01-01: "I know when we made lakes we put ducks in them so maybe they deserve a flying pass too": sat on the water, or
+   'run' on the wing -- neck out, the wings beating, the blue speculum; o.male the drake's green head and white collar, else the hen's brown; the
+   lakes' own colours (mtDrawDuck's)) */
+Object.assign(SEC_CAST_SIZE, { duck: 0.5 });
+SEC_CAST_DRAW.duck = function(x, cx, cy, s, o){ const m = !!o.male, P = secPal(o, m ? ['#b9b4aa', '#9c968c', '#6e4a34', '#2f6b3e', '#e0a030', '#f4f2ea', '#3a5aa8', '#e8842a'] : ['#8a6a48', '#705638', '#7a5c3e', '#7e6044', '#d8902a', '#a88a68', '#3a5aa8', '#e8842a']), f = o.f || 1, T = secT(cx, cy, s, f);
+  if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*2.2), y = 0.4;
+    secBlob(x, [T(-0.08, y + 0.02), T(0.0, y + 0.03 + fl*0.32), T(0.12, y + 0.02 + fl*0.36), T(0.06, y)], P[1]);           // the far wing
+    secBlob(x, [T(-0.26, y), T(-0.16, y + 0.05), T(0.1, y + 0.05), T(0.18, y + 0.01), T(0.1, y - 0.05), T(-0.18, y - 0.03)], P[0]);   // the body
+    secBlob(x, [T(0.04, y - 0.01), T(0.16, y + 0.0), T(0.12, y - 0.05), T(0.0, y - 0.05)], P[2]);                            // the breast
+    secBlob(x, [T(-0.3, y + 0.01), T(-0.22, y + 0.04), T(-0.22, y - 0.02)], P[1]); secEll(x, ...T(-0.2, y - 0.04), s*0.02, s*0.012, P[7]);   // the tail; the feet tucked
+    secBlob(x, [T(0.14, y + 0.02), T(0.22, y + 0.06), T(0.26, y + 0.04), T(0.18, y - 0.01)], P[3]); secEll(x, ...T(0.27, y + 0.05), s*0.042, s*0.036, P[3]);   // the neck out, the head
+    if(m) secBlob(x, [T(0.17, y + 0.0), T(0.2, y + 0.045), T(0.22, y + 0.035), T(0.19, y - 0.01)], P[5]);                    // the drake's collar
+    secBlob(x, [T(0.3, y + 0.055), T(0.37, y + 0.045), T(0.37, y + 0.035), T(0.3, y + 0.03)], P[4]); secEye1(x, ...T(0.28, y + 0.065), s*0.009, o, '#1a1414');
+    secBlob(x, [T(-0.06, y + 0.02), T(0.0, y + 0.02 - fl*0.32), T(0.12, y + 0.01 - fl*0.36), T(0.06, y + 0.01)], P[1]);     // the near wing
+    secBlob(x, [T(0.0, y + 0.02 - fl*0.1), T(0.02, y + 0.02 - fl*0.2), T(0.08, y + 0.015 - fl*0.2), T(0.06, y + 0.015 - fl*0.1)], P[6]); return; }   // its blue speculum
+  secBlob(x, [T(-0.26, 0.06), T(-0.32, 0.14), T(-0.2, 0.12), T(0.06, 0.16), T(0.18, 0.1), T(0.14, 0.02), T(-0.2, 0.02)], P[0]);   // on the water: the hull
+  secBlob(x, [T(-0.2, 0.08), T(0.0, 0.13), T(0.1, 0.1), T(-0.1, 0.06)], P[1]); secBlob(x, [T(0.06, 0.04), T(0.18, 0.08), T(0.16, 0.02)], P[2]);
+  secBlob(x, [T(0.1, 0.1), T(0.14, 0.24), T(0.2, 0.24), T(0.18, 0.1)], P[3]); secEll(x, ...T(0.18, 0.27), s*0.045, s*0.04, P[3]); if(m) secBlob(x, [T(0.11, 0.14), T(0.19, 0.15), T(0.19, 0.13), T(0.11, 0.12)], P[5]);
+  secBlob(x, [T(0.21, 0.275), T(0.29, 0.265), T(0.29, 0.25), T(0.21, 0.255)], P[4]); secEye1(x, ...T(0.19, 0.285), s*0.009, o, '#1a1414'); };
 Object.assign(SEC_CAST_SIZE, { gull: 0.62, sealion: 1.3, otter: 0.85, crab: 0.42, gopher: 0.5, goose: 0.85, owl: 0.62 });
 Object.assign(SEC_CAST_DRAW, {
   gull(x, cx, cy, s, o){ const P = secPal(o, ['#f7f6f2', '#b9c2c8', '#33383d', '#e8b13c', '#d04a3a', '#dba98c', '#cfd4d8'])   /* (the town's gull, drawSeagull's RH_D colours) */, f = o.f || 1, T = secT(cx, cy, s, f);
-    if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*1.6), y = 0.55 + Math.sin(ph*1.6 + 1)*0.03;
+    if(o.pose === 'run'){ const ph = o.ph || 0, fl = o.glide != null ? o.glide : Math.sin(ph*1.6), y = 0.55 + (o.glide != null ? 0 : Math.sin(ph*1.6 + 1)*0.03);   // (o.glide: the wings held out, this far up -- soaring)
       secBlob(x, [T(-0.16, y + 0.02), T(-0.02, y + 0.02 + fl*0.34), T(0.14, y + 0.03 + fl*0.42), T(0.08, y + 0.03)], P[1]);   // the far wing
       secBlob(x, [T(-0.3, y + 0.02), T(-0.22, y + 0.06), T(0.1, y + 0.07), T(0.22, y + 0.04), T(0.2, y - 0.03), T(-0.06, y - 0.05), T(-0.28, y - 0.02)], P[0]);   // the body
       secBlob(x, [T(-0.34, y + 0.02), T(-0.26, y + 0.05), T(-0.24, y - 0.02)], P[0]);                                    // the tail
@@ -219872,7 +219893,7 @@ Object.assign(SEC_CAST_DRAW, {
     secEyes(x, ...T(0, 0.55), s*0.05, s*0.026, o, '#f2c02a');
     if(o.lit) for(const sd of [-1, 1]) secEll(x, ...T(sd*0.05, 0.55), s*0.012, s*0.012, '#111'); }
 });
-for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl', 'rat', 'pigeon', 'squirrel', 'skunk', 'jackrabbit']){ const f0 = SEC_CAST_DRAW[k];
+for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl', 'rat', 'pigeon', 'squirrel', 'skunk', 'jackrabbit', 'duck']){ const f0 = SEC_CAST_DRAW[k];
   SEC_CAST_DRAW[k] = (x, cx, cy, s, o) => { const was = SEC_SHADE.on, mn = SEC_SHADE.min, bg = SEC_SHADE.big; SEC_SHADE.on = !o.dark; SEC_SHADE.min = Math.max(3, s*0.07); SEC_SHADE.big = s*0.16;
     try { f0(x, cx, cy, s, o); } finally { SEC_SHADE.on = was; SEC_SHADE.min = mn; SEC_SHADE.big = bg; } }; }
 function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
@@ -237488,6 +237509,8 @@ class WorldScene extends Phaser.Scene {
         }
       }
     }
+    /* gulls soaring over the harbour's water (GULLS ON THE WING) */
+    { const F = hg.fingers, mx = F.reduce((q, f) => q + f.x0, 0)/F.length, my = F.reduce((q, f) => q + f.y1, 0)/F.length + 260; if(near(mx, my, 900)) gullsSoaring(this, vq, mx, my, 4, 700, 300, 17); }
     /* gulls on a few of the outer piles */
     for(const f of hg.fingers){
       if(f.k % 3) continue;
@@ -240649,6 +240672,7 @@ class WorldScene extends Phaser.Scene {
             const x = Bh.x, y = Bh.y, fc = Bh.facing;
             Q(x + y, (g) => this.bcDraw(g, "pier|bench|" + Math.round(x) + "," + Math.round(y) + "|" + fc, x, y, gg => drawPierBench(this, gg, Wr, x, y, 0, { facing:fc })));
           }
+          if(Math.abs(A.cx - this.camX) + Math.abs(A.cy - this.camY) < 4200) gullsSoaring(this, blockVQ, A.cx, A.cy, 3, 520, 280, 29);   // (GULLS ON THE WING: over the pier's head)
           for(const G of _pf.gulls){
             const x = G.x, y = G.y;
             Q(x + y + 2 + (y > A.pierY ? RH_D.railPost + 2 : 0), (g, t2) => drawSeagull(this, g, Wr, x, y, RH_D.railH + 10, t2, {}));   // (on the near rail: after its span, keyed at its near end)
@@ -290335,7 +290359,7 @@ function plKit(P){
         if(D < Math.PI - 0.05 && D > 0.05) back = Math.max(back, (b.w + a.w*Math.cos(D))/Math.sin(D)); }
       if(m === 1) back = 0;
       const Dc = back + PL_CROSS_OFF;
-      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null || !!n.ovT && !e.overLine, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
+      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
       if(m === 2 && !n.ring && !a.rim){ const b = A[1 - s]; if(!b.rim){ const eb = P.edges[b.k];   /* (a bend: the street it runs on into -- PL_BIKE_BEND) */
         ends[a.k][atA ? 0 : 1].bend = { k: b.k, at: eb.pts[0][0] === b.out[0][0] && eb.pts[0][1] === b.out[0][1] ? 0 : 1 }; } }
       if(!junction || a.rim || e.indClosed) continue;   // (no crossing on an industrial complex's own streets: IND_SITES)
@@ -291221,7 +291245,7 @@ function schDriftwood(k, E, F){ schKit(k, E, F); const BR = 0xb06a4a, TR = 0xe0d
   k.put(375, -800, 70, 560, (s, g, o) => { const C = (d, z0, z1, c, t) => cvBox(s, g, o, 375 - d, 375 + d, -800 - d, -800 + d, z0, z1, c, t), p = cvAt(o, 375, -800); C(40, 344, 372, BR, TR); C(44, 372, 380, TR); for(const [a, b] of [[-32, -32], [22, -32], [-32, 22]]) cvBox(s, g, o, 375 + a, 385 + a, -800 + b, -790 + b, 380, 446, TR); edCyl(s, g, p[0], p[1], 19, 15, 392, 402, 0xb98f3a); edCyl(s, g, p[0], p[1], 15, 8, 402, 424, 0xd2a548); cvBox(s, g, o, 397, 407, -778, -768, 380, 446, TR); C(44, 446, 454, TR); const P = cvP(s, o), a = P(375, -800, 510), q = [[-48, -48], [48, -48], [48, 48], [-48, 48]].map(t => P(375 + t[0], -800 + t[1], 454)); for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; if((q[j].x - q[i].x)*(a.y - q[i].y) - (q[j].y - q[i].y)*(a.x - q[i].x) < 0) s.quadOn(g, [q[i], q[j], a], _pdk(0x59626a, i === 2 ? 1.05 : 0.84)); } edLn(s, g, [p[0], p[1], 508], [p[0], p[1], 552], 2.4, CV.iron); edLn(s, g, [p[0] - 16, p[1] + 8, 538], [p[0] + 16, p[1] - 8, 538], 3, CV.gilt); }, H.keyAt(375, -731) + 1);
   schLoop(k, { u0: 70, u1: 690, t: -430, b: -770, p0: 40, p1: 700, seed: 0x8101, buses: [480], sign: { a: "DRIFTWOOD", b: "ELEMENTARY", col: BR, ink: INK }, flag: [0x2f6f86, 0xf4efe2, 0xe8b54a] });
   schWalk(k, -20, 104, -1120, -560); schWalk(k, 650, 735, -1120, -560); schWalk(k, -20, 690, -1160, -1110); schRacks(k, 120, 5, -500, 0x8111);
-  schPlay(k, 400, -1420, 1); schHop(k, schTurn(F, 60, -1330, 1), 'hop', 0x8121); schHop(k, schTurn(F, 60, -1640, 0), 'four', 0x8131); schCourt(k, schTurn(F, 296, -1850, 0), 0.66, 0x3f7f78, 0x8141); schHop(k, schTurn(F, 250, -2210, 0), 'tag', 0x8151); schTeacher(k, -28, -1510, 0.2, 0x8161, 'f', true); schTeacher(k, 560, -2080, 2.4, 0x8171, 'm'); cvBench(k, 540, -1690, 0); cvBench(k, 200, -1690, 0);
+  schPlay(k, 400, -1420, 1); schHop(k, schTurn(F, 60, -1330, 1), 'hop', 0x8121); schHop(k, schTurn(F, 60, -1640, 0), 'four', 0x8131); schCourt(k, schTurn(F, 296, -1850, 0), 0.6, 0x3f7f78, 0x8141); schHop(k, schTurn(F, 250, -2210, 0), 'tag', 0x8151); schTeacher(k, -28, -1510, 0.2, 0x8161, 'f', true); schTeacher(k, 560, -2080, 2.4, 0x8171, 'm'); cvBench(k, 540, -1690, 0); cvBench(k, 200, -1690, 0);
   schFence(k, 0x2f4a42); schTrees(k, 12, 0x8181, SCH_GREEN, 80); }
 /* AMBERLIGHT ELEMENTARY (Sunset Terrace): mid-century, one storey, a long low range of glass with a finger wing, everything joined by covered walks; the pitch behind */
 function schAmberlight(k, E, F){ schKit(k, E, F); const CR = 0xf0dcb0, OR = 0xd9772e, L = { col: CR, trim: 0xf6f1e2, skin: 'plain', n: 1, fh: 150, bay: 200, w: 176, h: 92, sill: 34, nx: 5, nz: 2, base: 0xb5623c, glass: 0xa8d4d8, top: OR, room: 0xe8b070 }, R = { roof: 0xd6cfbd, par: [10, 8, 0xf6f1e2] };
@@ -291230,7 +291254,7 @@ function schAmberlight(k, E, F){ schKit(k, E, F); const CR = 0xf0dcb0, OR = 0xd9
   schCanopy(k, 866, 1380, -796, -700, OR); schCanopy(k, 866, 960, -700, -420, OR); schWalk(k, 1380, 1652, -800, -700); schWalk(k, 1928, 2170, -800, -700);
   schLoop(k, { u0: 1460, u1: 2120, t: -430, b: -720, p0: 960, p1: 2180, seed: 0x8201, buses: [1640, 1980], sign: { a: "AMBERLIGHT", b: "ELEMENTARY", col: 0xb5623c, ink: 0xb04a24 }, bloom: [0xf2a03a, 0xe8705a, 0xfff0c0], flag: [OR, 0xfbf3dc, 0x8a5a94] });
   schCourt(k, schTurn(F, 1030, -195, 0), 0.72, 0x8a5a94, 0x8211); schPlay(k, 436, -240, 0); schHop(k, schTurn(F, 1160, -560, 0), 'hop', 0x8221); schHop(k, schTurn(F, 560, -560, 0), 'rope', 0x8231); schTeacher(k, 690, -330, 2.8, 0x8241, 'f'); schRacks(k, 1180, 5, -380, 0x8251);
-  schField(k, schTurn(F, 1420, -1248, 0), 0.9, 0x8261, false, 150); schTeacher(k, 1020, -1120, -0.6, 0x8271, 'm', true); schTable(k, 2205, -560); cvBench(k, 410, -500, 0); schWalk(k, 560, 655, -1060, -640); schWalk(k, 2165, 2260, -1060, -640);
+  schField(k, schTurn(F, 1390, -1224, 0), 0.84, 0x8261, false, 140); schTeacher(k, 1020, -1120, -0.6, 0x8271, 'm', true); schTable(k, 2205, -560); cvBench(k, 410, -500, 0); schWalk(k, 560, 655, -1060, -640); schWalk(k, 2165, 2260, -1060, -640);
   schFence(k, 0x8a6a4a); schTrees(k, 20, 0x8281, [['olive', 0x8fa070, 0.8], ['jacaranda', 0x9a7ac8, 0.85], [null, 0x6a9a4a, 0.85]]); }
 /* CABLE HILL ELEMENTARY (Meridian Hts.): a small steep city block, so it goes up: three floors of pale panels with colour between its windows */
 function schCableHill(k, E, F){ schKit(k, E, F); const W = 0xe9eef0, TL = 0x1f7f86, L = { col: W, trim: 0xf8faf9, skin: 'panel', n: 3, fh: 146, bay: 100, w: 78, h: 84, nx: 2, nz: 1, base: 0x5a6a74, glass: 0x9fd0dc, bar: 0x3c5560, spandrel: [TL, 0xf2b53a, 0x7fc0cc, TL], top: 0x3c5560, room: 0x9fd0dc };
@@ -291256,7 +291280,7 @@ function schLanterngate(k, E, F){ schKit(k, E, F); const BR = 0x8a3f30, LS = 0xe
   schLoop(k, { u0: 640, u1: 1360, thru: [50, 2112], signU: 1000, t: -430, b: -790, p0: 625, p1: 1375, seed: 0x8501, buses: [1120], sign: { a: "LANTERNGATE", b: "SCHOOL", col: BR, ink: 0x4a2a20, board: LS }, kerb: 0xd0c4a8, bloom: [0xd8402f, 0xf7f6f0, 0xf2d27a], flag: [0x1f4a38, LS, CV.gilt] });
   for(const [a, b] of [[420, 600], [1400, 1580]]) cvBed(k, a, b, -610, -550, 0x8510 + a, { front: true, kerb: 0xd0c4a8 }); schWalk(k, 290, 398, -1200, -560); schWalk(k, 1602, 1700, -1200, -560); schWalk(k, 290, 1700, -1180, -1110); schWalk(k, 300, 625, -540, -440); schWalk(k, 1375, 1700, -540, -440);
   schRacks(k, 1440, 6, -490, 0x8521); cvBench(k, 430, -500, 0); cvBench(k, 560, -500, 0); cvLamp(k, 640, -560); cvLamp(k, 1370, -560);
-  schField(k, schTurn(F, 1200, -2220, 0), 1, 0x8531, true); schCourt(k, schTurn(F, 860, -1800, 0), 0.8, 0x4f6f8a, 0x8541, true); schHop(k, schTurn(F, 1600, -1780, 0), 'tag', 0x8551); schTeacher(k, 700, -2090, 0.2, 0x8561, 'm', true); schTeacher(k, 1320, -1900, 2.8, 0x8571, 'f'); schTable(k, 520, -1420); schTable(k, 520, -1620);
+  schField(k, schTurn(F, 1216, -2200, 0.1122), 1, 0x8531, true); schCourt(k, schTurn(F, 860, -1800, 0), 0.8, 0x4f6f8a, 0x8541, true); schHop(k, schTurn(F, 1600, -1780, 0), 'tag', 0x8551); schTeacher(k, 700, -2090, 0.2, 0x8561, 'm', true); schTeacher(k, 1320, -1900, 2.8, 0x8571, 'f'); schTable(k, 520, -1420); schTable(k, 520, -1620);
   schFence(k, null); schTrees(k, 34, 0x8581, [[null, 0x4f8440, 1.15], [null, 0x5a8f45, 1.1], ['maple', 0xb5683a, 1]]); }
 /* HALYARD MIDDLE SCHOOL (Little Harbor): white clapboard and blue, two floors, a signal mast with its flags, kitchen garden and pond lawn away to the back */
 function schHalyard(k, E, F){ schKit(k, E, F); const WH = 0xe8edea, BL = 0x2f6f9a, L = { col: WH, dk: 0xc2ccca, trim: 0xffffff, skin: 'board', n: 2, fh: 150, bay: 100, w: 62, h: 88, nx: 2, nz: 3, base: 0x7a7468, glass: 0xa0c8d8, bar: 0xffffff, room: 0x9cc4d8 };
@@ -291266,7 +291290,7 @@ function schHalyard(k, E, F){ schKit(k, E, F); const WH = 0xe8edea, BL = 0x2f6f9
   { const u = 980, v = -640, [x, y] = cvAt(F, u, v), t = (a, z) => [x + Math.cos(F.yaw)*a, y + Math.sin(F.yaw)*a, z]; k.put(u, v, 120, 440, (s, g) => { edCyl(s, g, x, y, 20, 18, 0, 12, CV.plinth, CV.stoneD); edCyl(s, g, x, y, 5, 3, 12, 400, 0xf4f4ee, null, 10); edLn(s, g, t(-82, 300), t(82, 300), 4, 0xf4f4ee); edLn(s, g, t(0, 396), t(-80, 300), 1.2, 0x8a8f8c); edLn(s, g, t(0, 396), t(80, 300), 1.2, 0x8a8f8c); }); k.round(u, v, 18); k.live.push((s, vq) => { if(s.visWorldPt(x, y, 130, 420)) vq.push({ depth: x + y + 1, fn: (g, tt) => { const T = (tt || 0)/420; for(const [a, L2] of [[-76, [[0xf2c14e, 0x2f5f9f], [0xc8342a, 0xf6f4ee], [0x2f5f9f, 0xf6f4ee]]], [76, [[0xf6f4ee, 0xc8342a], [0x2f5f9f, 0xf2c14e], [0xc8342a, 0xf2c14e]]]]) L2.forEach((c, i) => { const z = 292 - i*46, w = j => 3*Math.sin(T - j*1.3 + i), q = (p, r, e, f, col) => s.quadOn(g, [[p, e], [r, e], [r, f], [p, f]].map(m => s.W(...t(a + (a < 0 ? 1 : -1)*m[0], z - m[1] + w(m[0]/20)))), col); q(0, 44, 0, 34, c[0]); q(14, 30, 0, 34, c[1]); }); } }); }); }
   schLoop(k, { u0: 210, u1: 850, t: -430, b: -840, p0: 60, p1: 900, seed: 0x8601, buses: [350, 690], sign: { a: "HALYARD", b: "MIDDLE SCHOOL", col: BL, ink: BL }, bloom: [0x4f8fd0, 0xffffff, 0xe8705a], flag: [BL, 0xffffff, 0xe8705a] });
   schWalk(k, 40, 126, -1190, -560); schWalk(k, 40, 1560, -1180, -1100); schWalk(k, 1512, 1590, -1180, -640); schPlay(k, 1420, -390, 4); schRacks(k, 1000, 4, -330, 0x8611); schHop(k, schTurn(F, 1050, -160, 0), 'four', 0x8621); schTeacher(k, 1160, -260, 0.4, 0x8631, 'f', true);
-  schCourt(k, schTurn(F, 606, -1400, 0), 0.8, 0x3f7f9a, 0x8641, false); schCourt(k, schTurn(F, 1270, -1420, 1), 0.5, 0x3f7f9a, 0x8643, false); schField(k, schTurn(F, 850, -1880, 0), 1, 0x8651, false); schTeacher(k, 420, -1640, 0.5, 0x8661, 'm', true); schHop(k, schTurn(F, 900, -2240, 0), 'tag', 0x8671);
+  schCourt(k, schTurn(F, 616, -1385, 0), 0.72, 0x3f7f9a, 0x8641, false); schCourt(k, schTurn(F, 1270, -1420, 1), 0.5, 0x3f7f9a, 0x8643, false); schField(k, schTurn(F, 850, -1880, 0), 1, 0x8651, false); schTeacher(k, 420, -1640, 0.5, 0x8661, 'm', true); schHop(k, schTurn(F, 900, -2240, 0), 'tag', 0x8671);
   for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) cvBed(k, 700 + j*250, 900 + j*250, -2640 - i*130, -2570 - i*130, 0x8680 + i*7 + j, { front: true, kerb: 0x9a7448, step: 34, bloom: [0xf2c14e, 0xd8402f, 0xffffff] }); k.lay([680, 1170, -2920, -2550], (S, g, o) => cvPave(S, g, o, null, 676, 1174, -2924, -2546, 0xcbb48a, 0.35)); schTable(k, 1020, -3060);
   schFence(k, null); schTrees(k, 40, 0x8691, [[null, 0x5f8a50, 0.95], ['birch', 0x8fb86a, 0.9], ['conifer', 0x3f7a4a, 0.9]]); }
 /* TUBEROSA HIGH SCHOOL (Palm Gardens): a mission front, cream walls and red tile, an arcade along it, the scrolled gable over the door; the track behind */
@@ -291292,8 +291316,8 @@ function schQuillstone(k, E, F){ schKit(k, E, F); const BR = 0x7f4a4a, ST = 0xe6
   schWings(k, 40, 1000, -1010, -800, 450, L, { par: [28, 12, ST] }, 474, 766); schEntry(k, { u: 620, hw: 146, v0: -1012, v1: -740, z1: 530, name: "QUILLSTONE", ink: 0x4a2430, board: ST, door: 0x5a2f3a, nh: 32, par: [30, 13, ST], more: (Q, g, a0, a1) => { for(const d of [-1, 0, 1]) cvWin(Q, g, 620 + d*80 - 25, 620 + d*80 + 25, 360, 440, { nx: 2, nz: 3, trim: ST, glass: 0xa4c0c8, arch: 20 }); for(const a of [a0 + 4, a1 - 20]) Q.q(g, a, a + 16, 18, 518, ST, 3); } }, Object.assign({}, L, { pier: null, band: null }));
   schMass(k, 140, 740, -1390, -1012, 330, { col: 0x8f5854, trim: ST, blank: true, base: 0xb0a690, more: (Q, g, a0, a1, c, s) => { Q.q(g, a0, a1, 226, 284, ST, 1); for(let i = 0; i < 4; i++){ const w = (a1 - a0)/4; Q.q(g, a0 + i*w + 4, a0 + (i + 1)*w - 4, 232, 278, isNightNow() ? 0x5a6a74 : 0xa9ccd4, 1.4); } } }, { roof: 0xa8a296, par: [20, 10, ST], dk: -1 });
   schLoop(k, { u0: 300, u1: 960, t: -430, b: -800, p0: 20, p1: 1100, seed: 0x8901, buses: [450, 810], sign: { a: "QUILLSTONE", b: "HIGH SCHOOL", col: BR, ink: 0x4a2430, board: ST }, bloom: [0xe8c24a, 0xffffff, 0x7a5cc8], flag: [0x6b1f35, ST, GD] });
-  schWalk(k, 1005, 1110, -1440, -560); schRacks(k, 40, 5, -500, 0x8911); schTable(k, 120, -240); schTable(k, 130, -400); schCourt(k, schTurn(F, 1152, -1210, 1), 0.42, 0x6b3f5a, 0x8921, true);
-  schTrack(k, schTurn(F, 700, -2150, 1), 330, 350, 0x8931); schBleach(k, schTurn(F, 262, -2150, 1), -260, 4, -60, 0); schTeacher(k, 1120, -1700, 2.6, 0x8941, 'm', true); schTeacher(k, 900, -1500, 1.9, 0x8951, 'f');
+  schWalk(k, 1005, 1110, -1440, -560); schRacks(k, 40, 5, -500, 0x8911); schTable(k, 120, -240); schTable(k, 130, -400); schCourt(k, schTurn(F, 1136, -1204, 1), 0.36, 0x6b3f5a, 0x8921, true);
+  schTrack(k, schTurn(F, 690, -2140, 1), 300, 330, 0x8931); schBleach(k, schTurn(F, 262, -2150, 1), -260, 4, -60, 0); schTeacher(k, 1120, -1700, 2.6, 0x8941, 'm', true); schTeacher(k, 900, -1500, 1.9, 0x8951, 'f');
   schFence(k, null); schTrees(k, 26, 0x8961, [[null, 0x4f8440, 1.05], [null, 0x5a8f45, 1], ['maple', 0xb5683a, 0.95]]); }
 /* GIRDERWORKS TECHNICAL HIGH (Warehouse Dist.): a brick front and, beside it, the workshops under a saw-toothed roof of north glass, their big doors shut */
 function schGirderworks(k, E, F){ schKit(k, E, F); const BR = 0xa8502c, GM = 0x59656f, YL = 0xe0a51e, L = { col: BR, trim: 0xd8d2c4, n: 2, fh: 150, bay: 100, w: 74, h: 92, nx: 4, nz: 3, base: 0x5c5750, band: 0xd8d2c4, glass: 0xa4c0c0, bar: 0x3a4148, top: GM };
@@ -291302,7 +291326,7 @@ function schGirderworks(k, E, F){ schKit(k, E, F); const BR = 0xa8502c, GM = 0x5
     { roof: 0x7d858a, par: null, nu: 3, nv: 2, over: (s, g, o, c) => { const P = cvP(s, o), n = 2, d = (c.v1 - c.v0)/n, H = 62; for(let i = 0; i < n; i++){ const a = c.v0 + i*d, b = a + d; s.quadOn(g, [P(c.u0, a, Z), P(c.u1, a, Z), P(c.u1, b, Z + H), P(c.u0, b, Z + H)], i % 2 ? 0x99a1a6 : 0xa3abaf); for(let u = c.u0; u < c.u1; u += 24) s.quadOn(g, [P(u, a, Z + 0.4), P(u + 1.4, a, Z + 0.4), P(u + 1.4, b, Z + H + 0.4), P(u, b, Z + H + 0.4)], 0x7f888d, 0.6); for(const [on, sd, at] of [[c.W, 'W', c.u0], [c.E, 'E', c.u1]]) if(on){ const Q = cvFace(s, o, sd, at); if(Q.see) Q.shape(g, [[a, Z], [b, Z], [b, Z + H]], 0x8f979c); } const Q = cvFace(s, o, 'S', b); if(Q.see){ Q.q(g, c.u0, c.u1, Z, Z + H, GM); for(let u = c.u0 + 6; u < c.u1 - 20; u += 48) Q.q(g, u, Math.min(u + 42, c.u1 - 6), Z + 10, Z + H - 6, isNightNow() ? 0x5a6a74 : 0xb4dae0, 0.5); } } } });
   schWalk(k, 894, 1570, -690, -600, 0xb9b6ad); schLoop(k, { u0: 340, u1: 980, t: -430, b: -780, p0: 100, p1: 900, seed: 0x8a01, buses: [480, 840], sign: { a: "GIRDERWORKS", b: "TECHNICAL HIGH", col: GM, ink: 0x2b3036, board: 0xf0ebdc }, bloom: [0xf2a03a, 0xe8705a, 0xf2d27a], flag: [YL, 0x2b3036, 0xf4f1e8] });
   schRoad(k, 1230, 1370, -250, 0); k.open.push([1300, -170, 1300, 200]); schRoad(k, 1060, 1590, -390, -200); schRoad(k, 1190, 1400, -610, -380); schStalls(k, 1060, 1, -590, -380, true, 0x8a11, 1); schStalls(k, 1400, 1, -590, -380, true, 0x8a21, 1);
-  schRacks(k, 120, 5, -500, 0x8a41); schTable(k, 190, -230); schWalk(k, 30, 126, -1120, -560); schCourt(k, schTurn(F, 600, -1270, 0), 0.9, 0x59656f, 0x8a51, true); schTeacher(k, 190, -1100, 0.5, 0x8a61, 'm', true); schTable(k, 1120, -1240); schTable(k, 1340, -1240);
+  schRacks(k, 120, 5, -500, 0x8a41); schTable(k, 190, -230); schWalk(k, 30, 126, -1120, -560); schCourt(k, schTurn(F, 600, -1270, 0), 0.79, 0x59656f, 0x8a51, true); schTeacher(k, 190, -1100, 0.5, 0x8a61, 'm', true); schTable(k, 1120, -1240); schTable(k, 1340, -1240);
   schFence(k, 0x3a4148); schTrees(k, 16, 0x8a71, [[null, 0x5a8f45, 0.9], [null, 0x6f8f4a, 0.85]], 84); }
 const SCH_SITES = [
   { id: "sch-driftwood", name: "Driftwood Elementary", key: "plb37434,70583", face: [-0.053, 0.999], go: [380, 60], build: schDriftwood },
@@ -292586,6 +292610,9 @@ function kgvTrackArt(P, T, G, K, open, t){ const A = T.art, ss = P.ss, N = P.N, 
   for(let s = 0; s < P.L - 200; s += 232){ const q = kgAt(P, s, 0); if(Math.abs(q.k) > 1/1500 || Math.abs(dS(s)) < 1150 || (A.setts && P.over && Math.abs(q.s - P.over.s) < 420)) continue; lay(s, 0, [[-46, -4.5], [46, -4.5], [46, 4.5], [-46, 4.5]], A.dash, 0.8, 1.9); }
   /* where it starts: a cloth of checks across the road; the boxes solid, numbered */
   if(A.cloth){ const [c0, c1, c2] = A.cloth, n = 14, w = (2*H - 28)/n, R = 6; for(let r = 0; r < R; r++) for(let i = 0; i < n; i++) lay(near, 0, [[-R*w/2 + r*w, -H + 14 + i*w], [-R*w/2 + (r + 1)*w, -H + 14 + i*w], [-R*w/2 + (r + 1)*w, -H + 14 + (i + 1)*w], [-R*w/2 + r*w, -H + 14 + (i + 1)*w]], [c0, c1, c1, c2][(r % 2)*2 + i % 2], 1, 2); for(const u of [-R*w/2 - 5, R*w/2 + 5]) lay(near + u, 0, [[-5, -H + 14], [5, -H + 14], [5, H - 14], [-5, H - 14]], A.line, 1, 2); }
+  /* ...or a stick of candy laid over it (Sugar Hill's; Sir, 2027-01-01: the checks are Picnic Park's alone): its stripes on the slant, a thin one beside each */
+  if(A.candy){ const [c0, c1, c2] = A.candy, d = 78, E = H - 14, p = 2*E/7, bar = (v, w, c) => { const Q = kwbClip(kwbClip([[-d, v], [d, v + p], [d, v + p + w], [-d, v + w]], 0, 1, -E), 0, -1, -E); if(Q.length > 2) lay(near, 0, Q, c, 1, 2.1); };
+    lay(near, 0, [[-d, -E], [d, -E], [d, E], [-d, E]], c0, 1, 2); for(let k = -1; k < 7; k++){ bar(-E + k*p, p*0.46, c1); bar(-E + (k + 0.64)*p, p*0.13, c2); } for(const u of [-d - 5, d + 5]) lay(near + u, 0, [[-5, -E], [5, -E], [5, E], [-5, E]], c1, 1, 2.1); }
   if(A.word) kgvRoadWord(lay, near + 340, 2*H - 110, 190, A.word, A.dash, 0.86);
   /* what the trees let fall */
   if(A.leaf) for(const q of P.trees) for(let i = 0; i < 60; i++){ const a = rr()*6.2832, r = Math.sqrt(rr())*430, x = q.x + Math.cos(a)*r, y = q.y + Math.sin(a)*r; let b = null, m = 1e9; for(const z of ss){ const d = Math.hypot(z.x - x, z.y - y); if(d < m){ m = d; b = z; } } if(m > H - 8 || b.z > 0) continue; const v = (x - b.x)*b.nx + (y - b.y)*b.ny; if(Math.abs(v) < H*0.5) continue; const l = 7 + rr()*6, w = l*0.5, h = rr()*6.28, C = Math.cos(h), S = Math.sin(h); lay(b.s, v, [[-l, 0], [0, -w], [l, 0], [0, w]].map(([u, z]) => [u*C - z*S, u*S + z*C]), A.leaf[(rr()*A.leaf.length) | 0], 0.95, 2); } }
@@ -293749,7 +293776,7 @@ const KGL_CUPPERS = ['axle', 'barnaby', 'hoist', 'saffron', 'kofi'], KGL_CUP = {
 /* THE ELEVEN (docs/kart-league/hood-tracks.json): each on its own hood's streets, five laps, always at night (Sir, 2026-12-31: "yes only at night and axle runs it") */
 const KGL_CLUB = {
   "club-sugar": { name: "Sugar Switchback", neon: 0xff6ec7, real: true, barricade: [0xe2456f, 0xfbf3ea], cane: [0xe23f5a, 0xfbf3ea],
-    art: { line: 0xfbf3ea, dash: 0xffb3d4, seam: 0x34373f, kerb: [0xe23f5a, 0xfbf3ea], paver: [0xe6b9c6, 0xcfe0d6, 0x8f7a80], cloth: [0xfbf3ea, 0xf29ac0, 0xd8346a], word: "SUGAR HILL", setts: [0xc9a3ac, 0xb8959e, 0xd6b4bb, 0xa98892] },
+    art: { line: 0xfbf3ea, dash: 0xffb3d4, seam: 0x34373f, kerb: [0xe23f5a, 0xfbf3ea], paver: [0xe6b9c6, 0xcfe0d6, 0x8f7a80], candy: [0xfbf3ea, 0xe23f5a, 0xf29ac0], word: "SUGAR HILL", setts: [0xc9a3ac, 0xb8959e, 0xd6b4bb, 0xa98892] },
     over: { at: [35418, 3123], up1: true, h: 390, up: 2300, down: 3600 }, hoodLook: {"homes": ["Heron Tudor", "Beacon Hill Georgian", "Magnolia Greek Revival", "Rosewood Queen Anne", "Lafayette Second Empire", "Brenta Palladian Villa"], "shops": ["Lagoon Coffee Roasters", "Seabreeze Hats", "Tidewater Clocks", "Sandpiper Frames", "Palmline Savings", "Tidewater Tea House"], "gap": 170}, src: { start: [31841, 3423], pts: [[35597,3091],[35312,3183],[35027,3275],[34742,3369],[34457,3462],[34173,3556],[33888,3650],[33600,3734],[33303,3746],[33010,3686],[32718,3616],[32427,3546],[32135,3477],[31841,3423],[31543,3382],[31246,3345],[30948,3311],[30650,3279],[30352,3248],[30054,3219],[29755,3191],[29457,3166],[29158,3141],[28859,3115],[28563,3072],[28309,2921],[28225,2636],[28214,2337],[28211,2037],[28211,1737],[28210,1438],[28211,1138],[28213,838],[28223,539],[28304,253],[28556,99],[28854,72],[29154,67],[29453,67],[29753,69],[30053,73],[30353,79],[30652,90],[30952,104],[31251,121],[31550,142],[31849,166],[32147,195],[32444,240],[32738,293],[33030,363],[33305,482],[33563,634],[33795,823],[33993,1048],[34169,1290],[34337,1539],[34503,1788],[34668,2039],[34831,2290],[34992,2543],[35151,2797],[35308,3052],[35464,3309],[35618,3566],[35772,3823],[35924,4081],[36077,4339],[36229,4597],[36382,4855],[36535,5113],[36688,5371],[36842,5628],[36997,5884],[37153,6140],[37311,6396],[37469,6650],[37628,6904],[37789,7157],[37951,7409],[38123,7654],[38360,7832],[38655,7877],[38954,7898],[39220,8029],[39389,8276],[39529,8540],[39667,8806],[39806,9072],[39945,9338],[40086,9602],[40228,9866],[40371,10130],[40515,10393],[40665,10652],[40853,10884],[41142,10933],[41434,10866],[41722,10783],[42010,10699],[42300,10624],[42597,10621],[42844,10784],[43015,11029],[43172,11285],[43325,11543],[43478,11800],[43633,12057],[43795,12309],[44011,12513],[44298,12508],[44559,12361],[44811,12199],[45061,12034],[45311,11868],[45559,11700],[45806,11530],[46053,11359],[46298,11187],[46544,11016],[46800,10861],[47092,10802],[47392,10804],[47666,10695],[47815,10436],[47928,10159],[48036,9879],[48142,9599],[48238,9315],[48329,9029],[48410,8741],[48487,8451],[48560,8160],[48629,7868],[48693,7576],[48752,7282],[48806,6987],[48857,6691],[48905,6395],[48950,6099],[48993,5802],[49033,5505],[49055,5207],[48966,4924],[48739,4729],[48510,4536],[48386,4267],[48396,3968],[48431,3670],[48470,3373],[48509,3075],[48549,2778],[48590,2481],[48630,2184],[48670,1887],[48698,1589],[48637,1299],[48435,1080],[48200,893],[47962,712],[47718,537],[47446,416],[47184,549],[47048,815],[46951,1098],[46859,1384],[46768,1669],[46678,1955],[46593,2243],[46512,2531],[46432,2820],[46351,3109],[46268,3397],[46185,3685],[46099,3972],[46012,4259],[45924,4545],[45833,4831],[45740,5116],[45630,5395],[45414,5590],[45118,5577],[44832,5488],[44549,5389],[44268,5284],[43990,5172],[43714,5054],[43441,4932],[43170,4803],[42905,4663],[42646,4513],[42391,4354],[42138,4194],[41884,4034],[41630,3874],[41376,3716],[41120,3560],[40863,3405],[40606,3251],[40348,3099],[40087,2951],[39814,2829],[39520,2860],[39248,2986],[38979,3117],[38697,3217],[38397,3231],[38107,3167],[37838,3035],[37584,2875],[37327,2722],[37035,2671],[36743,2738],[36456,2823],[36169,2911],[35883,3001]] } },
   "club-oldtown": { name: "Cobble River", neon: 0xffb43a, over: [63202, 21698], hoodLook: {"homes": ["Bywater Shotgun", "Marigny Creole Cottage", "Gingerbread Victorian", "Cranberry Saltbox", "Wickham Gothic Cottage", "Elmhurst Foursquare"], "shops": ["Driftwood Antiques", "Tidewater Press", "Seabreeze Library", "Tidewater Clocks", "Driftwood Books", "Sandpiper Bakery", "The Sandpiper Arms"], "gap": 60}, src: { start: [67157, 22924], pts: [[60799,20601],[61075,20720],[61349,20842],[61621,20970],[61891,21100],[62161,21231],[62432,21361],[62705,21487],[62980,21607],[63258,21720],[63539,21826],[63821,21927],[64106,22023],[64391,22115],[64678,22205],[64965,22292],[65253,22379],[65540,22464],[65828,22549],[66116,22633],[66405,22716],[66694,22797],[66983,22876],[67273,22955],[67563,23034],[67852,23114],[68141,23196],[68427,23285],[68711,23382],[68993,23487],[69272,23598],[69551,23708],[69832,23812],[70119,23903],[70411,23969],[70710,23999],[71009,23983],[71302,23920],[71583,23816],[71849,23676],[72098,23510],[72330,23319],[72542,23106],[72728,22871],[72886,22616],[73016,22345],[73125,22066],[73223,21782],[73318,21498],[73419,21215],[73533,20937],[73661,20666],[73805,20402],[73961,20146],[74125,19894],[74295,19647],[74468,19402],[74643,19158],[74820,18915],[74997,18673],[75179,18434],[75367,18200],[75559,17969],[75750,17738],[75930,17498],[76084,17241],[76197,16963],[76258,16669],[76266,16370],[76230,16072],[76158,15781],[76051,15500],[75911,15235],[75738,14990],[75537,14767],[75319,14561],[75093,14364],[74865,14168],[74640,13970],[74417,13769],[74193,13569],[73967,13371],[73736,13180],[73500,12994],[73261,12813],[73018,12637],[72770,12468],[72510,12317],[72232,12206],[71936,12164],[71640,12207],[71363,12322],[71111,12485],[70877,12672],[70654,12874],[70438,13082],[70223,13292],[70009,13502],[69796,13714],[69586,13928],[69381,14147],[69179,14369],[68981,14595],[68785,14822],[68591,15051],[68398,15281],[68205,15511],[68012,15741],[67818,15970],[67622,16198],[67426,16425],[67230,16652],[67034,16880],[66839,17108],[66644,17336],[66449,17564],[66256,17794],[66063,18024],[65871,18255],[65680,18486],[65490,18719],[65301,18952],[65113,19186],[64926,19420],[64740,19656],[64555,19893],[64372,20131],[64191,20370],[64012,20611],[63835,20854],[63661,21098],[63488,21343],[63316,21590],[63146,21836],[62975,22084],[62805,22331],[62636,22579],[62469,22829],[62307,23081],[62147,23335],[61988,23590],[61827,23843],[61660,24093],[61485,24336],[61297,24570],[61094,24791],[60877,24999],[60647,25192],[60406,25371],[60153,25532],[59887,25671],[59607,25778],[59314,25842],[59015,25856],[58717,25821],[58427,25744],[58148,25633],[57884,25491],[57638,25319],[57415,25118],[57219,24891],[57052,24642],[56910,24378],[56791,24102],[56692,23819],[56612,23530],[56552,23236],[56511,22938],[56489,22639],[56485,22339],[56500,22039],[56532,21741],[56585,21445],[56665,21156],[56779,20879],[56936,20623],[57138,20402],[57379,20223],[57645,20086],[57929,19987],[58222,19925],[58521,19901],[58821,19916],[59116,19967],[59406,20046],[59689,20144],[59969,20254],[60246,20368],[60523,20485]] } },
   "club-scooter": { name: "Kickstand Cross", neon: 0xffe04a, over: [96947, 14108], hoodLook: {"homes": ["Dockside Container House", "Streamline Moderne", "Starlite Googie", "Miami Deco Tower House", "Seabreeze Bungalow"], "shops": ["Palmline Bikes", "Palmline Garage", "Surfside Diner", "Low Tide Records", "Kelp & Ink", "Palmline Motors"], "gap": 90}, src: { start: [102835, 9291], pts: [[104406,7807],[104182,8007],[103962,8211],[103744,8418],[103528,8625],[103311,8834],[103095,9042],[102878,9249],[102661,9457],[102445,9664],[102228,9872],[102012,10081],[101797,10290],[101581,10498],[101363,10705],[101145,10911],[100923,11113],[100699,11313],[100470,11507],[100236,11695],[99996,11876],[99752,12049],[99503,12218],[99254,12384],[99004,12551],[98757,12721],[98511,12894],[98267,13069],[98025,13246],[97784,13425],[97547,13609],[97313,13797],[97083,13990],[96857,14187],[96635,14389],[96415,14594],[96201,14804],[95992,15020],[95792,15243],[95601,15475],[95423,15717],[95259,15968],[95108,16227],[94969,16493],[94841,16764],[94722,17040],[94609,17318],[94499,17597],[94396,17879],[94309,18166],[94260,18462],[94276,18761],[94370,19045],[94531,19297],[94738,19515],[94974,19700],[95233,19851],[95513,19959],[95806,20017],[96106,20029],[96405,20008],[96703,19971],[97001,19934],[97300,19909],[97600,19902],[97900,19913],[98199,19936],[98499,19959],[98799,19972],[99098,19956],[99389,19886],[99650,19740],[99853,19520],[99981,19250],[100026,18954],[99987,18658],[99881,18377],[99735,18116],[99570,17865],[99400,17618],[99232,17369],[99067,17118],[98905,16865],[98742,16613],[98578,16362],[98412,16112],[98244,15863],[98074,15616],[97901,15370],[97725,15127],[97546,14886],[97363,14648],[97176,14413],[96987,14180],[96796,13949],[96605,13717],[96417,13483],[96232,13247],[96050,13008],[95869,12768],[95685,12532],[95492,12302],[95285,12085],[95061,11885],[94818,11710],[94558,11559],[94287,11429],[94011,11313],[93733,11200],[93457,11081],[93188,10948],[92930,10795],[92684,10623],[92452,10432],[92243,10218],[92083,9965],[92036,9672],[92135,9391],[92327,9162],[92565,8979],[92831,8842],[93120,8763],[93419,8752],[93715,8799],[94004,8882],[94289,8975],[94576,9063],[94866,9141],[95158,9209],[95452,9272],[95746,9331],[96041,9390],[96335,9446],[96630,9504],[96923,9566],[97216,9635],[97507,9707],[97801,9769],[98099,9799],[98396,9765],[98669,9643],[98892,9444],[99068,9201],[99216,8940],[99355,8674],[99498,8410],[99646,8149],[99799,7891],[99952,7633],[100106,7375],[100260,7117],[100416,6861],[100575,6606],[100735,6353],[100898,6100],[101062,5849],[101227,5598],[101394,5349],[101564,5101],[101736,4855],[101912,4612],[102089,4370],[102267,4128],[102443,3885],[102616,3640],[102793,3397],[102980,3163],[103194,2952],[103450,2798],[103744,2758],[104029,2848],[104275,3018],[104496,3222],[104706,3436],[104917,3650],[105135,3855],[105363,4051],[105593,4243],[105817,4443],[106019,4665],[106176,4920],[106263,5206],[106275,5505],[106224,5801],[106125,6084],[105987,6350],[105814,6595],[105611,6816],[105388,7017],[105155,7205],[104917,7389],[104682,7575],[104451,7768]] } },
@@ -295645,6 +295672,7 @@ function fairMark(P){
   P._kl = new Map(); P._klN = 9000; { let n = 0; for(const F of plFaces(P).filter(F => F.length > 2)){ const L = plKerbLoop(F); P._kl.set(plFaceKey(F), { li: n, L }); n += L.length; } }
   const n0 = P.edges.slice(); if(!plDropStreets(P, FAIR.drop)) return;
   { const left = new Set(P.edges); for(const e of n0) if(!left.has(e)){ P.nodes[e.a].deg--; P.nodes[e.b].deg--; } }
+  ovWallEnds(P);
   P._faces = null; P._kit = null; P._hash = null;
   const area = L => { let A = 0; for(let k = 0; k < L.length; k++){ const p = L[k], q = L[(k + 1) % L.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; };
   const make = (id, at, off, num) => {
@@ -299629,6 +299657,7 @@ function planHomeDrives(grid){
   const out = [], kerbs = plKit(P).kerbs;
   for(const h of planHomes(grid).list){ if(!h.host && !LIB.get(h.lib).ownGarage) continue;
     const { e, u } = h, sea = h.blk.strand, D = sea ? strandDriveOf(grid, e, u.start, h.lib) : planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
+    { const am = (D.al0 + D.al1)/2, o = SIDEWALK_W + D.back + 60; if(!sea && spOverIn(P, e.ox + e.dv.x*am + e.rv.x*o, e.oy + e.dv.y*am + e.rv.y*o, 0)) continue; }   // (never out into an overpass's ramp: no way through its wall)
     const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
     if(!sea) plDriveCut(kerbs, K(al0), K(al1));   // (the coast street's kerb opens for a drive off this list, as North Sunset Shore's)
     out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
@@ -306319,11 +306348,32 @@ function mtDrawHeron(S, g, h, t){
   g.lineStyle(1.3*K, 0x2a2e33, 1); g.lineBetween(hd.x - 3*K, hd.y - 1*K, hd.x - 8*K, hd.y - 4*K);   // (its black plume)
   const bk = P(30 + 14*dip, 74 - 52*dip); g.lineStyle(2*K, 0xd8b24a, 1); g.lineBetween(hd.x, hd.y, bk.x, bk.y);
 }
+/* DUCKS ON THE WING (Sir, 2027-01-01: "I know when we made lakes we put ducks in them so maybe they deserve a flying pass too"): a lake's group goes
+   up together -- now and then of itself (MT_DUCK_FLY.every, each group its own time), or at once when Tipsey comes to the shore within near of one of
+   them -- and flies one lap round over the water, wider than its swim and up (H), the wings beating (SEC_CAST_DRAW.duck 'run' through secWorld),
+   then drops back onto its own swim line where it would have been: an extra lap (its angle on by one turn over the flight), so it lands in
+   place. S._duckUp: each group's take-off time */
+const MT_DUCK_FLY = { every: 75000, dur: 7000, near: 240, H: 110, wide: 0.6 };
+function mtDuckGroupUp(S, b, t){
+  const key = b.cx + ',' + b.cy, M = S._duckUp || (S._duckUp = new Map()), per = MT_DUCK_FLY.every, off = (Math.abs(Math.round(b.cx*7 + b.cy*13)) % per);
+  let t0 = M.get(key); if(t0 != null && t - t0 > MT_DUCK_FLY.dur) { M.delete(key); t0 = null; }
+  if(t0 == null){ const q = mtDuckAt(b, t); if(Math.hypot((S.botX || 0) - q.x, (S.botY || 0) - q.y) < MT_DUCK_FLY.near){ t0 = t; M.set(key, t0); } }
+  if(t0 == null){ const c = (t + off) % per; if(c < MT_DUCK_FLY.dur) t0 = t - c; }
+  return t0 == null ? null : (t - t0)/MT_DUCK_FLY.dur;
+}
+function mtDuckFlyAt(d, t, u){ const e = u - Math.sin(u*Math.PI*2)/(Math.PI*2), sc = 1 + MT_DUCK_FLY.wide*Math.sin(Math.PI*u), a = d.ph + d.dir*MT_WILD.duckV*t/Math.max(d.rx, d.ry) + d.dir*e*Math.PI*2, c = Math.cos(d.rot), s = Math.sin(d.rot);
+  const ex = Math.cos(a)*d.rx*sc + d.jx, ey = Math.sin(a)*d.ry*sc + d.jy; return { x: d.cx + ex*c - ey*s, y: d.cy + ex*s + ey*c, z: MT_DUCK_FLY.H*Math.sin(Math.PI*u) }; }
 function mtBirdQueue(S, vq){
   const t = S.time.now, B = S.camBox();
   for(const b of mtBirds()){
     const q = b.k === 'duck' ? mtDuckAt(b, t) : b;
     if(q.x < B.x0 - 200 || q.x > B.x1 + 200 || q.y < B.y0 - 200 || q.y > B.y1 + 200) continue;
+    const u = b.k === 'duck' ? mtDuckGroupUp(S, b, t) : null;
+    if(u != null){ const p = mtDuckFlyAt(b, t, u), p2 = mtDuckFlyAt(b, t + 80, Math.min(1, u + 80/MT_DUCK_FLY.dur));
+      vq.push({ depth: p.x + p.y + p.z*2, fn: (g) => { const P = S.W(p.x, p.y, p.z), P2 = S.W(p2.x, p2.y, p2.z);
+        if(p.z < 40) S.quadOn(g, Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return S.W(p.x + Math.cos(a)*18, p.y + Math.sin(a)*12, 0.3); }), 0xffffff, 0.4*(1 - p.z/40));   // (the splash going up and coming down)
+        secWorld(S, g, 'duck', P, 44*S.K, P2.x - P.x >= 0 ? 1 : -1, { pose: 'run', ph: t*0.02 + b.ph*5, male: b.male }); } });
+      continue; }
     if(b.k === 'duck') vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawDuck(S, g, q.x, q.y, q.th, b.male, t) });
     else vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawHeron(S, g, b, t) });
   }
@@ -308385,6 +308435,19 @@ function drawPierBench(scn, g, W, cx, cy, face, o) {
    way and they do not all bob in unison.
    ======================================================================= */
 
+/* GULLS ON THE WING (Sir, 2027-01-01: "Let's get the sea gulls flying too"): a perched gull goes up as Tipsey comes by (drawSeagull; near: how
+   close, loop: ms round, R: the loop's radius, H: how high it climbs), and a few soar over the harbour and the pier all day (gullsSoaring: each
+   its own circle at its own height and pace, the wings held out, now and then a few beats; side on the way it flies). High over the water:
+   queued by their ground point raised by their height */
+const GULL_FLY = { near: 170, loop: 9000, R: 260, H: 240 };
+function gullsSoaring(scn, vq, cx, cy, n, R0, z0, seed){
+  for(let i = 0; i < n; i++){ const r = mulberry32((seed*31 + i*977) >>> 0), R = R0*(0.55 + r()*0.6), w = (0.00012 + r()*0.00008)*(r() < 0.5 ? -1 : 1), a0 = r()*Math.PI*2, z = z0 + r()*160, ph = r()*9, ox = (r() - 0.5)*R0, oy = (r() - 0.5)*R0;
+    const at = t => { const a = a0 + t*w; return [cx + ox + Math.cos(a)*R, cy + oy + Math.sin(a)*R, z + Math.sin(t*0.0007 + ph)*18]; };
+    const [x, y] = at(scn.time.now);
+    vq.push({ depth: x + y + z*2, fn: (g, t2) => { const tt = t2 || scn.time.now, q = at(tt), q2 = at(tt + 60), P = scn.W(q[0], q[1], q[2]), P2 = scn.W(q2[0], q2[1], q2[2]);
+      const beat = Math.sin(tt*0.0004 + ph) > 0.82;   // (now and then a few beats, then the glide again)
+      secWorld(scn, g, 'gull', P, RH_D.gullSize*1.5*scn.K, P2.x - P.x >= 0 ? 1 : -1, beat ? { pose: 'run', ph: tt*0.012 + ph } : { pose: 'run', glide: 0.16 + Math.sin(tt*0.0015 + ph)*0.08 }); } }); }
+}
 function drawSeagull(scn, g, W, cx, cy, z, t, o) {
   const d = Object.assign({}, RH_D, o || {});
   const K = scn.K, S = d.gullSize;
@@ -308395,6 +308458,19 @@ function drawSeagull(scn, g, W, cx, cy, z, t, o) {
   /* slow head turn, plus the smallest body bob -- alive, not animated */
   const turn = Math.sin(t * 0.0006 + phase) * 0.5;
   const bob = Math.sin(t * 0.0011 + phase) * S * 0.03;
+  /* UP OFF ITS PERCH (Sir, 2027-01-01: "Let's get the sea gulls flying too"): Tipsey rolling within GULL_FLY.near of it puts it up -- a climb
+     on beating wings round one wide loop out over the water and back down to the same post; while he is still by, round again. The loop starts
+     and ends at the perch (its middle set back from it), so it lands where it left. scn._gullUp: each perch's take-off time, by where it is */
+  const up = scn._gullUp || (scn._gullUp = new Map()), pk = Math.round(cx) + ',' + Math.round(cy), near = Math.hypot((scn.botX || 0) - cx, (scn.botY || 0) - cy) < GULL_FLY.near;
+  let t0 = up.get(pk);
+  if(t0 == null && near){ t0 = t; up.set(pk, t0); }
+  if(t0 != null){ const L = GULL_FLY.loop, k = (t - t0)/L;
+    if(k >= 1){ if(near){ t0 += L*Math.floor(k); up.set(pk, t0); } else { up.delete(pk); t0 = null; } } }
+  if(t0 != null){ const L = GULL_FLY.loop, u = ((t - t0) % L)/L, R = GULL_FLY.R, a0 = rng()*Math.PI*2, ccx = cx - Math.cos(a0)*R, ccy = cy - Math.sin(a0)*R, a = a0 + u*Math.PI*2;
+    const x = ccx + Math.cos(a)*R, y = ccy + Math.sin(a)*R, h = z + GULL_FLY.H*Math.sin(Math.PI*u), v = W(x - Math.sin(a)*10, y + Math.cos(a)*10, h), p = W(x, y, h);
+    const climb = u < 0.22 || u > 0.9;   // (beating up off the post and into the landing; gliding round between)
+    secWorld(scn, g, 'gull', p, S * 1.5 * K, v.x - p.x >= 0 ? 1 : -1, climb ? { pose: 'run', ph: t*0.012 + phase } : { pose: 'run', glide: 0.18 + Math.sin(t*0.002 + phase)*0.06 });
+    return; }
   /* (the feeds' gull, SEC_CAST_DRAW.gull, in the town through secWorld -- Sir, 2027-01-01: "Let's make the towns pigeons and gulls built like
      these": its rounded parts, the grey mantle and black tips, the yellow bill's red spot; side on, the way it was facing; the body's bob) */
   secWorld(scn, g, 'gull', W(cx, cy, z + bob), S * 1.5 * K, dir, {});
