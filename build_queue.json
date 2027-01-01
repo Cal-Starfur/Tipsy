@@ -7849,13 +7849,14 @@
 {
 "id": "bike-run-palm",
 "title": "MONSOON, Palm Gardens: Warm rain in a green ravine. Mud, ferns, rope bridges and big roots, down to the cliffs over the south sea. A leap through a waterfall. Champion Nalani Brooks",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 1:54, Nalani Brooks 9,600, the torn red umbrella.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=129560,78680&view=3&free=1"
 },
 {
 "id": "bike-run-bluffs",
