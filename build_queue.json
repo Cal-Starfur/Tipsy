@@ -1482,10 +1482,10 @@
 "deps": [
 "edge-ground"
 ],
-"status": "built",
+"status": "pending",
 "orig_group": "Edge lands",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=118290,36400&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): four terraces of panels, yard, Solar Farm Track; THE EAST HILLS section."
+"note": "First version built; being expanded over its whole site (Sir, 2027-01-01: \"we will want to expand the solar farm\")."
 },
 {
 "id": "edge-bike-park",
@@ -7526,13 +7526,14 @@
 },
 {
 "id": "bike-park-race",
-"title": "A race at the Mirador Bike Park (Sir, 2026-12-26: \"a race on it\")",
-"spec": "docs/kits/races.md",
+"title": "Mirador Bike Park: a downhill run for G1D30N in the league's 3D view -- a mountain bike from the summit tower to the finish arena: drops, gaps, wall rides, jumps, tricks, a crowd",
+"spec": "docs/kits/races.md (the chase view), docs/kits/trophies.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
 "edge-bike-park"
 ],
-"status": "pending"
+"status": "pending",
+"note": "Sir, 2027-01-01: \"We want to make this a 3d challenge like a Red Bull bike run for Gideon\" (and 2026-12-26: \"a race on it\"). No real brand names in the game. Built on the big park's signature run."
 }
 ],
 "meta": {
