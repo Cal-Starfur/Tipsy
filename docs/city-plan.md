@@ -79,6 +79,18 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
 
 - **Hill neighbourhoods on the north range** (`HILL_ROADS`, built 2026-12-31): Golden Steps (x 57000-71500, in at x 60600), Mirador Heights (x 99000-113100, in at x 100096), Orchard Rise (x 108800-127300, in at x 108800). The stables, vineyard and amphitheatre lawns stay south of y -2000 there and leave the road at x 60390-60810 open.
 
+## Hill and remote places (Sir, 2027-01-01)
+
+Eight more places up on the hills ("some can even be remote also they can include fire watch stations and ranches"), in build order; each is a node in `build_queue.json` (`hills-*`):
+- Fire watch stations: four lookout towers along the high plateau and the east range, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails.
+- High Plateau Ranch: a big ranch house, a red barn, a windmill, corrals, cattle and horses on open grass.
+- Timberline: a hill neighbourhood (20 or more houses, a road up) on the north range between the Palma and Mirador trails: log cabins and A-frames in pine woods, gravel lanes, stone chimneys.
+- Bluffs Terraces: a hill neighbourhood (20 or more houses) on the east foothills above The Bluffs: low glass and concrete homes cut into the slope, with pools.
+- Sheep farm: a stone farmhouse, drystone walls, a shearing shed, the flock on the plateau.
+- Tarn cabins: five or six off-grid cabins round a mountain lake, docks, canoes, solar panels.
+- Miners' ghost town by the Old Seam Mine: a leaning saloon, an assay office, one house still lived in.
+- Hilltop monastery: a bell tower, a cloister garden, beehives.
+
 ## The edge lands (Sir, 2026-12-26)
 
 The grass between the city's outer streets and the hills is not park (it was the map's default edge fill). Sir: "this is an opportunity for us to
