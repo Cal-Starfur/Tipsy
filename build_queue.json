@@ -7449,6 +7449,17 @@
 "status": "built"
 },
 {
+"id": "josie-ring-tricks",
+"title": "Center Ring: Josie's tricks in the air, for points, as on the bike run",
+"deps": [
+"josie-ring-art"
+],
+"note": "\"give the girl som tricks she jumps they the hoops and like the bike corse can do tricks for more points\" (Sir, 2027-01-01). Thirteen tricks, the bike run's own controls (cross and a button in the air), points for clearing things and more for tricks through hoops and fire, her best kept. Six laps is still the win.",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "built"
+},
+{
 "id": "critters-in-the-world",
 "title": "All the critters in the world where they would be naturally (secWorld): raccoons, possums and rats by bins and alleys at night; cats on walls and porches; coyotes and deer on the hill edges at dusk; skunks in the Sunset Terrace yards at night; squirrels in the parks' trees and the campus; gophers on the golf course; geese on its ponds; jackrabbits in the vineyard rows, the golf rough and the solar fields; owls on posts in the solar fields and the pines at night; sea lions hauled out on the harbour's floats; otters in the boatyard's water; crabs on the beach; pigeons and gulls as now -- each with its own hours, a few at a time, running off when Tipsey comes by",
 "spec": "Sir, 2027-01-01: \"I want to put all the critters into the world where they would be naturally\"",
