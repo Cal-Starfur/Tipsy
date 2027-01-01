@@ -387,6 +387,11 @@ graph LR
   bike-runs-kit --> bike-run-oldtown
   bike-runs-kit --> bike-run-palm
   bike-runs-kit --> bike-run-bluffs
+  bike-run-flats --> bike-runs-away
+  bike-run-sugar --> bike-runs-away
+  bike-run-oldtown --> bike-runs-away
+  bike-run-palm --> bike-runs-away
+  bike-run-bluffs --> bike-runs-away
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1248,9 +1253,10 @@ graph LR
 - [!] `civ-stations-rest` The other hoods' stations: fire (every hood but Sugar Hill and the Flats), police (Market, Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs), post (every hood but Meridian) (Waiting on Sir: the frontages the map gives them are homes' yards, alleys or too shallow; each needs a site of its own or a shop's place.) [docs/city-plan.md]
 
 ## Bike runs -- one to each hood by the mountains
-- [ ] `bike-runs-kit` Bike runs kit: THUNDERHEAD's section made a list of runs (line, features, ground, feel, champion, opening, prize), THUNDERHEAD the first, its ride and score unchanged (Sir, 2027-01-01: "I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains") [docs/bike-runs-plan.md]
+- [ ] `bike-runs-kit` Bike runs kit: THUNDERHEAD's section made a list of runs (line, features, ground, feel, champion, opening, prize), THUNDERHEAD the first, its ride and score unchanged (Sir, 2027-01-01: "I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains" Go, 2027-01-01: "Build all of them remember that they will then become the base for our 3d style like the first challenge" -- each hill is built in the world first and its 3D run is laid off that same line.) [docs/bike-runs-plan.md]
 - [ ] `bike-run-flats` SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Tavi Lund (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg) [docs/bike-runs-plan.md]
 - [ ] `bike-run-sugar` WHITEOUT, Sugar Hill: The one snowy peak. Packed snow and blue ice between snowed pines, tight switchbacks down to the meadow by the west tarn. A tunnel through an ice cave, out of its mouth straight into a gap. Champion Junie Vance (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg) [docs/bike-runs-plan.md]
 - [ ] `bike-run-oldtown` THE OLD FLUME, Old Town: The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma. The broken trestle: the middle is gone, and he jumps it. Champion Cruz Hadley (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg) [docs/bike-runs-plan.md]
 - [ ] `bike-run-palm` MONSOON, Palm Gardens: Warm rain in a green ravine. Mud, ferns, rope bridges and big roots, down to the cliffs over the south sea. A leap through a waterfall. Champion Nalani Brooks (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg) [docs/bike-runs-plan.md]
 - [ ] `bike-run-bluffs` KNIFE EDGE, The Bluffs: A bare rock ridge with a drop on both sides, straight down the spine of the east range to the middle lake. The shortest and the fastest. Three ridge gaps in a row with no flat between them. Champion Ottoline Crane (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg) [docs/bike-runs-plan.md]
+- [ ] `bike-runs-away` Six more bike runs out of the city, each in a themed place of its own, as the kart championship's courses are (KGL_CUP, races.md RK31): themes, champions and how they open to be planned once the five hood runs ride (Sir, 2027-01-01: "Then we will do 6 more out of city tracks like the cart races") [docs/bike-runs-plan.md]

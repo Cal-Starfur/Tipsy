@@ -2,7 +2,7 @@
 
 Sir, 2027-01-01, after THUNDERHEAD: "I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains".
 
-Six hoods touch the hills. Scooter Row has THUNDERHEAD (built). The five below are planned, not built. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish).
+Six hoods touch the hills. Scooter Row has THUNDERHEAD (built). The five below are planned, not built. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish); the lines on it: `docs/city-plan/bike-runs.json`.
 
 Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, the same tricks, the hood's own champion's highlights as the opening, and the champion's score to beat. What changes is the mountain, how it rides, its one big moment and its champion.
 
@@ -60,3 +60,7 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 - The plateau is level (1,240) and the east range has no height of its own, so each run brings its hill, as the bike park did. Check the ground's edge east of x 132000 and north of y -22000 before laying KNIFE EDGE, WHITEOUT and THE OLD FLUME.
 - Times are worked out from THUNDERHEAD's (about 33,000 of trail in 90 s); KNIFE EDGE's is laid larger. Champions' scores are measured once each run rides, never guessed.
 - A run stays behind its hood's lock, as the hood's other races do.
+
+## After these: six out of the city
+
+Sir, 2027-01-01: "Then we will do 6 more out of city tracks like the cart races". Each in a place of its own, as the kart championship's courses are (races.md RK31). To be planned once the five ride (`bike-runs-away`).

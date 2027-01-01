@@ -7770,7 +7770,7 @@
 "bike-run-champion"
 ],
 "status": "pending",
-"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\""
+"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\" Go, 2027-01-01: \"Build all of them remember that they will then become the base for our 3d style like the first challenge\" -- each hill is built in the world first and its 3D run is laid off that same line."
 },
 {
 "id": "bike-run-flats",
@@ -7826,6 +7826,21 @@
 ],
 "status": "pending",
 "note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+},
+{
+"id": "bike-runs-away",
+"title": "Six more bike runs out of the city, each in a themed place of its own, as the kart championship's courses are (KGL_CUP, races.md RK31): themes, champions and how they open to be planned once the five hood runs ride",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-flats",
+"bike-run-sugar",
+"bike-run-oldtown",
+"bike-run-palm",
+"bike-run-bluffs"
+],
+"status": "pending",
+"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\""
 }
 ],
 "meta": {
