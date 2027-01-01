@@ -7533,8 +7533,9 @@
 "deps": [
 "edge-bike-park"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"We want to make this a 3d challenge like a Red Bull bike run for Gideon\" (and 2026-12-26: \"a race on it\"). No real brand names in the game. Built on the big park's signature run."
+"status": "built",
+"note": "THUNDERHEAD, G1D30N's 3D downhill (Sir, 2027-01-01: \"We want to make this a 3d challenge like a Red Bull bike run for Gideon\"): starts at the tower in Mirador Bike Park; jumps, tricks, score; gold (7,200) wins the Number plate. races.md RK37.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=131010,20900&view=3&free=1"
 },
 {
 "id": "mt-mine-branch",

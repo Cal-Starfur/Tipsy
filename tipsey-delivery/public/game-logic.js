@@ -298726,7 +298726,7 @@ function tdrLeaveBtn(on){ let b = document.getElementById('tdrOut'); if(!on){ if
 function tdrLeave(){ const s = scn(), B = TDR.from; if(!TDR.on) return; tdrOff(s, 500); TDR.who = null; if(B && s && s.ow) owStandUpAt(s, B.x, B.y, B.a); Object.assign(TDR.gid, { stage: 'wait', M: null, armed: false }); }
 if(!TDR.keys2){ TDR.keys2 = true; addEventListener('pointerdown', () => tdrOpenSkip(), true); addEventListener('touchstart', () => tdrOpenSkip(), { capture: true, passive: true }); addEventListener('keydown', e => { if(!TDR.on) return; if(e.key === 'Escape'){ e.stopImmediatePropagation(); tdrLeave(); } else tdrOpenSkip(); }, true); }
 /* ---- HOW IT IS JUDGED ---- what he made on the way, and the clock: every second under two minutes ten is worth forty. GOLD is the win: a clean run with a few tricks makes it, and not by much */
-TDR.medal = { gold: 7500, silver: 6500, bronze: 4500 };
+TDR.medal = { gold: 7200, silver: 6000, bronze: 4500 };
 function tdrJudge(S){ const n = S.pts, M = TDR.medal; return { score: n, medal: n >= M.gold ? 'gold' : n >= M.silver ? 'silver' : n >= M.bronze ? 'bronze' : '', next: n >= M.bronze ? M.gold - n : M.bronze - n }; }
 Object.assign(FAIL_SAY, { 'tdr-silver': [["Silver. % more points and it's gold.", "One more trick would do it."], ["Silver, and the crowd wants % more.", "They have plenty of noise left."]], 'tdr-bronze': [["Bronze. Gold is % points further down the hill.", "The big jumps pay the best."], ["Bronze. The hill kept % points for itself.", "Go back up and ask for them."]], 'tdr-none': [["No medal. % more points would have done it.", "The bike came back in one piece. Most of one."], ["The mountain won, by % points.", "It has never had to win twice."]] });
 function tdrEnd(scene){ const S = TDR.st, J = tdrJudge(S); S.told = J; const won = J.medal === 'gold', rec = rkRec('thunderhead'), ms = Math.round(S.t); rec.score = Math.max(rec.score || 0, J.score); if(!rec.best || ms < rec.best) rec.best = ms; tpSaveProfile();
@@ -316050,7 +316050,7 @@ const TP_SIDE_MISSIONS = [
   { id:"thunderhead", name:"THUNDERHEAD",
     desc:"The Mirador Bike Park's signature run, tower to arena, ridden by G1D30N. Judged on air, tricks, landings and the clock.",
     card:"the bike park's signature run, top to bottom",
-    par:"Gold at 7,500 points",
+    par:"Gold at 7,200 points",
     status:"playable", trophyId:"thunderhead", icon:"bikeplate", place:"The summit, Mirador Bike Park",
     note:"G1D30N waits with his bike at the foot of the start tower: drive up to him. Going about as G1D30N, ride up onto the tower's deck." },
   { id:"cone-slalom", name:"Cone Slalom",
