@@ -350,6 +350,10 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   street behind. The ground is cut by the block's edge, then by each neighbour's wall; every edge on a street is a shopfront, a sharp corner between two is cut off for a door, the roof
   is the shop's own. Never over a lot kept for something else, the kerb, or the ground before another shop's front (`walk`). Two corner shops at one end: the gap between them is filled
   out to the street, one straight front with a door at each corner. `node tools/review/shop_gaps.js` counts what is still bare.
+- **Strips (2026-12-31; Sir, a filled block end circled: "This should be a strip mall right it's filling every thing so it should share a roof let's put that in for this and little strips")**
+  (`PLAN_STRIP`, `planStrips`, `planStripRoof`). Two to six low shops that touch, themselves or through their fills, are one strip mall: one flat roof over all of it at one height, one deck,
+  one band along its streets in the anchor's trim; each keeps its own front, paint and sign under it. The thin slots between them are closed and a small well shut in by them is roofed over.
+  A tall shop, or one with something standing on its roof, is never in one; a longer row stays separate shops.
 - **The corner's forecourt (2026-12-31; Sir, the bare triangle before the door circled: "Each should also work out a way to do something with the corner that is showing")**
   (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
   courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The

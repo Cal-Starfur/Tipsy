@@ -251083,7 +251083,7 @@ class WorldScene extends Phaser.Scene {
     if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
       if(fix.size) planSettle(near, fix, 12, new Set(near)); }
-    for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => planWingDraw(this, gg, w.of, w)) });   // (the corner kit's wings)
+    for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => { planWingDraw(this, gg, w.of, w); if(w.roof) planStripRoof(this, gg, w.of, w.roof, w.h, w.seed); }) });   // (the corner kit's wings)
     for(const p of near) if(p.at) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plc|" + p.at.shop.name + "|" + p.k + Math.round(p.x) + "," + Math.round(p.y), p.x, p.y, gg => planCourtDraw(this, gg, p.at, p)) });   // (a corner's forecourt)
     for(const h of near){ if(!h.lib) continue;
       const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
@@ -251091,7 +251091,7 @@ class WorldScene extends Phaser.Scene {
       if(!h.path && !h.host && !h.shop) planHomePathOf(grid, h);
       if(this._unitKeys){ const xs = h.quad.map(q => q[0]), ys = h.quad.map(q => q[1]); this._unitKeys.push({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), k: h.key }); }
       if(h.shop){ vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), "pls|" + h.shop.name + "|" + Math.round(ux) + "," + Math.round(uy), ux, uy, gg =>
-        planShopPainted(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear))) }); continue; }
+        { planShopPainted(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear)); if(h.strip) planStripRoof(this, gg, h, h.roofs, planRoofOf(h)[0]*PLAN_WING.z, hashStr(h.shop.name) >>> 0); }) }); continue; }
       vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
         this.planHomePath(gg, h);
         const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0); LIB.setOpenLot(true);
@@ -298253,8 +298253,8 @@ put(c, side, Q, dv, rv, len, !near); done = true; break; }
    A fill is a wing (h.wings) whose `quad` has any number of sides, with `tags` for each: s a street front, d the corner door, m against its
    shop, n against a neighbour, o open. */
 const PLAN_FILL = { in: 2, off: 1.5, reach: 950, back: 430, deep: [0, 170, 340, 700], least: 4200, thin: 36, street: 44, most: 330000, bay: 270, door: 80, turn: 0.75, walk: 70 };   // (walk: kept clear before every shop's front)
-function planShopFills(got, { b, inB, P, apart, taken, base }){
-  const C = PLAN_FILL, len = (p, q) => Math.hypot(q.a - p.a, q.b - p.b), D = h => h.sh.dd*h.sc;
+function planShopFills(got, { b, inB, P, apart, taken, base }, slots){   // (slots: the shops of the strips, whose thin gaps are closed: planStrips)
+  const C = slots ? Object.assign({}, PLAN_FILL, { least: 250, thin: 4, street: 4, deep: [0, 440] }) : PLAN_FILL, len = (p, q) => Math.hypot(q.a - p.a, q.b - p.b), D = h => h.sh.dd*h.sc;
   const cut = (S, na, nb, c, t) => { const o = []; for(let i = 0; i < S.length; i++){ const p = S[i], q = S[(i + 1) % S.length], dp = na*p.a + nb*p.b - c, dq = na*q.a + nb*q.b - c; if(dp <= 0) o.push(p);
       if((dp <= 0) !== (dq <= 0)){ const k = dp/(dp - dq); o.push({ a: p.a + (q.a - p.a)*k, b: p.b + (q.b - p.b)*k, t: dp <= 0 ? t : p.t }); } }
     return o.filter((p, i) => len(p, o[(i + 1) % o.length]) > 0.4); };
@@ -298285,20 +298285,67 @@ function planShopFills(got, { b, inB, P, apart, taken, base }){
       for(let a = a0 + 15; a < a1; a += 45) for(let c = b0 + 15; c < b1; c += 45){ const q = out({ a, b: c }); if(!indIn(W, q[0], q[1])) continue; const v = planSurface(P, q[0], q[1]); if(!inB(q[0], q[1]) || v && (v !== "sidewalk" || !nigh(a, c))) return false; }
       return true; };
     let S = null; if(where === 2){ for(const r of [C.back, 300]){ const T = from(1, w - 1, -d - r, -d); if(T && good(T) && !T.some((p, i) => p.t === "o" && p.b < -d - r + 1 && len(p, T[(i + 1) % T.length]) > 20)){ S = T; break; } } if(S && edge(S, "s") < 80) S = null; }
-    else for(const r of [reach, 700, 430, 260, 150]){ const T = C.deep.map(x => where ? from(w, w + r, -d - x, 0) : from(-r, 0, -d - x, 0)).map(T => T && good(T) ? T : null), most = Math.max(...T.map(T => T ? edge(T, "s") : 0)); if(!most) continue; S = T.find(T => T && edge(T, "s") > most - Math.max(30, most*0.06)); break; }
-    if(!S) return false;
+    else for(const r of slots ? [reach] : [reach, 700, 430, 260, 150]){ const T = C.deep.map(x => where ? from(w, w + r, -d - x, 0) : from(-r, 0, -d - x, 0)).map(T => T && good(T) ? T : null), most = Math.max(...T.map(T => T ? edge(T, "s") : 0)); if(!most) continue; S = T.find(T => T && edge(T, "s") > most - (slots ? 4 : Math.max(30, most*0.06))); break; }
+    if(!S || slots && S.some((p, i) => p.t === "o" && Math.abs(p.a - (where ? w + reach : -reach)) < 1 && len(p, S[(i + 1) % S.length]) > 8)) return false;   // (a slot closes on its neighbour, or it is no slot)
     /* (a sharp corner between two street fronts cut off: the door) */
-    for(let i = 0, n = S.length, cutd = false; i < n && !cutd; i++){ const o = S[(i + n - 1) % n], p = S[i], q = S[(i + 1) % n]; if(o.t !== "s" || p.t !== "s") continue; const l0 = len(o, p), l1 = len(p, q), dot = ((p.a - o.a)*(q.a - p.a) + (p.b - o.b)*(q.b - p.b))/(l0*l1), th = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot))); if(Math.PI - th < C.turn) continue;
+    for(let i = 0, n = S.length, cutd = !!slots; i < n && !cutd; i++){ const o = S[(i + n - 1) % n], p = S[i], q = S[(i + 1) % n]; if(o.t !== "s" || p.t !== "s") continue; const l0 = len(o, p), l1 = len(p, q), dot = ((p.a - o.a)*(q.a - p.a) + (p.b - o.b)*(q.b - p.b))/(l0*l1), th = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot))); if(Math.PI - th < C.turn) continue;
       const k = C.door/2/Math.sin(th/2); if(k > l0*0.6 || k > l1*0.6) continue; cutd = true;
       S.splice(i, 1, { a: p.a + (o.a - p.a)*k/l0, b: p.b + (o.b - p.b)*k/l0, t: "d" }, { a: p.a + (q.a - p.a)*k/l1, b: p.b + (q.b - p.b)*k/l1, t: "s" }); }
     const Q = S.map(out), x = Q.reduce((r, q) => r + q[0], 0)/Q.length, y = Q.reduce((r, q) => r + q[1], 0)/Q.length, r = Math.max(...Q.map(q => Math.hypot(q[0] - x, q[1] - y))); Q.m = [x, y, r];
     let f = -1, fl = 0; S.forEach((p, i) => { const l = len(p, S[(i + 1) % S.length]); if(p.t === "s" && l > fl){ fl = l; f = i; } }); const f1 = Q[(f + 1) % Q.length], fd = { x: (f1[0] - Q[f][0])/fl, y: (f1[1] - Q[f][1])/fl };
-    (h.wings || (h.wings = [])).push({ quad: Q, tags: S.map(p => p.t), fill: true, dv: fd, rv: { x: fd.y, y: -fd.x }, len: fl, free: true, side: where, h: planRoofOf(h)[0]*PLAN_WING.z, x, y, r, area: area(S), look: hashStr(h.shop.name + where) % 3, seed: hashStr(h.shop.name + "|f" + where) >>> 0, tag: h.shop.name + "|f" + where });
+    (h.wings || (h.wings = [])).push({ quad: Q, tags: S.map(p => p.t), fill: true, dv: fd, rv: { x: fd.y, y: -fd.x }, len: fl, free: true, side: where, h: planRoofOf(h)[0]*PLAN_WING.z, x, y, r, area: area(S), look: hashStr(h.shop.name + where) % 3, seed: hashStr(h.shop.name + "|f" + where) >>> 0, tag: h.shop.name + (slots ? "|g" : "|f") + where, slot: !!slots });
     (h.did || (h.did = [0, 0]))[where] = 1; taken.push(Q); h.wr = Math.max(h.wr || 0, Math.hypot(x - h.cx, y - h.cy) + r);
     if(where < 2){ const J = h.join || (h.join = [0, 0]), up = dv.x + dv.y > 0; let m = 0; S.forEach((p, i) => { if(p.t === "m") m = Math.max(m, -p.b, -S[(i + 1) % S.length].b); }); J[(where ? 1 : 0) ^ (up ? 0 : 1)] = m; }
     return true; };
+  if(slots){ for(const h of slots) for(const side of [1, 0]) grow(h, side, PLAN_STRIP.slot + 6); return; }
   for(const c of [true, false]) for(const h of got) if(!!h.corner === c) for(const side of [1, 0]) if(!(h.did && h.did[side])) grow(h, side, C.reach);
   for(const c of [true, false]) for(const h of got) if(!!h.corner === c) grow(h, 2);
+}
+/* THE STRIPS (Sir, 2026-12-31, a block end of shops and their fills circled: "This should be a strip mall right it's filling every thing so it should
+   share a roof let's put that in for this and little strips"). Two to PLAN_STRIP.most low shops that touch, by themselves or through their fills, are
+   one strip: a roof over all of it at one height (PLAN_STRIP.up over the tallest), one deck, one band round its streets in the anchor's trim, no edge where two
+   meet; each keeps its own front, paint and sign under it. The thin gaps between them are closed (planShopFills' slots). A tall shop (over `low`), or one
+   whose roof carries something (a cone, a dish), is in none, and a longer row stays separate shops.
+   h.strip = { z, deck, band, n }; h.roofs / w.roof: a piece's ground as the roof sees it, { Q, out, open: [edge, t0, t1, street], wells } */
+const PLAN_STRIP = { most: 6, low: 226, up: 16, slot: 40, lip: 8, well: 60000 };
+function planStrips(got, env){
+  const C = PLAN_STRIP, Z = PLAN_WING.z, box = h => { const D = h.sh.dd*h.sc; return [[0, 0], [h.u.w, 0], [h.u.w, -D], [0, -D]].map(([a, b]) => [h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b]); };
+  const near = (A, B, d) => { for(const [P, Q] of [[A, B], [B, A]]) for(const p of P){ if(indIn(Q, p[0], p[1])) return true; for(let i = 0; i < Q.length; i++){ const q = Q[i], r = Q[(i + 1) % Q.length]; if(volSegDist(p[0], p[1], [q[0], q[1], r[0], r[1]]).d < d) return true; } } return false; };
+  const low = got.filter(h => { const r = planRoofOf(h)[0], sh = LIB.get(h.lib); return r <= C.low && Math.max(LIB.vol(h.lib).h || 0, sh.xh || 0) <= r + 24; }), parts = new Map(low.map(h => [h, [box(h)].concat((h.wings || []).filter(w => !w.skin).map(w => w.quad))])), seen = new Set();
+  for(const h0 of low){ if(seen.has(h0)) continue; const S = [h0]; seen.add(h0);
+    for(let i = 0; i < S.length; i++) for(const k of low) if(!seen.has(k) && parts.get(S[i]).some(A => parts.get(k).some(B => near(A, B, C.slot)))){ seen.add(k); S.push(k); }
+    if(S.length < 2 || S.length > C.most) continue;
+    const a = S.slice().sort((p, q) => (q.corner ? 1 : 0) - (p.corner ? 1 : 0) || q.u.w - p.u.w || p.ua - q.ua)[0], deck = ["#b9b6ac", "#a9adaf", "#b5aa98", "#9fa6a2"][hashStr(a.shop.name) % 4];
+    const st = { z: (Math.max(...S.map(h => planRoofOf(h)[0])) + C.up)*Z, deck, band: a.shop.paint[1], n: S.length }; planShopFills(got, env, S);
+    const all = []; for(const h of S){ h.strip = st; h.roofs = { Q: box(h), T: ["s", "o", "o", "o"] }; all.push(h.roofs); for(const w of h.wings || []){ if(w.skin) continue; w.roof = { Q: w.quad, T: w.tags || (w.side ? ["s", "n", "o", "m"] : ["s", "m", "o", "n"]) }; all.push(w.roof); } }
+    /* a well shut in on every side is roofed over too, by the piece before it */
+    const holes = [], U = 8, x0 = Math.min(...all.flatMap(r => r.Q.map(q => q[0]))) - 2*U, y0 = Math.min(...all.flatMap(r => r.Q.map(q => q[1]))) - 2*U, nx = Math.ceil((Math.max(...all.flatMap(r => r.Q.map(q => q[0]))) + 2*U - x0)/U), ny = Math.ceil((Math.max(...all.flatMap(r => r.Q.map(q => q[1]))) + 2*U - y0)/U), M = new Uint8Array(nx*ny);
+    for(const r of all){ const X = r.Q.map(q => q[0]), Y = r.Q.map(q => q[1]); for(let j = Math.max(0, Math.floor((Math.min(...Y) - y0)/U)); j <= Math.min(ny - 1, (Math.max(...Y) - y0)/U); j++) for(let i = Math.max(0, Math.floor((Math.min(...X) - x0)/U)); i <= Math.min(nx - 1, (Math.max(...X) - x0)/U); i++) if(indIn(r.Q, x0 + (i + 0.5)*U, y0 + (j + 0.5)*U)) M[j*nx + i] = 1; }
+    const flood = k0 => { const Q = [k0], F = []; M[k0] = 2; while(Q.length){ const k = Q.pop(), i = k % nx, j = (k - i)/nx; F.push([x0 + (i + 0.5)*U, y0 + (j + 0.5)*U]); for(const [a, c] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) if(a >= 0 && c >= 0 && a < nx && c < ny && !M[c*nx + a]){ M[c*nx + a] = 2; Q.push(c*nx + a); } } return F; };
+    flood(0); for(let k = 0; k < nx*ny; k++) if(!M[k]){ const F = flood(k); if(F.length*U*U > C.well || got.some(h => F.some(q => indIn(h.lot || (h.lot = box(h)), q[0], q[1])))) continue;
+      const V = F.flatMap(q => [[-4, -4], [4, -4], [4, 4], [-4, 4]].map(([a, c]) => [q[0] + a, q[1] + c])).sort((p, q) => p[0] - q[0] || p[1] - q[1]); const half = L => { const o = []; for(const p of L){ while(o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0])*(p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1])*(p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } o.pop(); return o; };
+      const H0 = half(V).concat(half(V.slice().reverse())), mx = H0.reduce((a, q) => a + q[0], 0)/H0.length, my = H0.reduce((a, q) => a + q[1], 0)/H0.length, H = H0.map(q => { const l = Math.hypot(q[0] - mx, q[1] - my) || 1; return [q[0] + (q[0] - mx)*12/l, q[1] + (q[1] - my)*12/l]; }); if(H.length < 3) continue; holes.push(H);
+      const mid = r => r.Q.reduce((a, q) => a + q[0] + q[1], 0)/r.Q.length, by = all.filter(r => near(r.Q, H, 4)).sort((a, b) => mid(b) - mid(a))[0]; if(by) (by.wells || (by.wells = [])).push(H); }
+    for(const r of all){ const Q = r.Q, n = Q.length, E = Q.map((p, i) => { const q = Q[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, l, dx: (q[0] - p[0])/l, dy: (q[1] - p[1])/l, st: r.T[i] === "s" || r.T[i] === "d", o: r.T[i] === "s" || r.T[i] === "d" ? C.lip : 2.2 }; }); r.open = [];   // (2.2: laid a hair over its neighbour, so no crack shows)
+      E.forEach((e, i) => { const N = Math.max(1, Math.round(e.l/10)); let t0 = -1; for(let k = 0; k <= N; k++){ const t = (k + 0.5)*e.l/N, x = e.p[0] + e.dx*t + e.dy*6, y = e.p[1] + e.dy*t - e.dx*6, bare = k < N && (e.st || !holes.some(H => indIn(H, x, y)) && !all.some(v => v !== r && indIn(v.Q, x, y))); if(bare && t0 < 0) t0 = k; if(!bare && t0 >= 0){ r.open.push([i, t0/N, k/N, e.st]); t0 = -1; } } });
+      /* (its edge out over the street fronts, mitred) */
+      r.out = E.map((e, i) => { const f = E[(i + n - 1) % n], c = f.dx*e.dy - f.dy*e.dx, fx = e.p[0] + f.dy*f.o, fy = e.p[1] - f.dx*f.o, ex = e.p[0] + e.dy*e.o, ey = e.p[1] - e.dx*e.o; if(Math.abs(c) < 0.05) return e.o > f.o ? [ex, ey] : [fx, fy];
+        const k = ((ex - fx)*e.dy - (ey - fy)*e.dx)/c, x = fx + f.dx*k, y = fy + f.dy*k, d = Math.hypot(x - e.p[0], y - e.p[1]), m = C.lip*3; return d > m ? [e.p[0] + (x - e.p[0])*m/d, e.p[1] + (y - e.p[1])*m/d] : [x, y]; }); }
+  }
+}
+/* a piece of a strip topped out: from its own roof (z0) up to the strip's, laid over whatever its own had */
+function planStripRoof(s, g, h, r, z0, seed){
+  const st = h.strip, hex = c => parseInt(c.slice(1), 16), z = st.z, zb = z - PLAN_STRIP.up*PLAN_WING.z, wall = hex(h.shop.paint[0]), band = hex(st.band), deck = hex(st.deck), O = r.out, n = O.length, at = (p, q, t) => [p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t];
+  const quad = (p, q, za, zc, col) => s.quadOn(g, [s.W(p[0], p[1], za), s.W(q[0], q[1], za), s.W(q[0], q[1], zc), s.W(p[0], p[1], zc)], col);
+  for(const H of r.wells || []) s.quadOn(g, H.map(p => s.W(p[0], p[1], z)), deck);
+  s.quadOn(g, O.map(p => s.W(p[0], p[1], z)), deck);
+  const R = mulberry32(seed ^ 0x77), xs = r.Q.map(q => q[0]), ys = r.Q.map(q => q[1]), cx = xs.reduce((a, b) => a + b, 0)/n, cy = ys.reduce((a, b) => a + b, 0)/n, e0 = r.Q[1], dx = e0[0] - r.Q[0][0], dy = e0[1] - r.Q[0][1], dl = Math.hypot(dx, dy) || 1; let ar = 0; r.Q.forEach((p, i) => { const q = r.Q[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); ar = Math.abs(ar)/2;
+  if(ar > 45000) planFillRoof(s, g, { x: cx, y: cy, dv: { x: dx/dl, y: dy/dl }, len: Math.min(dl, 400), area: ar*(R() < 0.5 ? 0.5 : 1), seed }, deck, z);
+  const E = r.open.map(([i, t0, t1, street]) => { const a = O[i], b = O[(i + 1) % n], p = at(a, b, t0), q = at(a, b, t1), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, q, street, l, nx: (q[1] - p[1])/l, ny: (p[0] - q[0])/l }; }).filter(e => e.l > 1);
+  for(const e of E){ const on = (k0, k1, col) => s.quadOn(g, [s.W(e.p[0] - e.nx*k0, e.p[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k0, e.q[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k1, e.q[1] - e.ny*k1, z), s.W(e.p[0] - e.nx*k1, e.p[1] - e.ny*k1, z)], col); on(0, 10, _pdk(e.street ? band : deck, 1.14)); on(10, 12.5, _pdk(deck, 0.8)); }   // (the coping)
+  for(const e of E.filter(e => e.nx + e.ny > 0.02).sort((a, b) => a.p[0] + a.p[1] + a.q[0] + a.q[1] - b.p[0] - b.p[1] - b.q[0] - b.q[1])){ const k = e.street ? 1 : e.ny > e.nx ? 0.86 : 0.78;
+    if(zb > z0 + 1) quad(e.p, e.q, z0, zb, _pdk(wall, k*(e.street ? 1.08 : 1)));
+    quad(e.p, e.q, Math.max(z0, zb), z, _pdk(band, k)); quad(e.p, e.q, z - 7, z, _pdk(band, k*1.16)); if(e.street) quad(e.p, e.q, Math.max(z0, zb), Math.max(z0, zb) + 4, _pdk(band, 0.74)); }
 }
 /* the wing a point is in or within R of (or null) */
 function planWingAt(h, x, y, R){
@@ -298330,7 +298377,7 @@ function planWingDraw(s, g, h, w){
   f.q(0, L, 0, z1, wall); f.q(0, L, 0, Z(122), light, 4); f.lid(0, L, Z(122), 0, 4, _pdk(trim, 1.08)); f.q(0, L, 0, Z(16), _pdk(wall, 0.72), 4.4);
   if(T[fi] === "d"){ const m = L/2, t0 = Math.max(6, m - 31), t1 = Math.min(L - 6, m + 31), zt = Z(88), tr = Z(106); f.q(t0 - 5, t1 + 5, 0, tr + 6, _pdk(trim, 0.92), 4.6); f.q(t0, t1, zt + 4, tr, 0x6d8a98, 4.9);   // (the corner door: two glazed leaves under a light)
     for(const [a, b] of [[t0, m - 1], [m + 1, t1]]){ f.q(a, b, 2, zt, board, 4.9); f.q(a + 5, b - 5, Z(24), zt - 7, 0x3a4248, 5.1); f.q(a + 5, b - 5, Z(24), zt - 7, 0x9fc0cc, 5.2, 0.35); } f.q(m - 5, m - 2.5, Z(36), Z(48), 0xe8d9a8, 5.6); f.q(m + 2.5, m + 5, Z(36), Z(48), 0xe8d9a8, 5.6); f.lid(t0 - 5, t1 + 5, 2, 4.6, 16, 0xa9a297); f.q(t0 - 5, t1 + 5, 0, 2, 0x8d877c, 16); }
-  const nb = T[fi] === "d" ? 0 : w.fill ? Math.max(1, Math.round(L/PLAN_FILL.bay)) : 1, whole = f; for(let bay = 0; bay < nb; bay++) planWingBay(whole, L*bay/nb, L/nb, (w.look + bay + (w.fill ? fi : 0)) % 3, bay % 2 === 0);
+  const nb = T[fi] === "d" || L < 40 ? 0 : w.fill ? Math.max(1, Math.round(L/PLAN_FILL.bay)) : 1, whole = f; for(let bay = 0; bay < nb; bay++) planWingBay(whole, L*bay/nb, L/nb, (w.look + bay + (w.fill ? fi : 0)) % 3, bay % 2 === 0);
   /* the floors over the shop: a belt course over the ground floor, then rows of sashes in the trim */
   if(z1 > Z(240)){ f.q(0, L, Z(158), Z(166), cc, 5); f.lid(0, L, Z(166), 0, 5, _pdk(cc, 1.1)); const top = z1/PLAN_WING.z, N = Math.max(1, Math.round((top - 172)/92)), H = (top - 172)/N, n = Math.max(1, Math.floor((L - 30)/78)), st = (L - 30)/n;
     for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
@@ -298482,7 +298529,7 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
-      planShopFills(got, env); planCornerWings(got, env, true); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
+      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
       if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
@@ -298804,8 +298851,8 @@ function planHomeSolidAt(grid, x, y, R){
 const PLAN_HOME_PLANT = { type: "housing", plant: true };
 /* how tall it is there (the x-ray's march): its roof, as hoodShopHeightAt answers a Flats house */
 function planHomeHeightAt(grid, x, y){
-  if(grid && grid.plan) for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ const w = h.wings && planWingAt(h, x, y, 0); if(w) return w.h; }
-  return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
+  if(grid && grid.plan) for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ const w = h.wings && planWingAt(h, x, y, 0); if(w) return h.strip && w.roof ? h.strip.z : w.h; }
+  return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { if(h.strip && volBuiltHeight(v, q.a, q.b, 'street', true) > 0) return h.strip.z; let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
     if(z > 0){ const rz = LIB.roofAt(h.lib, q.a, q.b); if(rz !== null) z = Math.min(z, rz); }
     return z*q.SC*(sh.zs === undefined ? 1.5 : sh.zs); });
 }
