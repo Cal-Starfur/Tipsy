@@ -85073,7 +85073,7 @@ function roofDeck(a0, a1, b0, b1, z, wall, trim, given, o){
   for(let i = 0; i < nst; i++){ const ca = a0 + w*(0.15 + 0.7*natHash(seed + 61 + i)), cb = b0 + dd*(0.15 + 0.7*natHash(seed + 67 + i)), r = 30 + natHash(seed + 71 + i)*Math.min(70, w*0.15);
     E(ca, cb, r*1.08, r*0.78, 'rgba(255,255,255,' + L.stain*0.7 + ')');                                    // the dried ring
     for(const f of [1, 0.7, 0.4]) E(ca, cb, r*f, r*0.7*f, 'rgba(18,20,18,' + L.stain/2 + ')'); }
-  const j0 = b1 - (ROOF_JOIN ? ROOF_JOIN[0] : 0), j1 = b1 - (ROOF_JOIN ? ROOF_JOIN[1] : 0);
+  const j0 = Math.max(b0, b1 - (ROOF_JOIN ? ROOF_JOIN[0] : 0)), j1 = Math.max(b0, b1 - (ROOF_JOIN ? ROOF_JOIN[1] : 0));   // (never past its own back: a wing may run deeper than the shop)
   Td(a0 + 6, a1, b1 - 18, b1 - 6.5, z, 'rgba(18,20,18,' + L.stain*0.8 + ')'); Td(a0 + 6.5, a0 + 18, b0, Math.min(j0, b1 - 6.5), z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
   Td(a0 + 6, a1, b0, b0 + 12, z, 'rgba(18,20,18,' + L.stain*0.7 + ')'); Td(a1 - 12, a1, b0, Math.min(j1, b1 - 6.5), z, 'rgba(18,20,18,' + L.stain*0.6 + ')');
   /* the coping: a lit lip along the edges (light on the near and left sides), a dark joint inside it */
@@ -304315,7 +304315,7 @@ function planShopFills(got, { b, inB, P, apart, taken, base }, slots){   // (slo
     let f = -1, fl = 0; S.forEach((p, i) => { const l = len(p, S[(i + 1) % S.length]); if(p.t === "s" && l > fl){ fl = l; f = i; } }); const f1 = Q[(f + 1) % Q.length], fd = { x: (f1[0] - Q[f][0])/fl, y: (f1[1] - Q[f][1])/fl };
     (h.wings || (h.wings = [])).push({ quad: Q, tags: S.map(p => p.t), fill: true, dv: fd, rv: { x: fd.y, y: -fd.x }, len: fl, free: true, side: where, h: planRoofOf(h)[0]*PLAN_WING.z, x, y, r, area: area(S), look: hashStr(h.shop.name + where) % 3, seed: hashStr(h.shop.name + "|f" + where) >>> 0, tag: h.shop.name + (slots ? "|g" : "|f") + where, slot: !!slots });
     (h.did || (h.did = [0, 0]))[where] = 1; taken.push(Q); h.wr = Math.max(h.wr || 0, Math.hypot(x - h.cx, y - h.cy) + r);
-    if(where < 2){ const J = h.join || (h.join = [0, 0]), up = dv.x + dv.y > 0; let m = 0; S.forEach((p, i) => { if(p.t === "m") m = Math.max(m, -p.b, -S[(i + 1) % S.length].b); }); J[(where ? 1 : 0) ^ (up ? 0 : 1)] = m; }
+    if(where < 2){ const J = h.join || (h.join = [0, 0]), up = dv.x + dv.y > 0; let m = 0; S.forEach((p, i) => { if(p.t === "m") m = Math.max(m, -p.b, -S[(i + 1) % S.length].b); }); const k = (where ? 1 : 0) ^ (up ? 0 : 1); J[k] = Math.max(J[k], m/h.sc); }
     return true; };
   if(slots){ for(const h of slots) for(const side of [1, 0]) grow(h, side, PLAN_STRIP.slot + 6); return; }
   for(const c of [true, false]) for(const h of got) if(!!h.corner === c) for(const side of [1, 0]) if(!(h.did && h.did[side])) grow(h, side, C.reach);
@@ -304336,7 +304336,7 @@ function planStrips(got, env){
     for(let i = 0; i < S.length; i++) for(const k of low) if(!seen.has(k) && parts.get(S[i]).some(A => parts.get(k).some(B => near(A, B, C.slot)))){ seen.add(k); S.push(k); }
     if(S.length < 2 || S.length > C.most) continue;
     const a = S.slice().sort((p, q) => (q.corner ? 1 : 0) - (p.corner ? 1 : 0) || q.u.w - p.u.w || p.ua - q.ua)[0], deck = ["#b9b6ac", "#a9adaf", "#b5aa98", "#9fa6a2"][hashStr(a.shop.name) % 4];
-    const st = { z: (Math.max(...S.map(h => planRoofOf(h)[0])) + C.up)*Z, deck, band: a.shop.paint[1], n: S.length }; planShopFills(got, env, S);
+    const st = { z: Math.max(...S.map(h => Math.max(planRoofOf(h)[0] + C.up, planRoofOf(h)[2] + 2)))*Z, deck, band: a.shop.paint[1], n: S.length }; planShopFills(got, env, S);
     const all = []; for(const h of S){ h.strip = st; h.roofs = { Q: box(h), T: ["s", "o", "o", "o"] }; all.push(h.roofs); for(const w of h.wings || []){ if(w.skin) continue; w.roof = { Q: w.quad, T: w.tags || (w.side ? ["s", "n", "o", "m"] : ["s", "m", "o", "n"]) }; all.push(w.roof); } }
     /* a well shut in on every side is roofed over too, by the piece before it */
     const holes = [], U = 8, x0 = Math.min(...all.flatMap(r => r.Q.map(q => q[0]))) - 2*U, y0 = Math.min(...all.flatMap(r => r.Q.map(q => q[1]))) - 2*U, nx = Math.ceil((Math.max(...all.flatMap(r => r.Q.map(q => q[0]))) + 2*U - x0)/U), ny = Math.ceil((Math.max(...all.flatMap(r => r.Q.map(q => q[1]))) + 2*U - y0)/U), M = new Uint8Array(nx*ny);
@@ -304403,7 +304403,7 @@ function planWingDraw(s, g, h, w){ if(w.draw) return w.draw(s, g, h, w);   // (a
     for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
       f.q(a - 5, b + 5, za - 4, zb + 6, _pdk(trim, 0.92), 1); f.q(a, b, za, zb, 0x55707e, 1.4); f.q(a, b, m, zb, 0x6d8a98, 1.5); f.q(t - 1.2, t + 1.2, za, zb, trim, 2); f.q(a, b, m - 1.6, m + 1.6, trim, 2); f.lid(a - 7, b + 7, za - 4, 1, 6, _pdk(trim, 1.1)); f.q(a - 7, b + 7, za - 9, za - 4, _pdk(trim, 0.82), 6); } }
   /* the cornice: the shop's own, its colour, height and set, run a little on past each end so the two are one */
-  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));
+  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; if(w.roof) continue; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));   // (a strip's has the strip's band: planStripRoof)
   }
   function planWingBay(F0, off, L, look, named){ const f = { l: L, at: (t, z, o) => F0.at(t + off, z, o), q: (a, b, c, d, e, o, l) => F0.q(a + off, b + off, c, d, e, o, l), lid: (a, b, z, o, p, c) => F0.lid(a + off, b + off, z, o, p, c) };
   const m0 = 16, span = L - 2*m0, panel = look === 2 && span > 190 ? Math.min(150, span*0.42) : 0, ws = span - panel, n = Math.max(1, Math.round(ws/(PLAN_WING.win + 14))), pw = (ws - (n - 1)*14)/n, px0 = w.side ? L - m0 - panel : m0, x0 = w.side ? m0 : m0 + panel + (panel ? 14 : 0);
