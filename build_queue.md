@@ -393,6 +393,10 @@ graph LR
   t-watch --> nw-sunset-terrace
   skatepark-dog-fence --> dog-walker-recover
   mt-mine --> mt-mine-side
+  mt-mine-side --> mt-mine-side-cut
+  mt-mine-side --> mt-mine-side-levels
+  mt-mine-side --> mt-mine-side-bg
+  mt-mine-side --> mt-mine-side-more
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1168,6 +1172,10 @@ graph LR
 - [x] `mt-mine-miner-world` Old Seam Mine: the robot miner and his broken cart at the adit in the city -- he comes to Tipsey (meet rule), a line or two, Tipsey's answer offers the lift, in he climbs; at the far adit he climbs out, unhitches his cart and rolls off ( Sir, 2026-12-31: Rusty is the name; a western miner's manner and speech when he greets Tipsey, thanks him and says goodbye; his broken mine cart at the entrance -- like Tipsey with no lid, on rail wheels -- the towed one in the run to match. Built: Rusty waits by his broken cart on the river lookout adit's rails (the cart is the trigger, the lamp over it; the buffer stop removed; the bench off both mine lookouts); he comes up to Tipsey, Tipsey offers the tow, he hops in; out at the Traverse Lookout he hops down, thanks him, says goodbye and walks back to his cart (splinted) there, where he stays. Go in at either adit only after the win. Sir, 2026-12-31: "Rusty's bot needs a wagon that we will tow to the other side for him": the lidless hull is Rusty's bot, broken down for good at the river lookout's adit; his ore wagon hitched behind it is what Tipsey tows, left at the Traverse adit with Rusty beside it.) [Sir, 2026-12-31: the miner and his broken-down cart]
 - [ ] `mt-mine-up` Old Seam Mine: what UP on the pad does (proposed: the miner stands tall and reaches up for gold hanging from the roof) (OPEN decision) [Sir, 2026-12-31: "then up can be somthing but what?"]
 - [x] `mt-mine-side` Old Seam Mine: side view across the big caverns (the camera swings out to his right, the trestles and jumps across the screen) (MINE_COURSE side: [a, b] on the two cavern pieces; eased in/out over 350) [Sir, 2027-01-01: "Can we at times see it from the side view ... to pay homage?"]
+- [x] `mt-mine-side-cut` Old Seam Mine side view: cut-away rock -- the near wall sliced off, the mountain's banded section framing the tunnel [Sir, 2027-01-01: "The side view is a good start how can we improve it" -- all four picked]
+- [x] `mt-mine-side-levels` Old Seam Mine side view: stacked levels -- ledges, a lower old track and ladders in view above and below his line [Sir, 2027-01-01: "The side view is a good start how can we improve it" -- all four picked]
+- [x] `mt-mine-side-bg` Old Seam Mine side view: background layers -- the far wall's scaffolds, chains, pulleys and props behind him [Sir, 2027-01-01: "The side view is a good start how can we improve it" -- all four picked]
+- [x] `mt-mine-side-more` Old Seam Mine side view: more side stretches -- a climb and a steep drop seen side-on, not only the caverns [Sir, 2027-01-01: "The side view is a good start how can we improve it" -- all four picked]
 
 ## Brew & Bolt: Minding the Shop
 - [ ] `bb-delivery-room-blank` Brew & Bolt (seen in a stepped-clock clip): driving into the shop while a delivery from it is running leaves the screen blank sky ('Head outside') -- same on the commit before these changes; to look into (OPEN: needs a check in the real game (may be the headless clip only)) [found 2026-12-31 recording the pickup fix]

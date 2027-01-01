@@ -7316,6 +7316,46 @@
 ],
 "status": "done",
 "note": "MINE_COURSE side: [a, b] on the two cavern pieces; eased in/out over 350"
+},
+{
+"id": "mt-mine-side-cut",
+"title": "Old Seam Mine side view: cut-away rock -- the near wall sliced off, the mountain's banded section framing the tunnel",
+"spec": "Sir, 2027-01-01: \"The side view is a good start how can we improve it\" -- all four picked",
+"group": "mt",
+"deps": [
+"mt-mine-side"
+],
+"status": "done"
+},
+{
+"id": "mt-mine-side-levels",
+"title": "Old Seam Mine side view: stacked levels -- ledges, a lower old track and ladders in view above and below his line",
+"spec": "Sir, 2027-01-01: \"The side view is a good start how can we improve it\" -- all four picked",
+"group": "mt",
+"deps": [
+"mt-mine-side"
+],
+"status": "done"
+},
+{
+"id": "mt-mine-side-bg",
+"title": "Old Seam Mine side view: background layers -- the far wall's scaffolds, chains, pulleys and props behind him",
+"spec": "Sir, 2027-01-01: \"The side view is a good start how can we improve it\" -- all four picked",
+"group": "mt",
+"deps": [
+"mt-mine-side"
+],
+"status": "done"
+},
+{
+"id": "mt-mine-side-more",
+"title": "Old Seam Mine side view: more side stretches -- a climb and a steep drop seen side-on, not only the caverns",
+"spec": "Sir, 2027-01-01: \"The side view is a good start how can we improve it\" -- all four picked",
+"group": "mt",
+"deps": [
+"mt-mine-side"
+],
+"status": "done"
 }
 ],
 "meta": {
