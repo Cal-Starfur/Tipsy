@@ -7706,8 +7706,9 @@
 "deps": [
 "bike-park-race"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"you didn't use the standard buttons for our 3d games and there was no depad. With the d pad we can pull off more tricks. I think keep the look back\"; the intro is the champion's highlights, \"not a race but a score challenge\"."
+"status": "built",
+"note": "Sir, 2027-01-01: \"you didn't use the standard buttons for our 3d games and there was no depad. With the d pad we can pull off more tricks. I think keep the look back\"; the intro is the champion's highlights, \"not a race but a score challenge\". Built: Roz Tallis, 9,400 to beat; her highlights are the opening.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=131010,20900&view=3&free=1"
 },
 {
 "id": "kart-one-clock",
