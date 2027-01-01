@@ -375,6 +375,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Shop courtyards (2027-01-01; Sir, of blank spot 1: "1 looks like it should be a courtyard?")** (`PLAN_SHOP_YARDS`, `planShopYards`, `planShopYardPaint`). An open neck of a block with shop doors at
   both ends is paved as one place out to its street edges: a border, rings of setts round a small still fountain (`planCourtDraw`'s `fountain`), a planter or two, the doors' lanes clear, no benches.
   It replaces the forecourt of the shop it starts at; a fill that would hide it from the street is given up (`open`). First: Little Harbor, Mooring Garment to Fathom Seafood (spots 1 and 3).
+- **No rounded ends that lead nowhere (2027-01-01; Sir, of two by the flat iron: "let's take the round ness out of it")** (`ovWallEnds`, `planStraighten`, `PLAN_STRAIGHT`). A side street an overpass's ramp cuts to under 620 off a
+  junction goes whole, the kerb straight across its mouth; a hairpin that swings out and straight back is taken out and the street joined. Both after the blocks are dealt, so no lot moves; the ground is paved.
 - **The flat iron (2027-01-01; Sir, of blank spot 2: "this can be our flat iron building with shops on the lowest level")** (`PLAN_IRON`, `planFlatIron`, `planIronDraw`). Little Harbor's wedge, Oyster Bed Guitars to Mooring
   Garment: the shops and their strip band are its ground floor, the point's fill rounded out, one limestone tower over the whole. It is drawn in five slices, each with the piece it stands on (`roof.tower`), so it keeps
   that piece's place in the order; slices lap 1.5 so no seam shows. `strip.top` is its real height (culls, x-ray).
