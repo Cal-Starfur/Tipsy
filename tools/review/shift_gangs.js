@@ -32,16 +32,16 @@ const PNG = arg('--png'), ONLY = arg('--only');
         for(let k = 0; k < d.length; k += 16) if(Math.abs(d[k] - 0x2c) + Math.abs(d[k + 1] - 0x3a) > 40 && Math.abs(d[k] - 0x30) + Math.abs(d[k + 1] - 0x40) > 40) ink++;
         if(ink < 200) out.push({ gid, who: m.who, fault: 'draws nothing' }); });
       /* the gang's robots (SHIFT_GANGS[].bots: the hackers' raid bots, raidBotSkin), eight in a row under them */
-      if(G.bots){ const BW = FW, BH = 110*S, c2 = document.createElement('canvas'); c2.width = W; c2.height = Hh + BH; const x2 = c2.getContext('2d'); x2.drawImage(c, 0, 0);
+      if(G.bots){ const BW = FW*N/12, BH = 130*S, c2 = document.createElement('canvas'); c2.width = W; c2.height = Hh + BH; const x2 = c2.getContext('2d'); x2.drawImage(c, 0, 0);
         Object.assign(sc, { camX: 0, camY: 0, camZ: 0, K: S*0.5 }); sc.cx = 0; sc.cy = 0;
         const o = sc.W(0, 0, 0), ex = sc.W(1, 0, 0), ey = sc.W(0, 1, 0), ax = ex.x - o.x, ay = ex.y - o.y, bx = ey.x - o.x, by = ey.y - o.y, det = ax*by - ay*bx;
         const world = (X, Y) => { const dx = X - o.x, dy = Y - o.y; return { x: (dx*by - dy*bx)/det, y: (ax*dy - ay*dx)/det }; };
         const gb = sc.add.graphics(); gb.fillStyle(0x24303c, 1); gb.fillRect(0, 0, W, BH);
-        for(let i = 0; i < N; i++){ const P = world(20 + i*BW + BW/2, BH - 26*S), fwd = { x: 0.707, y: 0.707 };
-          try { sc.drawNpcRobotBody(gb, 0, { loadout: raidBotSkin(i), x: P.x, y: P.y, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0, moving: false }); }
+        for(let i = 0; i < 12; i++){ const P = world(20 + i*BW + BW/2, BH - 26*S), fwd = { x: 0.707, y: 0.707 };
+          try { raidBotDraw(sc, gb, i, P.x, P.y, 0, 0, 0.5, false); }
           catch(e){ out.push({ gid, who: 'bot ' + (i + 1), fault: 'bot draw: ' + e.message }); } }
         gb.generateTexture('__sgb', W, BH); gb.destroy(); x2.drawImage(sc.textures.get('__sgb').getSourceImage(), 0, Hh); sc.textures.remove('__sgb');
-        x2.fillStyle = '#f2ead8'; x2.font = 'bold 20px system-ui'; x2.textAlign = 'left'; x2.fillText('their raid bots', 24, Hh + 26);
+        x2.fillStyle = '#f2ead8'; x2.font = 'bold 20px system-ui'; x2.textAlign = 'left'; x2.fillText('their raid bots', 24, Hh + 26); x2.font = '600 15px system-ui'; x2.textAlign = 'center'; for(let i = 0; i < 12; i++) x2.fillText(raidBotKind(i), 20 + i*BW + BW/2, Hh + BH - 8);
         out.push({ gid, png: c2.toDataURL('image/png') }); }
       else out.push({ gid, png: c.toDataURL('image/png') }); }
     return out; }, { only: ONLY ? ONLY.split(',') : null, faces: arg('--faces') ? JSON.parse(arg('--faces')) : [-0.25] });

@@ -224051,6 +224051,34 @@ function raidBotSkin(seed){
     wheel: 0x15171b, wheelDark: 0x0e0f12, wheelHubFace: 0x1c1f25, wheelHub: _pdk(sc, 0.8), visor: 0x0a0b0d, eye: ey, eyeAlert: 0xff4a3d,
     flag: pick(M.pennants), flagPole: 0x2a2c30, print: 'weathered', eyeShape: 'visor', mouth: 'grille', mouthCol: 0x3a3c40, wheelStyle: 'disc', scanner: rnd() < 0.3 });
 }
+/* THE RAIDERS' THREE KINDS (Sir, 2026-12-31: "Make their raid robots include humanoid and small drone types too"): a member of the raid is, off its
+   seed, a rolling bot (half of them: raidBotSkin on Tipsey's model), a humanoid (three in ten: Gideon's hull through drawHumanoid, built as
+   gideonPartsOf builds -- GD_LIVE set for the moment -- on a frame off the menu, its shell the bot menu's dull hulls, an antenna on its head,
+   its eye the hacked green or amber) or a small quad drone (two in ten: drawDrone 'dronequad' in the same dull paint -- SKIN set for the moment
+   as the crew's drawers do -- hovering). raidBotDraw draws whichever it is. */
+const RAID_KINDS = [[0.5, 'bot'], [0.8, 'humanoid'], [1, 'drone']], RAID_FRAMES = ['stock', 'ironclad', 'barrel', 'stilt', 'silkline'];
+function raidBotKind(seed){ const u = ((Math.imul((seed + 0x7a11) ^ 0x2545f491, 0x9e3779b1) >>> 0) % 1000)/1000; return RAID_KINDS.find(q => u < q[0])[1]; }
+function raidHumanoidLook(seed){
+  const C = raidHumanoidLook.c || (raidHumanoidLook.c = {}); if(C[seed]) return C[seed];
+  const K = raidBotSkin(seed), hx = c => 'c:' + (c >>> 0).toString(16).padStart(6, '0');
+  const live = { shell: hx(K.bodyTop), frame: RAID_FRAMES[(seed*7 + 3) % RAID_FRAMES.length], joint: 'graphite', hand: 'graphite', pack: 'graphite', screen: 'dark',
+    eye: hx(K.eye), band: hx(K.stripe), hat: 'antenna', hatCol: hx(0x2a2c30), shoeCol: 'graphite', shoeKind: 'boot', apron: 'none', glasses: 'none', decal: 'none', neck: 'none', badge: 'none' };
+  const sv = GD_LIVE; GD_LIVE = live; let L; try { L = gideonParts(); } finally { GD_LIVE = sv; }
+  return (C[seed] = L);
+}
+function raidBotDraw(scene, g, seed, x, y, z, t, fdir, moving){
+  const kind = raidBotKind(seed), fa = fdir*Math.PI/2, fwd = { x: Math.cos(fa), y: Math.sin(fa) };
+  if(kind === 'humanoid') return scene.drawHumanoid(g, x, y, z, t, fdir, { walk: moving ? 1 : 0, gait: moving ? t*0.012 : 0, roll: 0, look: raidHumanoidLook(seed), crew: true });
+  if(kind === 'drone'){ const saved = Object.assign({}, SKIN), K = raidBotSkin(seed);
+    try { for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, saved, K, { build: null, topper: null, jolly: false });
+      /* (small: the delivery quad at 0.45 of its size -- the camera's scale taken down round the drone's own point, so it stays where it is) */
+      const zz = z + 70 + Math.sin(t*0.004 + seed)*4, sc0 = { K: scene.K, camX: scene.camX, camY: scene.camY, camZ: scene.camZ }, f = 0.45;
+      Object.assign(scene, { K: sc0.K*f, camX: x - (x - sc0.camX)/f, camY: y - (y - sc0.camY)/f, camZ: zz - (zz - (sc0.camZ || 0))/f });
+      try { scene.drawDrone(g, 'dronequad', x, y, zz, t, fdir, 0, seed, { paint: true, hover: 0, noShadow: true }); } finally { Object.assign(scene, sc0); } }
+    finally { for(const k of Object.keys(SKIN)) delete SKIN[k]; Object.assign(SKIN, saved); }
+    return; }
+  scene.drawNpcRobotBody(g, t, { loadout: raidBotSkin(seed), x, y, z, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: moving ? t*0.01 : 0, moving: !!moving });
+}
 function shiftGangMenu(gid){
   const C = shiftGangMenu.c || (shiftGangMenu.c = {}); if(C[gid]) return C[gid];
   const G = SHIFT_GANGS[gid]; if(!G) return null;
