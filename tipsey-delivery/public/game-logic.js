@@ -85660,6 +85660,13 @@ function planFenceRun(f, c, pts, legs, s, zk){
       else { const sd = at(e, 0, 0, 1).y > at(e, 0, 0, 0).y ? 1 : -1, n = Math.max(1, Math.floor(e.l/(13*s))), w = e.l/n;   // (its stones, on the face the eye sees)
         for(let k = 0; k < n; k++){ const z0 = (4 + (k % 3)*3)*zk, z1 = z0 + 7*zk, u = k*w + w*0.18, v = u + w*0.62; poly([at(e, u, z0, sd*(t + 0.4)), at(e, v, z0, sd*(t + 0.4)), at(e, v, z1, sd*(t + 0.4)), at(e, u, z1, sd*(t + 0.4))], shade(c1,.8)); } } }
     return; }
+  /* (a pony's fence: posts and three rails, a post every 75 or so -- Josie's, JOSIE_HOME; gate: a braced gate for that leg) */
+  if(f.style === 'rail'){ const t = 3.4*s, bar = (e, u0, z0, u1, z1, w, cl) => poly([at(e, u0, z0 - w), at(e, u1, z1 - w), at(e, u1, z1), at(e, u0, z0)], cl, shade(cl,.72), 0.7);
+    for(const e of L){ const g = f.gate && f.gate === e.i + 1, k = g ? col(f.gateCol) : c1, n = g ? 1 : Math.max(1, Math.round(e.l/78)), m = g ? 7 : 0, B = []; if(g) bar(e, m, h*0.3, e.l - m, h*0.92, 5*zk, shade(k,.86));
+      for(const z of [0.36, 0.66, 0.96]) bar(e, m, h*z, e.l - m, h*z, 5.5*zk, k); if(g) for(const u of [m, e.l - m - 5]) poly([at(e, u, h*0.18), at(e, u + 5, h*0.18), at(e, u + 5, h), at(e, u, h)], k, shade(k,.72), 0.7);
+      for(let i = 0; i < n; i++) B.push(e.l*i/n); if(e.i === pts.length - 2 || g) B.push(e.l); if(at(e, 1, 0).y < at(e, 0, 0).y) B.reverse();
+      for(const u of B){ const o = [e.p[0] + e.d[0]*u, e.p[1] + e.d[1]*u]; pathRun([[o[0] - e.d[0]*t, o[1] - e.d[1]*t], [o[0] + e.d[0]*t, o[1] + e.d[1]*t]], t, 0, h + 7*zk, shade(c1,1.05), c1, shade(c1,.8)); } }
+    return; }
   const iron = f.style === 'iron', rail = (e, z0, z1, cl) => poly([at(e, 0, z0), at(e, e.l, z0), at(e, e.l, z1), at(e, 0, z1)], cl);
   const post = (e, u) => { const t = (f.pier ? 6 : iron ? 2.6 : 3.4)*s, pc = f.pier ? col(f.pier) : iron ? shade(c1,1.3) : c1, m = [e.p[0] + e.d[0]*u, e.p[1] + e.d[1]*u];
     pathRun([[m[0] - e.d[0]*t, m[1] - e.d[1]*t], [m[0] + e.d[0]*t, m[1] + e.d[1]*t]], t, 0, h + (f.pier ? 8 : iron ? 3 : 6)*zk, shade(pc,1.05), pc, shade(pc,.8)); };
@@ -217655,6 +217662,9 @@ const HOUSE_YARD_KIND = {
   hops: { h: 224, solid: [[-80, 0, 5], [80, 0, 5]], parts: [{ key: [-40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'w' }) },
                                                            { key: [40, 0], draw: Y => yardKitPiece(Y, 'hops', -80, 0, { part: 'e' }) }] },
   quarterpipe: { h: 76, solid: [[-65, 65, -50, 50]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'quarterpipe', -65, -50, { w: 130, r: 70 }) }] },
+  ponytub: { h: 34, solid: [[0, 0, 26]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'ponytub', 0, 0) }] },
+  haystack: { h: 60, solid: [[-34, 34, -20, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'haystack', 0, 0) }] },
+  ponyshed: { h: 150, solid: [[-84, 84, -46, 46]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'ponyshed', 0, 0) }] },
   rainbarrel: { h: 74, solid: [[0, 0, 20]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'rainbarrel', 0, 0) }] },
   well: { h: 180, solid: [[0, 0, 38]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'well', 0, 0) }] },
   hives: { h: 84, solid: [[-58, 58, -26, 26]], parts: [{ key: [0, 0], draw: Y => yardKitPiece(Y, 'hives', -57.5, -26, { n: 2, bees: false }) }], live: 'bees' },
@@ -217721,6 +217731,21 @@ function yardKitPiece(Y, k, a, b, o){
     poly([P(m - 14, b + 8, R + 6), P(m + 48, b + 8, R + 6), P(m + 52, b + 12, R + 7), P(m + 48, b + 16, R + 6), P(m - 14, b + 16, R + 6), P(m - 18, b + 12, R + 7)], '#2e2e32', '#3a8a4a', 1);
     tube(a, b + 30, R + 1, a1, b + 30, R + 1, 2.4, '#c8ccd0');
     { const q = [P(a1, b, 0), P(a1, b, R), P(a1, b + 30, R)]; for(let k = 1; k <= 12; k++){ const bb = b + 30 + k*R/12; q.push(P(a1, bb, zq(bb))); } poly(q, '#a8844e', '#8a6a3a', 1); }
+    return; }
+  if(k === 'ponytub'){   // (Josie's pony's: a galvanised tub, its rolled rim, the water in it)
+    cyl(a, b, 0, 28, 25, '#a9b0b4'); cylBand(a, b, 9, 11, 25.3, '#8d959a'); cylBand(a, b, 25, 28, 26, '#c3c9cc'); plateCircle(a, b, 28.1, 26, '#c3c9cc', '#8d959a', 0.8); plateCircle(a, b, 28.2, 22, '#5f9fb8', null, 0); plateCircle(a - 5, b - 4, 28.3, 9, '#8fc3d4', null, 0);
+    return; }
+  if(k === 'haystack'){   // (two bales and one across them, each tied twice)
+    const bale = (a0, a1, b0, b1, z0, z1) => { box(a0, a1, b0, b1, z0, z1, '#ecd07a', '#d9b955', '#bd9c40'); for(const t of [0.28, 0.72]){ const u = a0 + (a1 - a0)*t; F(u - 0.9, u + 0.9, z0, z1, '#9a5a3a', null, 0, b1 + 0.1); T(u - 0.9, u + 0.9, b0, b1, z1 + 0.1, '#b06a46'); } };
+    bale(a - 34, a - 1, b - 20, b + 20, 0, 24); bale(a + 1, a + 34, b - 20, b + 20, 0, 24); bale(a - 20, a + 22, b - 14, b + 14, 24, 47);
+    return; }
+  if(k === 'ponyshed'){   // (her pony's run-in: three walls and a lean-to roof, its open front toward the eye; straw in it, a hay net, a halter on its peg)
+    const w = '#f2eee2', wd = '#d6d0c0', wn = '#a89f8c', W = '#8f7a62', A0 = a - 84, A1 = a + 84, B0 = b - 46, B1 = b + 46, H = 118;
+    T(A0 + 4, A1 - 4, B0 + 4, B1 - 2, 0.5, '#d9bf78'); box(A0, A1, B0, B0 + 5, 0, H, w, W, wd); for(let u = A0 + 14; u < A1 - 4; u += 14) F(u, u + 1, 2, H - 2, '#77644f', null, 0, B0 + 5.2);
+    tube(a + 26, B0 + 7, 92, a + 26, B0 + 12, 92, 1.6, '#3a3632'); ball(a + 26, B0 + 15, 76, 13, '#c9a94e'); tube(a - 34, B0 + 7, 92, a - 34, B0 + 11, 92, 1.6, '#3a3632'); tube(a - 34, B0 + 10, 92, a - 31, B0 + 10, 62, 1.6, '#c2387f');
+    box(A0, A0 + 5, B0 + 5, B1, 0, H, w, w, wn); for(const u of [A0, a - 3, A1 - 6]) box(u, u + 6, B1 - 6, B1, 0, H, w, w, wd); box(A0, A1, B1 - 6, B1, H - 8, H, w, w, wd);
+    { const r0 = [[A0 - 10, B0 - 8, H + 22], [A1 + 10, B0 - 8, H + 22], [A1 + 10, B1 + 14, H], [A0 - 10, B1 + 14, H]].map(q => P(q[0], q[1], q[2] + 5)); const e0 = (q0, q1, c) => poly([P(q0[0], q0[1], q0[2] + 5), P(q1[0], q1[1], q1[2] + 5), P(q1[0], q1[1], q1[2]), P(q0[0], q0[1], q0[2])], c);
+      poly([P(A1, B0, H), P(A1, B1, H), P(A1, B0, H + 20)], wd); e0([A0 - 10, B1 + 14, H], [A1 + 10, B1 + 14, H], '#33445f'); e0([A1 + 10, B0 - 8, H + 22], [A1 + 10, B1 + 14, H], '#2b3a52'); poly(r0, '#3c4f74'); for(let t = 1; t < 6; t++){ const bb = B0 - 8 + 68*t/6, z = H + 22 - 22*t/6 + 5.1; poly([P(A0 - 10, bb, z), P(A1 + 10, bb, z), P(A1 + 10, bb + 1, z), P(A0 - 10, bb + 1, z)], '#33445f'); } }
     return; }
   if(k === 'rainbarrel'){   // (a blue drum on the ground: its body, its two hoops -- rings round it, never lids -- the lid with its dark mesh, the brass tap)
     cyl(a, b, 0, 70, 19, '#3f5f86'); for(const z of [16, 54]) cylBand(a, b, z, z + 2, 19.3, '#2f4a6a'); plateCircle(a, b, 70, 19, '#4c6a8e', '#2f4a6a', 1); plateCircle(a, b, 70.2, 8, '#2e2e32', null, 0);
@@ -248916,7 +248941,8 @@ class WorldScene extends Phaser.Scene {
       const W = (a, b) => this.W(p.x + p.c*a - p.s*b, p.y + p.s*a + p.c*b, 0.4), [a0, a1, b0, b1] = p.box, q = (x0, x1, y0, y1, col) => this.quadOn(gg, [W(x0, y0), W(x1, y0), W(x1, y1), W(x0, y1)], col);
       q(a0, a1, b0, b1, 0xa29c90); q(a0, a1, b0, b1 - 1.4, 0xc9c3b6); for(let a = a0 + 20; a < a1 - 4; a += 20) q(a, a + 1, b0, b1 - 1.4, 0xa8a296); for(let b = b0 + 20; b < b1 - 4; b += 20) q(a0, a1, b, b + 1, 0xa8a296); }) });
     for(const p of Y.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyr|" + tag + "|" + p.leg, p.x, p.y, gg =>
-      LIB.planFence(gg, (a, b, z) => this.W(p.x + a, p.y + b, z), this.K, Y.f, c, Y.fence.map(q => [q[0] - p.x, q[1] - p.y]), [p.leg], h.sc, zk)) });
+      LIB.planFence(gg, (a, b, z) => this.W(p.x + a, p.y + b, z), this.K, p.f || Y.f, c, (p.pts || Y.fence).map(q => [q[0] - p.x, q[1] - p.y]), [p.li === undefined ? p.leg : p.li], h.sc, zk)) });
+    if(JOSIE_HOME.h === h) josiePonyQueue(this, vq);
     for(const p of Y.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyp|" + tag + "|" + p.k + p.n + "|" + Math.round(p.ox) + "," + Math.round(p.oy), p.x, p.y, gg =>
       LIB.yardKit(gg, (a, b, z) => this.W(p.ox + p.c*a - p.s*b, p.oy + p.s*a + p.c*b, z), this.K, p.draw)) });
   }
@@ -296124,6 +296150,7 @@ function planHomes(grid){
     /* (its yards, its garden and its draw order: when he first comes near it, planDress) */
     rec.dress = () => { rec.dress = null; const got = rec.homes;
     planYards(got, takenAll, inside, apart, S, mulberry32(seed ^ 0x7a2d));
+    const jo = b.key === JOSIE_HOME.key && got.find(h => h.lib === JOSIE_HOME.lib); if(jo){ josieYard(jo, got.find(h => h.host === JOSIE_HOME.lib)); for(const r of jo.yard.pieces) takenAll.push(r.quad); for(const q of jo.yard.solids) takenAll.push([[q[0] - 12, q[1] - 12], [q[2] + 12, q[1] - 12], [q[2] + 12, q[3] + 12], [q[0] - 12, q[3] + 12]].map(v => v.slice())); for(const q of JOSIE_HOME.pony.at) takenAll.push([[q[0] - 70, q[1] - 70], [q[0] + 70, q[1] - 70], [q[0] + 70, q[1] + 70], [q[0] - 70, q[1] + 70]]); }
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
     const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = rec.plants, lots = takenAll, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
     for(let t = b.strand ? 0 : Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
@@ -296210,6 +296237,55 @@ function planYardOf(h, eL, eR, at, D, S, R){
     if(table || k === "grill") Y.flats.push({ x: p.x, y: p.y, c, s: sn, box: [B[0] - 6, B[1] + 6, B[2] - 6, B[3] + 6] }); }
   const t = spot([-50, 50, -50, 50], 20); if(t) Y.trees.push({ kind: "tree", x: t.x, y: t.y, h: 0.75 + R()*0.2, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: R() < 0.4 ? "young" : "mature", R: 20 });
   return Y;
+}
+/* ==================== JOSIE BELLAMY'S (Sir, 2027-01-01: "Let's fence it and give it a pony in the yard") ====================
+   The big top's pony rider: her cottage has the little block south of the fairgrounds to itself. The whole lot is fenced, white posts and rails, open at
+   the front path and the drive; a cross fence west of the house (a pink gate in it) makes the rest a paddock: her old bay pony, his shed, hay and a tub.
+   Its line is b.poly's, the edge the grass is drawn by (SP19). */
+const JOSIE_HOME = { name: "Josie Bellamy", key: 'plb52792,10806', lib: "Bridgetown Chattel House", inset: 13, fence: { style: 'rail', h: 30, col: '#f6f1e4', gateCol: '#c2387f' }, pony: null };
+function josieYard(h, gar){
+  const J = JOSIE_HOME, P0 = h.blk.poly.map(q => [q[0], q[1]]), n = P0.length, e = h.e, at = (a, b) => [h.ux + e.dv.x*a + e.rv.x*b, h.uy + e.dv.y*a + e.rv.y*b], lab = q => [(q[0] - h.ux)*e.dv.x + (q[1] - h.uy)*e.dv.y, (q[0] - h.ux)*e.rv.x + (q[1] - h.uy)*e.rv.y];
+  /* the outline drawn in, its two cut corners kept; then walked from the front corner past the drive, along the front, round the back and home */
+  let ar = 0; for(let i = 0; i < n; i++){ const p = P0[i], q = P0[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; } const sg = ar > 0 ? 1 : -1, ln = P0.map((p, i) => { const q = P0[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0])/l, (q[1] - p[1])/l]; return { p: [p[0] - d[1]*sg*J.inset, p[1] + d[0]*sg*J.inset], d }; });
+  const cross = (A, B) => { const k = A.d[0]*B.d[1] - A.d[1]*B.d[0], t = ((B.p[0] - A.p[0])*B.d[1] - (B.p[1] - A.p[1])*B.d[0])/k; return [A.p[0] + A.d[0]*t, A.p[1] + A.d[1]*t]; }, C = P0.map((_, i) => cross(ln[(i + n - 1) % n], ln[i]));
+  const fi = b0 => C.reduce((m, q, i) => { const v = lab(q)[0]; return m < 0 || (b0 ? v < lab(C[m])[0] : v > lab(C[m])[0]) ? i : m; }, -1), i0 = C.indexOf(C.filter(q => Math.abs(lab(q)[1] + J.inset) < 3).sort((p, q) => lab(p)[0] - lab(q)[0])[0]), step = lab(C[(i0 + 1) % n])[1] > -J.inset - 3 ? 1 : n - 1;
+  const ring = C.map((_, k) => C[(i0 + k*step) % n]), f0 = lab(ring[0])[0], f1 = lab(ring[1])[0], b = -J.inset, X = 496;   // (X: the cross fence, past the house's west wall)
+  /* (the garage's back corner comes out to the line: the fence stops against its wall and goes on past it) */
+  const gq = (() => { const v = LIB.vol(gar.lib).foot, as = v.map(p => p[0]), bs = v.map(p => p[1]), a0 = Math.min(...as), a1 = Math.max(...as), b0 = Math.min(...bs), b1 = Math.max(...bs); return [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(q => { const w = hoodShopWorld(gar.e, gar.u, gar.sh, q[0], q[1]); return [w.x, w.y]; }); })();
+  const past = pts => { const out = []; let cur = [pts[0]]; for(let k = 0; k < pts.length - 1; k++){ const p = pts[k], q = pts[k + 1], hit = []; for(let i = 0; i < 4; i++){ const A = gq[i], B = gq[(i + 1) % 4], dx = q[0] - p[0], dy = q[1] - p[1], ex = B[0] - A[0], ey = B[1] - A[1], D = dx*ey - dy*ex; if(Math.abs(D) < 1e-6) continue; const t = ((A[0] - p[0])*ey - (A[1] - p[1])*ex)/D, u = ((A[0] - p[0])*dy - (A[1] - p[1])*dx)/D; if(t > 0 && t < 1 && u > 0 && u < 1) hit.push(t); }
+      hit.sort((x, y) => x - y); const l = Math.hypot(q[0] - p[0], q[1] - p[1]), on = t => [p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]; if(hit.length === 2){ cur.push(on(hit[0] - 5/l)); out.push(cur); cur = [on(hit[1] + 5/l)]; } cur.push(q); } out.push(cur); return out; };
+  const ga = lab([gar.ux, gar.uy])[0], dr = [ga + 18, ga + 210], door = [230 - 50, 230 + 50];
+  const back = (() => { const A = { p: at(X, 0), d: [-e.rv.x, -e.rv.y] }; for(let k = 1; k < ring.length; k++){ const p = ring[k], q = ring[(k + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]), B = { p, d: [(q[0] - p[0])/l, (q[1] - p[1])/l] }, v = cross(A, B), u = (v[0] - p[0])*B.d[0] + (v[1] - p[1])*B.d[1]; if(u > 0 && u < l && (v[0] - A.p[0])*A.d[0] + (v[1] - A.p[1])*A.d[1] > 40) return v; } return ring[2]; })();
+  const runs = [], solids = [], add = (pts, tag, f) => { const Q = []; for(let k = 0; k < pts.length - 1; k++){ const p = pts[k], q = pts[k + 1], m = f && f.gate ? 1 : Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/150)); for(let t = 0; t < m; t++) Q.push([p[0] + (q[0] - p[0])*t/m, p[1] + (q[1] - p[1])*t/m]); } Q.push(pts[pts.length - 1]);
+    for(let k = 0; k < Q.length - 1; k++){ const p = Q[k], q = Q[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*6, ny = (q[0] - p[0])/l*6; solids.push([p[0], p[1], q[0], q[1], 6]);
+      runs.push({ leg: tag + k, li: k, pts: Q, f, x: (p[0] + q[0])/2, y: (p[1] + q[1])/2, quad: [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]] }); } };
+  past([at(door[1], b), ring[1]].concat(ring.slice(2), [ring[0], at(dr[0], b)])).forEach((q, i) => add(q, 'o' + i + '.')); add([at(dr[1], b), at(door[0], b)], 'f');
+  const g0 = -96, g1 = -196, bl = lab(back)[1]; add([at(X, b - 9), at(X, g0)], 'x'); add([at(X, g0), at(X, g1)], 'g', Object.assign({ gate: 1 }, J.fence)); add([at(X, g1), at(X, bl)], 'y');
+  const Y = { eL: 0, eR: 0, deep: 1300, f: J.fence, fence: [], runs, pieces: [], flats: [], trees: [], solids };
+  /* what stands in it, square to the lot as the kit's pieces are */
+  let th = Math.atan2(e.dv.y, e.dv.x); while(th > Math.PI/4) th -= Math.PI/2; while(th <= -Math.PI/4) th += Math.PI/2; const c = Math.cos(th), sn = Math.sin(th);
+  for(const [k, a, bb] of J.stands){ const [x, y] = at(a, bb), K = HOUSE_YARD_KIND[k], B = planYardBox(K), W = (u, v) => [x + c*u - sn*v, y + sn*u + c*v];
+    Y.pieces.push({ k, n: 0, x, y, ox: x, oy: y, c, s: sn, h: K.h, draw: V => K.parts[0].draw(V, {}), quad: [[B[0], B[2]], [B[1], B[2]], [B[1], B[3]], [B[0], B[3]]].map(q => W(q[0], q[1])) });
+    for(const q of K.solid) if(q.length === 3) Y.solids.push([x, y, x, y, q[2]]); else { const hb = (q[3] - q[2])/2, u = W(q[0] + hb, 0), v = W(q[1] - hb, 0); Y.solids.push([u[0], u[1], v[0], v[1], hb]); } }
+  /* her pony: where he grazes in turn, and his own ground (moved with him) */
+  const po = [0, 0, 0, 0, 24]; Y.solids.push(po); J.pony = { at: J.graze.map(q => at(q[0], q[1])), sol: po, Y }; J.h = h; J.door = at(230, 0); J.gate = at(X, (g0 + g1)/2);
+  h.yard = Y;
+}
+JOSIE_HOME.stands = [['ponyshed', 660, -360], ['haystack', 800, -290], ['ponytub', 610, -62]];
+JOSIE_HOME.graze = [[700, -110], [860, -90], [940, -150], [1000, -96], [840, -190], [620, -190]];
+/* the pony's day: a while at each place with his head down, then a walk to the next (off the clock, so he is where he is whoever looks) */
+function josiePonyAt(t){
+  const A = JOSIE_HOME.pony.at, n = A.length, L = JOSIE_HOME.pony.legs || (JOSIE_HOME.pony.legs = A.map((p, i) => { const q = A[(i + 1) % n], d = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, q, d, th: Math.atan2(q[1] - p[1], q[0] - p[0]), stay: 9000 + (i*3701) % 7000, go: d/0.045 }; })), T = L.reduce((m, l) => m + l.stay + l.go, 0);
+  let u = ((t % T) + T) % T; for(let i = 0; i < n; i++){ const l = L[i], was = L[(i + n - 1) % n].th; if(u < l.stay){ const k = Math.max(0, Math.min(1, (u - l.stay + 1600)/1600)), eat = Math.max(0, Math.min(1, u/900, (l.stay - 1700 - u)/900)); return { x: l.p[0], y: l.p[1], th: was + clWrap(l.th - was)*k*k*(3 - 2*k), walk: k > 0 && k < 1 ? 0.6 : 0, eat: eat*(0.93 + 0.07*Math.sin(t*0.006)), ph: t*0.005 }; }
+    u -= l.stay; if(u < l.go) return { x: l.p[0] + (l.q[0] - l.p[0])*u/l.go, y: l.p[1] + (l.q[1] - l.p[1])*u/l.go, th: l.th, walk: 1, eat: 0, ph: u*0.006 }; u -= l.go; }
+  return { x: A[0][0], y: A[0][1], th: 0, walk: 0, eat: 0, ph: 0 };
+}
+/* he is sorted against the fence and his shed by which stands in front (planFront), as the yard's pieces are */
+function josiePonyQueue(s, vq){
+  const J = JOSIE_HOME.pony; if(!J) return; const t = s.time.now, q = josiePonyAt(t), sol = J.sol, c = Math.cos(q.th), n = Math.sin(q.th); sol[0] = q.x - c*16; sol[1] = q.y - n*16; sol[2] = q.x + c*26; sol[3] = q.y + n*26;
+  if(!s.visWorldPt(q.x, q.y, 120, 140)) return; const Q = [[-34, -10], [44, -10], [44, 10], [-34, 10]].map(v => [q.x + c*v[0] - n*v[1], q.y + n*v[0] + c*v[1]]); let k = q.x + q.y, lo = -Infinity, hi = Infinity;
+  for(const r of J.Y.runs.concat(J.Y.pieces)){ if(Math.hypot(r.x - q.x, r.y - q.y) > 420) continue; const d = planFront(r.quad, Q); if(d > 0) lo = Math.max(lo, r.key); else if(d < 0) hi = Math.min(hi, r.key); } k = Math.max(lo + 0.5, Math.min(hi - 0.5, k));
+  vq.push({ depth: k, fn: g => { const st = s._seenThrough; s._seenThrough = true; try { shbBeast(s, g || s.g, q.x, q.y, 0, q.th, 'pony', 0, { walk: q.walk, ph: q.ph, eat: q.eat, tail: Math.sin(t*0.003)*Math.max(0, Math.sin(t*0.0007)), halter: 0xc2387f, live: true }); } finally { s._seenThrough = st; } } });
 }
 /* what a yard kind covers, about its own place: [a0, a1, b0, b1] */
 function planYardBox(K){

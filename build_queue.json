@@ -494,10 +494,10 @@
 "deps": [
 "fair-bigtop"
 ],
-"note": "Sir, 2026-12-31: \"we need to name the girl on the horse figure out where she lives and build missions with her for this hood\". Name, home and stories proposed by the build; waiting on his yes",
+"note": "Sir, 2026-12-31: \"we need to name the girl on the horse figure out where she lives and build missions with her for this hood\". Name, home and stories proposed by the build, agreed 2027-01-01 Sir, 2027-01-01: \"Let's fence it and give it a pony in the yard\": the lot fenced, a paddock with her bay pony.",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "blocked"
+"status": "built"
 },
 {
 "id": "josie-m1",
@@ -505,32 +505,32 @@
 "deps": [
 "josie"
 ],
-"note": "Proposed, waiting on his yes. Item: a pony's plume",
+"note": "Agreed. Item: a pony's plume Sir, 2027-01-01: \"I like the missions too let's build them will make the game 3d\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "blocked"
+"status": "pending"
 },
 {
 "id": "josie-m2",
-"title": "Josie 2, Loose Pony: the grey pony is out in Sugar Hill; find her by what she has eaten and knocked over, and lead her home with apples",
+"title": "Josie 2, Loose Pony: the pony from her yard is out in Sugar Hill; find him by what he has eaten and knocked over, and lead him home with apples",
 "deps": [
 "josie-m1"
 ],
-"note": "Proposed, waiting on his yes. Item: her horseshoe",
+"note": "Agreed. Item: her horseshoe Sir, 2027-01-01: \"I like the missions too let's build them will make the game 3d\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "blocked"
+"status": "pending"
 },
 {
 "id": "josie-m3",
-"title": "Josie 3, Center Ring: Tipsey goes on in the show with Josie standing on his lid, a mini game of laps, hoops and holding her balance",
+"title": "Josie 3, Center Ring: Tipsey goes on in the show with Josie standing on his lid, a mini game of laps, hoops and holding her balance (the mini game in 3D)",
 "deps": [
 "josie-m2"
 ],
-"note": "Proposed, waiting on his yes. Item: her gold sash",
+"note": "Agreed. Item: her gold sash Sir, 2027-01-01: \"I like the missions too let's build them will make the game 3d\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "blocked"
+"status": "pending"
 },
 {
 "id": "sugar-midrise",
