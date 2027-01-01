@@ -308264,7 +308264,7 @@ function mnChunk(T, c){
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && !mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr);
   mnCavernBack(T, G, Gl, s0, s1); mnSplitStub(T, G, s0, s1);
   for(const b of T.blocks) if(b.s >= s0 && b.s < s1) mnBlockBuild(T, G, Gl, b);
-  for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && mnAt(T, g.s0, 0).bridge && !mnColAt(T, g.s0)) mnPitEnds(T, G, Gl, g, rr, true);   // (a trestle's broken ends)
+  for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr, true);   // (a trestle's broken ends)
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1) mnPitLip(T, Gl, g);   // (a pit's lips and foot, built with the chunk its start is in)
   /* the track: ties a little out of true and of their own wood, two rails a lane, none over a gap; the ballast's stones round them */
   const lanes = s => mnAt(T, s, 0).w > 0.02 ? [1, -1] : [0];
@@ -308375,7 +308375,7 @@ function mnSetDraw(T, S, now, put, mat){ const M = MINE;
   const bent = mnMesh('colBent', (Mm, o) => { for(const sd of [-1, 1]) Mm.box(o, -7, 7, sd*(M.gauge + 10) - 7, sd*(M.gauge + 10) + 7, -520, -14, M.post); Mm.box(o, -9, 9, -M.gauge - 24, M.gauge + 24, -26, -14, M.cap); Mm.box(o, -4, 4, -M.gauge - 6, M.gauge + 6, -290, -280, M.post); });
   const lo = Math.max(col.a - MN_COL.lead - 40, S.s - M.behind), hi = Math.min(col.b + 40, S.s + M.ahead);
   const drop = s => { const d = f - s; return d <= 0 ? 0 : d*d*0.012 + d*0.4; };   // (how far a piece has fallen, behind the front)
-  for(let s = Math.ceil(lo/20)*20; s < hi; s += 20){ const dz = drop(s); if(dz > 900) continue; const a = mnAt(T, s, 0), b = mnAt(T, s + 20, 0), tw = dz ? ((s*13) % 7 - 3)*0.02*Math.min(1, dz/60) : 0;
+  for(let s = Math.ceil(lo/20)*20; s < hi; s += 20){ const dz = drop(s); if(dz > 900 || mnGapAt(T, s, 0) || mnGapAt(T, s + 20, 0)) continue;   /* (the pits stay open: Sir, 2027-01-01, the stripes lay flat on rails run over the gap) */ const a = mnAt(T, s, 0), b = mnAt(T, s + 20, 0), tw = dz ? ((s*13) % 7 - 3)*0.02*Math.min(1, dz/60) : 0;
     put(rail, mat(a.x, a.y, a.z - dz, a.th + tw, tw*2, Math.atan2(b.z - a.z, 20)), 0); if(s % 40 === 0) put(tie, mat(a.x, a.y, a.z - dz*1.1, a.th + tw*3, tw*4), 0); if(s % 160 === 0) put(bent, mat(a.x, a.y, a.z - dz*0.7, a.th, tw), 0); } }
 /* past the switch, the line not taken: its ties and rails on a little way from the end of its lane, into the dark of its own drift (a timbered
    mouth in the closing wall) -- the other course, seen going off */
