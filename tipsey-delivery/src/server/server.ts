@@ -765,6 +765,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'old-flume': 'THE OLD FLUME',
   saltline: 'SALTLINE',
   'knife-edge': 'KNIFE EDGE',
+  monsoon: 'MONSOON',
   'dead-air': 'Dead Air',
   'dorm-drill': 'Dorm Drill',
   'vet-school': 'Vet School',

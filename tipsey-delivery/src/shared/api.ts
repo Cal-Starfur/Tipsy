@@ -182,7 +182,7 @@ export type CompleteMissionRsp = {
 export const KIT_RACES = ['quay-sprint', 'runway-drag', 'dune-scramble', 'street-circuit', 'delivery-duel', 'kart-race', 'picnic-park',
   'club-sugar', 'club-oldtown', 'club-scooter', 'club-univ', 'club-ware', 'club-sunset', 'club-bluffs', 'club-meridian', 'club-market', 'club-harbor', 'club-palm',
   'cup-cove', 'cup-crate', 'cup-breakfast', 'cup-moon', 'cup-prism', 'thunderhead', 'whiteout', 'old-flume',
-  'saltline', 'knife-edge'] as const
+  'saltline', 'knife-edge', 'monsoon'] as const
 export type KitRace = (typeof KIT_RACES)[number]
 /** race: which rival's tips (Sir, 2026-12-03: "they should have tips on the line too") -- 'slalom' (Sprocket, the default)
  *  or 'scramble' (Atlas), or 'boardwalk' (Dash), or 'hydrant' (the Chief), or 'boat' (Riptide); each race keeps its own day's high-water and cap. */
