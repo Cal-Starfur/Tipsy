@@ -319,9 +319,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   rows of headstones square to the chapel: `gcPlan` / `gcQueue` / `gcSolidAt`). With `?streets=0` the Undertaker stands as before.
 - **Gantry Cemetery** (`PARK_LANDMARKS` "Gantry Commons", the Undertaker, at 13,14) and **Driftwood Elementary** ("Peddlers Square", the
   School, at 10,18): the plan names its own parks, so these names are never found and the landmarks never placed (`parkLandmarkIndexOf`).
-  Driftwood Elementary RE-SITED, NOT BUILT (Sir, 2026-12-23: "re site it on the new map for now but not build it"): Market Dist.'s school
-  block on the city plan map (about 37434, 70583; labelled on the map). Build it there later (queue `driftwood-school`), square to its own
-  streets from `plBlocks(P).list`, not from the old 10,18 footprint.
+  Driftwood Elementary RE-SITED, and BUILT 2027-01-01 (`schDriftwood`, THE SCHOOLS) (Sir, 2026-12-23: "re site it on the new map for now but not build it"): Market Dist.'s school
+  block on the city plan map (about 37434, 70583; labelled on the map; queue `driftwood-school`), square to its own
+  streets, not on the old 10,18 footprint.
 - **The two leftover gaps** (found 2026-12-26): cutting the airfield's east half and Crate Yard into the plan (SP18) left two areas with no
   plan block and no lattice block -- bare paving: ~3.7M east of the airfield, ~3.0M between Crate Yard and Fleet Heavy. Sir, 2026-12-26:
   a go-kart track (and a kart race) in the top one, a car wash in the bottom one (queue `gap-ground`, `gap-karts`, `gap-kart-race`, `gap-carwash`). **Built 2026-12-28**: both are plan blocks

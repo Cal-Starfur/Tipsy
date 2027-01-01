@@ -1309,12 +1309,22 @@
 "title": "Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18",
 "spec": "docs/kits/streets.md (Lost to the plan)",
 "group": "Season 3 -- Lost to the plan",
-"deps": [
-"ul-s3"
-],
-"status": "blocked",
-"note": "Sir, 2026-12-23: sited on the map, not to be built yet",
-"orig_group": "Lost to the plan"
+"deps": [],
+"status": "built",
+"note": "Sir, 2026-12-23: sited on the map, not to be built yet. Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), outside only, on the civic kit (THE SCHOOLS).",
+"orig_group": "Lost to the plan",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=37397,71734&view=3&free=1"
+},
+{
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 2 -- City map: planned landmarks (by season)",
+"orig_group": "City map: planned landmarks (by season)",
+"id": "map-schools",
+"title": "The hood schools on their city plan blocks: Amberlight, Cable Hill, Kitewind, Lanterngate, Halyard, Tuberosa High, Copperwheel, Quillstone High, Girderworks Technical High",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), outside only, on the civic kit (THE SCHOOLS).",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=21184,39073&view=3&free=1"
 },
 {
 "id": "map-south-boardwalk",
@@ -6935,13 +6945,13 @@
 },
 {
 "id": "fleet-housing-by-slice",
-"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); an airstrip on Scooter Row's east edge with hangars on the block beside it (air taxi, delivery plane, cargo drone); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
+"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); a fleet airport for the air taxi, delivery plane and cargo drone, its site still to choose (fleet-airport); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
 "spec": "docs/fleet-unlock-and-housing.md",
 "group": "Season 1: to build -- Fleet and missions",
 "deps": [],
 "status": "pending",
 "orig_group": "Fleet and missions",
-"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449 / plb105818,22700 and the east lawn x 110260-113060, y 21161-24639. Needs Sir's yes on each site"
+"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449. Needs Sir's yes on each site. The airstrip came off the east lawn 2027-01-01: the petting farm has it"
 },
 {
 "id": "mt-byways",
@@ -7401,6 +7411,26 @@
 "deps": [],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=8758,2150&view=2&hour=12"
+},
+{
+"id": "fleet-airport",
+"title": "Fleet airport: a runway and hangars for the air taxi, delivery plane and cargo drone -- NEEDS A SITE (its east edge lawn went to the petting farm)",
+"spec": "docs/fleet-unlock-and-housing.md",
+"group": "Waiting on your decision -- Needs Sir",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Was planned on x 110260-113060, y 21161-24639 with hangars on block plb105818,22700. Choose the site on the city map first; it needs a plane hangar kit and a runway.",
+"orig_group": "Needs Sir"
+},
+{
+"id": "map-school-sugar-hill",
+"title": "Sugar Hill's school: its planned block (494, plb38634,10098) has three homes on it -- build on the empty block plb46510,9062, or clear the homes?",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Waiting on your decision -- Needs Sir",
+"deps": [],
+"status": "blocked",
+"note": "Needs Sir: which block.",
+"orig_group": "Needs Sir"
 }
 ],
 "meta": {

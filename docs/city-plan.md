@@ -47,7 +47,7 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   walk-ins.
 - **Pelican Harbor**: drawn at 0.55 of its game size on the map only, so it sits in scale with the blocks. The basin is the sea's own
   shallows colour, and Harbor Road runs into the Flats' top street at its corner.
-- **Driftwood Elementary** (Sir, 2026-12-23): re-sited to Market Dist.'s school block (labelled), not built yet.
+- **Driftwood Elementary** (Sir, 2026-12-23): re-sited to Market Dist.'s school block (labelled) and built there (2027-01-01, below).
 - **The north row** (Pelican Fish Market, Palmline Tower, Maritime Mall Parking, Maritime Mall, Tide Pool Elementary): lots drawn as
   landmarks, the mall at 0.6 on the map.
 - **Tipsey Fleet Heavy Yard** (Sir, 2026-12-21): the heavy fleet hall (`FLEET_HALL_F4`, 840 x 1656, drive-through, four heavy bays)
@@ -72,6 +72,19 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     the square with its fountain and the founder's bronze.
   - **General Hospital**, block `plb27644,70744` (51, Market Dist.), fronting its south street: the ward tower, the drop-off loop, EMERGENCY and its ambulances'
     lane on the east side, the car park in from the east street, the patients' garden to the west.
+- **Schools, built** (2027-01-01, the section THE SCHOOLS, straight below the civic one: `SCH_SITES`, added to `CV_SITES`; outside only, doors shut, children in
+  the yards 8 to 5): ten of the map's eleven school blocks, each its own building and yard.
+  - **Driftwood Elementary** `plb37434,70583` (57, Market Dist.): red brick, slate hips and the bellcote. **Amberlight Elementary** `plb66674,39186` (532, Sunset
+    Terrace): mid-century, one storey, covered walks. **Cable Hill Elementary** `plb9392,67192` (684, Meridian Hts.): three floors of colored panels.
+    **Kitewind Elementary** `plb92207,41326` (92, The Bluffs): a grey shingled schoolhouse, its kite weathervane.
+  - **Halyard Middle School** `plb70799,65566` (128, Little Harbor): white clapboard, signal mast, gym, kitchen garden. **Copperwheel Middle School**
+    `plb98391,8128` (527, Scooter Row): four floors of buff brick, the wind wheel on its roof. **Lanterngate School** `plb72715,14071` (23, Old Town): oxblood
+    brick, the lantern tower.
+  - **Tuberosa High School** `plb96421,66775` (146, Palm Gardens): mission front, arcade, gym, running track. **Quillstone High School** `plb20353,38325` (430,
+    University): three floors, gym, running track and bleachers. **Girderworks Technical High** `plb47438,45900` (487, Warehouse Dist.): saw-toothed workshops.
+  - Cable Hill and Lanterngate front a canal, so their drive runs across the block from one side street to the other.
+  - **Not built: Sugar Hill's**, block `plb38634,10098` (494): three houses with garages stand on it. The houses' `keep` list holds another Sugar Hill block empty,
+    `plb46510,9062`; which of the two it should be is open.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
