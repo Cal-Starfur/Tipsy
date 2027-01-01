@@ -279029,6 +279029,9 @@ const HJ_CHIEF = {
   wheelHubFace:0x5a2a1e, wheelHub:0xf2c14e,
   print:'firechief', skinTop:'sk-beacon-red'
 };
+/* THE YELLOW CHIEF (build_queue 'hb-chief'; Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"): a second fire chief, for Hydrant Bowling, off the
+   Chief himself -- his helmet and coat yellow, the band, trim, chevrons, hubs, shield and stern eyes his. Drawn as he is (drawNpcRobotBody, lidHelmet). Nowhere in the world yet */
+const HB_CHIEF = Object.assign({}, HJ_CHIEF, { bodyTop:0xffd633, bodyRight:0xe6b31c, bodyLeft:0xb98a12 });
 /* ---------- STORE SKIN PALETTES ----------
    TP_SKINS listed nine skins but only three were ever real: "classic" is
    SKIN_BASE, and fire-chief / daredevil had HJ_CHIEF / HJ_DARE. The other six
