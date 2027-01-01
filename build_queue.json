@@ -7802,13 +7802,13 @@
 {
 "id": "bike-runs-kit",
 "title": "Bike runs kit: THUNDERHEAD's section made a list of runs (line, features, ground, feel, champion, opening, prize), THUNDERHEAD the first, its ride and score unchanged",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-run-champion"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\" Go, 2027-01-01: \"Build all of them remember that they will then become the base for our 3d style like the first challenge\" -- each hill is built in the world first and its 3D run is laid off that same line."
+"status": "built",
+"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\" Go, 2027-01-01: \"Build all of them remember that they will then become the base for our 3d style like the first challenge\" -- each hill is built in the world first and its 3D run is laid off that same line. Built: one tdrRun({...}) a run; graphics memory 99 to 32 MB at the start, let go when he leaves."
 },
 {
 "id": "bike-run-flats",
@@ -7819,18 +7819,19 @@
 "bike-runs-kit"
 ],
 "status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
 },
 {
 "id": "bike-run-sugar",
 "title": "WHITEOUT, Sugar Hill: The one snowy peak. Packed snow and blue ice between snowed pines, tight switchbacks down to the meadow by the west tarn. A tunnel through an ice cave, out of its mouth straight into a gap. Champion Junie Vance",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg Hill and 3D ride built: about 83 s, Junie Vance 8,500, the frosted goggles.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=54336,-25370&view=3&free=1"
 },
 {
 "id": "bike-run-oldtown",
@@ -7841,7 +7842,7 @@
 "bike-runs-kit"
 ],
 "status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
 },
 {
 "id": "bike-run-palm",
@@ -7852,7 +7853,7 @@
 "bike-runs-kit"
 ],
 "status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
 },
 {
 "id": "bike-run-bluffs",
@@ -7863,7 +7864,7 @@
 "bike-runs-kit"
 ],
 "status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
 },
 {
 "id": "bike-runs-away",
