@@ -199341,7 +199341,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
              { name:'post 2', poly:[[192,-100],[208,-100],[208,-84],[192,-84]], h:108 },
              { name:'post 3', poly:[[292,-100],[308,-100],[308,-84],[292,-84]], h:108 },
              { name:'bay', poly:[[490,-150],[630,-150],[630,-80],[490,-80]], h:330 },
-             { name:'hydrangeas', poly:[[330,-164],[480,-164],[480,-150],[330,-150]], h:30 },
+             { name:'hydrangeas', poly:[[330,-150],[480,-150],[480,-130],[330,-130]], h:30 },
              { name:'lamp', c:[720,-40], r:6, h:96, prop:true },
              { name:'ac unit', poly:[[94,-498],[146,-498],[146,-470],[94,-470]], h:36, prop:true },
              { name:'bin', poly:[[682,-520],[718,-520],[718,-484],[682,-484]], h:52, prop:true } ],
@@ -199365,6 +199365,8 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     }
     houseHalfCone(560, -150, 78, 6, 244, 330, c.roof);
   },
+  /* (the hydrangeas stand against the wall, west of the bay: before the bay, which is nearer the eye) */
+  flowers(c){ for(let a = 340; a < 478; a += 14){ ball(a, -140, 11, 11, '#4f7a4a'); ball(a+2, -139, 19, 7, c.bloom); } },
   walls(c, d){
     houseMass(60, 640, -150, -470, 220, c.wall, d);
     const face = d > 0 ? -150 : -470;
@@ -199393,7 +199395,6 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     const c = this.liv[state.pal % this.liv.length];
     for(const aa of [90, 200, 300]) box(aa-8, aa+8, -100, -84, 2, 108, c.wall, shade(c.wall,.9), shade(c.wall,.76));
     houseProfileRoof(76, 316, [[-86,106],[-150,130]], 8, c.roof, c.wall, { ext1:false, gable:shade(c.wall,.8) });
-    for(let a = 336; a < 480; a += 14){ ball(a, -157, 14, 11, '#4f7a4a'); ball(a+2, -156, 22, 7, c.bloom); }
     houseProp('lamp', () => { cyl(720, -40, 0, 84, 2.5, '#2a2a2e'); box(714, 726, -46, -34, 84, 98, '#3a3a3e', 'rgba(250,230,160,.85)', 'rgba(230,205,140,.85)'); });
   },
   draw(p){
@@ -199402,11 +199403,12 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     this.walls(c, 1);
     this.porchDeck(c);
     this.dormer(c);
+    this.flowers(c);
     this.bay(c);
   },
   back(p){
     const c = this.liv[state.pal % this.liv.length];
-    this.yard(c); this.porchDeck(c); this.fore(p);
+    this.yard(c); this.porchDeck(c); this.flowers(c); this.fore(p);
     this.bay(c);
     this.walls(c, -1);
     houseProp('ac unit', () => acUnit(120, 0, 470));
