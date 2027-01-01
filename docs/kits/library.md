@@ -74,6 +74,10 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 | Wild ground: reeds, trail boulders | `drawNssGardenItem` kind 'reed' (green blades, cattails), `mtSigns`' 'reed' and 'boulder' pieces; the plateau planted along the trails (`mtLandDens`, MT_LAND) and the lakes' shores (`ncLakeShore`) | a lake or pond edge; rocks at a path meeting |
 | Horses | `drawHorseHull` | | |
 | Ponies | `ponyHull` (`PN` its stations, `pnHead` its neck and head from up to grazing) | bay, grey, palomino (`SHB_KIND.pony.coats`: points, mane, muzzle, socks, blaze) | any heading; stood, walking, grazing, lain down; halter. In Josie's yard (Biscuit, `JOSIE_HOME.coat`), the show barn and the big top, all through `shbBeast('pony')`; `shbParts` gives the poll, back and girth for a plume, a pad or a rider |
+| Zebra | `ponyHull` with `ZEB_COAT` (`stripe`: its rings cut finer, every other one dark; `crop`: an upright brush of a mane) | | as the pony. In the big top's beasts' act |
+| Elephant | `elephantHull` (`ELE` its stations, `eleTrunk` the trunk's chain; `eleHoop` the hoop it holds, far and near halves) | cloth and headdress in any colour | any heading; walking; the trunk down, held out round a hoop or lifted; ears flapping, a forefoot raised; the hoop plain or in flames |
+| Lion | `lionHull` (`LION`) | | any heading; walking, bounding, leaping, sat; jaws shut to wide open |
+| A beast of your own | `hullRig(s, g, x, y, z, th)`: its frame, `limb` (rings lofted along stations, only the faces the eye sees), tones, discs | | what the pony, elephant and lion are built on |
 | Humanoid robots | `drawHumanoid`, `drawProp('humanoid')` | | Kickstand's line |
 | Pigeons | `drawProp('pigeons')` | | Roof pigeons (`ROOF_PIGEONS`): one bird given whole as `data.roofBird` ({ th, size, pal, ... ; `fly: { dz, th }` on the wing}), drawProp's `z` the roof; flocks on the hood shops' front roof edges (`roofPigeonPerches`, `roofPigeonFlocks`), hopping roof to roof (`roofPigeonLeg`, `roofPigeonBirds`), queued by `queueRoofPigeons` |
 
