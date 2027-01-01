@@ -354,6 +354,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   (`PLAN_STRIP`, `planStrips`, `planStripRoof`). Two to six low shops that touch, themselves or through their fills, are one strip mall: one flat roof over all of it at one height, one deck,
   one band along its streets in the anchor's trim; each keeps its own front, paint and sign under it. The thin slots between them are closed and a small well shut in by them is roofed over.
   A tall shop, or one with something standing on its roof, is never in one; a longer row stays separate shops.
+- **Shop courtyards (2027-01-01; Sir, of blank spot 1: "1 looks like it should be a courtyard?")** (`PLAN_SHOP_YARDS`, `planShopYards`, `planShopYardPaint`). An open neck of a block with shop doors at
+  both ends is paved as one place out to its street edges: a border, rings of setts round a small still fountain (`planCourtDraw`'s `fountain`), a planter or two, the doors' lanes clear, no benches.
+  It replaces the forecourt of the shop it starts at; a fill that would hide it from the street is given up (`open`). First: Little Harbor, Mooring Garment to Fathom Seafood (spots 1 and 3).
 - **The corner's forecourt (2026-12-31; Sir, the bare triangle before the door circled: "Each should also work out a way to do something with the corner that is showing")**
   (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
   courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The

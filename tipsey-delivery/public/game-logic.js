@@ -296624,10 +296624,37 @@ function planCourt(h){
   put("board", door + side*(C.lane + 28), top*0.55); put("tub", w*0.5, top); put("tub", side < 0 ? 0 : w, 60); if(R() < 0.6) put("tub", side < 0 ? w : 0, 60);
   h.court = { poly: P.map(p => at(p[0], p[1])), door: at(door, 0), kind, pieces, sol, r: Math.max(...P.map(p => Math.hypot(p[0] - w/2, p[1]))) }; h.wr = Math.max(h.wr || 0, h.sh.dd*h.sc/2 + top + 20);
 }
+/* THE SHOP COURTYARDS (Sir, 2027-01-01, blank spot 1 of the 108: "1 looks like it should be a courtyard?"): an open neck of a block with shop doors at both
+   ends, paved as one place out to its street edges round a small still fountain, a planter or two, the doors' lanes clear; no benches (PLAN_COURT: "to much
+   crammed"). It takes the place of the forecourt of the shop it starts at (front: that shop's ux, uy). poly along the block's own outline, and bow its rounded side (smoothed); rings are laid round `mid`;
+   open: [a shop's ux, uy, which end] -- the fill at that end given up, so the place is seen from the street and not hid behind its roof */
+const PLAN_SHOP_YARDS = [
+  { block: "plb67688,70736", front: [67783, 69931], mid: [68075, 70190], tubs: [[67932, 69962], [68330, 70425]], open: [[68460, 70495, 0]],   // Little Harbor: Mooring Garment to Fathom Seafood
+    poly: [[67783, 69931], [67911, 69888], [67937, 69812], [68137, 70104], [68455, 70489]], bow: [[68188, 70712], [68178, 70626], [68130, 70440], [68034, 70273], [67899, 70136], [67733, 70040], [67600, 70027], [67535, 70013]] } ];
+function planShopYards(got, b){
+  for(const Y of PLAN_SHOP_YARDS){ if(Y.block !== b.key) continue; const h = got.find(q => Math.hypot(q.ux - Y.front[0], q.uy - Y.front[1]) < 40); if(!h || !h.court) continue;   // (the block dealt another way: its forecourt as it was)
+    for(const [x, y, end] of Y.open || []){ const q = got.find(k => Math.hypot(k.ux - x, k.uy - y) < 40); if(!q || !q.wings) continue; q.wings = q.wings.filter(w => w.tag !== q.shop.name + "|f" + end); if(q.join) q.join[end ^ (q.e.dv.x + q.e.dv.y > 0 ? 0 : 1)] = 0; }
+    const c = h.court, add = (k, [x, y], r, top) => { c.pieces.push({ k, x, y, yaw: 0, h: top, quad: [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], seed: hashStr(h.shop.name + k + Math.round(x)) >>> 0 }); c.sol.push([x, y, x, y, r]); };
+    let B = Y.bow; for(let k = 0; k < 2; k++) B = [B[0]].concat(B.slice(1).flatMap((q, i) => { const p = B[i]; return [[p[0]*0.75 + q[0]*0.25, p[1]*0.75 + q[1]*0.25], [p[0]*0.25 + q[0]*0.75, p[1]*0.25 + q[1]*0.75]]; }), [B[B.length - 1]]);
+    c.poly = Y.poly.concat(B); c.yard = Y; { let one = 0; c.pieces = c.pieces.filter(p => p.k === "board" || p.k === "tub" && !one++); } c.sol = c.pieces.map(p => [p.x, p.y, p.x, p.y, PLAN_COURT.size[p.k][1]]); add("fountain", Y.mid, 52, 130); for(const t of Y.tubs) add("tub", t, 23, 180);
+    c.r = Math.max(...c.poly.map(p => Math.hypot(p[0] - h.cx, p[1] - h.cy))); h.wr = Math.max(h.wr || 0, c.r + 20); }
+}
+/* a courtyard's paving: a border along its outline, rings of setts round the fountain */
+function planShopYardPaint(s, g, h){
+  const c = h.court, hex = q => parseInt(q.slice(1), 16), P = c.poly, n = P.length, [mx, my] = c.yard.mid, lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col), edge = _pmix(hex(h.shop.paint[2]), 0xa59c8d, 0.78), stone = 0xbfb6a6, A = 0xc9bfae, B = 0xb0a696;
+  let ar = 0; P.forEach((p, i) => { const q = P[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); const sg = ar > 0 ? 1 : -1, N = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1])/l*sg, (q[0] - p[0])/l*sg]; });
+  const I = P.map((p, i) => { const a = N[(i + n - 1) % n], b = N[i], k = 10/Math.max(0.35, 1 + a[0]*b[0] + a[1]*b[1]); return [p[0] + (a[0] + b[0])*k, p[1] + (a[1] + b[1])*k]; });
+  const fill = (Q, col) => { const E = Phaser.Geom.Polygon.Earcut(Q.flat()); for(let i = 0; i < E.length; i += 3) lay([Q[E[i]], Q[E[i + 1]], Q[E[i + 2]]], col); };   // (its outline bows in: quadOn's fan would spill over it)
+  fill(P, edge); fill(I, stone); const far = Math.max(...P.map(p => Math.hypot(p[0] - mx, p[1] - my)));
+  for(let r = 62, k = 0; r < far; r += 22, k++){ const m = Math.max(12, Math.round(r*Math.PI*2/32)); for(let i = 0; i < m; i++){ const a0 = (i + (k % 2)*0.5)/m*Math.PI*2, a1 = a0 + Math.PI*2/m, g0 = 1.2/r, Q = [[r + 1.2, a0 + g0], [r + 1.2, a1 - g0], [r + 20.8, a1 - g0], [r + 20.8, a0 + g0]].map(([d, a]) => [mx + Math.cos(a)*d, my + Math.sin(a)*d]);
+      const cx = Q.reduce((t, q) => t + q[0], 0)/4, cy = Q.reduce((t, q) => t + q[1], 0)/4, cut = [1, 0.75, 0.5, 0.3].map(f => Q.map(q => [cx + (q[0] - cx)*f, cy + (q[1] - cy)*f])).find(q => q.every(v => indIn(I, v[0], v[1])));   // (a sett at the edge cut down to fit)
+      if(cut) lay(cut, k % 5 === 0 ? edge : natHash(i*7 + k*131) < 0.5 ? A : B); } }
+}
 /* the forecourts' paving, in the ground's own cached pass */
 function planCourtPaint(s, g, cs){
   const P = s.route.grid.plan, hex = c => parseInt(c.slice(1), 16);
-  for(const h of planHomes(s.route.grid).list){ const c = h.court; if(!c || Math.abs(h.cx - s.camX) > cs + 500 || Math.abs(h.cy - s.camY) > cs + 500) continue;
+  for(const h of planHomes(s.route.grid).list){ const c = h.court; if(!c || Math.abs(h.cx - s.camX) > cs + (c.yard ? c.r : 500) || Math.abs(h.cy - s.camY) > cs + (c.yard ? c.r : 500)) continue;
+    if(c.yard){ planShopYardPaint(s, g, h); continue; }
     const m = [0, 1].map(k => c.poly.reduce((t, q) => t + q[k], 0)/c.poly.length), ins = d => c.poly.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1, k = Math.max(0, 1 - d/l*1.25); return [m[0] + (q[0] - m[0])*k, m[1] + (q[1] - m[1])*k]; }), lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col);
     const edge = _pmix(hex(h.shop.paint[2]), 0x6e6a64, 0.45), stone = _pmix(hex(h.shop.paint[1]), 0xb9b2a4, 0.62), dark = _pmix(hex(h.shop.paint[0]), 0xa49c8e, 0.6);
     lay(c.poly, edge); const Q = ins(9), [dx, dy] = [c.door[0] + h.e.rv.x*2, c.door[1] + h.e.rv.y*2]; lay(Q, stone);
@@ -296658,6 +296685,8 @@ function planCourtDraw(s, g, h, p){
         const S = []; for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) S.push([u0 + 5 + i*8, v0 + 7 + j*7]); S.sort((a, b) => dep(a[0], a[1]) - dep(b[0], b[1])); for(const [u, v] of S){ const f = p.goods === 1, zz = z + (f ? 20 + R()*10 : 11), q = W(u, v, zz), r = (f ? 5.5 : 5)*s.K; if(f) s.quadOn(g, [W(u - 1, v, z + 8), W(u + 1, v, z + 8), W(u + 1, v, zz), W(u - 1, v, zz)], 0x4f7a42);
           g.fillStyle(_pdk(col, 0.84), 1); g.fillCircle(q.x, q.y, r); g.fillStyle(_pmix(col, 0xffffff, 0.12), 1); g.fillCircle(q.x - r*0.15, q.y - r*0.2, r*0.7); } } } return; }
   if(p.k === "tub"){ edPlant(s, g, { k: "shrub", x: p.x, y: p.y, pot: 19, ph: 30, pc: board, h: 23, col: 0x5a8f45, bloom: [0xf2d27a, 0xe8705a, 0xf4f0ea, 0xe88ab0][p.seed % 4], seed: p.seed }); return; }
+  if(p.k === "fountain"){ const st = 0xc4bcad, lip = 0xd8d1c3, wt = 0x6fa9b8; drum(52, 0, 8, _pdk(st, 0.9)); disc(52, 8, _pdk(st, 1.02), 28); drum(46, 8, 36, st); disc(46, 36, lip, 28); disc(39, 36.2, _pdk(st, 0.62), 28); disc(38, 32, wt, 28); disc(25, 32.2, _pmix(wt, 0xffffff, 0.18), 24);   // (a stone basin of still water, a bowl on a stem)
+    drum(7, 32, 78, _pdk(st, 0.96)); disc(13, 33, _pmix(wt, 0xffffff, 0.4), 16); drum(12, 74, 80, st); drum(23, 80, 90, lip); disc(23, 90, _pdk(lip, 1.05), 22); disc(18.5, 90.2, wt, 20); drum(4, 90, 108, st); drum(7, 108, 114, lip); disc(7, 114, _pdk(lip, 1.05), 14); return; }
   if(p.k === "tree"){ drum(45, 0, 34, _pdk(wood, 0.8)); disc(45, 34, wood, 24); for(let i = 0; i < 24; i++){ const a = i/24*Math.PI*2, q = (r, b) => s.W(p.x + Math.cos(b)*r, p.y + Math.sin(b)*r, 34.2); s.quadOn(g, [q(29, a - 0.02), q(45, a - 0.013), q(45, a + 0.013), q(29, a + 0.02)], _pdk(wood, 0.78)); }
     disc(29, 34.4, _pdk(board, 0.9), 20); disc(26, 34.6, 0x4a3626, 20); edPlant(s, g, { x: p.x, y: p.y, pot: 0, h: 0.62, col: [0x5a8f45, 0x4f8440, 0x679a4e][p.seed % 3], seed: p.seed }); return; }
   if(p.k === "clock"){ boxes([[-12, 12, -12, 12, 0, 14, _pdk(board, 0.9), 0], [-8, 8, -8, 8, 14, 30, board, 1], [-3.5, 3.5, -3.5, 3.5, 30, 176, board, 2], [-9, 9, -7, 7, 176, 182, _pdk(board, 1.1), 3], [-27, 27, -9, 9, 182, 236, board, 4], [-30, 30, -11, 11, 236, 241, trim, 5], [-4, 4, -4, 4, 241, 250, trim, 6]]);
@@ -296709,7 +296738,7 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
-      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
+      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); out.push(...got);
       if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
