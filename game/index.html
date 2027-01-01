@@ -303479,7 +303479,7 @@ const MINE_COURSE = [
   { len: 1300, turn: 0.5, gap: [[620, 260]] },
   { len: 1500, turn: 1.3, beam: [1100] },
   { len: 1400, rock: [[650]], wig: [0.34, 2] },
-  { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]] },
+  { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]], side: [450, 2250] },
   { len: 1100, cp: [200], beam: [380], wig: [0.3, 1] },   // (the beam well before the switch lever: his lid up again in time to throw it)
   { len: 3400, fork: 1,
     rock: [[1400, 'L']], gap: [[900, 280, 'R'], [1680, 320, 'R'], [2500, 300, 'R']] },
@@ -303488,7 +303488,7 @@ const MINE_COURSE = [
   { len: 1000, turn: -1.6, lim: 1 },
   { len: 1900, cp: [80], rock: [[500], [1100]], gap: [[1500, 280]], turn: 1.1 },
   { len: 1400, turn: 0.9, beam: [1050], wig: [0.25, 1] },
-  { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]], wig: [0.4, 2] },
+  { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]], wig: [0.4, 2], side: [350, 1900] },
   { len: 900, turn: -0.8, lim: 1.08 },
   { len: 1300, beam: [800], wig: [0.28, 1] }
 ];
@@ -303496,7 +303496,7 @@ var MN = { on: false, st: null, T: null, gl: null };
 /* the course laid out: samples every MINE.step along its line (x, y, z, th, slope, which piece, cave, bridge, the switch's spread w),
    the lanes' gaps, rocks, lantern posts and lights */
 function mnTrack(){
-  if(MN.T) return MN.T;
+  if(MN.T) return MN.T; mnTrack.sides = [];
   const M = MINE, ss = [], gaps = [], rocks = [], cps = [], forks = [], lims = [], beams = [];
   let x = 0, y = 0, z = 0, th = 0, s = 0;
   MINE_COURSE.forEach((P, pi) => { const s0 = s, n = Math.round(P.len/M.step), z0 = z;
@@ -303512,6 +303512,7 @@ function mnTrack(){
     for(const at of P.beam || []) beams.push({ s: s0 + at });
     if(!P.cp && !P.fork) cps.push(s0 + 60);   // (a lantern post at the head of every piece: a fall costs one stretch, not the run)
     if(P.fork) forks.push({ s0, s1: s0 + P.len, def: forks.length % 2 ? 1 : -1 });
+    if(P.side) (mnTrack.sides = mnTrack.sides || []).push({ a: s0 + P.side[0], b: s0 + P.side[1] });
     if(P.lim) lims.push({ s0, s1: s0 + P.len, v: P.lim });
   });
   ss.push(Object.assign({}, ss[ss.length - 1], { x, y, s }));
@@ -303965,6 +303966,12 @@ function mnDraw(scene, dt, now){
   /* a little off to his left (C.side), never square behind: the build is painted as the city sees it, a side and his back, so the eye is put where
      that side is really in view (dead behind, the side it paints is folded away and shows as a sliver over his back) */
   const sx = -Math.sin(back.th)*C.side, sy = Math.cos(back.th)*C.side, E = [back.x + sk + sx, back.y + sy, Math.min(Math.max(back.z, me.z) + C.up + (S.stage === 'fall' ? 0 : S.z*0.5), back.z + M.H*0.72)], L = [ahead.x - sx*C.look/C.back, ahead.y - sy*C.look/C.back, ahead.z + C.lookZ + S.z*0.4];   // (him in the middle all the same)   // (the eye: Sir, 2026-12-31, uphill, "the roof hides our view" -- never above the roof over its own spot)
+  /* THE SIDE VIEW (Sir, 2027-01-01: "can we at times see it from the side view ... to pay homage"): across the big caverns the eye swings out to his
+     right and looks square at him side-on, the track running across the screen, the gaps and the jumps over them laid out flat; it eases out
+     and back over SIDE_EASE either end. Never in the drifts: there the rock is too close */
+  { const SD = mnTrack.sides.find(q => S.s > q.a - 350 && S.s < q.b + 350), ke = SD && !lb && S.stage !== 'crash' ? Math.min(1, (S.s - (SD.a - 350))/350, ((SD.b + 350) - S.s)/350) : 0, k = ke*ke*(3 - 2*ke);
+    if(k > 0){ const ux = -Math.sin(me.th), uy = Math.cos(me.th), c = Math.cos(me.th), n = Math.sin(me.th), Es = [me.x + ux*430 + c*40, me.y + uy*430 + n*40, me.z + 105 + S.z*0.6], Ls = [me.x + c*90, me.y + n*90, me.z + 55 + S.z*0.6];
+      for(let i = 0; i < 3; i++){ E[i] += (Es[i] - E[i])*k; L[i] += (Ls[i] - L[i])*k; } } }
   if(S.s - C.back < 0){ const a0 = mnAt(T, 0, 0); E[0] = a0.x + Math.cos(a0.th)*(S.s - C.back); E[1] = a0.y + Math.sin(a0.th)*(S.s - C.back); }
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + 8*Math.max(0, S.v - M.v.cruise))*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 20, z = 9000;

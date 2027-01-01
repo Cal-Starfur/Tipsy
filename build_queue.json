@@ -538,18 +538,7 @@
 "deps": [
 "josie-m3"
 ],
-"note": "Agreed, all six (Sir, 2027-01-01): bars; hoops; flaming hoops; clowns crossing with a rolling ball and a seesaw ramp; juggling pins thrown for Josie to catch; lights down, a finale of everything faster. Sir, 2027-01-01: \"maybe it gets harder per lap. Flameing hoops come to mind. What else\".",
-"group": "Season 1: to build -- Edge lands",
-"orig_group": "Edge lands",
-"status": "built"
-},
-{
-"id": "josie-ring-animals",
-"title": "Center Ring: lions, zebras, elephants and the ringmaster in the laps, and in the big top's own show",
-"deps": [
-"josie-ring-laps"
-],
-"note": "Open: what each does. Proposed: the ringmaster on a drum in the middle, turning to follow them and presenting each lap's new thing with his hat, bowing with Josie at the end; zebras cantering across in a line (lap 2); lions on stools by the flaming hoops, leaping through ahead of them (lap 3); an elephant whose trunk is a bar to go under and who sprays out a flaming hoop (lap 4 on); all of them round the ring for the finale. Sir, 2027-01-01: \"we need lions and zebras and elephants involved too and the ring leader or something I'm not sure\".",
+"note": "Open: which acts go in. Proposed: bars; hoops; flaming hoops; clowns crossing with a rolling ball and a seesaw ramp; juggling pins thrown for Josie to catch; lights down, a finale of everything faster. Sir, 2027-01-01: \"maybe it gets harder per lap. Flameing hoops come to mind. What else\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
 "status": "pending"
@@ -726,7 +715,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park, Sugar Hill (club-sugar; Sir, 2026-12-31: \"Yea barricades included\": the real houses, garages and shops in their real spots, backs finished, low street barricades on the straights and red and white on the bends, its own road look; RK34, each later club track gets the same with its own theme). To do, in order: the rest of the eleven of the Midnight Racing Club (club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road."
+"note": "Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road."
 },
 {
 "id": "picnic-park-land",
@@ -1391,16 +1380,15 @@
 },
 {
 "id": "edge-petting-farm",
-"title": "Petting farm (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips",
+"title": "Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
 "edge-ground",
 "ul-s4"
 ],
-"status": "pending",
-"orig_group": "Edge lands",
-"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Keeps its lawn; the fleet airstrip moves off it (fleet-airport). Being built now with the east edge sites."
+"status": "blocked",
+"orig_group": "Edge lands"
 },
 {
 "id": "edge-hang-gliding",
@@ -5775,7 +5763,7 @@
 },
 {
 "id": "kerb-climb-lesson",
-"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the ledge is his (Sir, 2027-01-01: \"I don't want to have to double tap it and I don't want tipsy to move automatically\"; \"hold the button to climb\"): the player drives him at it himself and HOLDS the orange kerb climb button (or Space) as he meets its face -- he climbs it, nose then back; not held, the ledge stops his wheels like a kerb and Jules says \"Almost!\"; up on its top twice by himself; then (Sir, 2027-01-01: \"curb then stairs\") Jules rides to the park's new stair set (three steps up to a deck, a handrail, a bank off its west end, in the open strip south of the bowl), pops up them, Tipsey's idea \"Stairs too?\", and he holds the button up the flight a step at a time, to the top once; Jules comes over (\"You got it!\"). One skill, Kerb Climb: kerbs, single steps and stairs. The button is live through the lesson and glows while a hold would climb. The same hold climbs shop steps in the town (the press window is gone). Jules rides regular so he faces the camera popping the ledge",
+"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the mini game -- he rolls at the ledge and two taps of the street cluster's orange kerb climb button (or Space) lift the front, then the back, as each pair of wheels meets the step; a miss bumps him back to the mat, two clean climbs win, Jules comes over (\"You got it!\") and the end card. After it Jules skates the ledge, and the snapped-board Ollie waits a cool-down (KC_COOL: 5 min, then away from the park and back)",
 "group": "Built, awaiting your test -- Season One: The Flats (build in order)",
 "deps": [
 "so-kerb-climb"
@@ -5788,16 +5776,6 @@
 {
 "id": "street-button-cluster",
 "title": "The street cluster (Sir, 2026-12-31: \"let's make it the go button from the bottom and give tipsy his break button too ... the look behind button but give it the view changes ... The hop button will be visible but ghosted until you earn it and so will the curb climb button\"): the races' four round buttons bottom right while he drives in the open -- orange KERB CLIMB (no longer automatic: one press as he meets a shop's step or the park's ledge; ghosted till he has it; the lesson's two taps), red BRAKE (from the start), purple eye CYCLE VIEW (1-2-3), teal HOP = the Ollie (ghosted till won; replaces the pink Ollie pill). Keys: Space climb, Shift hop, C view, down/S brake. The action pills sit above it while it shows",
-"group": "Built, awaiting your test -- Season One: The Flats (build in order)",
-"deps": [
-"kerb-climb-lesson"
-],
-"status": "built",
-"orig_group": "Season One: The Flats (build in order)"
-},
-{
-"id": "stair-climb",
-"title": "Stair Climb: folded into Kerb Climb's lesson (Sir, 2027-01-01: \"It should just be part of what he's learning in this session, curb then stairs\") -- no separate skill: after the ledge, the park's stair set (KC_STAIR), held up a step at a time; a flight anywhere (a shop front with more than one tread, e.g. Palmline Savings, not placed on the street at present) climbs the same way with Kerb Climb",
 "group": "Built, awaiting your test -- Season One: The Flats (build in order)",
 "deps": [
 "kerb-climb-lesson"
@@ -6910,23 +6888,13 @@
 },
 {
 "id": "fleet-housing-by-slice",
-"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); a fleet airport for the air taxi, delivery plane and cargo drone, its site still to choose (fleet-airport); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
+"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); an airstrip on Scooter Row's east edge with hangars on the block beside it (air taxi, delivery plane, cargo drone); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
 "spec": "docs/fleet-unlock-and-housing.md",
 "group": "Season 1: to build -- Fleet and missions",
 "deps": [],
 "status": "pending",
 "orig_group": "Fleet and missions",
-"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449. Needs Sir's yes on each site. The airstrip came off the east lawn 2027-01-01: the petting farm has it"
-},
-{
-"id": "fleet-airport",
-"title": "Fleet airport: a runway and hangars for the air taxi, delivery plane and cargo drone -- NEEDS A SITE (its east edge lawn went to the petting farm)",
-"spec": "docs/fleet-unlock-and-housing.md",
-"group": "Waiting on your decision -- Needs Sir",
-"deps": [],
-"status": "blocked",
-"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Was planned on x 110260-113060, y 21161-24639 with hangars on block plb105818,22700. Choose the site on the city map first; it needs a plane hangar kit and a runway.",
-"orig_group": "Needs Sir"
+"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449 / plb105818,22700 and the east lawn x 110260-113060, y 21161-24639. Needs Sir's yes on each site"
 },
 {
 "id": "mt-byways",
@@ -7257,12 +7225,12 @@
 },
 {
 "id": "hills-firewatch",
-"title": "Fire watch stations: four lookout towers along the high plateau, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails",
+"title": "Fire watch stations: four lookout towers along the high plateau and the east range, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails",
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "built",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 1 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01 (HS_SITES fw1-fw4): Ridge Watch (37500, -8800), Palma Watch (63000, -10900), Creek Watch (90800, -10500), Mirador Watch (110600, -8900). All on the plateau: the east range is flat rock, no height to watch from."
+"status": "pending",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 1 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
 },
 {
 "id": "hills-ranch",
@@ -7270,8 +7238,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "built",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 2 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01 (HS_SITES ranch, 104400, -14300): off the Traverse by Ranch Road."
+"status": "pending",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 2 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
 },
 {
 "id": "hills-timberline",
@@ -7328,26 +7296,15 @@
 "note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 8 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
 },
 {
-"id": "nw-hackers",
-"title": "The hackers and their raid bots: a gang that drives knock-off Tipsey-model bots on raids by remote from a van (SHIFT_GANGS.hackers, raidBotSkin) -- OPEN decision: their own shift (proposed at the Tipsey Fleet Heavy Yard, after the fleet's batteries) or a wildcard that hacks into the other shifts",
-"spec": "Sir, 2026-12-31: \"What about a group of robots too that go on raids remote controlled by a group of hackers\"; \"We can catch the hackers later in the game but let's build them out too.\"",
-"group": "Night Watch shifts in the new hoods",
+"id": "mt-mine-side",
+"title": "Old Seam Mine: side view across the big caverns (the camera swings out to his right, the trestles and jumps across the screen)",
+"spec": "Sir, 2027-01-01: \"Can we at times see it from the side view ... to pay homage?\"",
+"group": "mt",
 "deps": [
-"t-watch"
+"mt-mine"
 ],
-"status": "blocked",
-"note": "Gang and bots drawn 2026-12-31 (line-up: node tools/review/shift_gangs.js --only hackers). The bots are netted or zapped one by one; the hackers never come near Tipsey."
-},
-{
-"id": "nw-hackers-catch",
-"title": "Catch the hackers: a later mission that finds the van and the hackers who drive the raid bots",
-"spec": "Sir, 2026-12-31: \"What about a group of robots too that go on raids remote controlled by a group of hackers\"; \"We can catch the hackers later in the game but let's build them out too.\"",
-"group": "Night Watch shifts in the new hoods",
-"deps": [
-"nw-hackers"
-],
-"status": "pending",
-"note": "Sir, 2026-12-31: \"We can catch the hackers later in the game\". Its keepsake (trophies.md): the hackers' antenna or a cracked controller."
+"status": "done",
+"note": "MINE_COURSE side: [a, b] on the two cavern pieces; eased in/out over 350"
 }
 ],
 "meta": {
