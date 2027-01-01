@@ -224116,7 +224116,10 @@ WILD_TOWN.fly = { owl: { up: 0.12, max: 260 }, goose: { up: 0.06, max: 140 } };
 let _wildTown = null;
 /* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
    the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
-function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
+/* (the solar farm's hill and the east half of the self-storage's lot are land surfaceAt has no name for -- 'void' -- so the crew's test shuts
+   them: inside those two, clear of what is solid is enough) */
+function wildSiteGround(scene, x, y){ const H = ehAt(x, y, -40), E = H || edgeEastAt(x, y, -40); return !!E && (E.id === 'solarfarm' || E.id === 'storage') && !scene.ow.world.solidAt(x, y, RESCUE_WALK.r); }
+function wildCanStand(scene, x, y, kind){ return (rescueWalkable(scene, x, y) || wildSiteGround(scene, x, y)) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
 function wildTownHourIn(kind, A){
   if(A && A.hours){ const L = nightLevel(); return A.hours === 'any' ? true : A.hours === 'night' ? L >= 0.5 : L < 0.5; }   // (the rest of the critters: their own hours)
   if(A && A.day) return true;   // (out on the mountain trails, the deer and the rabbits are about by day: MT_WILD)
@@ -224169,6 +224172,16 @@ function wildTownPlan(scene){
   try { const V = EDGE_SITES.find(e => e.id === 'vineyard'); if(V) for(const f of [0.25, 0.6, 0.85]) home('jackrabbit', V.x0 + (V.x1 - V.x0)*f, (V.y0 + EDGE.y1)/2, 320, 'day'); } catch(e){}
   try { const HG = harborGeo(); HG.fingers.forEach((f, i) => { if(i % 2 === 0) home('sealion', f.x0 + 30, f.y1 - 20, 90, 'any'); }); (HG.rocks || []).slice(0, 4).forEach(r => home('otter', r.x, r.y, (r.r || 60) + 80, 'any')); } catch(e){}
   try { const B = beachGeoOf(G); for(const f of [0.2, 0.45, 0.7, 0.9]){ const x = B.xSea + (B.xIn - B.xSea)*0.35, y = B.yTop + (B.ySouth - B.yTop)*f; home('crab', x, y, 260, 'any'); } } catch(e){}
+  /* (the edge lands' two, Sir, 2027-01-01: "where they would be naturally") THE SOLAR FARM: jackrabbits by day on its open grass -- the gaps in the
+     tables where the rock comes through (EHS_GAP), the meadow under the tracker rows, the top terrace -- and owls at night hunting the same grass, by
+     the pylons' line and the gaps. THE SELF-STORAGE, at night: raccoons and rats down the lanes between the rows, at their open east end and in the yard by the gate, skunks along its south fence and
+     the yard by the gate. Each keeps to where it can stand: round the tables, banks, units and fences (wildCanStand) */
+  try { if(STREETPLAN.on && EH_SITES.some(s => s.id === 'solarfarm')){
+      for(const i of [0, 1, 2, 3, 4, 5]) home('jackrabbit', EHS_GAP[i][0], EHS_GAP[i][1], 420, 'day'); home('jackrabbit', 121000, 32150, 420, 'day'); home('jackrabbit', 125600, 41300, 480, 'day');
+      for(const i of [0, 1, 3, 4]) home('owl', EHS_GAP[i][0] + 60, EHS_GAP[i][1] + 40, 360, 'night'); home('owl', EHS.pylons[1][0] - 160, EHS.pylons[1][1], 320, 'night'); } } catch(e){}
+  try { if(STREETPLAN.on && EDGE_EAST.some(s => s.id === 'storage')){
+      patch('raccoon', 110980, 82155, 300); patch('raccoon', 111430, 82580, 240); home('rat', 110760, 82525, 200, 'night'); home('rat', 111430, 82200, 160, 'night'); home('rat', 110980, 81620, 190, 'night');
+      home('skunk', 110920, 82880, 300, 'night'); home('skunk', 111240, 81640, 240, 'night'); } } catch(e){}
   return (_wildTown = out);
 }
 function wildTownStep(scene, A, dt, t){
