@@ -298211,18 +298211,19 @@ function planShopPainted(h, fn){
    A wing: { quad (front start, front end, back end, back start; the street on the side `rv`), dv, rv, len, h, x, y, key, free, look, seed } on h.wings */
 const PLAN_WING = { least: 46, reach: 620, alone: 230, tall: 176, z: 1.95, win: 104, skin: 12 };
 const planRoofOf = h => PLAN_SHOPS.roof[h.lib] || [150, null, 160, 4, 0, null, 115];
-function planCornerWings(got, { at, LEN, inside, apart, taken }){
+function planCornerWings(got, { at, LEN, inside, apart, taken }, left){   // (left: the second go, for the sides no wedge or fill took)
   const L = got.slice().sort((p, q) => p.ua - q.ua), n = L.length, ok = Q => { for(let i = 0; i < 4; i++){ const a = Q[i], b = Q[(i + 1) % 4], c = Q[(i + 2) % 4]; if((b[0] - a[0])*(c[1] - b[1]) - (b[1] - a[1])*(c[0] - b[0]) < 1) return false; }
     const m = [0, 1].map(k => (Q[0][k] + Q[1][k] + Q[2][k] + Q[3][k])/4), S = Q.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1; return [q[0] + (m[0] - q[0])*4/l, q[1] + (m[1] - q[1])*4/l]; });
     return inside(S) && !taken.some(t => !apart(t, S)); };
   const put = (c, side, Q, dv, rv, len, free, skin) => {
       const w = { quad: Q, dv, rv, len, free, side, skin: !!skin, h: (skin ? Math.min(planRoofOf(c)[0], PLAN_WING.tall) : planRoofOf(c)[0])*PLAN_WING.z, x: (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0])/4, y: (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1])/4,
         look: skin ? 1 + hashStr(c.shop.name + side) % 2 : hashStr(c.shop.name + side) % 3, seed: hashStr(c.shop.name + "|" + side) >>> 0, tag: c.shop.name + "|" + side }; w.r = Math.max(...Q.map(q => Math.hypot(q[0] - w.x, q[1] - w.y)));
+      (c.did || (c.did = [0, 0]))[side] = 1;
       if(!skin){ const k = side ? Q[3] : Q[2], d = -((k[0] - c.ux)*c.e.rv.x + (k[1] - c.uy)*c.e.rv.y)/c.sc, J = c.join || (c.join = [0, 0]), up = c.e.dv.x + c.e.dv.y > 0; J[(side ? 1 : 0) ^ (up ? 0 : 1)] = d; }   // (the shop's own coping stops where the wing's roof carries on: ROOF_JOIN)
       (c.wings || (c.wings = [])).push(w); taken.push(Q); c.wr = Math.max(c.wr || 0, Math.hypot(w.x - c.cx, w.y - c.cy) + w.r); };
   const D = h => h.sh.dd*h.sc, pt = (h, a, b) => [h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b];
-  for(let i = 0; i < n; i++) for(const side of [1, 0]){ const c = L[i]; if(!c.corner) continue;                       // (side 1: on past it; 0: before it)
-    const m = L[(i + (side ? 1 : n - 1)) % n], g = m === c ? Infinity : (((side ? m.ua - c.ub : c.ua - m.ub) % LEN) + LEN) % LEN, near = g < PLAN_WING.reach;
+  for(let i = 0; i < n; i++) for(const side of [1, 0]){ const c = L[i]; if(!c.corner || c.did && c.did[side]) continue;   // (side 1: on past it; 0: before it)
+    const m = L[(i + (side ? 1 : n - 1)) % n], g = m === c ? Infinity : (((side ? m.ua - c.ub : c.ua - m.ub) % LEN) + LEN) % LEN, near = g < PLAN_WING.reach; if(!near && !left) continue;
     if(near && m.corner && !side) continue;                                                                            // (between two corners: the first's)
     let long = PLAN_WING.alone;                                                                                       // (no shop of its own street next to it: on to whatever stands there -- the side of a shop round the next corner)
     if(!near){ const u0 = side ? c.ub : c.ua, sg = side ? 1 : -1, p0 = at(u0), p1 = at(u0 + sg*60), l1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, d = [(p1[0] - p0[0])/l1, (p1[1] - p0[1])/l1], nx = -d[1]*sg, ny = d[0]*sg;
@@ -298240,13 +298241,69 @@ function planCornerWings(got, { at, LEN, inside, apart, taken }){
 put(c, side, Q, dv, rv, len, !near); done = true; break; }
     if(done) break; }
     /* (no wedge to fill, its side stands open to the walk: the side dressed as a shopfront, a front PLAN_WING.skin deep down the wall) */
-    if(!done && (!near || g > 200)){ const k = side ? 1 : -1, o = PLAN_WING.skin, a = side ? c.u.w : 0, out = { x: c.e.dv.x*k, y: c.e.dv.y*k }, len = D(c) - 6, P0 = b => pt(c, a + k*o, b), P1 = b => pt(c, a + k*0.5, b);
+    if(left && !done && (!near || g > 200)){ const k = side ? 1 : -1, o = PLAN_WING.skin, a = side ? c.u.w : 0, out = { x: c.e.dv.x*k, y: c.e.dv.y*k }, len = D(c) - 6, P0 = b => pt(c, a + k*o, b), P1 = b => pt(c, a + k*0.5, b);
       const Q = side ? [P0(-1), P0(-1 - len), P1(-1 - len), P1(-1)] : [P0(-1 - len), P0(-1), P1(-1), P1(-1 - len)]; if(ok(Q)) put(c, side, Q, { x: -out.y, y: out.x }, out, len, true, true); } }
+}
+/* THE FILL KIT (Sir, 2026-12-31, the bare end of a block beside a sushi bar circled: "This shop should fill this space"; two corner shops jammed askew
+   into one narrow end: "a jumble mess we need to figure out how to kit this shape too"). Where a shop has bare ground beside it or behind it out to a
+   street, its own building grows to fill it: planShopFills starts from a block of ground against that side of the shop and cuts it to its place -- by the
+   block's edge (PLAN_FILL.in back from it), then by each neighbour's wall -- so it can be any shape: the tip of a wedge, the whole end of a narrow
+   block, right through to the street behind. Every edge on a street is a shopfront; a sharp corner between two of them is cut off for a door.
+   Two corner shops at one narrow end are joined the same way: the gap between them filled out to the street, so the end is one straight front with a door at each corner.
+   A fill is a wing (h.wings) whose `quad` has any number of sides, with `tags` for each: s a street front, d the corner door, m against its
+   shop, n against a neighbour, o open. */
+const PLAN_FILL = { in: 2, off: 1.5, reach: 950, back: 430, deep: [0, 170, 340, 700], least: 4200, thin: 36, street: 44, most: 330000, bay: 270, door: 80, turn: 0.75, walk: 70 };   // (walk: kept clear before every shop's front)
+function planShopFills(got, { b, inB, P, apart, taken, base }){
+  const C = PLAN_FILL, len = (p, q) => Math.hypot(q.a - p.a, q.b - p.b), D = h => h.sh.dd*h.sc;
+  const cut = (S, na, nb, c, t) => { const o = []; for(let i = 0; i < S.length; i++){ const p = S[i], q = S[(i + 1) % S.length], dp = na*p.a + nb*p.b - c, dq = na*q.a + nb*q.b - c; if(dp <= 0) o.push(p);
+      if((dp <= 0) !== (dq <= 0)){ const k = dp/(dp - dq); o.push({ a: p.a + (q.a - p.a)*k, b: p.b + (q.b - p.b)*k, t: dp <= 0 ? t : p.t }); } }
+    return o.filter((p, i) => len(p, o[(i + 1) % o.length]) > 0.4); };
+  const area = S => { let r = 0; S.forEach((p, i) => { const q = S[(i + 1) % S.length]; r += p.a*q.b - q.a*p.b; }); return Math.abs(r)/2; }, edge = (S, t) => S.reduce((r, p, i) => r + (t.includes(p.t) ? len(p, S[(i + 1) % S.length]) : 0), 0);
+  /* how much of p-q is inside S by more than e */
+  const within = (S, p, q, e) => { let t0 = 0, t1 = 1; for(let i = 0; i < S.length; i++){ const u = S[i], v = S[(i + 1) % S.length], l = len(u, v) || 1, na = -(v.b - u.b)/l, nb = (v.a - u.a)/l, dp = na*(p.a - u.a) + nb*(p.b - u.b) + e, dq = na*(q.a - u.a) + nb*(q.b - u.b) + e;
+      if(dp > 0 && dq > 0) return 0; if(dp > 0) t0 = Math.max(t0, dp/(dp - dq)); else if(dq > 0) t1 = Math.min(t1, dp/(dp - dq)); } return Math.max(0, t1 - t0)*len(p, q); };
+  const grow = (h, where, reach) => {   // (where: 0 before it along the street, 1 on past it, 2 behind it)
+    const w = h.u.w, d = D(h), dv = h.e.dv, rv = h.e.rv, loc = q => ({ a: (q[0] - h.ux)*dv.x + (q[1] - h.uy)*dv.y, b: (q[0] - h.ux)*rv.x + (q[1] - h.uy)*rv.y }), out = p => [h.ux + dv.x*p.a + rv.x*p.b, h.uy + dv.y*p.a + rv.y*p.b];
+    let ol = b.poly.map(loc), ar = 0; ol.forEach((p, i) => { const q = ol[(i + 1) % ol.length]; ar += p.a*q.b - q.a*p.b; }); if(ar > 0) ol = ol.reverse();   // (round the way a fill's own edges go)
+    const E = ol.map((p, i) => { const q = ol[(i + 1) % ol.length], l = len(p, q) || 1, na = -(q.b - p.b)/l, nb = (q.a - p.a)/l; return { p, q, na, nb, c: na*p.a + nb*p.b - C.in, l }; }).filter(e => e.l > 0.5);
+    const N = taken.map((Q, i) => ({ Q: Q.map(loc), own: i >= base })).concat(got.filter(k => k !== h).map(k => ({ Q: [[2, 0], [k.u.w - 2, 0], [k.u.w - 2, C.walk], [2, C.walk]].map(([a, c]) => loc([k.ux + k.e.dv.x*a + k.e.rv.x*c, k.uy + k.e.dv.y*a + k.e.rv.y*c])), own: false }))).filter(n => n.Q.some(q => Math.abs(q.a - w/2) < 2400 && Math.abs(q.b) < 2400)), mid = where === 2 ? { a: w/2, b: -d } : { a: where ? w : 0, b: -d/2 };
+    const from = (a0, a1, b0, b1) => { let S = [{ a: a0, b: b1, t: where === 2 ? "m" : "s" }, { a: a1, b: b1, t: where === 0 ? "m" : "o" }, { a: a1, b: b0, t: "o" }, { a: a0, b: b0, t: where === 1 ? "m" : "o" }];
+      for(let k = 0; k < 24 && S.length > 2; k++){ let best = null, bd = Infinity; for(const e of E){ const g = { a: e.p.a - e.na*C.in, b: e.p.b - e.nb*C.in }, j = { a: e.q.a - e.na*C.in, b: e.q.b - e.nb*C.in }; if(within(S, g, j, 0.6) < 0.5) continue;
+          const t = Math.max(0, Math.min(1, ((mid.a - g.a)*(j.a - g.a) + (mid.b - g.b)*(j.b - g.b))/(e.l*e.l))), q = Math.hypot(g.a + (j.a - g.a)*t - mid.a, g.b + (j.b - g.b)*t - mid.b); if(q < bd){ bd = q; best = e; } }
+        if(!best) break; S = cut(S, best.na, best.nb, best.c, "s"); }
+      for(let k = 0; k < 24 && S.length > 2; k++){ let hit = null, hd = Infinity; for(const n of N){ const on = n.Q.some((p, i) => within(S, p, n.Q[(i + 1) % n.Q.length], 0.8) > 0.8) || n.Q.some(p => S.every((u, i) => { const v = S[(i + 1) % S.length], l = len(u, v) || 1; return (-(v.b - u.b)*(p.a - u.a) + (v.a - u.a)*(p.b - u.b))/l < -0.8; })) || indIn(n.Q.map(p => [p.a, p.b]), S.reduce((r, p) => r + p.a, 0)/S.length, S.reduce((r, p) => r + p.b, 0)/S.length); if(!on) continue;
+          const q = Math.min(...n.Q.map(p => Math.hypot(p.a - mid.a, p.b - mid.b))); if(q < hd){ hd = q; hit = n; } }
+        if(!hit) break; const Q = hit.Q, m = { a: Q.reduce((r, q) => r + q.a, 0)/Q.length, b: Q.reduce((r, q) => r + q.b, 0)/Q.length }, L = Q.map((p, i) => { const q = Q[(i + 1) % Q.length], l = len(p, q) || 1; let na = (q.b - p.b)/l, nb = -(q.a - p.a)/l; if(na*(m.a - p.a) + nb*(m.b - p.b) < 0){ na = -na; nb = -nb; } return [na, nb]; }).concat([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+        let best = null, bs = -1; for(const [na, nb] of L){ const c = Math.min(...Q.map(q => na*q.a + nb*q.b)) - C.off, T = cut(S, na, nb, c, hit.own ? "n" : "o"); if(T.length < 3 || edge(T, "m") < 40) continue; const v = edge(T, "sd")*(hit.own ? 240 : 30) + area(T);   /* (not a slice along the front of a lot kept for something else) */ if(v > bs){ bs = v; best = T; } }
+        if(!best) return null; S = best; }
+      return S.length > 2 ? S : null; };
+    const good = S => { if(!S || area(S) < C.least || area(S) > C.most || edge(S, "s") < C.street || edge(S, "m") < 40) return false;
+      for(let i = 0; i < S.length; i++){ const p = S[i], q = S[(i + 1) % S.length], l = len(p, q), na = (q.b - p.b)/l, nb = -(q.a - p.a)/l; if(Math.max(...S.map(v => na*(v.a - p.a) + nb*(v.b - p.b))) < C.thin) return false; }
+      const a0 = Math.min(...S.map(p => p.a)), a1 = Math.max(...S.map(p => p.a)), b0 = Math.min(...S.map(p => p.b)), b1 = Math.max(...S.map(p => p.b)), W = S.map(out), ma = S.reduce((r, p) => r + p.a, 0)/S.length, mb = S.reduce((r, p) => r + p.b, 0)/S.length;
+      for(const p of S){ const q = out({ a: p.a + (ma - p.a)*0.02, b: p.b + (mb - p.b)*0.02 }); const v = planSurface(P, q[0], q[1]); if(!inB(q[0], q[1]) || v && v !== "sidewalk") return false; }   // (its wall on the walk's own edge: a hair over is no harm)
+      const nigh = (a, c) => S.some((p, i) => { if(p.t !== "s") return false; const q = S[(i + 1) % S.length]; return volSegDist(a, c, [p.a, p.b, q.a, q.b]).d < 34; });
+      for(let a = a0 + 15; a < a1; a += 45) for(let c = b0 + 15; c < b1; c += 45){ const q = out({ a, b: c }); if(!indIn(W, q[0], q[1])) continue; const v = planSurface(P, q[0], q[1]); if(!inB(q[0], q[1]) || v && (v !== "sidewalk" || !nigh(a, c))) return false; }
+      return true; };
+    let S = null; if(where === 2){ for(const r of [C.back, 300]){ const T = from(1, w - 1, -d - r, -d); if(T && good(T) && !T.some((p, i) => p.t === "o" && p.b < -d - r + 1 && len(p, T[(i + 1) % T.length]) > 20)){ S = T; break; } } if(S && edge(S, "s") < 80) S = null; }
+    else for(const r of [reach, 700, 430, 260, 150]){ const T = C.deep.map(x => where ? from(w, w + r, -d - x, 0) : from(-r, 0, -d - x, 0)).map(T => T && good(T) ? T : null), most = Math.max(...T.map(T => T ? edge(T, "s") : 0)); if(!most) continue; S = T.find(T => T && edge(T, "s") > most - Math.max(30, most*0.06)); break; }
+    if(!S) return false;
+    /* (a sharp corner between two street fronts cut off: the door) */
+    for(let i = 0, n = S.length, cutd = false; i < n && !cutd; i++){ const o = S[(i + n - 1) % n], p = S[i], q = S[(i + 1) % n]; if(o.t !== "s" || p.t !== "s") continue; const l0 = len(o, p), l1 = len(p, q), dot = ((p.a - o.a)*(q.a - p.a) + (p.b - o.b)*(q.b - p.b))/(l0*l1), th = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot))); if(Math.PI - th < C.turn) continue;
+      const k = C.door/2/Math.sin(th/2); if(k > l0*0.6 || k > l1*0.6) continue; cutd = true;
+      S.splice(i, 1, { a: p.a + (o.a - p.a)*k/l0, b: p.b + (o.b - p.b)*k/l0, t: "d" }, { a: p.a + (q.a - p.a)*k/l1, b: p.b + (q.b - p.b)*k/l1, t: "s" }); }
+    const Q = S.map(out), x = Q.reduce((r, q) => r + q[0], 0)/Q.length, y = Q.reduce((r, q) => r + q[1], 0)/Q.length, r = Math.max(...Q.map(q => Math.hypot(q[0] - x, q[1] - y))); Q.m = [x, y, r];
+    let f = -1, fl = 0; S.forEach((p, i) => { const l = len(p, S[(i + 1) % S.length]); if(p.t === "s" && l > fl){ fl = l; f = i; } }); const f1 = Q[(f + 1) % Q.length], fd = { x: (f1[0] - Q[f][0])/fl, y: (f1[1] - Q[f][1])/fl };
+    (h.wings || (h.wings = [])).push({ quad: Q, tags: S.map(p => p.t), fill: true, dv: fd, rv: { x: fd.y, y: -fd.x }, len: fl, free: true, side: where, h: planRoofOf(h)[0]*PLAN_WING.z, x, y, r, area: area(S), look: hashStr(h.shop.name + where) % 3, seed: hashStr(h.shop.name + "|f" + where) >>> 0, tag: h.shop.name + "|f" + where });
+    (h.did || (h.did = [0, 0]))[where] = 1; taken.push(Q); h.wr = Math.max(h.wr || 0, Math.hypot(x - h.cx, y - h.cy) + r);
+    if(where < 2){ const J = h.join || (h.join = [0, 0]), up = dv.x + dv.y > 0; let m = 0; S.forEach((p, i) => { if(p.t === "m") m = Math.max(m, -p.b, -S[(i + 1) % S.length].b); }); J[(where ? 1 : 0) ^ (up ? 0 : 1)] = m; }
+    return true; };
+  for(const c of [true, false]) for(const h of got) if(!!h.corner === c) for(const side of [1, 0]) if(!(h.did && h.did[side])) grow(h, side, C.reach);
+  for(const c of [true, false]) for(const h of got) if(!!h.corner === c) grow(h, 2);
 }
 /* the wing a point is in or within R of (or null) */
 function planWingAt(h, x, y, R){
   for(const w of h.wings || []) if(Math.hypot(x - w.x, y - w.y) < w.r + R){ if(indIn(w.quad, x, y)) return w;
-    if(R > 0) for(let i = 0; i < 4; i++){ const p = w.quad[i], q = w.quad[(i + 1) % 4]; if(volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d < R) return w; } }
+    if(R > 0) for(let i = 0, n = w.quad.length; i < n; i++){ const p = w.quad[i], q = w.quad[(i + 1) % n]; if(volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d < R) return w; } }
   return null;
 }
 /* one wing drawn: its roof, then the walls the eye sees, back to front */
@@ -298255,21 +298312,34 @@ function planWingDraw(s, g, h, w){
   const face = (a, b) => { const l = wide(a, b) || 1, dx = (b[0] - a[0])/l, dy = (b[1] - a[1])/l, at = (t, z, o) => s.W(a[0] + dx*t + dy*o, a[1] + dy*t - dx*o, z);
     return { l, sees: dy - dx > 0.02, at, q: (t0, t1, za, zb, col, o, al) => s.quadOn(g, [at(t0, za, o || 0), at(t1, za, o || 0), at(t1, zb, o || 0), at(t0, zb, o || 0)], col, al === undefined ? 1 : al),
       lid: (t0, t1, z, o0, o1, col) => s.quadOn(g, [at(t0, z, o0), at(t1, z, o0), at(t1, z, o1), at(t0, z, o1)], col) }; };
-  const F = [0, 1, 2, 3].map(i => face(Q[i], Q[(i + 1) % 4])), light = _pdk(wall, 1.16), RF = planRoofOf(h), tone = c => planShopTone(h.shop)(hex(c)), roof = RF[1] ? tone(RF[1]) : 0xb9b6ac, cc = RF[5] ? tone(RF[5]) : _pdk(trim, 0.95);
+  const nQ = Q.length, T = w.tags || (w.side ? ["s", w.free ? "o" : "n", "o", "m"] : ["s", "m", "o", w.free ? "o" : "n"]), F = Q.map((q, i) => face(q, Q[(i + 1) % nQ])), light = _pdk(wall, 1.16), RF = planRoofOf(h), tone = c => planShopTone(h.shop)(hex(c)), roof = RF[1] ? tone(RF[1]) : 0xb9b6ac, cc = RF[5] ? tone(RF[5]) : _pdk(trim, 0.95);
   /* the roof: the shop's own deck carried on -- its height, its colour, no line where they meet (ROOF_JOIN), its coping along the open edges only */
-  const mine = w.side ? 3 : 1, over = (q, t) => { const l = wide(q, [h.cx, h.cy]) || 1; return [q[0] + (h.cx - q[0])*t/l, q[1] + (h.cy - q[1])*t/l]; };   // (mine: the side against the shop)
-  s.quadOn(g, Q.map((q, i) => { const p = !w.skin && (i === mine || i === (mine + 1) % 4) ? over(q, 3) : q; return s.W(p[0], p[1], z1); }), w.skin ? _pdk(trim, 0.95) : roof);
-  if(!w.skin){ const f = F[0]; f.lid(0, f.l, z1, -6.5, 0, _pdk(roof, 1.1)); f.lid(0, f.l, z1, -8.5, -6.5, _pdk(roof, 0.82));
-    for(const i of [1, 2, 3]) if(i !== mine && (i === 2 || w.free) && F[i].l > 24){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.08)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.84)); }
-    if(w.r > 110){ const L = f.l; for(let t = 125; t < L - 60; t += 125){ const n = Math.min(60, w.r*0.45); f.lid(t - 1, t + 1, z1, -n, -9, _pdk(roof, 0.9)); } } }
+  const over = (q, t) => { const l = wide(q, [h.cx, h.cy]) || 1; return [q[0] + (h.cx - q[0])*t/l, q[1] + (h.cy - q[1])*t/l]; };
+  s.quadOn(g, Q.map((q, i) => { const p = !w.skin && (T[i] === "m" || T[(i + nQ - 1) % nQ] === "m") ? over(q, 3) : q; return s.W(p[0], p[1], z1); }), w.skin ? _pdk(trim, 0.95) : roof);
+  if(!w.skin){ const f = F[0]; for(let i = 0; i < nQ; i++) if(T[i] === "s" || T[i] === "d"){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.1)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.82)); }
+    for(let i = 0; i < nQ; i++) if(T[i] === "o" && F[i].l > 24){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.08)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.84)); }
+    if(w.fill){ if(w.area > 30000) planFillRoof(s, g, w, roof, z1); }
+    else if(w.r > 110){ const L = f.l; for(let t = 125; t < L - 60; t += 125){ const n = Math.min(60, w.r*0.45); f.lid(t - 1, t + 1, z1, -n, -9, _pdk(roof, 0.9)); } } }
   /* the back and the ends */
-  for(const i of [2, 1, 3]){ const f = F[i]; if(!f.sees || f.l < 3) continue; const k = i === 2 ? 0.86 : 0.78; f.q(0, f.l, 0, z1, _pdk(wall, k)); f.q(0, f.l, 0, 16, _pdk(wall, k*0.7));
-    if((i === 2 || w.free) && f.l > 110){ const m = f.l/2; f.q(m - 34, m + 34, Z(84), Z(130), _pdk(wall, 0.6), 0.4); f.q(m - 29, m + 29, Z(87), Z(127), 0x4a5a64, 0.6); f.q(m - 1.5, m + 1.5, Z(87), Z(127), _pdk(wall, 0.6), 0.8); f.lid(m - 38, m + 38, Z(84), 0.8, 6, _pdk(wall, 1.1)); }
+  for(let i = 0; i < nQ; i++){ const f = F[i]; if(!f.sees || f.l < 3 || T[i] === "s" || T[i] === "d") continue; const dx = Q[(i + 1) % nQ][0] - Q[i][0], dy = Q[i][1] - Q[(i + 1) % nQ][1], k = dx > dy ? 0.86 : 0.78; f.q(0, f.l, 0, z1, _pdk(wall, k)); f.q(0, f.l, 0, 16, _pdk(wall, k*0.7));
+    if(T[i] === "o" && f.l > 110){ const m = f.l/2; f.q(m - 34, m + 34, Z(84), Z(130), _pdk(wall, 0.6), 0.4); f.q(m - 29, m + 29, Z(87), Z(127), 0x4a5a64, 0.6); f.q(m - 1.5, m + 1.5, Z(87), Z(127), _pdk(wall, 0.6), 0.8); f.lid(m - 38, m + 38, Z(84), 0.8, 6, _pdk(wall, 1.1)); }
     f.q(0, f.l, z1 - 9, z1, _pdk(trim, 0.8), 0.5); }
-  const f = F[0], L = f.l; if(!f.sees) return;
+  const mid = i => Q[i][0] + Q[i][1] + Q[(i + 1) % nQ][0] + Q[(i + 1) % nQ][1];
+  for(const fi of Q.map((_, i) => i).filter(i => (T[i] === "s" || T[i] === "d") && F[i].sees && F[i].l > 3).sort((i, j) => mid(i) - mid(j))){ const f = F[fi], L = f.l;
   /* the front: riser, band, glass, board and cornice at the corner shop's own heights */
   f.q(0, L, 0, z1, wall); f.q(0, L, 0, Z(122), light, 4); f.lid(0, L, Z(122), 0, 4, _pdk(trim, 1.08)); f.q(0, L, 0, Z(16), _pdk(wall, 0.72), 4.4);
-  const m0 = 16, span = L - 2*m0, panel = w.look === 2 && span > 190 ? Math.min(150, span*0.42) : 0, ws = span - panel, n = Math.max(1, Math.round(ws/(PLAN_WING.win + 14))), pw = (ws - (n - 1)*14)/n, px0 = w.side ? L - m0 - panel : m0, x0 = w.side ? m0 : m0 + panel + (panel ? 14 : 0);
+  if(T[fi] === "d"){ const m = L/2, t0 = Math.max(6, m - 31), t1 = Math.min(L - 6, m + 31), zt = Z(88), tr = Z(106); f.q(t0 - 5, t1 + 5, 0, tr + 6, _pdk(trim, 0.92), 4.6); f.q(t0, t1, zt + 4, tr, 0x6d8a98, 4.9);   // (the corner door: two glazed leaves under a light)
+    for(const [a, b] of [[t0, m - 1], [m + 1, t1]]){ f.q(a, b, 2, zt, board, 4.9); f.q(a + 5, b - 5, Z(24), zt - 7, 0x3a4248, 5.1); f.q(a + 5, b - 5, Z(24), zt - 7, 0x9fc0cc, 5.2, 0.35); } f.q(m - 5, m - 2.5, Z(36), Z(48), 0xe8d9a8, 5.6); f.q(m + 2.5, m + 5, Z(36), Z(48), 0xe8d9a8, 5.6); f.lid(t0 - 5, t1 + 5, 2, 4.6, 16, 0xa9a297); f.q(t0 - 5, t1 + 5, 0, 2, 0x8d877c, 16); }
+  const nb = T[fi] === "d" ? 0 : w.fill ? Math.max(1, Math.round(L/PLAN_FILL.bay)) : 1, whole = f; for(let bay = 0; bay < nb; bay++) planWingBay(whole, L*bay/nb, L/nb, (w.look + bay + (w.fill ? fi : 0)) % 3, bay % 2 === 0);
+  /* the floors over the shop: a belt course over the ground floor, then rows of sashes in the trim */
+  if(z1 > Z(240)){ f.q(0, L, Z(158), Z(166), cc, 5); f.lid(0, L, Z(166), 0, 5, _pdk(cc, 1.1)); const top = z1/PLAN_WING.z, N = Math.max(1, Math.round((top - 172)/92)), H = (top - 172)/N, n = Math.max(1, Math.floor((L - 30)/78)), st = (L - 30)/n;
+    for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
+      f.q(a - 5, b + 5, za - 4, zb + 6, _pdk(trim, 0.92), 1); f.q(a, b, za, zb, 0x55707e, 1.4); f.q(a, b, m, zb, 0x6d8a98, 1.5); f.q(t - 1.2, t + 1.2, za, zb, trim, 2); f.q(a, b, m - 1.6, m + 1.6, trim, 2); f.lid(a - 7, b + 7, za - 4, 1, 6, _pdk(trim, 1.1)); f.q(a - 7, b + 7, za - 9, za - 4, _pdk(trim, 0.82), 6); } }
+  /* the cornice: the shop's own, its colour, height and set, run a little on past each end so the two are one */
+  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));
+  }
+  function planWingBay(F0, off, L, look, named){ const f = { l: L, at: (t, z, o) => F0.at(t + off, z, o), q: (a, b, c, d, e, o, l) => F0.q(a + off, b + off, c, d, e, o, l), lid: (a, b, z, o, p, c) => F0.lid(a + off, b + off, z, o, p, c) };
+  const m0 = 16, span = L - 2*m0, panel = look === 2 && span > 190 ? Math.min(150, span*0.42) : 0, ws = span - panel, n = Math.max(1, Math.round(ws/(PLAN_WING.win + 14))), pw = (ws - (n - 1)*14)/n, px0 = w.side ? L - m0 - panel : m0, x0 = w.side ? m0 : m0 + panel + (panel ? 14 : 0);
   const goods = [trim, ink, 0xd98a5a, 0x6f9fae, 0xe0c27a, 0xa8564e];
   if(span > 30) for(let k = 0; k < n; k++){ const a = x0 + k*(pw + 14), b = a + pw - (panel ? 14/n : 0), z0 = Z(24), zt = Z(104), o = 4.6; if(b - a < 18) continue;
     f.q(a - 5, b + 5, z0 - 6, zt + 6, _pdk(trim, 0.92), o); f.q(a, b, z0, zt, 0x34302c, o + 0.2);
@@ -298283,16 +298353,17 @@ function planWingDraw(s, g, h, w){
     const l = (t0 + t1 - N*u)/2, top = (za + zb)/2 + 3.5*u; for(let c = 0; c < txt.length; c++) for(const [c0, c1, r0, r1] of blockGlyphRects(txt[c])){ const a = l + (c*6 + c0)*u, b = l + (c*6 + c1)*u; f.q(rev ? t0 + t1 - b : a, rev ? t0 + t1 - a : b, top - r1*u, top - r0*u, col, o); } };
   const what = h.shop.kit[3][0].toUpperCase();
   if(panel){ f.q(px0, px0 + panel, Z(22), Z(108), board, 4.8); f.q(px0 + 5, px0 + panel - 5, Z(22) + 5, Z(108) - 5, _pdk(board, 1.18), 5); word(what, px0 + 12, px0 + panel - 12, Z(52), Z(80), ink, 5.2); f.q(px0 + 18, px0 + panel - 18, Z(46), Z(48), ink, 5.2); f.q(px0 + 18, px0 + panel - 18, Z(84), Z(86), ink, 5.2); }
-  const b0 = Math.min(z1 - Z(24), Z(128)), b1 = Math.min(z1 - Z(5), b0 + Z(22)); f.lid(12, L - 12, b1, 0, 8, _pdk(board, 1.25)); f.q(12, L - 12, b0, b1, board, 8); if(!panel) word(what, 22, L - 22, b0 + 9, b1 - 9, ink, 8.4);
-  if(w.look === 1) for(let k = 0; k <= n; k++){ const t = Math.max(10, Math.min(L - 10, x0 - 7 + k*(pw + 14))); f.q(t - 1.5, t + 1.5, Z(100), Z(112), 0x2a2d32, 8); f.q(t - 6, t + 6, Z(90), Z(101), 0xffe2a0, 9); f.q(t - 7, t + 7, Z(100), Z(103), 0x2a2d32, 9.4); }
-  if(w.look === 0 && span > 60){ const N = Math.max(4, Math.round((L - 20)/26)), za = Z(120), zb = Z(98), O = 34; for(let k = 0; k < N; k++){ const t0 = 10 + (L - 20)*k/N, t1 = 10 + (L - 20)*(k + 1)/N, col = k % 2 ? _pdk(trim, 1.02) : board;
+  const b0 = Math.min(z1 - Z(24), Z(128)), b1 = Math.min(z1 - Z(5), b0 + Z(22)); f.lid(12, L - 12, b1, 0, 8, _pdk(board, 1.25)); f.q(12, L - 12, b0, b1, board, 8); if(!panel && named) word(what, 22, L - 22, b0 + 9, b1 - 9, ink, 8.4);
+  if(look === 1) for(let k = 0; k <= n; k++){ const t = Math.max(10, Math.min(L - 10, x0 - 7 + k*(pw + 14))); f.q(t - 1.5, t + 1.5, Z(100), Z(112), 0x2a2d32, 8); f.q(t - 6, t + 6, Z(90), Z(101), 0xffe2a0, 9); f.q(t - 7, t + 7, Z(100), Z(103), 0x2a2d32, 9.4); }
+  if(look === 0 && span > 60){ const N = Math.max(4, Math.round((L - 20)/26)), za = Z(120), zb = Z(98), O = 34; for(let k = 0; k < N; k++){ const t0 = 10 + (L - 20)*k/N, t1 = 10 + (L - 20)*(k + 1)/N, col = k % 2 ? _pdk(trim, 1.02) : board;
       s.quadOn(g, [f.at(t0, za, 5), f.at(t1, za, 5), f.at(t1, zb, O), f.at(t0, zb, O)], col); f.q(t0, t1, zb - 11, zb, _pdk(col, 0.78), O); } }
-  /* the floors over the shop: a belt course over the ground floor, then rows of sashes in the trim */
-  if(z1 > Z(240)){ f.q(0, L, Z(158), Z(166), cc, 5); f.lid(0, L, Z(166), 0, 5, _pdk(cc, 1.1)); const top = z1/PLAN_WING.z, N = Math.max(1, Math.round((top - 172)/92)), H = (top - 172)/N, n = Math.max(1, Math.floor((L - 30)/78)), st = (L - 30)/n;
-    for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
-      f.q(a - 5, b + 5, za - 4, zb + 6, _pdk(trim, 0.92), 1); f.q(a, b, za, zb, 0x55707e, 1.4); f.q(a, b, m, zb, 0x6d8a98, 1.5); f.q(t - 1.2, t + 1.2, za, zb, trim, 2); f.q(a, b, m - 1.6, m + 1.6, trim, 2); f.lid(a - 7, b + 7, za - 4, 1, 6, _pdk(trim, 1.1)); f.q(a - 7, b + 7, za - 9, za - 4, _pdk(trim, 0.82), 6); } }
-  /* the cornice: the shop's own, its colour, height and set, run a little on past each end so the two are one */
-  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));
+  }
+}
+/* a fill's roof: a seam or two and the plant in the middle of it */
+function planFillRoof(s, g, w, roof, z1){
+  const R = mulberry32(w.seed ^ 0x51), yaw = Math.atan2(w.dv.y, w.dv.x), c = Math.cos(yaw), sn = Math.sin(yaw), at = (u, v, z) => s.W(w.x + c*u - sn*v, w.y + sn*u + c*v, z), box = (u, v, hu, hv, hz, col) => fbBox(s, g, { x: w.x, y: w.y, yaw }, u - hu, u + hu, v - hv, v + hv, z1, z1 + hz, col);
+  const u = -14 + R()*28, v = -10 + R()*20, pad = (a, b, x, y, col) => s.quadOn(g, [at(a - x, b - y, z1), at(a + x, b - y, z1), at(a + x, b + y, z1), at(a - x, b + y, z1)], col);
+  pad(u + 8, v + 6, 46, 34, _pdk(roof, 0.9)); box(u, v, 30, 22, 30, 0x9a9da0); if(w.area > 90000){ const L = w.len*0.2; pad(u + L, v, 34, 24, _pdk(roof, 1.07)); box(u - L, v, 14, 14, 20, 0xb3b1aa); }
 }
 /* THE CORNER'S FORECOURT (Sir, 2026-12-31, the bare triangle before a corner shop's door circled: "Each should also work out a way to do something with
    the corner that is showing"): the ground between a corner shop's front and its block's two street edges, laid as the shop's own -- a border in its
@@ -298385,8 +298456,8 @@ function planShops(P, out, recs, { apart, parks, held }){
       for(let i = 0; i < S.names.length*nouns.length; i++){ const w = [S.names[(n0 + i) % S.names.length], nouns[(m0 + Math.floor(i/S.names.length) + i) % nouns.length]], nm = w.join(" "); if(!used.has(nm)){ used.add(nm); return w; } }
       return [S.names[n0], nouns[m0]]; };
     blocks.sort((p, q) => p.cx + p.cy - q.cx - q.cy).forEach((b, bi) => { const lux = b.key === PS.luxe.block, S = lux ? PS.luxe : H0, bag = lux ? bagOf(S.known) : common;
-      const { runs, at, LEN, inside, paved } = planOutline(b, parks, P), got = [], taken = held.concat(svc).filter(Q => Q.some(q => q[0] > b.bb[0] - 400 && q[0] < b.bb[2] + 400 && q[1] > b.bb[1] - 400 && q[1] < b.bb[3] + 400));
-      let lp = Math.floor(HR()*S.paint.length);
+      const { runs, at, LEN, inB, inside, paved } = planOutline(b, parks, P), got = [], taken = held.concat(svc).filter(Q => Q.some(q => q[0] > b.bb[0] - 400 && q[0] < b.bb[2] + 400 && q[1] > b.bb[1] - 400 && q[1] < b.bb[3] + 400));
+      const base = taken.length; let lp = Math.floor(HR()*S.paint.length);
       const place = (u, lib, bow) => { const w = hoodShopW(lib), D = hoodShopD(lib), A = at(u), B = at(u + w), far = bow > PS.bow; let dx = B[0] - A[0], dy = B[1] - A[1]; const l = Math.hypot(dx, dy); if(l < w*(far ? 0.62 : 0.97)) return 0; dx /= l; dy /= l;
         const rv = { x: dy, y: -dx }; let lo = 0, hi = 0;
         for(let t = 1; t < 16; t++){ const q = at(u + w*t/16), v = (q[0] - A[0])*rv.x + (q[1] - A[1])*rv.y; lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -298410,7 +298481,8 @@ function planShops(P, out, recs, { apart, parks, held }){
           if(one.length && !lux && r1 - u > 1100 && HR() < 0.25){ const k = one[one.length - 1]; if((w = place(u, k, PS.bow))) one.pop(); }
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
-      planCornerWings(got, { at, LEN, inside, apart, taken }); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
+      const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
+      planShopFills(got, env); planCornerWings(got, env, true); for(const h of got) if(h.corner) planCourt(h); out.push(...got);
       if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
@@ -298422,7 +298494,7 @@ function planHomes(grid){
   const tests = plLots(P).map(L => [[0, 0], [L.u.w, 0], [L.u.w, -hoodShopD(L.lib)], [0, -hoodShopD(L.lib)]].map(([a, b]) => [L.ux + L.e.dv.x*a + L.e.rv.x*b, L.uy + L.e.dv.y*a + L.e.rv.y*b]));
   const mid = Q => Q.m || (Q.m = [(Q[0][0] + Q[2][0])/2, (Q[0][1] + Q[2][1])/2, Math.hypot(Q[0][0] - Q[2][0], Q[0][1] - Q[2][1])/2]);
   const apart = (A, B) => { const ma = mid(A), mb = mid(B), dx = ma[0] - mb[0], dy = ma[1] - mb[1], rr = ma[2] + mb[2]; if(dx*dx + dy*dy > rr*rr) return true;
-    for(const Q of [A, B]) for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4], nx = q[1] - p[1], ny = p[0] - q[0];
+    for(const Q of [A, B]) for(let i = 0; i < Q.length; i++){ const p = Q[i], q = Q[(i + 1) % Q.length], nx = q[1] - p[1], ny = p[0] - q[0];
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
       for(const v of A){ const t = v[0]*nx + v[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const v of B){ const t = v[0]*nx + v[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); }
       if(a1 <= b0 || b1 <= a0) return true; } return false; };

@@ -189,7 +189,7 @@
 "ul-shops"
 ],
 "status": "pending",
-"note": "Sir, 2026-12-31: \"hunt down all these little blank type [lots] from the city's shop builds and get a count? We will figure out how to cover them\". Counted by node tools/review/shop_gaps.js",
+"note": "Sir, 2026-12-31: \"hunt down all these little blank type [lots] from the city's shop builds and get a count? We will figure out how to cover them\". Counted by node tools/review/shop_gaps.js. 2026-12-31: the fill kit (planShopFills) built round the two shapes Sir circled, the bare end beside a shop and two corner shops jammed into one end: 462 fills, the noticeable bare stretches down from 341 to 108. Left: what it could not reach, and the slots between neighbours",
 "spec": "docs/plan-shops.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
