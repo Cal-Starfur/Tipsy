@@ -92,6 +92,17 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - Cable Hill and Lanterngate front a canal, so their drive runs across the block from one side street to the other.
   - **Not built: Sugar Hill's**, block `plb38634,10098` (494): three houses with garages stand on it. The houses' `keep` list holds another Sugar Hill block empty,
     `plb46510,9062`; which of the two it should be is open.
+- **Scooter Row's downtown, built** (2027-01-01, the section DOWNTOWN, straight below the schools: `DT_SITES`, added to `CV_SITES`; outside only, doors shut,
+  the rooms seen through the glass): the map's tallest, tower, parking-garage and Scooter Row mid-rise blocks.
+  - **Lodestar Square** `plb87812,4381` (414, tallest): Lodestar Tower, limestone stepped back to a copper spire, the highest thing in the city; Argosy Tower, blue
+    glass cut off at a slant, a glazed bridge between them; Tamarisk House, white and eight-sided; the square with its fountain.
+  - **Northlight Plaza** `plb90082,8496` (164, tallest): Northlight Tower, green glass with a helipad; Ledger House, a concrete grid. **The Prow** `plb86796,7308`
+    (160, tallest): terracotta, run to a point. **Quarterdeck Tower** `plb84629,8773` (159, tallest): round, bronze fins, a ring for a crown.
+  - **The Brightwater** `plb93123,1272` (651, tower): the hotel, a copper mansard and a carriage drive.
+  - **Riverside Garage and Heron Court** `plb77804,4775` (35, parking garage): five levels and a spiral ramp; two blocks of balconied flats and their garden.
+    **Bramley Garage** `plb79972,10964` (417, parking garage): brick, over a row of shops.
+  - **Copperline Lofts** `plb104474,5018` (mid-rise), with Cinnabar House behind it. **Harrier Terrace** `plb105411,12814` (mid-rise), with Ashlar House beside it.
+  - **Not built: the fifth tallest**, block `plb93138,3520` (652): a charge depot for lease (Scooter Row Charging 2) stands on its south-east corner.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
