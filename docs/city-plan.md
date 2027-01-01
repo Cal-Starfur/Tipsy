@@ -110,7 +110,8 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Lodestar Square** `plb87812,4381` (414, tallest): Lodestar Tower, limestone stepped back to a copper spire, the highest thing in the city; Argosy Tower, blue
     glass cut off at a slant, a glazed bridge between them; Tamarisk House, white and eight-sided; the square with its fountain.
   - **Northlight Plaza** `plb90082,8496` (164, tallest): Northlight Tower, green glass with a helipad; Ledger House, a concrete grid. **The Prow** `plb86796,7308`
-    (160, tallest): terracotta, run to a point. **Quarterdeck Tower** `plb84629,8773` (159, tallest): round, bronze fins, a ring for a crown.
+    (160, tallest): terracotta, run to a point. **Quarterdeck Towers** `plb84629,8773` (159, tallest): twin round
+    towers, bronze fins, a ring for a crown each, a glass bridge between them, on a round-cornered base that fills the block: shops, car park, a roof pool and gardens.
   - **The Brightwater** `plb93123,1272` (651, tower): the hotel, a copper mansard and a carriage drive.
   - **Riverside Garage and Heron Court** `plb77804,4775` (35, parking garage): five levels and a spiral ramp; two blocks of balconied flats and their garden.
     **Bramley Garage** `plb79972,10964` (417, parking garage): brick, over a row of shops.
