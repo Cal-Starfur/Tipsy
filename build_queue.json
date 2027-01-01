@@ -7760,6 +7760,72 @@
 "status": "done",
 "note": "Done 2027-01-01 (races.md RK39).",
 "orig_group": "Robot races"
+},
+{
+"id": "bike-runs-kit",
+"title": "Bike runs kit: THUNDERHEAD's section made a list of runs (line, features, ground, feel, champion, opening, prize), THUNDERHEAD the first, its ride and score unchanged",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-champion"
+],
+"status": "pending",
+"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\""
+},
+{
+"id": "bike-run-flats",
+"title": "SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Tavi Lund",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-kit"
+],
+"status": "pending",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+},
+{
+"id": "bike-run-sugar",
+"title": "WHITEOUT, Sugar Hill: The one snowy peak. Packed snow and blue ice between snowed pines, tight switchbacks down to the meadow by the west tarn. A tunnel through an ice cave, out of its mouth straight into a gap. Champion Junie Vance",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-kit"
+],
+"status": "pending",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+},
+{
+"id": "bike-run-oldtown",
+"title": "THE OLD FLUME, Old Town: The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma. The broken trestle: the middle is gone, and he jumps it. Champion Cruz Hadley",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-kit"
+],
+"status": "pending",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+},
+{
+"id": "bike-run-palm",
+"title": "MONSOON, Palm Gardens: Warm rain in a green ravine. Mud, ferns, rope bridges and big roots, down to the cliffs over the south sea. A leap through a waterfall. Champion Nalani Brooks",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-kit"
+],
+"status": "pending",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+},
+{
+"id": "bike-run-bluffs",
+"title": "KNIFE EDGE, The Bluffs: A bare rock ridge with a drop on both sides, straight down the spine of the east range to the middle lake. The shortest and the fastest. Three ridge gaps in a row with no flat between them. Champion Ottoline Crane",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-kit"
+],
+"status": "pending",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
 }
 ],
 "meta": {

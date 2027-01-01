@@ -162,6 +162,8 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Range Lakes Trail** (built 2026-12-28): from The Bluffs' east edge street (y 44400) over the east band's trail to the range's middle lake and round it, south to the third and round that, down to a lookout over Palm Gardens (118900, 76300).
   The whole-city map now runs to x 42.2 and y -8.4 blocks, so the range's lakes and the plateau show.
 
+- **Bike runs, planned** (2027-01-01): five more downhill runs like THUNDERHEAD, one to each hood by the mountains: `docs/bike-runs-plan.md`, map `docs/city-plan/bike-runs.jpg`.
+
 - **Hill neighbourhoods on the north range** (`HILL_ROADS`, built 2026-12-31): Golden Steps (x 57000-71500, in at x 60600), Mirador Heights (x 99000-113100, in at x 100096), Orchard Rise (x 108800-127300, in at x 108800), and (2027-01-01) Timberline (x 81000-93300, in at x 90200): log cabins and A-frames in the pines, south of Mirador Creek, its lane running west first and east along the top to just short of the Old Seam Mine; and Skyline Terraces (x 35700-48900, in at x 48900 between the scout camp and the Ferris Climb trailhead): glass and concrete, a pool on every terrace, over Sugar Hill. The stables, vineyard and amphitheatre lawns stay south of y -2000 there and leave the road at x 60390-60810 open.
 
 ## Hill and remote places (Sir, 2027-01-01)
