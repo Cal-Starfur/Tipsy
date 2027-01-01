@@ -1482,10 +1482,10 @@
 "deps": [
 "edge-ground"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=118290,36400&view=3&free=1",
-"note": "First version built; being expanded over its whole site (Sir, 2027-01-01: \"we will want to expand the solar farm\")."
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=119000,32290&view=3&free=1",
+"note": "Expanded over its whole site (Sir, 2027-01-01: \"we will want to expand the solar farm\"): 264 tables, second station, substation, viewing deck. THE EAST HILLS section."
 },
 {
 "id": "edge-bike-park",
