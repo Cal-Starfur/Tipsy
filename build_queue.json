@@ -1495,10 +1495,10 @@
 "deps": [
 "edge-ground"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=121640,25200&view=3&free=1",
-"note": "First version built; being rebuilt much bigger over its whole site (Sir, 2027-01-01: \"Bike park is too small and the trails aren't long enough they should be extensive\")."
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=128600,24090&view=3&free=1",
+"note": "Rebuilt over its whole site (Sir, 2027-01-01: \"trails aren't long enough they should be extensive\"): eight runs, a cross-country loop, climbs, pump track; Thunderhead is the signature run. THE EAST HILLS section."
 },
 {
 "id": "gas-diner",
