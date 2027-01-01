@@ -138,8 +138,12 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     University: **Prisma** `plb25204,46251` (coloured boxes set one over another), **Copperbeech** `plb10946,30095` (three six-sided towers round a pond). Meridian:
     **Semaphore House** `plb3460,64268` (a slab cut by an open garden floor), **Switchback Terrace** `plb7321,71255` (six houses going up like steps). The Bluffs:
     **Cormorant House** `plb97221,35004` (cedar flats under a row of shallow vaults, a fire ring).
-  - **Still to build, free**: apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`,
-    `plb6390,63818`; the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`).
+  - **Meridian Heights' apartments**: **The Breakers** `plb12056,72021` (a long white front with four drum bays of sea-green glass, a ball court), **The Heronry** `plb22154,66822`
+    (five coloured houses on white legs, a boarded walk, two reed ponds), **The Gateway** `plb15675,64979` (two stone wings joined over an arch three floors high, a fountain
+    court through it), **Orchard Square** `plb18555,74717` (cream and brick flats round a square of fruit trees, an orchard, raised beds up the long strip), **Terracine**
+    `plb4989,60404` (two hillsides of set-back planted floors facing over a pool), **The Pebbles** `plb18730,78598` (three ovals, raked gravel, a court and play yard behind),
+    **The Car Barn** `plb6390,63818` (the old cable car sheds, five gables, car 12 on its turntable).
+  - **Still to build**: the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`).
   - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
