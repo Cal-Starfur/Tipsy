@@ -82,8 +82,8 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
 ## Hill and remote places (Sir, 2027-01-01)
 
 Eight more places up on the hills ("some can even be remote also they can include fire watch stations and ranches"), in build order; each is a node in `build_queue.json` (`hills-*`):
-- Fire watch stations: four lookout towers along the high plateau and the east range, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails.
-- High Plateau Ranch: a big ranch house, a red barn, a windmill, corrals, cattle and horses on open grass.
+- **Built**: Fire watch stations: four lookout towers along the high plateau, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails.
+- **Built**: High Plateau Ranch: a big ranch house, a red barn, a windmill, corrals, cattle and horses on open grass.
 - Timberline: a hill neighbourhood (20 or more houses, a road up) on the north range between the Palma and Mirador trails: log cabins and A-frames in pine woods, gravel lanes, stone chimneys.
 - Bluffs Terraces: a hill neighbourhood (20 or more houses) on the east foothills above The Bluffs: low glass and concrete homes cut into the slope, with pools.
 - Sheep farm: a stone farmhouse, drystone walls, a shearing shed, the flock on the plateau.

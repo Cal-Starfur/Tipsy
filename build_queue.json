@@ -7257,12 +7257,12 @@
 },
 {
 "id": "hills-firewatch",
-"title": "Fire watch stations: four lookout towers along the high plateau and the east range, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails",
+"title": "Fire watch stations: four lookout towers along the high plateau, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails",
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 1 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 1 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01 (HS_SITES fw1-fw4): Ridge Watch (37500, -8800), Palma Watch (63000, -10900), Creek Watch (90800, -10500), Mirador Watch (110600, -8900). All on the plateau: the east range is flat rock, no height to watch from."
 },
 {
 "id": "hills-ranch",
@@ -7270,8 +7270,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 2 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 2 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01 (HS_SITES ranch, 104400, -14300): off the Traverse by Ranch Road."
 },
 {
 "id": "hills-timberline",

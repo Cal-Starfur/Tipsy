@@ -239206,7 +239206,8 @@ class WorldScene extends Phaser.Scene {
     this.beachVergeGround(g);               // THE BEACHFRONT VERGE: the dune, the promenade and the cross walks (beachVergeGround)
     yield;
     if(WORLDGEN_COAST){ miradorGround(this, g, onScreen); yield;   // MIRADOR HEIGHTS' road up the hills, its drives and pads (each a step of its own: together one tile's step held a frame 50 ms)
-      fhGround(this, g, onScreen); yield; }                        // THE FOOTHILL TRAILS
+      fhGround(this, g, onScreen); yield;                          // THE FOOTHILL TRAILS
+      hsGround(this, g); yield; }                                  // THE HILL AND REMOTE PLACES' yards, lanes and pads
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
     yield;
     this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
@@ -246705,6 +246706,7 @@ class WorldScene extends Phaser.Scene {
     if(x < G.X0 + m || x > this.hillXMax() - m || y > G.Y0 - 40 - m) return true;
     if(this.route && this.route.grid && miradorClaims(this.route.grid, x, y, m)) return true;   // MIRADOR HEIGHTS: its road, drives, pads and houses
     if(WORLDGEN_COAST && fhClaims(x, y, m)) return true;                                       // THE FOOTHILL TRAILS
+    if(WORLDGEN_COAST && hsClaims(x, y, m)) return true;                                       // THE HILL AND REMOTE PLACES
     if(WORLDGEN_COAST && riverHillClaims(x, y, m)) return true;                                // THE PALMA RIVER's falls, Lake Palma and its creek
     if(WORLDGEN_COAST && creekClaims(x, y, m)) return true;                                    // MIRADOR CREEK
     if(WORLDGEN_COAST && tarnClash(x - m, x + m, y - m, y + m)) return true;                  // THE HIGH TARNS
@@ -294831,7 +294833,7 @@ function shbBeast(s, g0, x, y, z, th, kind, i, P){ if(SHB_KIND[kind].hull) retur
   const tail = g => { const q = (P.tail || 0), n = 6, p = Array.from({ length: n + 1 }, (_, k) => { const u = k/n; return W(Q.ra - Q.body*0.5 - l*(0.8 + 1.6*Math.sin(u*2.2)), Math.sin(u*2.4)*q*4*l, Q.ch + Q.body*0.42 - u*Q.ch*0.86); }); for(let k = 0; k < n; k++){ g.lineStyle(wd(1.5 + 1.9*Math.sin((k + 0.6)/n*2.9)), k % 2 ? L.coat.mane : _pdk(L.coat.mane, 0.9), 1); g.lineBetween(p[k].x, p[k].y, p[k + 1].x, p[k + 1].y); } };
   if(B.mane && !away) tail(g0); s.drawDogHull(g0, x, y, z, th, L, { t: 0, walkPhase: P.ph || 0, walkAmt: P.walk || 0, sit: false, noCollar: true, tr: 0, tailCurl: 0, startle: 0, eat: P.eat || 0, live: !!P.live }); const g = s.g || g0;
   if(B.mane){ if(away) tail(g); const c = L.coat.mane, a0 = [Q.ha - Q.r*0.2, Q.hh + Q.r*0.86], a1 = [Q.ca - 0.4*l, Q.ch + Q.chest*0.86], N = 7, up = [], dn = []; for(let k = 0; k <= N; k++){ const u = k/N, a = a0[0] + (a1[0] - a0[0])*u - 1.2*l*Math.sin(u*Math.PI), h = a0[1] + (a1[1] - a0[1])*u + 0.4*l*Math.sin(u*Math.PI); up.push(W(a, 0, h)); dn.unshift(W(a - 0.4*l, sd*2.6*l, h - (3.6 + (k % 2)*0.4)*l)); } g.fillStyle(c, 1); g.fillPoints(up.concat(dn), true); g.lineStyle(wd(0.5), _pdk(c, 0.82), 1); for(let k = 1; k < N; k++) g.lineBetween(up[k].x, up[k].y, dn[N - k].x, dn[N - k].y); if(ey[0] > 0.25){ const p = [W(Q.ha, -Q.r*0.3, Q.hh + Q.r*0.95), W(Q.ha, Q.r*0.3, Q.hh + Q.r*0.95), W(Q.ha + Q.r*0.8, 0, Q.hh + Q.r*0.45)]; g.fillStyle(c, 1); g.fillPoints(p, true); } }
-  if(B.horns) for(const e of sd > 0 ? [-1, 1] : [1, -1]){ const p = [[0, 0.3, 0.8], [-0.25, 0.42, 1.5], [-0.75, 0.5, 1.95], [-1.25, 0.55, 2.0]].map(q => W(Q.ha + q[0]*Q.r, e*q[1]*Q.r, Q.hh + q[2]*Q.r)); for(let k = 0; k < 3; k++){ g.lineStyle(wd(1.7 - k*0.42), k ? B.horns : _pdk(B.horns, 0.88), 1); g.lineBetween(p[k].x, p[k].y, p[k + 1].x, p[k + 1].y); } }
+  if(B.horns) for(const e of sd > 0 ? [-1, 1] : [1, -1]){ const p = (B.hornsOut || [[0, 0.3, 0.8], [-0.25, 0.42, 1.5], [-0.75, 0.5, 1.95], [-1.25, 0.55, 2.0]]).map(q => W(Q.ha + q[0]*Q.r, e*q[1]*Q.r, Q.hh + q[2]*Q.r)); for(let k = 0; k < 3; k++){ g.lineStyle(wd(1.7 - k*0.42), k ? B.horns : _pdk(B.horns, 0.88), 1); g.lineBetween(p[k].x, p[k].y, p[k + 1].x, p[k + 1].y); } }
   if(B.beard && !P.bed && ey[0] > -0.3){ const p = [W(Q.ha + Q.r*0.9, 0, Q.hh - Q.r*0.55), W(Q.ha + Q.r*1.25, 0, Q.hh - Q.r*0.5), W(Q.ha + Q.r*1.0, 0, Q.hh - Q.r*1.35)]; g.fillStyle(L.coat.chest, 1); g.fillPoints(p, true); }
   if(B.blaze && ey[0] > 0){ const p = [W(Q.ha + Q.r*0.62, -Q.r*0.16, Q.hh + Q.r*0.72), W(Q.ha + Q.r*0.62, Q.r*0.16, Q.hh + Q.r*0.72), W(Q.ha + Q.r*1.12, Q.r*0.2, Q.hh), W(Q.ha + Q.r*1.12, -Q.r*0.2, Q.hh)]; g.fillStyle(B.blaze, 1); g.fillPoints(p, true); }
   if(B.wool){ const c = L.coat, hd = W(Q.ha, 0, Q.hh - Q.r*0.1); for(let k = 0; k < 26; k++){ const u = fgH(k*5 + 1), t = (fgH(k*7 + 2) - 0.5)*2.7, n = [0, Math.sin(t), Math.cos(t)]; if(n[1]*ey[1] + n[2]*ey[2] < 0.12) continue;  const R = Q.body*(0.96 + 0.06*u), a = Q.ra - Q.body*0.2 + (Q.ca - Q.ra + Q.chest*0.35)*u, p = W(a, n[1]*R, Q.ch + n[2]*R); if(ey[0] > -0.15 && Math.hypot(p.x - hd.x, p.y - hd.y) < Q.r*1.5*K) continue; g.fillStyle(k % 3 ? _pmix(c.body, 0xffffff, 0.4) : _pdk(c.body, 0.9), 0.9); g.fillEllipse(p.x, p.y, 3.4*l*K, 2.6*l*K); } }
@@ -300069,6 +300071,7 @@ function eastMapTrail(grid, toScreen, ctx, roadCol){
   const G = eastGeo(grid), T = G.tr;
   miradorMap(grid, toScreen, ctx, roadCol);
   fhMap(toScreen, ctx);                                           // THE FOOTHILL TRAILS
+  hsMap(toScreen, ctx);                                           // THE HILL AND REMOTE PLACES
   ctx.save(); ctx.strokeStyle = "#bfa676"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
   for(let i = 0; i < T.x.length; i += 4){ const p = toScreen({ x: T.x[i], y: T.y[i] }); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
   ctx.stroke();
@@ -302477,7 +302480,14 @@ function mtTrails(){
     /* THE CREEKSIDE TRAIL (Sir, 2026-12-30: "another trail by the river here"): from the Palma Reservoir Loop's head on the plateau east
        along Mirador Creek's north bank, some 650 off its water and kept back of the lip where the creek runs below it, to the Traverse
        just north of its ford (clear of the bridge) */
-    out.push({ name: 'Creekside Trail', pts: [on(PL, 81800, -7300), [84500, -7300], [87000, -7700], [90000, -8600], [92600, -9250], [94500, -9650], on(TV, 95750, -10300)] }); }
+    out.push({ name: 'Creekside Trail', pts: [on(PL, 81800, -7300), [84500, -7300], [87000, -7700], [90000, -8600], [92600, -9250], [94500, -9650], on(TV, 95750, -10300)] });
+    /* THE TRACKS TO THE HILL PLACES (HS_SITES): the four fire watch stations, and the ranch's road off the Traverse's descent */
+    const CT = 'Plateau Cross Trail', LT = 'Long Plateau Trail', CS = 'Creekside Trail', RR = 'Ranch Road';
+    out.push({ name: 'Ridge Watch Track', pts: [on(CT, 37900, -10380), [37650, -9900], [37500, -9350]] });
+    out.push({ name: 'Palma Watch Track', pts: [on(LT, 62700, -9400), [62900, -9800], [63000, -10300]] });
+    out.push({ name: 'Creek Watch Track', pts: [on(CS, 90900, -8850), [90900, -9300], [90800, -9900]] });
+    out.push({ name: RR, pts: [on(TV, 97300, -13800), [99000, -13800], [100800, -14250], [102300, -14300]] });
+    out.push({ name: 'Mirador Watch Track', pts: [on(RR, 101000, -14260), [101500, -13300], [102600, -12350], [106500, -12250], [109000, -12900], [110000, -12900], [110000, -10400], [110600, -9450]] }); }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
@@ -303123,6 +303133,7 @@ function mtQueue(S, vq){
   mtHikeQueue(S, vq);                                             // (HIKERS: a few people walking the trails)
   mtBirdQueue(S, vq);                                             // (DUCKS AND A HERON on the lakes)
   mnQueue(S, vq);                                                 // (THE OLD SEAM MINE's adits)
+  hsQueue(S, vq);                                                 // (THE HILL AND REMOTE PLACES: fire watch stations, the ranch)
   for(const f of mtFurn()){
     if(Math.abs(f.x - S.camX) + Math.abs(f.y - S.camY) > span + 1500) continue;   // (far off: not asked of the screen)
     if(!S.ptsOnScreen([S.W(f.x - 300, f.y, f.z), S.W(f.x + 300, f.y, f.z + 150), S.W(f.x, f.y - 300, f.z), S.W(f.x, f.y + 300, f.z), S.W(f.x, f.y, 0), S.W(f.x + 300, f.y + 300, 0)])) continue;
@@ -303142,6 +303153,7 @@ function mtQueue(S, vq){
 const MT_BLK = { x0: 0, x1: 0, y0: 0, y1: 0, cx: 0, cy: 0, i: 0, j: 0, type: "park" };
 function mtSolidAt(x, y, R){
   if(!WORLDGEN_COAST || (y > -1500 && x < 105000) || !_mtTrails || !_fhPlan) return null;     // (the plateau's, and the lakes' out east)
+  { const h = hsSolidAt(x, y, R); if(h) return h; }
   if(mnSolidAt(x, y, R)) return MT_BLK;                                                         // (the mine's adits: mnSolidAt)
   for(const f of mtFurn()){
     if(Math.abs(x - f.x) > 500 || Math.abs(y - f.y) > 500) continue;
@@ -303155,6 +303167,255 @@ function mtSolidAt(x, y, R){
   }
   return null;
 }
+/* ==================== HILL AND REMOTE PLACES (Sir, 2027-01-01: "some can even be remote also they can include fire watch stations and ranches and
+   things of that nature"; build_queue hills-*) ====================
+   Places up on the high plateau, off the mountain trails: each HS_SITES record is its middle (x, y), the box it keeps the wild planting off
+   (`box`, from its middle) and its builder (HS_BUILD[kind]), which fills a kit once, in the site's own terms (0, 0 its middle): `put` a still piece
+   (cached, keyed where it stands), `box`/`round`/`line` what is solid, `live` what moves, `herd` its animals, `folk` who is there, `paint` its
+   ground. All of it stands on the hill's own height there (sierraZ). Its dirt track in is a mountain trail of its own (mtTrails). */
+const HS_SITES = [
+  { id: 'fw1', name: 'Ridge Watch', kind: 'firewatch', x: 37500, y: -8800, box: [-950, 950, -700, 700], roof: 0x3f6f4c, flip: 1 },
+  { id: 'fw2', name: 'Palma Watch', kind: 'firewatch', x: 63000, y: -10900, box: [-950, 950, -700, 800], roof: 0xa8402e, flip: -1 },
+  { id: 'fw3', name: 'Creek Watch', kind: 'firewatch', x: 90800, y: -10500, box: [-950, 950, -700, 800], roof: 0x2f5f8a, flip: 1 },
+  { id: 'fw4', name: 'Mirador Watch', kind: 'firewatch', x: 110600, y: -8900, box: [-950, 950, -700, 700], roof: 0xc07a2e, flip: -1 },
+  { id: 'ranch', name: 'High Plateau Ranch', kind: 'ranch', x: 104400, y: -14300, box: [-2150, 2150, -1350, 1650] }
+];
+const HS_BUILD = {}, HS_BLK = { x0: 0, x1: 0, y0: 0, y1: 0, cx: 0, cy: 0, i: 0, j: 0, type: "park" };
+function hsKit(E){
+  if(E.kit) return E.kit;
+  const X = E.x, Y = E.y, Z = E.z = sierraZ(X, Y);
+  const k = E.kit = { items: [], sol: [], live: [], herd: [], folk: [], paint: null, E,
+    put: (x, y, r, h, fn, d, nt) => { k.items.push({ i: k.items.length, x: X + x, y: Y + y, r, h, fn, nt: !!nt, d: X + Y + (d == null ? x + y : d) }); },
+    box: (x0, x1, y0, y1) => k.sol.push([X + x0, Y + (y0 + y1)/2, X + x1, Y + (y0 + y1)/2, (y1 - y0)/2, 1]),
+    round: (x, y, r) => k.sol.push([X + x, Y + y, X + x, Y + y, r]),
+    line: (a, b, r) => k.sol.push([X + a[0], Y + a[1], X + b[0], Y + b[1], r || 6]),
+    tree: (x, y, h, sp, col, seed) => { const T = { x: X + x, y: Y + y, k: 'tree', h, col: col || 0x3f7a4a, sp, seed: seed || (Math.round(x*7 + y*13) >>> 0) }; k.put(x, y, 220, 460, (s, g) => edPlant(s, g, T)); k.round(x, y, 18); },
+    shrub: (x, y, r, col, bloom) => { const T = { x: X + x, y: Y + y, k: 'shrub', h: r, col: col || 0x5f8f48, bloom, seed: Math.round(x*11 + y*5) >>> 0 }; k.put(x, y, 90, 90, (s, g) => edPlant(s, g, T)); } };
+  HS_BUILD[E.kind](k, E); return k; }
+const hsVis = (S, x, y, z, r, h) => S.ptsOnScreen([S.W(x - r, y, z), S.W(x + r, y, z), S.W(x, y - r, z), S.W(x, y + r, z), S.W(x, y, z + h), S.W(x + r, y + r, z)]);
+const hsNear = (S, E, m) => { const B = E.box; return S.camX > E.x + B[0] - m && S.camX < E.x + B[1] + m && S.camY > E.y + B[2] - m && S.camY < E.y + B[3] + m; };
+function hsQueue(S, vq){
+  if(!WORLDGEN_COAST || S._inside) return;
+  const m = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1800, nt = isNightNow() ? 1 : 0;
+  for(const E of HS_SITES){ if(!hsNear(S, E, m)) continue; const k = hsKit(E), z = E.z;
+    for(const q of k.items) if(hsVis(S, q.x, q.y, z, q.r, q.h)) vq.push({ depth: q.d, fn: g => S.bcDraw(g, "hs|" + E.id + "|" + q.i + (q.nt ? "|n" + nt : ""), q.x, q.y, gg => S.hillLift(z, () => q.fn(S, gg, nt))) });
+    for(const f of k.live) f(S, vq, nt);
+    for(const H of k.herd) hsHerdPut(S, vq, E, H); }
+}
+SEASON_HOOKS.people.push((S, t, queuePerson, keyQueue, layerFor) => { if(!WORLDGEN_COAST || S._inside) return; for(const E of HS_SITES){ if(Math.abs(S.camX - E.x) > 6000 || Math.abs(S.camY - E.y) > 6000) continue;
+  for(const p of hsKit(E).folk) if(hsVis(S, p.x, p.y, E.z + (p.z || 0), 60, 90)) keyQueue(p.x, p.y, () => { const L = p.look; S.drawPersonHull(layerFor(p.x, p.y), p.x, p.y, E.z + (p.z || 0), p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, p.pose)); }); } });
+function hsSolidAt(x, y, R){
+  for(const E of HS_SITES){ const B = E.box; if(x < E.x + B[0] - 100 || x > E.x + B[1] + 100 || y < E.y + B[2] - 100 || y > E.y + B[3] + 100) continue; const k = hsKit(E);
+    for(const s of k.sol){ if(s[5]){ if(x > s[0] - R && x < s[2] + R && Math.abs(y - s[1]) < s[4] + R) return HS_BLK; continue; }
+      const dx = s[2] - s[0], dy = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0])*dx + (y - s[1])*dy)/(dx*dx + dy*dy || 1))); if(Math.hypot(x - s[0] - dx*t, y - s[1] - dy*t) < s[4] + R) return HS_BLK; }
+    for(const p of k.folk) if(!p.z && Math.hypot(x - p.x, y - p.y) < R + 16) return HS_BLK; }
+  return null; }
+const hsClaims = (x, y, m) => HS_SITES.some(E => x > E.x + E.box[0] - m && x < E.x + E.box[1] + m && y > E.y + E.box[2] - m && y < E.y + E.box[3] + m);
+function hsGround(S, g){ if(!WORLDGEN_COAST) return; const m = flatSpanOf(S.cx, S.cy, S.vpW(), S.vpH(), S.K, S.camZ) + 1200; for(const E of HS_SITES){ if(!hsNear(S, E, m)) continue; const k = hsKit(E); if(k.paint) S.hillLift(E.z, () => k.paint(S, g)); } }
+function hsMap(toScreen, ctx){ if(!WORLDGEN_COAST) return; ctx.save();
+  for(const E of HS_SITES){ const k = hsKit(E); for(const q of k.map || []){ const a = toScreen({ x: E.x + q[0], y: E.y + q[2] }), b = toScreen({ x: E.x + q[1], y: E.y + q[3] }); ctx.fillStyle = q[4]; ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(2, Math.abs(b.x - a.x)), Math.max(2, Math.abs(b.y - a.y))); } }
+  ctx.restore(); }
+/* ---- the ground: an uneven patch of worn earth or gravel (never a lawn), its edge wandering; a lane ---- */
+/* (several that touch are laid together, every rim under every bed, so no rim crosses another's) */
+function hsPatches(S, g, L){ for(const r of [1, 2]) for(const q of L) hsPatch(S, g, ...q, r); }
+function hsPatch(S, g, x, y, rx, ry, col, seed, part){ const N = 40, P = f => Array.from({ length: N }, (_, i) => { const a = i/N*Math.PI*2, w = 1 + 0.07*Math.sin(a*3 + seed) + 0.05*Math.sin(a*5 + seed*2.3); return S.W(x + Math.cos(a)*rx*w*f, y + Math.sin(a)*ry*w*f, 0.3); });
+  const Q = P(1.04); if(!S.ptsOnScreen(Q)) return; if(part !== 2) S.quadOn(g, Q, _pdk(col, 0.88)); if(part === 1) return; S.quadOn(g, P(1), col);
+  const rr = mulberry32((seed*1e4) >>> 0), n = Math.min(420, Math.round(rx*ry/700)); for(let i = 0; i < n; i++){ const a = rr()*6.283, r = Math.sqrt(rr())*0.94, p = S.W(x + Math.cos(a)*rx*r, y + Math.sin(a)*ry*r, 0.5), q = 2 + rr()*2.6; g.fillStyle(rr() < 0.5 ? _pdk(col, 0.88) : _pmix(col, 0xffffff, 0.3), 1); g.fillEllipse(p.x, p.y, q*1.5*S.K, q*0.8*S.K, 6); } }
+/* ---- open grass: soft drifts of green over the dry ground inside a box, their edges wandering, thick with tufts and a few flowers (k: how rich) ---- */
+function hsMeadow(S, g, x0, x1, y0, y1, seed, k){ const rr = mulberry32((seed*7919) >>> 0), W = x1 - x0, H = y1 - y0, n = Math.round(W*H/90000*k); const on = (p, m) => p.x > -m && p.y > -m && p.x < S.vpW() + m && p.y < S.vpH() + m;
+  for(let i = 0; i < n; i++){ const r = 150 + rr()*170, rx = r*(1 + rr()*0.5), x = x0 + rx*0.9 + rr()*(W - rx*1.8), y = y0 + r*0.9 + rr()*(H - r*1.8), c = [0x93a262, 0x9ea768, 0x88995a][Math.floor(rr()*3)], ph = rr()*6; if(!on(S.W(x, y, 0), rx*S.K*1.6)) continue;
+    for(const [f, a] of [[1, 0.3], [0.8, 0.34], [0.56, 0.36]]) S.quadOn(g, Array.from({ length: 26 }, (_, j) => { const t = j/26*6.2832, w = f*(1 + 0.12*Math.sin(t*3 + ph) + 0.07*Math.sin(t*5 + ph*2)); return S.W(Math.max(x0, Math.min(x1, x + Math.cos(t)*rx*w)), Math.max(y0, Math.min(y1, y + Math.sin(t)*r*w)), 0.2); }), c, a); }
+  const m = Math.round(W*H/5200*k); for(let i = 0; i < m; i++){ const x = x0 + rr()*W, y = y0 + rr()*H, h = 9 + rr()*12, c = [0x7d9150, 0x6c8446, 0xa3ad6a, 0x8d9c58][Math.floor(rr()*4)], fl = rr() < 0.05 ? [0xf0c35a, 0xf4f0e6, 0xb58ad0][Math.floor(rr()*3)] : 0, p = S.W(x, y, 0); if(!on(p, 30)) continue; const K = S.K; g.lineStyle(Math.max(0.9, 2*K), c, 1); for(const d of [-0.5, 0.05, 0.55]) g.lineBetween(p.x + d*4*K, p.y, p.x + d*13*K, p.y - h*K*(1 - Math.abs(d)*0.3)); if(fl){ g.fillStyle(fl, 1); g.fillCircle(p.x + 2*K, p.y - h*K, 2.8*K); } } }
+/* ---- a run of fence along points (site terms), bay by bay: 'rail' post and three rails; `gates` [[i, u0, u1]] shut field gates on leg i ---- */
+function hsFence(k, pts, o){ o = o || {}; const E = k.E, H = o.h || 62, wd = o.wood || EDGE.wood, pc = o.post || EDGE.post;
+  for(let i = 0; i < pts.length - 1; i++){ const p = pts[i], q = pts[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), G = (o.gates || []).filter(v => v[0] === i), at = u => [p[0] + (q[0] - p[0])*u/l, p[1] + (q[1] - p[1])*u/l]; let cuts = [], c = 0;
+    for(const v of G){ cuts.push([c, v[1], 0], [v[1], v[2], 1]); c = v[2]; } cuts.push([c, l, 0]);
+    for(const [u, v, gate] of cuts){ const m = gate ? 1 : Math.max(1, Math.round((v - u)/96)); for(let n = 0; n < m; n++){ const a = at(u + (v - u)*n/m), b = at(u + (v - u)*(n + 1)/m), [A, B] = a[0] + a[1] <= b[0] + b[1] ? [a, b] : [b, a], L = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(B[1] - A[1], B[0] - A[0]);
+      k.line(a, b, 6); k.put((a[0] + b[0])/2, (a[1] + b[1])/2, L/2 + 30, H + 50, (s, g) => { const O = { x: E.x + A[0], y: E.y + A[1], yaw }; clBox(s, g, O.x, O.y, 5, 5, 0, H + (gate ? 20 : 6), pc);
+        if(gate){ const W = (u, z) => [O.x + Math.cos(yaw)*u, O.y + Math.sin(yaw)*u, z]; for(const z of [10, 24, 38, 52, 64]) edLn(s, g, W(8, z), W(L - 8, z), 4, 0xaeb6ba); edLn(s, g, W(8, 10), W(L - 8, 64), 3, 0x8d959a); for(const u of [8, L/2, L - 8]) edLn(s, g, W(u, 8), W(u, 66), 4, 0x8d959a); }
+        else for(const z of [14, 32, 50]) fbBox(s, g, O, 5, L - 5, -2, 2, z*H/62, z*H/62 + 7, wd);
+        clBox(s, g, E.x + B[0], E.y + B[1], 5, 5, 0, H + (gate ? 20 : 6), pc); }); } } } }
+/* ---- THE CABIN: the kit's one building, in its own frame (a along its front, b toward the eye, `turn`: its front to the east instead of the
+   south). mat: 'log' | 'board' | 'clap' | 'stone'; a gable roof along a ('metal' seams or 'shingle' courses), a porch, a stone chimney up its
+   gable end or through its ridge, windows you see into: lit after dark ---- */
+function hsFrame(s, g, x, y, turn){ const M = (a, b, z) => turn ? s.W(x + b, y + a, z || 0) : s.W(x + a, y + b, z || 0), sh = turn ? 0.94 : 1, q = (P, c, al) => s.quadOn(g, P.map(p => M(p[0], p[1], p[2])), c, al == null ? 1 : al);
+  return { M, q, bx: (a0, a1, b0, b1, z0, z1, c) => turn ? edBx(s, g, x + b0, x + b1, y + a0, y + a1, z0, z1, c) : edBx(s, g, x + a0, x + a1, y + b0, y + b1, z0, z1, c), F: turn ? 0.8 : 0.93, S: turn ? 0.93 : 0.8,
+    ln: (p, r, w, c, al) => { const A = M(p[0], p[1], p[2]), B = M(r[0], r[1], r[2]); g.lineStyle(Math.max(0.8, w*s.K), c, al == null ? 1 : al); g.lineBetween(A.x, A.y, B.x, B.y); } }; }
+/* a wall's marks between u0..u1, z0..z1 on the face P(u, z): logs, boards, clapboards or fieldstone */
+function hsWall(s, F, P, u0, u1, z0, z1, col, mat, seed, top){ const q = (a, b, c, d, cc, al) => F.q([P(a, c), P(b, c), P(b, d), P(a, d)], cc, al), zt = top || (() => z1);
+  if(mat === 'log') for(let z = z0; z < z1; z += 13.4) q(u0, u1, z, z + 3, _pdk(col, 0.68)); else if(mat === 'clap') for(let z = z0 + 9; z < z1; z += 9) q(u0, u1, z, z + 1.2, _pdk(col, 0.84));
+  else if(mat === 'board') for(let u = u0 + 12; u < u1 - 4; u += 15) F.q([P(u, z0), P(u + 2, z0), P(u + 2, zt(u)), P(u, zt(u))], _pdk(col, 0.82));
+  else { const rr = mulberry32(seed || 7); for(let z = z0 + 1; z < z1 - 5; z += 11) for(let u = u0 + rr()*6; u < u1 - 6;){ const w = 12 + rr()*14, e = Math.min(u1 - 1, u + w - 2); q(u, e, z, Math.min(z1, z + 9), [_pdk(col, 0.88), _pmix(col, 0xffffff, 0.14), _pdk(col, 0.95), _pmix(col, 0x8a7a62, 0.25)][Math.floor(rr()*4)]); u += w; } } }
+function hsWindow(s, F, P, u0, u1, z0, z1, fr, nt){ const q = (a, b, c, d, cc, al) => F.q([P(a, c), P(b, c), P(b, d), P(a, d)], cc, al); q(u0 - 4, u1 + 4, z0 - 4, z1 + 4, fr); q(u0, u1, z0, z1, nt ? 0xe8b45a : 0x4a3a2c); q(u0, u1, z0, z0 + (z1 - z0)*0.3, nt ? 0xb87a38 : 0x34281e); q(u0 + (u1 - u0)*0.58, u0 + (u1 - u0)*0.8, z0 + (z1 - z0)*0.3, z0 + (z1 - z0)*0.72, nt ? 0xfff0c0 : 0x8a6a48);
+  q(u0, u1, z0, z1, nt ? 0xffdf9a : 0xa8cbd8, nt ? 0.2 : 0.38); const m = (u0 + u1)/2; q(m - 1.5, m + 1.5, z0, z1, fr); q(u0, u1, (z0 + z1)/2 - 1.5, (z0 + z1)/2 + 1.5, fr); q(u0 - 6, u1 + 6, z0 - 8, z0 - 4, _pdk(fr, 0.86)); }
+function hsCabin(s, g, x, y, o, nt){
+  const F = hsFrame(s, g, x, y, o.turn), { q, bx, ln } = F, w = o.w || 150, d = o.d || 115, H = o.H || 108, R = o.rise || 78, P0 = o.porch == null ? 74 : o.porch, W = o.wall || 0xa87a4a, rf = o.roof || 0x3f6f4c, fr = o.trim || 0x5a3d24, st = 0xa49c8f, mat = o.mat || 'log', f0 = o.base || 10;
+  const fS = (u, z) => [u, d + 0.6, z], fE = (v, z) => [w + 0.6, v, z];   // (the front, the gable end)
+  bx(-w - 4, w + 4, -d - 4, d + (P0 ? 4 : 4), 0, f0, mat === 'stone' ? _pdk(st, 0.9) : 0x8d857a);
+  if(P0){ bx(-w - 4, w + 4, d + 4, d + P0, 0, f0, 0x8a6a48); for(let u = -w; u < w; u += 24) q([[u, d + 4, f0 + .3], [u + 1.8, d + 4, f0 + .3], [u + 1.8, d + P0, f0 + .3], [u, d + P0, f0 + .3]], 0x6f5236); }
+  bx(-w, w, -d, d, f0, H, W); hsWall(s, F, fE, -d, d, f0, H, W, mat, 31); hsWall(s, F, fS, -w, w, f0, H, W, mat, 17);
+  if(mat === 'log') for(const u of [-w, w]) for(let z = f0 + 3; z < H; z += 13.4) bx(u - 5, u + 5, d, d + 9, z, z + 9, _pmix(W, 0xffffff, 0.12));   // (the crossed log ends)
+  else if(mat !== 'stone') for(const u of [-w, w - 7]) q([fS(u, f0), fS(u + 7, f0), fS(u + 7, H), fS(u, H)], fr);
+  q([[w, -d, H], [w, d, H], [w, 0, H + R]], _pdk(W, F.S)); if(mat === 'stone') q([[w + .4, -d*.9, H], [w + .4, d*.9, H], [w + .4, 0, H + R*.92]], _pdk(W, 0.76)); else if(mat === 'log') for(let z = H + 4; z < H + R - 8; z += 13.4){ const k = d*(1 - (z - H)/R); q([[w + .6, -k, z], [w + .6, k, z], [w + .6, k, z + 2.6], [w + .6, -k, z + 2.6]], _pdk(W, 0.62)); } else for(let v = -d + 12; v < d - 4; v += 15) q([[w + .6, v, H], [w + .6, v + 2, H], [w + .6, v + 2, H + R*(1 - Math.abs(v + 1)/d)], [w + .6, v, H + R*(1 - Math.abs(v + 1)/d)]], _pdk(W, 0.72));
+  /* door, windows */
+  const du = o.door == null ? -10 : o.door, dc = o.doorC || rf; q([fS(du - 27, f0), fS(du + 27, f0), fS(du + 27, 92), fS(du - 27, 92)], fr); q([fS(du - 22, f0), fS(du + 22, f0), fS(du + 22, 87), fS(du - 22, 87)], dc); for(const u of [-11, 0, 11]) q([fS(du + u, f0), fS(du + u + 1.3, f0), fS(du + u + 1.3, 87), fS(du + u, 87)], _pdk(dc, 0.78)); q([fS(du + 14, 44), fS(du + 17.5, 44), fS(du + 17.5, 52), fS(du + 14, 52)], 0xe8c25a);
+  for(const u of o.win || [-w*0.62, w*0.6]) hsWindow(s, F, fS, u - 24, u + 24, 44, 84, fr, nt);
+  for(const v of o.side || (o.chim === 'end' ? [-d*0.62, d*0.62] : [-d*0.4, d*0.4])) hsWindow(s, F, fE, v - 19, v + 19, 44, 84, fr, nt);
+  if(o.loft !== false && o.chim !== 'end' && R > 60) hsWindow(s, F, fE, -13, 13, H + 12, H + 36, fr, nt);
+  /* the roof: its far slope, its near one (out over the porch at a gentler pitch), courses or seams, the ridge, the eaves' edge */
+  const a0 = -w - 16, a1 = w + 16, zR = H + R + 7, e0 = d + 14, zE = H - 4, pz = H - 4 - (P0 ? 26 : 0), pe = d + P0 + 10, mt = o.roofMat || 'shingle';
+  q([[a0, -d - 16, H - 8], [a1, -d - 16, H - 8], [a1, 0, zR], [a0, 0, zR]], _pdk(rf, 0.78));
+  if(P0){ for(const u of o.posts || [-w + 2, -w*0.38, w*0.38, w - 2]){ bx(u - 5, u + 5, d + P0 - 12, d + P0 - 2, f0, pz - 2, mat === 'log' ? 0x8a6240 : fr); }
+    for(const [u0, u1] of [[-w + 2, du - 40], [du + 40, w - 2]]) if(u1 - u0 > 30){ for(const z of [f0 + 16, f0 + 32]) bx(u0, u1, d + P0 - 9, d + P0 - 5, z, z + 4, mat === 'log' ? 0x9a7248 : fr); }
+    q([[a0, e0, zE + 1], [a1, e0, zE + 1], [a1, pe, pz], [a0, pe, pz]], _pdk(rf, 0.94)); q([[a0, pe, pz - 7], [a1, pe, pz - 7], [a1, pe, pz], [a0, pe, pz]], _pdk(rf, 0.66)); q([[a1, e0, zE - 6], [a1, pe, pz - 7], [a1, pe, pz], [a1, e0, zE + 1]], _pdk(rf, 0.6)); }
+  q([[a0, 0, zR], [a1, 0, zR], [a1, e0, zE], [a0, e0, zE]], rf);
+  const zz = b => zR + (zE - zR)*b/e0; if(mt === 'metal'){ for(let u = a0 + 20; u < a1 - 4; u += 22){ q([[u, 0, zR + .4], [u + 2, 0, zR + .4], [u + 2, e0, zE + .4], [u, e0, zE + .4]], _pmix(rf, 0xffffff, 0.16)); if(P0) q([[u, e0, zE + 1.4], [u + 2, e0, zE + 1.4], [u + 2, pe, pz + .4], [u, pe, pz + .4]], _pmix(rf, 0xffffff, 0.12)); } }
+  else for(let i = 1; i < 9; i++){ const b = e0*i/9; q([[a0, b, zz(b) + .4], [a1, b, zz(b) + .4], [a1, b + 2.6, zz(b + 2.6) + .4], [a0, b + 2.6, zz(b + 2.6) + .4]], _pdk(rf, 0.84)); }
+  q([[a1, 0, zR - 9], [a1, e0, zE - 8], [a1, e0, zE], [a1, 0, zR]], _pdk(fr, 1.15)); q([[a1, 0, zR - 9], [a1, -d - 16, H - 16], [a1, -d - 16, H - 8], [a1, 0, zR]], _pdk(fr, 1.05)); if(!P0) q([[a0, e0, zE - 8], [a1, e0, zE - 8], [a1, e0, zE], [a0, e0, zE]], _pdk(fr, 1.2)); ln([a0, 0, zR + 1], [a1, 0, zR + 1], 3.4, _pmix(rf, 0xffffff, 0.2));
+  /* the chimney: fieldstone, up the gable end from the ground, or through the ridge */
+  const ch = (u0, u1, v0, v1, z0, z1) => { bx(u0, u1, v0, v1, z0, z1, st); hsWall(s, F, (v, z) => [u1 + .5, v, z], v0, v1, z0, z1, _pdk(st, 0.84), 'stone', 5); hsWall(s, F, (u, z) => [u, v1 + .5, z], u0, u1, z0, z1, _pdk(st, 0.95), 'stone', 9); bx(u0 - 4, u1 + 4, v0 - 4, v1 + 4, z1, z1 + 7, _pdk(st, 0.9)); bx((u0 + u1)/2 - 8, (u0 + u1)/2 + 8, (v0 + v1)/2 - 8, (v0 + v1)/2 + 8, z1 + 7, z1 + 18, 0x6a4a3a); };
+  if(o.chim === 'end'){ ch(w, w + 38, -36, 36, 0, H - 8); ch(w + 4, w + 34, -24, 24, H - 8, zR + 40); } else if(o.chim) ch(-w*0.5 - 16, -w*0.5 + 16, -16, 16, zz(16) - 1, zR + 42);
+}
+/* smoke off a chimney after dark or any time: a few soft puffs, off the clock */
+function hsSmoke(k, x, y, z){ const E = k.E; k.live.push((S, vq) => { if(!hsVis(S, E.x + x, E.y + y, E.z + z, 90, 260)) return; vq.push({ depth: E.x + E.y + x + y + 160, fn: g => { const t = S.time.now; for(let i = 0; i < 6; i++){ const u = ((t/5200) + i/6) % 1, p = S.W(E.x + x + 46*u + 9*Math.sin(t/900 + i*2), E.y + y - 26*u, E.z + z + 200*u), r = (9 + 26*u)*S.K; g.fillStyle(0xe9e6e0, 0.34*(1 - u)*Math.min(1, u*6)); g.fillCircle(p.x, p.y, r); } } }); }); }
+/* ---- a round steel tank on a timber stand, its bands and ladder ---- */
+function hsTank(s, g, x, y, r, z0, h, col){ if(z0) { for(const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) edBx(s, g, x + a*r*0.62 - 6, x + a*r*0.62 + 6, y + b*r*0.62 - 6, y + b*r*0.62 + 6, 0, z0, 0x7d6140); edBx(s, g, x - r*0.9, x + r*0.9, y - r*0.9, y + r*0.9, z0 - 10, z0, 0x9a7a52); }
+  edCyl(s, g, x, y, r, r, z0, z0 + h, col, null, 30); for(let z = z0 + 14; z < z0 + h; z += 26) edCyl(s, g, x, y, r + 1, r + 1, z, z + 3, _pdk(col, 0.78), null, 30); edCyl(s, g, x, y, r + 6, 6, z0 + h, z0 + h + r*0.42, _pdk(col, 0.96), _pdk(col, 0.8), 30); }
+/* ---- THE FIRE WATCH TOWER: four splayed timber legs braced in three lifts, the stair zigzagging up inside them, a railed walk round a glazed
+   cab under a pyramid roof, the fire finder on its stand in the middle of it. Its near rail is its own piece, so the ranger stands behind it ---- */
+const HS_FT = { F: 560, b0: 128, b1: 78, walk: 128, cab: 84, sill: 30, head: 84, top: 172 };
+function hsTower(s, g, x, y, roof, nt){
+  const T = HS_FT, WD = 0x8a6240, WL = 0xa87c50, at = (a, b, z) => { const q = T.b0 + (T.b1 - T.b0)*z/T.F; return [x + a*q, y + b*q, z]; }, L = [[-1, -1], [1, -1], [-1, 1], [1, 1]], LV = [0, 140, 280, 420, T.F], ln = (p, q, w, c) => edLn(s, g, p, q, w, c);
+  const leg = ([a, b]) => { const p = at(a, b, 0); edBx(s, g, p[0] - 20, p[0] + 20, p[1] - 20, p[1] + 20, 0, 12, 0xb3aea2); ln(at(a, b, 10), at(a, b, T.F), 16, _pdk(WD, 0.72)); const o = at(a, b, 10), e = at(a, b, T.F); ln([o[0] - 2, o[1] + 2, 10], [e[0] - 2, e[1] + 2, T.F], 9, WD); };
+  const side = (p, q) => { for(let i = 0; i < 4; i++){ const z0 = Math.max(14, LV[i]), z1 = LV[i + 1]; ln(at(...p, z0), at(...q, z1), 5, _pdk(WD, 0.82)); ln(at(...q, z0), at(...p, z1), 5, _pdk(WD, 0.9)); ln(at(...p, z1), at(...q, z1), 7, WL); } };
+  side(L[0], L[1]); side(L[0], L[2]); leg(L[0]);
+  /* the stair: a flight a lift, back and forth, each with its own rail; its landings */
+  const N = 5, fl = far => { for(let i = 0; i < N; i++){ const b = i % 2 ? -24 : 24; if((b < 0) !== far) continue; const z0 = T.F*i/N, z1 = T.F*(i + 1)/N, d = i % 2 ? -1 : 1, P = (u, v, z) => [x + d*(-52 + 104*u), y + b + v, z0 + (z1 - z0)*u + z]; for(const v of [-15, 15]) ln(P(0, v, 0), P(1, v, 0), 4.5, _pdk(WL, v < 0 ? 0.75 : 0.95)); for(let j = 1; j < 9; j++) edQ(s, g, [P(j/9 - 0.04, -15, 2), P(j/9 + 0.04, -15, 2), P(j/9 + 0.04, 15, 2), P(j/9 - 0.04, 15, 2)], WL); ln(P(0, 15, 34), P(1, 15, 34), 3, WD); for(const u of [0.05, 0.5, 0.95]) ln(P(u, 15, 0), P(u, 15, 34), 2.6, WD);
+    edBx(s, g, x + d*52 - 16, x + d*52 + 16, y - 42, y + 42, z1 - 5, z1, WL); } };
+  fl(true); leg(L[1]); leg(L[2]); fl(false); side(L[1], L[3]); side(L[2], L[3]); leg(L[3]);
+  /* the walk: joists, deck, the far rails */
+  const F = T.F, W = T.walk, C = T.cab, rail = (a, b, n) => { for(let i = 0; i <= n; i++){ const p = [x + a[0] + (b[0] - a[0])*i/n, y + a[1] + (b[1] - a[1])*i/n]; ln([p[0], p[1], F + 10], [p[0], p[1], F + 48], 3.4, WD); } for(const z of [26, 46]) ln([x + a[0], y + a[1], F + z], [x + b[0], y + b[1], F + z], 3.6, WL); };
+  edBx(s, g, x - W, x + W, y - W, y + W, F, F + 10, WL); for(let u = -W + 16; u < W; u += 18) edQ(s, g, [[x + u, y - W, F + 10.3], [x + u + 1.6, y - W, F + 10.3], [x + u + 1.6, y + W, F + 10.3], [x + u, y + W, F + 10.3]], _pdk(WL, 0.8));
+  rail([-W, -W], [W, -W], 6); rail([-W, -W], [-W, W], 6);
+  /* the cab: its far walls seen through the near glass, the finder, then the near walls round their lights */
+  const z0 = F + 10, S0 = z0 + T.sill, H0 = z0 + T.head, H1 = z0 + 96, WH = 0xf0e9d8, Qx = (v, z) => [x + C, y + v, z], Qy = (u, z) => [x + u, y + C, z], Bx = (v, z) => [x - C, y + v, z], By = (u, z) => [x + u, y - C, z], q = (P, a, b, c, d, col, al) => edQ(s, g, [P(a, c), P(b, c), P(b, d), P(a, d)], col, al);
+  edBx(s, g, x - C, x + C, y - C, y + C, z0, z0 + 0.5, nt ? 0xa87440 : 0x7a5a3c);
+  for(const B of [Bx, By]){ q(B, -C, C, z0, H1, nt ? 0xc98f4c : 0x8f7250); for(let i = 0; i < 4; i++) q(B, -C + 6 + i*40.5, -C + 42 + i*40.5, S0, H0, nt ? 0x26344a : 0xbfdcea); }
+  edBx(s, g, x - 15, x + 15, y - 15, y + 15, z0, z0 + 40, 0x6a4a30); edCyl(s, g, x, y, 24, 24, z0 + 40, z0 + 45, 0x3a3f44, 0xd9c79a, 18); ln([x - 20, y, z0 + 50], [x + 20, y, z0 + 50], 2.6, 0xc8a24a); edBx(s, g, x - 70, x - 30, y - 74, y - 50, z0, z0 + 30, 0x3f5f78); if(nt){ const p = s.W(x, y, z0 + 88); g.fillStyle(0xffe2a0, 0.5); g.fillCircle(p.x, p.y, 20*s.K); g.fillStyle(0xfff6d8, 1); g.fillCircle(p.x, p.y, 6*s.K); }
+  for(const [P, k] of [[Qx, 0.84], [Qy, 0.97]]){ const c = _pdk(WH, k); q(P, -C, C, z0, S0, c); for(let z = z0 + 8; z < S0; z += 9) q(P, -C, C, z, z + 1.1, _pdk(c, 0.84)); q(P, -C, C, S0, H0, nt ? 0xffd890 : 0xa9d0e0, nt ? 0.2 : 0.3); q(P, -C, C, H0, H1, c); for(let i = 0; i <= 4; i++) q(P, -C + i*40.5, -C + 6 + i*40.5, S0, H0, c); q(P, -C, C, S0 - 2, S0 + 2, _pdk(roof, k)); for(let i = 0; i < 4; i++) q(P, -C + 23 + i*40.5, -C + 25 + i*40.5, S0, H0, _pdk(c, 0.92)); }
+  /* the roof: a hipped cap well out over the walk, its shutters' edge, the lightning rod */
+  const E0 = C + 34, zR = H1 + 66, ap = [x, y, zR], e = (a, b) => [x + a*E0, y + b*E0, H1]; edQ(s, g, [e(-1, -1), e(1, -1), ap], _pdk(roof, 0.82)); edQ(s, g, [e(-1, -1), e(-1, 1), ap], _pdk(roof, 0.9)); edQ(s, g, [e(1, -1), e(1, 1), ap], _pdk(roof, 0.8)); edQ(s, g, [e(-1, 1), e(1, 1), ap], roof);
+  for(let i = 1; i < 6; i++){ const t = i/6, m = (a, b) => [x + a*E0*t, y + b*E0*t, zR - 66*t]; edLn(s, g, m(-1, 1), m(1, 1), 1.6, _pdk(roof, 0.78)); edLn(s, g, m(1, 1), m(1, -1), 1.6, _pdk(roof, 0.66)); }
+  edQ(s, g, [[x + E0, y - E0, H1 - 7], [x + E0, y + E0, H1 - 7], [x + E0, y + E0, H1], [x + E0, y - E0, H1]], _pdk(WH, 0.78)); edQ(s, g, [[x - E0, y + E0, H1 - 7], [x + E0, y + E0, H1 - 7], [x + E0, y + E0, H1], [x - E0, y + E0, H1]], _pdk(WH, 0.92)); ln(ap, [x, y, zR + 52], 3, 0x8d959a);
+}
+function hsTowerRail(s, g, x, y){ const F = HS_FT.F, W = HS_FT.walk, rail = (a, b) => { for(let i = 0; i <= 6; i++){ const p = [x + a[0] + (b[0] - a[0])*i/6, y + a[1] + (b[1] - a[1])*i/6]; edLn(s, g, [p[0], p[1], F + 10], [p[0], p[1], F + 48], 3.4, 0x8a6240); } for(const z of [26, 46]) edLn(s, g, [x + a[0], y + a[1], F + z], [x + b[0], y + b[1], F + z], 3.6, 0xa87c50); }; rail([W, -W], [W, W]); rail([-W, W], [W, W]); }
+/* a stack of split logs between two posts */
+function hsWoodpile(s, g, x, y, n){ const L = n*13; edBx(s, g, x - L/2 - 6, x - L/2, y - 14, y + 14, 0, 46, 0x7d6140); edBx(s, g, x - L/2, x + L/2, y - 13, y + 13, 0, 40, 0x6e4f34); for(let r = 0; r < 3; r++) for(let i = 0; i < n; i++){ const p = s.W(x - L/2 + 7 + i*13 + (r % 2)*0, y + 13.5, 7 + r*13); g.fillStyle([0xd2a870, 0xc2965e, 0xdcb884][(i*7 + r*5) % 3], 1); g.fillEllipse(p.x, p.y, 12*s.K, 11.5*s.K, 8); g.lineStyle(Math.max(0.7, 1.2*s.K), 0x7a5636, 1); g.strokeEllipse(p.x, p.y, 12*s.K, 11.5*s.K, 8); } edBx(s, g, x + L/2, x + L/2 + 6, y - 14, y + 14, 0, 46, 0x7d6140); }
+/* a ground rack of solar panels tipped to the south */
+function hsSolar(s, g, x, y, n){ const w = n*44; for(const u of [-w/2 + 10, w/2 - 10]){ edLn(s, g, [x + u, y - 24, 0], [x + u, y - 24, 52], 4, 0x8d959a); edLn(s, g, [x + u, y + 24, 0], [x + u, y + 24, 16], 4, 0x8d959a); } edQ(s, g, [[x - w/2, y - 30, 56], [x + w/2, y - 30, 56], [x + w/2, y + 30, 14], [x - w/2, y + 30, 14]], 0xc9d0d4); for(let i = 0; i < n; i++) for(let j = 0; j < 3; j++){ const a = x - w/2 + i*44 + 2, v0 = j/3 + 0.015, v1 = (j + 1)/3 - 0.015; edQ(s, g, [[a, y - 30 + 60*v0, 56.5 - 42*v0], [a + 40, y - 30 + 60*v0, 56.5 - 42*v0], [a + 40, y - 30 + 60*v1, 56.5 - 42*v1], [a, y - 30 + 60*v1, 56.5 - 42*v1]], (i + j) % 2 ? 0x24466e : 0x2b5280); } }
+/* the windsock: its pole still, the sock live on the wind */
+function hsWindsock(k, x, y){ const E = k.E; k.put(x, y, 20, 170, (s, g) => { edBx(s, g, E.x + x - 9, E.x + x + 9, E.y + y - 9, E.y + y + 9, 0, 6, 0xb3aea2); edLn(s, g, [E.x + x, E.y + y, 6], [E.x + x, E.y + y, 156], 4, 0xe6e8e6); }); k.round(x, y, 9);
+  k.live.push((S, vq) => { if(!hsVis(S, E.x + x, E.y + y, E.z, 110, 180)) return; vq.push({ depth: E.x + E.y + x + y + 4, fn: g => S.hillLift(E.z, () => { const t = S.time.now, N = 5, at = (i, o) => { const u = i/N; return [E.x + x + 3 + 84*u*0.92, E.y + y + 3 + 26*u + 7*u*Math.sin(t/300 - u*4), 150 - 22*u*u + 4*u*Math.sin(t/230 - u*5) + o*(13 - 6*u)]; }; for(let i = 0; i < N; i++) edQ(S, g, [at(i, 1), at(i + 1, 1), at(i + 1, -1), at(i, -1)], i % 2 ? 0xf4f0e6 : 0xf07a2a); }) }); }); }
+HS_BUILD.firewatch = (k, E) => {
+  const X = E.x, Y = E.y, f = E.flip, T = HS_FT, W = (x, y) => [X + x, Y + y];
+  k.put(0, 0, 220, 820, (s, g, nt) => hsTower(s, g, X, Y, E.roof, nt), 0, true); k.put(0, 0, 220, 820, (s, g) => hsTowerRail(s, g, X, Y), 262); k.box(-140, 140, -140, 140);
+  k.folk.push({ x: X + 30, y: Y + 106, z: T.F + 10, th: 1.35, look: edLook(0x8100 + X % 97, { type: f > 0 ? 'woman' : 'man', sex: f > 0 ? 'f' : 'm' }), pose: {} });
+  const cx = -430*f, cy = -240; k.put(cx, cy + 60, 300, 290, (s, g, nt) => hsCabin(s, g, X + cx, Y + cy, { roof: E.roof, chim: 'end', wall: 0xa87a4a, roofMat: 'metal' }, nt), null, true); k.box(cx - 158, cx + 196, cy - 120, cy + 192); hsSmoke(k, cx + 170, cy, 250);
+  const tx = -130*f, ty = -400; k.put(tx, ty, 90, 260, (s, g) => hsTank(s, g, X + tx, Y + ty, 62, 54, 110, 0x9fb0b4)); k.round(tx, ty, 62);
+  const sx = 170*f, sy = -380; k.put(sx, sy, 130, 90, (s, g) => hsSolar(s, g, X + sx, Y + sy, 4)); k.box(sx - 90, sx + 90, sy - 30, sy + 30);
+  const wx = cx - (f > 0 ? 250 : 0), wy = f > 0 ? cy + 10 : cy - 170; k.put(wx, wy, 80, 60, (s, g) => hsWoodpile(s, g, X + wx, Y + wy, 8)); k.box(wx - 58, wx + 58, wy - 14, wy + 14);
+  { const px = 400*f, py = -170, kk = { put: (x, y, r, h, fn) => k.put(px, py, r, h, fn), box: () => k.box(px - 110, px + 110, py - 48, py + 48) }; edPickupAt(kk, X + px, Y + py, 0, 0x91a0 + (X % 31)); }
+  { const px = -430*f, py = 190; k.put(px, py, 130, 90, (s, g) => s.drawPicnicTable(g, X + px, Y + py, { x: 1, y: 0 })); k.box(px - 108, px + 108, py - 70, py + 70); }
+  const hx = 480*f, hy = 300, hr = 205; hsWindsock(k, hx + 250*f, hy - 190);
+  for(const [x, y, h] of [[-820, -420, 1.15], [-760, 60, 1.0], [-600, -560, 1.25], [-380, -590, 1.05], [330, -580, 1.2], [600, -470, 1.0], [820, -250, 1.15], [-850, 360, 1.1]]) k.tree(x*f, y, h, 'conifer', 0x3f7a4a);
+  for(const [x, y] of [[-620, 20], [-230, -560], [700, -380], [-800, -180]]) k.shrub(x*f, y, 26, 0x6a8f4c);
+  k.paint = (s, g) => { hsMeadow(s, g, X + E.box[0], X + E.box[1], Y + E.box[2], Y + E.box[3], X, 0.5); hsPatches(s, g, [[X - 60*f, Y - 20, 640, 360, 0xbfa67c, (X % 7) + 0.5], [X, Y + (E.id === 'fw1' || E.id === 'fw4' ? -480 : 480), 190, 330, 0xbfa67c, 2.2]]);
+    const ring = (r, z, c) => s.quadOn(g, Array.from({ length: 44 }, (_, i) => s.W(X + hx + Math.cos(i/44*6.2832)*r, Y + hy + Math.sin(i/44*6.2832)*r, z)), c); ring(hr + 16, 0.4, 0xa9a598); ring(hr, 0.5, 0x6a6e72); ring(hr - 22, 0.6, 0xf4f1e6); ring(hr - 34, 0.7, 0x6a6e72); const r = (a, b, c, d) => edRect(s, g, X + hx + a, Y + hy + c, X + hx + b, Y + hy + d, 0xf4f1e6, 0.8); r(-62, -40, -74, 74); r(40, 62, -74, 74); r(-40, 40, -11, 11);
+    for(let i = 0; i < 12; i++){ const p = s.W(X + hx + Math.cos(i/12*6.2832)*(hr + 8), Y + hy + Math.sin(i/12*6.2832)*(hr + 8), 3); g.fillStyle(i % 2 ? 0x6fe08a : 0xffc24a, 1); g.fillCircle(p.x, p.y, 4.4*s.K); } };
+  k.map = [[-128, 128, -128, 128, '#8a6240'], [cx - 150, cx + 150, cy - 115, cy + 115, '#' + E.roof.toString(16).padStart(6, '0')], [hx - 150, hx + 150, hy - 150, hy + 150, '#8d9296']]; };
+/* ---- THE HERDS: each beast at its own places in turn, grazing at each, then walking to the next (off the clock, as Josie's pony) ---- */
+Object.assign(SHB_KIND, {
+  cow: Object.assign({}, SHB_KIND.calf, { n: 'cow', size: 5.1, girth: 1.18, body: 1.14, leg: 1.28, headC: 0xf3eee2, saddle: undefined, horns: 0xe6dcc0, hornsOut: [[-0.1, 0.5, 0.75], [0, 0.95, 0.9], [0.12, 1.25, 1.1], [0.2, 1.35, 1.4]], blaze: 0xf6f1e6,   // (a cow's horns go out to the sides, not up as a goat's)
+    coats: [{ n: 'hereford', body: 0xa04a2c, dk: 0x7a3420, chest: 0xf0e8da, ear: 0x8f4028 }, { n: 'black', body: 0x3a3532, dk: 0x262220, chest: 0x4a4440, ear: 0x2f2b2a }, { n: 'dun', body: 0xc49a64, dk: 0x9a7444, chest: 0xe6d3ae, ear: 0xa88250 }] }),
+  horse: Object.assign({}, SHB_KIND.pony, { n: 'horse', size: 5.6, leg: 2.05, body: 1.16, coats: SHB_KIND.pony.coats.concat([{ n: 'chestnut', body: 0xb5683a, dk: 0x84461f, chest: 0xa25a30, ear: 0x8f4c26, mane: 0xd8a468 }]) }) });
+function hsHerd(k, kind, n, box, seed, o){ o = o || {}; const rr = mulberry32(seed), nx = Math.ceil(Math.sqrt(n*(box[1] - box[0])/(box[3] - box[2]))), ny = Math.ceil(n/nx), cw = (box[1] - box[0])/nx, ch = (box[3] - box[2])/ny;
+  for(let i = 0; i < n; i++){ const a = box[0] + (i % nx)*cw, b = box[2] + Math.floor(i/nx)*ch, M = 0.16, A = Array.from({ length: 4 }, () => [k.E.x + a + cw*(M + (1 - 2*M)*rr()), k.E.y + b + ch*(M + (1 - 2*M)*rr())]);   // (each keeps to its own part of the field, so none walks through another)
+    const L = A.map((p, j) => { const q = A[(j + 1) % 4], d = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, q, th: Math.atan2(q[1] - p[1], q[0] - p[0]), stay: 12000 + rr()*16000, go: d/(o.v || 0.04) }; }); k.herd.push({ kind, i: o.coat != null ? o.coat : Math.floor(rr()*8), L, T: L.reduce((m, l) => m + l.stay + l.go, 0), off: rr()*90000, n: i, halter: o.halter }); } }
+function hsBeastAt(H, t){ let u = (t + H.off) % H.T; const L = H.L, n = L.length; for(let i = 0; i < n; i++){ const l = L[i], was = L[(i + n - 1) % n].th; if(u < l.stay){ const k = Math.max(0, Math.min(1, (u - l.stay + 2000)/2000)); return { x: l.p[0], y: l.p[1], th: was + clWrap(l.th - was)*k*k*(3 - 2*k), walk: k > 0 && k < 1 ? 0.5 : 0, eat: Math.max(0, Math.min(1, u/900, (l.stay - 2200 - u)/900))*(0.93 + 0.07*Math.sin(t*0.005 + H.n)), ph: t*0.004 }; } u -= l.stay; if(u < l.go) return { x: l.p[0] + (l.q[0] - l.p[0])*u/l.go, y: l.p[1] + (l.q[1] - l.p[1])*u/l.go, th: l.th, walk: 1, eat: 0, ph: u*0.005 }; u -= l.go; } return { x: L[0].p[0], y: L[0].p[1], th: 0, walk: 0, eat: 0, ph: 0 }; }
+function hsHerdPut(S, vq, E, H){ const t = S.time.now, q = hsBeastAt(H, t); if(!hsVis(S, q.x, q.y, E.z, 90, 110)) return; vq.push({ depth: q.x + q.y, fn: g => { const st = S._seenThrough; S._seenThrough = true; try { shbBeast(S, g || S.g, q.x, q.y, E.z, q.th, H.kind, H.i, { walk: q.walk, ph: q.ph, eat: q.eat, tail: Math.sin(t*0.003 + H.n)*Math.max(0, Math.sin(t*0.0007 + H.n*2)), halter: H.halter == null ? null : H.halter, live: true }); } finally { S._seenThrough = st; } } }); }
+/* hens about a yard */
+function hsHens(k, box, n){ const E = k.E, C = [0xf4efe2, 0xb5653a, 0x6a4a3a, 0xf4efe2, 0xb5653a]; k.live.push((S, vq) => { if(!hsVis(S, E.x + (box[0] + box[1])/2, E.y + (box[2] + box[3])/2, E.z, 260, 60)) return; const t = S.time.now; for(let i = 0; i < n; i++){ const m = Math.floor((t + i*1300)/4200), u = ((t + i*1300) % 4200)/4200, P = j => [E.x + box[0] + fgH(i*31 + j*7)*(box[1] - box[0]), E.y + box[2] + fgH(i*17 + j*11)*(box[3] - box[2])], a = P(m), b = P(m + 1), e = fgE(Math.min(1, u/0.5)), x = a[0] + (b[0] - a[0])*e, y = a[1] + (b[1] - a[1])*e, pk = u > 0.55 ? Math.pow(Math.max(0, Math.sin((u - 0.55)*28)), 2) : 0;
+  vq.push({ depth: x + y, fn: g => S.hillLift(E.z, () => fgKit(S, g || S.g, x, y, u < 0.5 ? Math.abs(Math.sin(u*40))*1.2 : 0, Math.atan2(b[1] - a[1], b[0] - a[0]), H => shbHen(H, C[i % 5], pk), 1)) }); } }); }
+/* ---- THE RED BARN: a gambrel roof along b, its great doors in the gable toward the eye, a hay door over them; the silo beside it ---- */
+function hsBarn(s, g, x, y, w, d, red, nt){
+  const E = 190, K = [w*0.72, 296], R = 364, TR = 0xf4ead2, RF = 0x6b6f74, W = (a, b, z) => [x + a, y + b, z], q = (P, c, al) => edQ(s, g, P, c, al), B1 = d + 22, B0 = -d - 12, f = (u, z) => W(u, d + 0.6, z), R4 = (u0, u1, z0, z1, c) => q([f(u0, z0), f(u1, z0), f(u1, z1), f(u0, z1)], c);
+  edBx(s, g, x - w - 6, x + w + 6, y - d - 6, y + d + 6, 0, 10, 0xa49c8f); edBx(s, g, x - w, x + w, y - d, y + d, 10, E, red);
+  for(let v = -d + 14; v < d - 4; v += 17) q([W(w + .5, v, 10), W(w + .5, v + 2, 10), W(w + .5, v + 2, E), W(w + .5, v, E)], _pdk(red, 0.68));
+  for(const v of [-d*0.6, -d*0.2, d*0.2, d*0.6]){ const c = (a, b, z0, z1, k, al) => q([W(w + 1, v + a, z0), W(w + 1, v + b, z0), W(w + 1, v + b, z1), W(w + 1, v + a, z1)], k, al); c(-24, 24, 76, 128, _pdk(TR, 0.86)); c(-19, 19, 81, 123, nt ? 0xe8b45a : 0x3a2a20); c(-19, 19, 81, 123, 0xa8cbd8, 0.25); c(-1.5, 1.5, 81, 123, _pdk(TR, 0.86)); c(-19, 19, 100.5, 103.5, _pdk(TR, 0.86)); }
+  /* the gable's face: a gambrel of boards, trimmed white */
+  q([f(-w, E), f(w, E), f(K[0], K[1]), f(0, R), f(-K[0], K[1])], _pdk(red, 0.93)); R4(-w, w, 10, E, _pdk(red, 0.93));
+  const zt = u => { const a = Math.abs(u); return a > K[0] ? E + (K[1] - E)*(w - a)/(w - K[0]) : K[1] + (R - K[1])*(1 - a/K[0]); }; for(let u = -w + 12; u < w - 4; u += 17) q([f(u, 10), f(u + 2, 10), f(u + 2, zt(u + 1)), f(u, zt(u + 1))], _pdk(red, 0.79));
+  R4(-w, -w + 9, 10, E, TR); R4(w - 9, w, 10, E, TR); R4(-w, w, E - 5, E + 4, TR);
+  /* doors: a pair, each framed and crossed; the hay door and its beam */
+  const X = (u0, u1, z0, z1) => { R4(u0, u1, z0, z1, TR); R4(u0 + 7, u1 - 7, z0 + 7, z1 - 7, _pdk(red, 0.86)); for(const [a, b, c, e] of [[u0 + 5, z0 + 5, u1 - 5, z1 - 5], [u1 - 5, z0 + 5, u0 + 5, z1 - 5]]) edLn(s, g, f(a, b), f(c, e), 7, TR); }; X(-94, -1, 10, 164); X(1, 94, 10, 164); X(-36, 36, 214, 284); edBx(s, g, x - 5, x + 5, y + d, y + d + 44, 322, 332, 0x6a4a30);
+  for(const u of [-136, 136]){ R4(u - 20, u + 20, 78, 126, TR); R4(u - 15, u + 15, 83, 121, nt ? 0xe8b45a : 0x3a2a20); R4(u - 1.5, u + 1.5, 83, 121, TR); }
+  /* the roof, from the far side over: its upper west slope, upper east, lower east; the white barge boards round the gable */
+  const sl = (a, za, b, zb, c) => { q([W(a, B0, za), W(a, B1, za), W(b, B1, zb), W(b, B0, zb)], c); const n = Math.round((B1 - B0)/26); for(let i = 1; i < n; i++){ const v = B0 + (B1 - B0)*i/n; q([W(a, v, za + .5), W(a, v + 2.4, za + .5), W(b, v + 2.4, zb + .5), W(b, v, zb + .5)], _pmix(c, 0xffffff, 0.14)); } }; sl(-K[0] - 4, K[1] + 4, 0, R + 8, _pdk(RF, 1.1)); sl(0, R + 8, K[0] + 4, K[1] + 4, _pdk(RF, 0.98)); sl(K[0] + 4, K[1] + 4, w + 12, E - 6, _pdk(RF, 0.82));
+  q([f(-w, E - 4), f(-w + 11, E - 4), f(-K[0] + 9, K[1]), f(-K[0], K[1])], TR);   // (its west lower slope is turned away: only the board along the wall's edge)
+  for(const [a, za, b, zb] of [[-K[0] - 4, K[1] + 4, 0, R + 8], [0, R + 8, K[0] + 4, K[1] + 4], [K[0] + 4, K[1] + 4, w + 12, E - 6]]) q([W(a, B1, za - 10), W(b, B1, zb - 10), W(b, B1, zb), W(a, B1, za)], TR);
+  /* the cupola: louvred, a copper cap, its vane */
+  edBx(s, g, x - 22, x + 22, y - 22, y + 22, R - 6, R + 48, TR); for(let z = R + 10; z < R + 42; z += 7){ edQ(s, g, [W(-15, 22.5, z), W(15, 22.5, z), W(15, 22.5, z + 3), W(-15, 22.5, z + 3)], 0x8d857a); edQ(s, g, [W(22.5, -15, z), W(22.5, 15, z), W(22.5, 15, z + 3), W(22.5, -15, z + 3)], 0x756e64); } const ap = W(0, 0, R + 84); edQ(s, g, [W(-28, -28, R + 48), W(28, -28, R + 48), ap], 0x3f7f72); edQ(s, g, [W(-28, -28, R + 48), W(-28, 28, R + 48), ap], 0x4c9283); edQ(s, g, [W(28, -28, R + 48), W(28, 28, R + 48), ap], 0x3c7669); edQ(s, g, [W(-28, 28, R + 48), W(28, 28, R + 48), ap], 0x56a08f); edLn(s, g, ap, W(0, 0, R + 112), 2.4, 0x3a3f44); edLn(s, g, W(-16, 0, R + 104), W(16, 0, R + 104), 3.4, 0x3a3f44);
+}
+function hsSilo(s, g, x, y, r, h){ const C = 0xc9cfd1; edCyl(s, g, x, y, r + 5, r + 5, 0, 10, 0xa49c8f, 0xa49c8f, 30); edCyl(s, g, x, y, r, r, 10, h, C, null, 34); for(let z = 34; z < h; z += 30) edCyl(s, g, x, y, r + 0.8, r + 0.8, z, z + 2.6, 0x9aa2a6, null, 34); edDome(s, g, x, y, r + 4, h, r*0.8, 0xb9443a); const a = 0.35, c = x + Math.cos(a)*(r + 4), d = y + Math.sin(a)*(r + 4); for(const o of [-7, 7]) edLn(s, g, [c - Math.sin(a)*o, d + Math.cos(a)*o, 10], [c - Math.sin(a)*o, d + Math.cos(a)*o, h], 2.4, 0x6a7278); for(let z = 20; z < h; z += 12) edLn(s, g, [c + Math.sin(a)*7, d - Math.cos(a)*7, z], [c - Math.sin(a)*7, d + Math.cos(a)*7, z], 1.8, 0x6a7278); }
+/* ---- THE WIND PUMP: a steel lattice, its rod down the middle; the wheel and tail live on the wind ---- */
+function hsWindpump(k, x, y){ const E = k.E, X = E.x + x, Y = E.y + y, H = 430, ST = 0x98a1a6, at = (a, b, z) => { const q = 62 - 50*z/H; return [X + a*q, Y + b*q, z]; };
+  k.put(x, y, 90, 460, (s, g) => { const L = [[-1, -1], [1, -1], [-1, 1], [1, 1]], br = (p, q) => { for(let i = 0; i < 5; i++){ const z0 = H*i/5, z1 = H*(i + 1)/5; edLn(s, g, at(...p, z0), at(...q, z1), 2, _pdk(ST, 0.8)); edLn(s, g, at(...q, z0), at(...p, z1), 2, _pdk(ST, 0.8)); edLn(s, g, at(...p, z1), at(...q, z1), 2.6, ST); } }, lg = p => { edLn(s, g, at(...p, 0), at(...p, H), 5, ST); }; br(L[0], L[1]); br(L[0], L[2]); lg(L[0]); edLn(s, g, [X, Y, 0], [X, Y, H], 2.4, 0x6a7278); lg(L[1]); lg(L[2]); br(L[1], L[3]); br(L[2], L[3]); lg(L[3]); edBx(s, g, X - 26, X + 26, Y - 26, Y + 26, H - 34, H - 30, 0xa87c50); edBx(s, g, X - 9, X + 9, Y - 9, Y + 9, H, H + 22, 0x6a7278); }); k.box(x - 66, x + 66, y - 66, y + 66);
+  k.live.push((S, vq) => { if(!hsVis(S, X, Y, E.z + 300, 170, 260)) return; vq.push({ depth: X + Y + 3, fn: g => S.hillLift(E.z, () => { const t = S.time.now, yw = 0.62 + 0.1*Math.sin(t/5200), c = Math.cos(yw), n = Math.sin(yw), Z = H + 12, P = (f, r, a) => [X + c*f - n*Math.cos(a)*r, Y + n*f + c*Math.cos(a)*r, Z + Math.sin(a)*r], Rw = 104, M = 16;
+    edLn(S, g, [X, Y, Z], P(-112, 0, 0), 4, 0x6a7278); const V = (f, z) => [X + c*f, Y + n*f, Z + z]; edQ(S, g, [V(-84, 6), V(-150, 34), V(-150, -34), V(-84, -6)], 0xc8402e); edQ(S, g, [V(-112, 17), V(-122, 21), V(-122, -21), V(-112, -17)], 0xf4ead2); edLn(S, g, [X, Y, Z], P(26, 0, 0), 9, 0x565d62);
+    const w = t/620; for(let i = 0; i < M; i++){ const a = w + i/M*6.2832; edQ(S, g, [P(22, 30, a - 0.1), P(30, 30, a + 0.12), P(32, Rw, a + 0.15), P(22, Rw, a - 0.13)], i % 2 ? 0xe3e8ea : 0xc4ccd0); } for(const r of [36, 78]){ let b = P(27, r, 0); for(let i = 1; i <= 24; i++){ const p = P(27, r, i/24*6.2832); edLn(S, g, b, p, 2, 0x7d868b); b = p; } } for(let i = 0; i < 4; i++) edLn(S, g, P(28, 0, 0), P(28, 36, w + i*1.5708), 2.6, 0x7d868b); const h = S.W(...P(32, 0, 0)); g.fillStyle(0xc8402e, 1); g.fillCircle(h.x, h.y, 8*S.K); }) }); }); }
+/* a round stock tank and a long trough, water in them; a round bale; the arch over the lane */
+function hsStockTank(s, g, x, y, r){ edCyl(s, g, x, y, r, r, 0, 34, 0xa4adb1, 0xc4ccd0, 30); s.quadOn(g, Array.from({ length: 30 }, (_, i) => s.W(x + Math.cos(i/30*6.2832)*(r - 7), y + Math.sin(i/30*6.2832)*(r - 7), 34.2)), 0x3d8fb5); s.quadOn(g, [[-0.5, -0.1], [0.1, -0.34], [0.3, -0.26], [-0.3, 0.04]].map(p => s.W(x + p[0]*r, y + p[1]*r, 34.4)), 0x8cc6dc); }
+function hsTrough(s, g, x, y, turn, hay){ const F = hsFrame(s, g, x, y, turn); for(const a of [-62, 52]) F.bx(a, a + 10, -14, 14, 0, 12, 0x6a4a30); F.bx(-72, 72, -18, 18, 12, 34, 0x8a6240); F.q([[-68, -14, 34.3], [68, -14, 34.3], [68, 14, 34.3], [-68, 14, 34.3]], hay ? 0xd9b95c : 0x3d8fb5); if(hay) for(let i = 0; i < 26; i++){ const a = -64 + fgH(i*3)*120, b = -12 + fgH(i*5)*22; F.ln([a, b, 35], [a + 12*(fgH(i) - 0.5), b + 8*(fgH(i + 4) - 0.5), 42], 1.6, i % 2 ? 0xe9cf7c : 0xb8963e); } }
+function hsRoundBale(s, g, x, y, r){ const N = 22, L = 42, P = (u, a, q) => [x + u, y + Math.cos(a)*q, r + Math.sin(a)*q]; const C = 0xd6b35a; for(let i = 0; i < N; i++){ const a = -0.9 + i/N*Math.PI*1.25, b = a + Math.PI*1.25/N*1.06; edQ(s, g, [P(-L, a, r), P(L, a, r), P(L, b, r), P(-L, b, r)], _pdk(C, 0.76 + 0.26*Math.max(0, Math.sin(a + 0.35)))); } edQ(s, g, Array.from({ length: 24 }, (_, i) => P(L, i/24*6.2832, r)), _pdk(C, 0.9)); for(const q of [0.8, 0.58, 0.36, 0.16]){ let b = P(L + .4, 0, r*q); for(let i = 1; i <= 20; i++){ const p = P(L + .4, i/20*6.2832, r*q); edLn(s, g, b, p, 1.6, _pdk(C, 0.7)); b = p; } } for(const u of [-18, 16]) for(let i = 2; i < 12; i++) edLn(s, g, P(u, -0.9 + i*0.3, r + .4), P(u, -0.6 + i*0.3, r + .4), 1.4, 0xf2ecd8); }
+HS_BUILD.ranch = (k, E) => {
+  const X = E.x, Y = E.y, put = (x, y, r, h, fn, d, nt) => k.put(x, y, r, h, (s, g, n) => fn(s, g, X + x, Y + y, n), d, nt);
+  /* THE HOUSE: a long low ranch house, its porch the whole of its front, a wing turned down its east end, fieldstone chimneys */
+  const H = { roof: 0x4d6b5a, roofMat: 'metal', mat: 'board', wall: 0xe9dfc8, trim: 0x6a4a30, doorC: 0xa8402e };
+  put(300, -700, 420, 340, (s, g, x, y, nt) => hsCabin(s, g, x, y, Object.assign({ w: 330, d: 130, rise: 84, porch: 92, chim: 'ridge', door: -30, win: [-270, -180, -100, 60, 150, 250], posts: [-326, -200, -76, 16, 150, 326] }, H), nt), -400 + 40, true); k.box(-36, 636, -836, -474);
+  put(790, -640, 330, 330, (s, g, x, y, nt) => hsCabin(s, g, x, y, Object.assign({ turn: 1, w: 190, d: 120, rise: 96, porch: 0, door: 110, win: [-120, -30], side: [-50, 50] }, H, { mat: 'stone', wall: 0xb3a994 }), nt), 250, true); k.box(660, 916, -840, -440); hsSmoke(k, 130, -700, 250);
+  /* the barn and silo; the bunkhouse; the wind pump over its tank */
+  put(-620, -560, 420, 520, (s, g, x, y, nt) => hsBarn(s, g, x, y, 210, 270, 0xb03a2c, nt), -1180 + 120, true); k.box(-832, -408, -832, -286);
+  put(-960, -640, 130, 520, (s, g, x, y) => hsSilo(s, g, x, y, 84, 400)); k.round(-960, -640, 90);
+  put(-1420, -560, 300, 290, (s, g, x, y, nt) => hsCabin(s, g, x, y, { mat: 'log', wall: 0x9a7048, roof: 0x7a4a3a, roofMat: 'metal', chim: 'end' }, nt), -1880, true); k.box(-1576, -1224, -680, -370); hsSmoke(k, -1250, -560, 250);
+  hsWindpump(k, 1160, -260); put(1290, -170, 90, 60, (s, g, x, y) => hsStockTank(s, g, x, y, 70)); k.round(1290, -170, 72);
+  /* THE LANE'S ARCH: two peeled logs, the board hung between them, a steer's horns over it */
+  for(const y of [-130, 130]){ put(-1960, y, 40, 330, (s, g, x, yy) => edCyl(s, g, x, yy, 15, 12, 0, 300, 0x8a6240, 0xb98d5c, 14)); k.round(-1960, y, 18); }
+  for(let i = 0; i < 3; i++){ const a = -150 + i*100, b = a + 100; put(-1960, (a + b)/2, 90, 400, (s, g, x) => { edBx(s, g, x - 9, x + 9, Y + a, Y + b, 300, 318, 0x8a6240); edBx(s, g, x - 5, x + 5, Y + a + (i ? 0 : 30), Y + b - (i > 1 ? 30 : 0), 232, 286, 0x6a4a30); kwbWord(s, g, [x + 5, Y + 112], [0, -1], [1, 0], 4, 220, 246, 272, "HIGH PLATEAU", 0xf4e6bc, [(2 - i)*100 - 38, (3 - i)*100 - 38]); if(i !== 1) edLn(s, g, [x, Y + (i ? 100 : -100), 286], [x, Y + (i ? 100 : -100), 300], 3, 0x3a3f44); else for(const d of [-1, 1]){ const P = [[0, 322], [26, 330], [52, 346], [60, 368]]; for(let j = 0; j < 3; j++) edLn(s, g, [x, Y + d*P[j][0], P[j][1]], [x, Y + d*P[j + 1][0], P[j + 1][1]], 9 - j*2.4, 0xefe6d0); } }, -1960 + 160); }
+  /* THE FENCES: along the lane's mouth; the horses' corral; the cattle's pasture. A field gate in each, shut */
+  hsFence(k, [[-1960, -150], [-1960, -1000], [-1700, -1000]]); hsFence(k, [[-1960, 150], [-1960, 1480], [-120, 1480], [-120, 360], [-1960, 360]], { gates: [[3, 500, 660]] });
+  hsFence(k, [[60, 360], [1960, 360], [1960, 1480], [60, 1480], [60, 360]], { gates: [[0, 420, 580]] }); hsFence(k, [[1960, 360], [1960, -700], [1500, -1000]]);
+  hsHerd(k, 'horse', 5, [-1860, -220, 470, 1380], 0x4a01); hsHerd(k, 'cow', 11, [160, 1860, 470, 1380], 0x4a77);
+  put(-1640, 520, 190, 190, (s, g, x, y) => { const F = hsFrame(s, g, x, y, 0), c = 0x9a7048; F.bx(-140, 140, -56, -48, 0, 120, c); F.bx(-140, -132, -48, 48, 0, 108, c); F.bx(-132, 132, -48, 48, 0, 1, 0x8a6a42); F.bx(132, 140, -48, 48, 0, 108, c); for(const a of [-140, -4, 132]) F.bx(a, a + 8, 44, 52, 0, 102, 0x7a5636); F.q([[-156, -66, 130], [156, -66, 130], [156, 66, 100], [-156, 66, 100]], 0x8f979b); for(let a = -140; a < 150; a += 20) F.q([[a, -66, 130.5], [a + 2, -66, 130.5], [a + 2, 66, 100.5], [a, 66, 100.5]], 0xb0b8bc); F.q([[-156, 66, 93], [156, 66, 93], [156, 66, 100], [-156, 66, 100]], 0x6e767a); });
+  put(-560, 430, 90, 60, (s, g, x, y) => hsTrough(s, g, x, y, 0, true)); put(-1200, 1410, 90, 60, (s, g, x, y) => hsTrough(s, g, x, y, 0, false)); put(900, 430, 90, 60, (s, g, x, y) => hsTrough(s, g, x, y, 0, true)); put(1880, 900, 90, 60, (s, g, x, y) => hsTrough(s, g, x, y, 1, false));
+  /* the yard: bales by the barn, a hitching rail before the house, the pickup, wood, a rail of blankets; hens about */
+  [[-290, -420], [-290, -300], [-200, -470], [1560, -560], [1690, -520], [1620, -410]].forEach(([x, y]) => { put(x, y, 80, 90, (s, g, xx, yy) => hsRoundBale(s, g, xx, yy, 36)); k.box(x - 42, x + 42, y - 36, y + 36); });
+  put(60, -330, 130, 70, (s, g, x, y) => { for(const a of [-90, 90]) edBx(s, g, x + a - 6, x + a + 6, y - 6, y + 6, 0, 50, 0x6a4a30); edBx(s, g, x - 108, x + 108, y - 4, y + 4, 40, 48, 0x9a7048); edBx(s, g, x - 50, x - 6, y - 7, y + 7, 30, 51, 0xa8402e); edBx(s, g, x - 50, x - 6, y - 7.4, y + 7.4, 36, 40, 0xf0c35a); edBx(s, g, x + 16, x + 58, y - 7, y + 7, 30, 51, 0x2f6f8a); edBx(s, g, x + 16, x + 58, y - 7.4, y + 7.4, 42, 45, 0xf4ead2); }); k.box(-50, 170, -340, -320);
+  { const kk = { put: (x, y, r, h, fn) => k.put(520, -250, r, h, fn), box: () => k.box(410, 630, -298, -202) }; edPickupAt(kk, X + 520, Y - 250, 0, 0x7e11); }
+  put(1030, -700, 80, 60, (s, g, x, y) => hsWoodpile(s, g, x, y, 9)); k.box(970, 1090, -716, -684);
+  hsHens(k, [-330, -60, -230, -40], 6);
+  /* PLANTING: flower beds along the porch and two shade trees by the house; a windbreak of pines at its back; cottonwoods by the water and the fields */
+  for(let i = 0; i < 9; i++){ const x = 30 + i*72; if(Math.abs(x - 270) > 46) k.shrub(x, -452, 20, 0x5f8f48, [0xe86a5a, 0xf0c35a, 0xf4f0e6, 0xb06ac0][i % 4]); }
+  k.tree(-110, -560, 1.25, null, 0x5a8f45); k.tree(1000, -460, 1.3, null, 0x679a4e); k.tree(1400, -380, 1.35, 'birch', 0x7aa656); k.tree(-1120, 250, 1.2, null, 0x5a8f45); k.tree(-1780, 250, 1.1, 'birch', 0x7aa656); k.tree(1860, 250, 1.2, null, 0x679a4e);
+  for(let i = 0; i < 17; i++) k.tree(-1560 + i*190 + (i*37 % 40), -1120 - (i % 2)*110, 1.15 + (i*13 % 7)/20, 'conifer', i % 3 ? 0x3f7a4a : 0x356b42);
+  for(const [x, y] of [[-1880, -120], [-1880, 250], [-1720, -900], [1800, -640], [1120, -860], [-1240, -300]]) k.shrub(x, y, 28, 0x7a944c);
+  k.folk.push({ x: X - 470, y: Y - 200, th: 1.2, look: edLook(0x8201, { type: 'man', sex: 'm' }) }, { x: X + 620, y: Y + 300, th: 1.5, look: edLook(0x8217, { type: 'woman', sex: 'f' }) }, { x: X - 700, y: Y + 312, th: 1.6, look: edLook(0x822b, { type: 'man', sex: 'm' }) });
+  k.paint = (s, g) => { const D = 0xbfa078, YD = [[X + 60, Y - 60, 640, 290, D, 1.7], [X - 620, Y - 170, 260, 180, D, 3.1], [X - 1400, Y - 210, 150, 190, D, 0.9]]; hsMeadow(s, g, X + E.box[0], X + E.box[1], Y + E.box[2], Y + E.box[3], 11, 0.6); hsMeadow(s, g, X - 1950, X - 130, Y + 370, Y + 1470, 23, 1); hsMeadow(s, g, X + 70, X + 1950, Y + 370, Y + 1470, 37, 1);
+    for(const q of YD) hsPatch(s, g, ...q, 1); edRect(s, g, X - 2080, Y - 84, X - 300, Y + 84, _pdk(D, 0.9), 0.2); edRect(s, g, X - 2080, Y - 74, X - 300, Y + 74, D, 0.3); for(const q of YD) hsPatch(s, g, ...q, 2);
+    for(const v of [-34, 34]) for(let x = -2060; x < 0; x += 120) edRect(s, g, X + x, Y + v - 7, X + x + 112, Y + v + 7, _pdk(D, 0.9), 0.5);
+    hsPatch(s, g, X - 560, Y + 480, 190, 70, 0xa98a62, 2.6); hsPatch(s, g, X + 900, Y + 480, 190, 70, 0xa98a62, 4.2); hsPatch(s, g, X + 1290, Y - 170, 130, 100, 0xa98a62, 5.1);
+    for(let i = 0; i < 9; i++){ const x = 30 + i*72; if(Math.abs(x - 270) > 46) s.quadOn(g, Array.from({ length: 14 }, (_, j) => s.W(X + x + Math.cos(j/14*6.2832)*34, Y - 452 + Math.sin(j/14*6.2832)*18, 0.5)), 0x6a4c34); } };
+  k.map = [[-30, 630, -830, -480, '#4d6b5a'], [670, 910, -830, -450, '#4d6b5a'], [-830, -410, -830, -290, '#b03a2c'], [-1040, -880, -720, -560, '#c9cfd1'], [-1570, -1270, -670, -450, '#7a4a3a'], [-1960, -120, 360, 1480, 'rgba(190,170,110,0.5)'], [60, 1960, 360, 1480, 'rgba(190,170,110,0.5)']]; };
+/* (end: the hill and remote places) */
 function northHillPolys(o){
   const B = BLOCK, H = WG_HILLS, out = [];
   const n = H.steps.length;
@@ -305246,6 +305507,7 @@ function worldgenLandmarks(grid){
     { name:"Sierra Vista Estates", x: X0 + B*1.7, y: Y0 - W2.FOOTW*B*0.7, kind:"estates" },
     { name:"Mirador Heights",      x: (MIRADOR_HILL.xW + MIRADOR_HILL.xEnd)/2, y: mirRunY(2, (MIRADOR_HILL.xW + MIRADOR_HILL.xEnd)/2), kind:"estates" },
     ...HILL_ROADS.slice(1).map(M => ({ name: M.name, x: (M.xW + M.xEnd)/2, y: mirRunY(2, (M.xW + M.xE)/2), kind: "estates" })),
+    ...HS_SITES.map(E => ({ name: E.name, x: E.x, y: E.y, kind: "park" })),
   ];
 }
 /* MIRADOR HEIGHTS' LAND, for the region index (WORLD_REGIONS): up in the north-east hills (MIRADOR_HILL, miradorPlan) --
