@@ -1268,7 +1268,7 @@
 "ul-s3"
 ],
 "status": "built",
-"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan). Built ahead of its season; first on flat ground at block 114, moved the same day (Sir, 2026-12-31: \"That's not on the hillside and it's not very big\") (HILL_ROADS goldensteps).",
+"note": "Sir, 2026-12-31: \"I think we have one planned for sunset terrace\"; none was written down, \"Yes add it to the queue\". Built from its nearest relatives: Sierra Vista (sierraGeo) and Mirador Heights (miradorPlan). Built ahead of its season; first on flat ground at block 114, moved the same day (Sir, 2026-12-31: \"That's not on the hillside and it's not very big\") (HILL_ROADS goldensteps). Landscaped 2027-01-01: tended (hedges, pots, cypress rows, bougainvillea, lavender down the stairs).",
 "orig_group": "Unlock: Season 3"
 },
 {
@@ -1329,7 +1329,7 @@
 ],
 "status": "pending",
 "orig_group": "Edge lands",
-"note": "The hillside part is built: Orchard Rise (HILL_ROADS orchardrise), 25 fieldstone and red-roofed houses up the north range round the corner, x 108800-127000. Still to build: the flat lawn below it, x 110260-113260, y -760-10600."
+"note": "The hillside part is built: Orchard Rise (HILL_ROADS orchardrise), 25 fieldstone and red-roofed houses up the north range round the corner, x 108800-127000. Still to build: the flat lawn below it, x 110260-113260, y -760-10600. Orchard Rise landscaped 2027-01-01: apple rows, meadow, fieldstone, split rail, kitchen gardens."
 },
 {
 "id": "edge-orchard",

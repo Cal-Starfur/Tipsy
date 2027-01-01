@@ -206011,7 +206011,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
     splitAt(it){ return houseSplitAt(it); },
-    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed }); },
+    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed, kitPlanter, pathRun }); },
     yardKit(g, G, k, fn){
       if(!ctx) ctx = makeCtx2Phaser();
       K = k || 1; SC = 1; ZSCALE = 1; MIRROR = 0; BOFF = 0; AOFF = 0; SEE = false; FLANK_RIGHT = true; SHOP_SLOT = { G };
@@ -247483,14 +247483,14 @@ class WorldScene extends Phaser.Scene {
       for(const q of P) if(lit(q) > 0.98) for(let k = 0; k < 3; k++){ const a = rr()*Math.PI*2, d = rr()*q.r*0.6; g.fillCircle(q.x - q.r*0.2 + Math.cos(a)*d, q.y - q.r*0.25 + Math.sin(a)*d*0.8, 1.6*K*h + 0.4); }
       return;
     }
-    if(sp === "citrus"){
+    if(sp === "citrus" || sp === "apple"){   // (an apple tree: the same build, red and russet fruit)
       const leaf = mix(col, 0x2f6030, 0.55), cx = x + la*0.5, cy = y + lb*0.5;
       stem(x, y, cx, cy, 78*h, 6.5*K*h, 3.4*K*h, BARK[0], BARK[1], BARK[2]);
       const cl = []; ring(cl, cx, cy, 7, 42*h, 108*h, 36*h, ph, 18); ring(cl, cx, cy, 4, 22*h, 140*h, 32*h, ph + 0.4, 10);
       cl.push([cx, cy, 160*h, 30*h]);
       const { P, lit } = crown(cl, leaf, cx, cy, 128*h, 192*h, 78*h, { glint: 0x8fc070 });
       /* the fruit: hung on the clumps' faces, more low and out on the rim; lit on the left, in shade on the right */
-      const fruit = rr() < 0.62 ? 0xf2952c : 0xf2d03a, fr = Math.max(1.6, 4.4*K*h);
+      const ap = sp === "apple", fruit = ap ? (rr() < 0.7 ? 0xd83a2e : 0xe2713a) : rr() < 0.62 ? 0xf2952c : 0xf2d03a, fr = Math.max(1.6, (ap ? 6.4 : 4.4)*K*h);
       for(const q of P){ const n = 1 + Math.floor(rr()*3);
         for(let k = 0; k < n; k++){ const a = rr()*Math.PI*2, d = (0.3 + rr()*0.5)*q.r, fx = q.x + Math.cos(a)*d, fy = q.y + Math.abs(Math.sin(a))*d*0.7 - q.r*0.1;
           const L = lit(q)*(fx > q.x ? 0.86 : 1.04);
@@ -301423,13 +301423,13 @@ const HILL_ROADS = [MIRADOR_HILL,
            { k: 4, x0: 59400, x1: 65700, libs: [_gsT, _gsL, _gsT, _gsL, _gsT] }],
     paint: [{ wall: '#f0a03c', upper: '#ffe0a0', leaf: '#7a2f5a' }, { wall: '#f07f62', upper: '#ffd2a8', leaf: '#4a3568' }, { wall: '#f7c65a', upper: '#fbe3b4', leaf: '#a83a4a' }, { wall: '#d9707a', upper: '#ffdcb0', leaf: '#5a3a7a' }, { wall: '#c9603a', upper: '#f6c88a', leaf: '#2f5f7a' }, { wall: '#c58ab0', upper: '#f7c79a', leaf: '#7a2f5a' }],
     look: { wall: 0xe0a06a, wallDk: 0xc98654, cap: 0xf6dfb8, band: 0x2f7f8a, court: 0xdcc49c, joint: 0xc3a87e, step: 0xf2c76a, riser: 0xd09a3e, rail: 'parapet', stone: false, road: 0x7a6a60, edge: 0xe9d9b8, drive: 0xcdb48e },
-    plants: [['spire', 1]], bloom: [0xe8568a, 0xf2a03c, 0xd9457a] }),
+    garden: 'golden', bloom: [0xe8568a, 0xf2a03c, 0xd9457a] }),
   Object.assign({}, MIRADOR_HILL, { id: 'orchardrise', name: 'Orchard Rise', xEntry: 108800, xE: 126800, xW: 114300, xEnd: 126900, seed: 0x0ac4a,
     lots: [{ k: 1, x0: 109300, x1: 125960, libs: [_orC, _orB, _orL, _orC, _orL, _orC, _orB, _orC, _orL, _orC, _orL] }, { k: 3, x0: 115100, x1: 125960, libs: [_orL, _orC, _orB, _orC, _orL, _orC, _orL, _orC] },
            { k: 4, x0: 117200, x1: 126000, libs: [_orC, _orL, _orB, _orC, _orL, _orC] }],
     paint: [{ wall: '#f2ead8', leaf: '#2f5f4a' }, { wall: '#b9c9b4', leaf: '#7a3328' }, { wall: '#e8d49a', leaf: '#33506b' }, { wall: '#b8c6cf', leaf: '#8a4a26' }, { wall: '#e6cdb8', leaf: '#3f5a3a' }],
     look: { wall: 0xa79c89, wallDk: 0x7d7364, cap: 0xc9bfac, court: 0xb9ad97, joint: 0x9d927d, rail: 'timber', wood: 0x7a5a3e, stone: true, road: 0x66645f, edge: 0xa79c86, drive: 0xa89d88 },
-    plants: [['tree', 1]], bloom: [0xffffff, 0xf2b8c6, 0xf2d27a] }),
+    garden: 'orchard', bloom: [0xffffff, 0xf2b8c6, 0xf2d27a] }),
 ];
 let _mirPlan = null, _mirT = null, _mirAll = null;
 /* every community's plan, Mirador's first (once a grid) */
@@ -301612,11 +301612,80 @@ function hillDress(P){
   if(M.steps) for(const [ka, kb] of [[0, 2], [2, 4]]){ let best = null; const y0 = x => mirRunY(ka, x) - M.RH - M.SH, y1 = x => mirRunY(kb, x) + M.RH + M.SH, [xa, xb] = ka ? [M.xW + 900, M.xE - 900] : [M.xEntry + 900, M.xE - 900], mid = (xa + xb)/2;
     for(let x = xa; x <= xb; x += 40){ let ok = true; for(let y = y0(x) - 70; ok && y > y1(x) + 70; y -= 60) ok = free(x, y, 60); if(ok && (!best || Math.abs(x - mid) < Math.abs(best - mid))) best = x; }
     if(best) P.stairs.push({ x: best, y0: y0(best), y1: y1(best) }); }
-  const put = (kind, x, y, h) => { x = Math.round(x); y = Math.round(y); if(!free(x, y, 80) || P.stairs.some(s => Math.abs(s.x - x) < 120 && y < s.y0 && y > s.y1) || P.lamps.some(q => Math.hypot(q.x - x, q.y - y) < 70) || P.plants.some(q => Math.hypot(q.x - x, q.y - y) < 90)) return;
-    P.plants.push({ kind, x, y, z: miradorGroundZ(x, y), p: { kind, x, y, h: h || 0.7 + R()*0.3, r: 19 + R()*9, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: 'young', bloom: M.bloom[Math.floor(R()*M.bloom.length)] } }); };
-  const K = M.plants[0][0];
-  for(const [k, xa, xb] of P.runs) for(let x = xa; x < xb; x += K === 'spire' ? 300 : 420) put(R() < 0.75 ? K : 'shrub', x + R()*60, mirRunY(k, x) - M.RH - M.SH - 70);
-  for(const h of P.houses){ put(K, h.x0 - 75, h.yM - 60); put(K, h.x0 - 80, h.yM - 330); put('shrub', h.x1 + 40, h.yBack - 60); for(let j = 0; j < 4; j++) put(R() < 0.5 ? K : 'shrub', h.x0 + R()*(h.pad.x1 + 260 - h.x0), h.yBack - 70 - R()*110); }
+  const clear = (x, y, m, sp) => free(x, y, m) && !P.stairs.some(s => Math.abs(s.x - x) < 52 + m && y < s.y0 + 60 && y > s.y1 - 60) && !P.lamps.some(q => Math.hypot(q.x - x, q.y - y) < 70) && !P.plants.some(q => Math.abs(q.x - x) < sp && Math.hypot(q.x - x, q.y - y) < sp);
+  const add = (kind, x, y, o) => { x = Math.round(x); y = Math.round(y); const q = Object.assign({ kind, x, y, z: miradorGroundZ(x, y) }, o); if(q.p) Object.assign(q.p, { kind: q.p.kind || kind, x, y }); P.plants.push(q); return q; };
+  const put = (kind, x, y, m, sp, p) => { if(!clear(x, y, m, sp)) return null; const q = add(kind, x, y, { p: Object.assign({ h: 0.7 + R()*0.3, r: 19 + R()*9, col: 0x5a8f45, sz: 'young' }, p) }); if(kind === 'spire' || kind === 'apple') P.solids.push([x - 12, x + 12, y - 12, y + 12]); return q; };
+  const shrub = (sk, x, y, r, m = 50, sp = 48, bloom = null) => put('shrub', x, y, m, sp, { sk, r: r + R()*6, bloom });
+  const rocks = (x, y, n, big) => { for(let i = 0; i < n; i++) put('rock', x + (i ? (R() - 0.5)*130 : 0), y + (i ? (R() - 0.5)*70 : 0), 60, 34, { r: (i ? 13 : 24) + R()*14*big, h: (i ? 10 : 18) + R()*12*big, n: 7 + Math.floor(R()*3), rot: R()*6.28, tone: Math.floor(R()*4) }); };
+  const block = (x0, x1, y0, y1) => P.solids.push([x0, x1, y0, y1]);
+  P.solids = [];
+  const up = k => x => mirRunY(k, x) - M.RH - M.SH - 74, golden = M.garden === 'golden';
+  if(golden){
+    /* GOLDEN STEPS, a tended hill: lavender and agave down both sides of the stairs with pots at their feet and heads, cypress rows along the
+       road, a clipped hedge round each parking pad, pots and box on the terraces, bougainvillea by the houses; scrub only on the steep banks */
+    for(const s of P.stairs){
+      for(const sd of [-1, 1]){ for(const y of [s.y0 - 26, s.y1 + 26]) if(free(s.x + sd*72, y, 20)){ add('pot', s.x + sd*72, y, { r: 17 }); block(s.x + sd*72 - 16, s.x + sd*72 + 16, y - 16, y + 16); }
+        for(let y = s.y0 - 84, i = 0; y > s.y1 + 70; y -= 54, i++){ const ag = i % 4 === 3, x = s.x + sd*(ag ? 84 : 78); if(free(x, y, 30)) add('shrub', x, y, { p: { sk: ag ? 'agave' : 'lavender', r: ag ? 25 : 24 + R()*5 } }); if(!ag && free(s.x + sd*124, y - 20, 30) && R() < 0.7) add('shrub', s.x + sd*124, y - 20, { p: { sk: 'lavender', r: 21 + R()*5 } }); } } }
+    for(const [k, xa, xb] of P.runs) if(k < 4) for(let x = xa + 60; x < xb; x += 190) put('spire', x, up(k)(x), 62, 120, { h: 0.78 + R()*0.14 });
+    for(const h of P.houses){ hillPadHedge(P, h, free, block);
+      if(!h.top) for(const [dx, dy] of [[-96, -40], [-100, -190], [-92, -330]]) shrub('bougainvillea', h.x0 + dx, h.yM + dy, 25, 44, 60, M.bloom[Math.floor(R()*3)]);
+      for(let j = 0; j < 3; j++) shrub(j % 2 ? 'agave' : 'lavender', h.x0 + 60 + j*200 + R()*60, h.yBack - 74, 23, 50, 60); }
+    /* (the banks' scrub: drifts of one kind, big in the middle and small at their ends, bare slope between) */
+    for(const k of [1, 2, 3, 4]) for(let x = M.xW - 250; x < M.xE + 350; x += 330 + R()*260){ const q = R(), sk = q < 0.5 ? 'rosemary' : q < 0.8 ? 'grass' : 'agave', t = 0.3 + R()*0.4, n = 4 + Math.floor(R()*4);
+      for(let i = 0; i < n; i++){ const xx = x + i*50 + R()*18, y = mirEdge(k, xx) + (mirLip(k, xx) - mirEdge(k, xx))*t + (R() - 0.5)*84, m = 1 - Math.abs(i/(n - 1) - 0.5)*0.7; shrub(i % 4 === 2 ? 'grass' : sk, xx, y, (sk === 'agave' ? 26 : 34)*m, 50, 40); } }
+  } else {
+    /* ORCHARD RISE, a farmed hill gone half wild: apple rows along the shelves, a split rail along their lips, meadow on the banks, loose
+       fieldstone at their feet; by each house a kitchen garden and, at every other one, a woodpile */
+    for(const [i, h] of P.houses.entries()) if(!h.top){
+      for(const [dx, rows, j] of [[-250, [['tomato', 'pepper'], ['corn', 'beans'], ['sunflower', 'collard']][i % 3], 0], [-250, [['lettuce', 'carrot'], ['cabbage', 'herb'], ['kale', 'strawberry']][i % 3], 1]]){ const x = h.x0 + dx, y = h.yM - 290 + j*96; if(clear(x + 66, y + 28, 78, 50)){ add('garden', x + 66, y + 28, { rows }); block(x, x + 132, y, y + 56); } }
+      if(i % 2 === 0) for(const [x, y] of [[h.pad.x1 + 84, h.pad.y1 - 70], [h.pad.x1 + 84, h.pad.y0 + 40], [h.pad.x0 + 80, h.pad.y0 - 60]]){ if(clear(x, y, 58, 90)){ add('woodpile', x, y, {}); block(x - 52, x + 52, y - 17, y + 17); break; } } }
+    const apple = (x, y) => put('apple', x, y, 100, 170, { sp: 'apple', sz: 'mature', h: 0.84 + R()*0.14, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)] });
+    for(const k of [1, 3]){ for(let x = M.xW - 1500; x < M.xE + 300; x += 200){ const a = mirLip(k, x) - 130, b = mirEdge(k + 1, x) + 100; for(let y = a, j = 0; y > b; y -= 190, j++) if(x > P.box.x0 + 300) apple(x + (j % 2)*100, y); }
+      let run = []; const cut = () => { if(run.length > 1) P.rails.push(run); run = []; };
+      for(let x = P.box.x0 + 400; x < M.xE + 250; x += 110){ const y = mirLip(k, x) - 34; if(free(x, y, 46)){ const q = { x: Math.round(x), y: Math.round(y), z: miradorGroundZ(x, y) }; run.push(q); if(run.length > 3){ cut(); run.push(q); } } else cut(); } cut(); }
+    for(const [k, xa, xb] of P.runs) if(k < 4) for(let x = xa + 40; x < xb; x += 200) apple(x, up(k)(x) - 16);
+    for(const k of [0, 1, 2, 3, 4]) for(let x = Math.max(P.box.x0 + 300, k > 1 ? M.xW - 300 : 0), i = 0; x < M.xE + 350; x += 150, i++){ const xx = x + R()*60, y = mirEdge(k, xx) + (mirLip(k, xx) - mirEdge(k, xx))*(i % 2 ? 0.68 : 0.26) + (R() - 0.5)*40;
+      if(k < 4 ? R() < 0.9 : R() < 0.35){ if(clear(xx, y, 74, 100)) add('meadow', xx, y, { mix: Math.floor(R()*4) }); } else if(R() < (k < 4 ? 1 : 0.35)) rocks(xx, y, 4, 1.3); }
+  }
+  /* THE TOP, of both: rock and dry grass, little else */
+  for(let x = M.xW + 200; x < M.xEnd + 500; x += 330){ const xx = x + R()*200, y = mirRunY(4, xx) - M.RH - 120 - R()*1100; if(R() < 0.6) rocks(xx, y, 2 + Math.floor(R()*2), 1.6); else for(let j = 0; j < 2; j++) put('grass', xx + j*60, y + j*24, 60, 40, { s: 0.7 + R()*0.4, col: 0 }); }
+  /* what stops him, in cells (mirBlockedOn) */
+  P.solidAt = new Map(); for(const q of P.solids) for(let i = Math.floor((q[0] - 60)/400); i <= Math.floor((q[1] + 60)/400); i++) for(let j = Math.floor((q[2] - 60)/400); j <= Math.floor((q[3] + 60)/400); j++){ const c = i + ',' + j; if(!P.solidAt.has(c)) P.solidAt.set(c, []); P.solidAt.get(c).push(q); }
+}
+/* a parking pad's clipped hedge, along its back and down its far side, one mitred run drawn in short pieces; left open where the drive comes in */
+function hillPadHedge(P, h, free, block){
+  const a = h.pad, x0 = a.x0 + 6, x1 = a.x1 + 30, y0 = a.y0 - 30, y1 = a.y1 - 20, pts = [], n1 = 4, n2 = 4;
+  for(let i = 0; i <= n1; i++) pts.push([x0 + (x1 - x0)*i/n1, y0]); for(let i = 1; i <= n2; i++) pts.push([x1, y0 + (y1 - y0)*i/n2]);
+  const open = (p, q) => { for(const t of [0, 0.5, 1]){ const x = p[0] + (q[0] - p[0])*t, y = p[1] + (q[1] - p[1])*t; for(const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]]) if(mirSurfaceOn(P, x + u, y + v)) return false; if(Math.abs(miradorGroundZ(x, y) - h.z) > 2) return false; } return true; };
+  const ok = pts.slice(1).map((q, i) => open(pts[i], q));
+  for(let i = 0; i < ok.length;){ if(!ok[i]){ i++; continue; } let j = i; while(j < ok.length && ok[j]) j++; if(j - i < 2){ i = j; continue; } const path = pts.slice(i, j + 1);
+    for(let l = 0; l < path.length - 1; l++){ const p = path[l], q = path[l + 1], x = Math.min(p[0], q[0]), y = Math.min(p[1], q[1]); P.plants.push({ kind: 'hedge', x: Math.round(x), y: Math.round(y), z: h.z, path, leg: l }); block(Math.min(p[0], q[0]) - 11, Math.max(p[0], q[0]) + 11, Math.min(p[1], q[1]) - 11, Math.max(p[1], q[1]) + 11); } i = j; }
+}
+/* the landscaping's own pieces, in the house yard kit's frame (LIB.yardKit: a along x, b along y, off the piece's foot) */
+const HILL_MEADOW = [[['poppy', ['#dc3a2a', '#f0862e']], ['daisy', ['#f8f6ee']]], [['cosmos', ['#e88ac0', '#f4dcea']], ['daisy', ['#f8f6ee']]], [['lavender', ['#8a70c8']], ['poppy', ['#dc3a2a']]], [['delphinium', ['#5a78d4', '#8f7ad8']], ['marigold', ['#f2c430']]]];
+function hillDrawPiece(S, g, P, p){
+  const M = P.M, hv = (i, j) => natHash((Math.round(i)*911 + Math.round(j)*31 + p.x*7 + p.y) >>> 0), kit = (k, fn) => LIB.yardKit(g, (a, b, z) => S.W(p.x + a*k, p.y + b*k, p.z + z*k), S.K*k, fn);
+  if(p.kind === 'hedge') return kit(1, Y => { const t = 10, H = 44, q = p.path.map(w => [w[0] - p.x, w[1] - p.y]), [a, b] = [q[p.leg], q[p.leg + 1]], x = a[1] === b[1];
+    Y.pathRun(q, t, 0, H, '#6a9a50', '#4b7a3c', '#3b6431', [p.leg]);
+    /* (the clipped leaf: flecks on its top and the face the eye sees) */
+    for(let i = 0; i < 26; i++){ const f = hv(i, 1), v = hv(i, 2), r = 2 + 2*hv(i, 3), on = i % 2, e = p.leg === p.path.length - 2 ? 0.94 : 1, u = f*e, w = on ? [x ? a[0] + (b[0] - a[0])*u : a[0] + (v - 0.5)*15, x ? a[1] + (v - 0.5)*15 : a[1] + (b[1] - a[1])*u, H] : [x ? a[0] + (b[0] - a[0])*u : a[0] + t, x ? a[1] + t : a[1] + (b[1] - a[1])*u, 4 + v*34], s = Y.P(w[0], w[1], w[2]), R = r*S.K;
+      if(x && !on && w[0] > b[0] - t) continue; g.fillStyle(on ? (i % 3 ? 0x7dae5e : 0x5b8a46) : x ? (i % 3 ? 0x5d8d49 : 0x406c34) : (i % 3 ? 0x4a7639 : 0x32572a), 1); g.fillEllipse(s.x, s.y, R*2, R*1.3, 8); } });
+  if(p.kind === 'pot' && p.bloom) return kit(1, Y => { const r = p.r, L = [[0, 0]]; Y.kitPlanter(-r, r, -r, r, 0, r*1.7, { kind: 'pot', plant: 'none', seed: 'hill' + p.x }); for(let i = 0; i < 6; i++) L.push([Math.cos(i*1.05 + 0.3)*r*0.58, Math.sin(i*1.05 + 0.3)*r*0.58]); L.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for(const [i, q] of L.entries()) Y.kitFlower(q[0], q[1], r*1.7 - 3, 'rose', 15 + 5*hv(i, 1), p.bloom, hv(i, 2), q[0] - q[1] > r*0.5); });
+  if(p.kind === 'pot') return kit(1, Y => Y.kitPlanter(-p.r, p.r, -p.r, p.r, 0, p.r*1.7, { kind: 'pot', plant: p.plant || 'ball', bloom: p.bloom, plantH: p.plantH || 34, seed: 'hill' + p.x }));
+  if(p.kind === 'garden') return kit(1, Y => { Y.kitPlanter(-66, 66, -28, 28, 0, 18, { kind: 'bed', plant: 'none', seed: 'kg' }); Y.kitBed(-58, 58, -22, 22, 15, p.rows); });
+  if(p.kind === 'woodpile') return kit(1, Y => { const r = 6.4; Y.box(-50, 50, -15, 15, 0, 4, '#6a5238', '#5a4630', '#4a3826');
+    for(let row = 0; row < 5; row++) for(let i = 0; i < 7 - (row % 2); i++){ const a = -39 + i*13 + (row % 2)*6.5, z = 4 + r + row*11; Y.box(a - r*0.9, a + r*0.9, -14, 14, z - r*0.9, z + r*0.9, '#7e6044', '#6a4a2e', '#5a3e26');
+      const c = [], d = []; for(let j = 0; j < 12; j++){ const t = j/12*Math.PI*2; c.push(Y.P(a + r*Math.cos(t), 14.3, z + r*Math.sin(t))); d.push(Y.P(a + r*0.5*Math.cos(t), 14.4, z + r*0.5*Math.sin(t))); } Y.poly(c, ['#d2ab7a', '#c49a68', '#dcb888'][(i + row) % 3], '#7a5838', 0.7); Y.poly(d, null, '#9a7448', 0.6); }
+    for(const a of [-50, 46]) Y.box(a, a + 4, 12, 16, 0, 64, '#9a7a54', '#86683f', '#6e5433'); });
+  if(p.kind === 'meadow') return kit(1.7, Y => { const L = [], mx = HILL_MEADOW[p.mix]; for(let i = 0; i < 26; i++){ const t = hv(i, 4)*6.28, d = Math.sqrt(hv(i, 5)); L.push([Math.cos(t)*d*58, Math.sin(t)*d*30, i]); } L.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    for(const [a, b, i] of L){ const z = (miradorGroundZ(p.x + a*1.7, p.y + b*1.7) - p.z)/1.7, s = Y.P(a, b, z), K = S.K*1.7;
+      for(let j = 0; j < 3; j++){ const dx = (j - 1)*3.4*K; g.fillStyle([0x86a04e, 0x6f9146, 0xa9b066][(i + j) % 3], 1); g.fillTriangle(s.x + dx*0.4 - 1.2*K, s.y, s.x + dx*0.4 + 1.2*K, s.y, s.x + dx*1.5, s.y - (9 + 6*hv(i, j + 8))*K); }
+      if(i % 5 !== 4){ const q = mx[i % 3 === 0 ? 1 : 0], c = q[1][Math.floor(hv(i, 6)*q[1].length)]; Y.kitFlower(a, b, z, q[0], (q[0] === 'delphinium' ? 24 : q[0] === 'marigold' ? 11 : 16) + 4*hv(i, 7), c, hv(i, 9), false); } } });
+}
+/* what stands on a house's terrace wall, drawn just after the house: terracotta pots on its cap */
+function hillTerraceDress(S, g, P, h){
+  const M = P.M, gold = M.garden === 'golden', y = h.yF - 9, R = i => natHash((h.x0*13 + i*97 + h.oy) >>> 0), L = gold ? [[h.x0 - 34, 0], [h.x0 + 8, 1], [(h.x0 + h.x1)/2 + 40, 2], [h.x1 - 14, 3], [h.x1 + 27, 0]] : [[h.x0 - 32, 1], [h.x1 + 26, 2]];
+  for(const [x, b] of L) hillDrawPiece(S, g, P, { kind: 'pot', x: Math.round(x), y, z: h.z + 22, r: 12, plant: 'ball', bloom: b ? '#' + M.bloom[Math.floor(R(b)*M.bloom.length)].toString(16).padStart(6, '0') : undefined, plantH: 26 });
 }
 /* what the road says is at (x, y): 'road' on the road, its circle and the drives, 'lot' on a parking pad; else null */
 function miradorSurface(grid, x, y){
@@ -301644,6 +301713,7 @@ function miradorBlocked(grid, x, y, R){
 }
 function mirBlockedOn(P, x, y, R){
   if(x < P.box.x0 - R || x > P.box.x1 + R || y < P.box.y0 - R || y > P.box.y1 + R) return false;
+  if(P.solidAt) for(const q of P.solidAt.get(Math.floor(x/400) + ',' + Math.floor(y/400)) || []) if(x > q[0] - R && x < q[1] + R && y > q[2] - R && y < q[3] + R) return true;   // (the landscaping: hedges, beds, pots, trunks)
   for(const h of P.houses){
     if(x < h.x0 - R - 4 || x > h.x1 + R + 4 || y < h.yBack - R - 4 || y > h.oy + R + 4) continue;
     const sh = LIB.get(h.lib);
@@ -301789,7 +301859,13 @@ function hillTerrace(S, g, Y, bloom, h){
   /* the parapet round its two open sides, one piece round the corner, and the green over it */
   const t = 9, H = 22, ye = h.yM + 10; Q([[x1, ye, z - 12], [x1, yS, z - 12], [x1, yS, z + H], [x1, ye, z + H]], hillShade(Y.wall, 0.84)); Q([[x0, yS, z - 12], [x1, yS, z - 12], [x1, yS, z + H], [x0, yS, z + H]], Y.wall);
   Q([[x0, yS - t*2, z + H], [x1 - t*2, yS - t*2, z + H], [x1 - t*2, ye, z + H], [x1, ye, z + H], [x1, yS, z + H], [x0, yS, z + H]], Y.cap);
-  for(let k = 0; k < 2; k++){ const m = x0 + (x1 - x0)*(0.16 + 0.5*k + 0.2*hv(h.x0, k)); for(let j = 0; j < 24; j++){ const p = m + (hv(j, k + h.x0) - 0.5)*76, zz = z + H + 3 - hv(h.x0 + j*3, k)*62*(1 - Math.abs(p - m)/60), r = 5 + 4*hv(j, 3); Q([[p - r, yS, zz], [p, yS, zz - r], [p + r, yS, zz], [p, yS, zz + r]], j % 3 ? [0x5f8f45, 0x4f7f3c][j % 2] : bloom[(k + j + h.k) % bloom.length]); } }
+  /* (a climber's clumps, far down the wall first, spilling up over the cap: bougainvillea in full colour, or a few white roses on the stone) */
+  const kv = 1.75, nk = Y.stone ? 2 : 3, pv = (a, b, zz) => S.W(a, b, zz);
+  for(let k = 0; k < nk; k++){ const m = x0 + (x1 - x0)*((k + 0.25 + 0.5*hv(h.x0, k))/nk), col = bloom[(k + h.k + h.paint) % bloom.length], n = Y.stone ? 20 : 44, wd = Y.stone ? 40 : 62, L = [];
+    for(let j = 0; j < n; j++){ const q = hv(h.x0 + j*3, k + 5), p = m + (hv(j, k + h.x0) - 0.5)*2*wd*(1 - q*0.6), dn = q*(Y.stone ? 60 : 96); L.push([p, z + H + 6 - dn, hv(j, k + 11)]); }
+    L.sort((a, b) => a[1] - b[1]); for(const [p, zz, u] of L) if(p > x0 + 8 && p < x1 - 8 && zz > miradorGroundZ(p, yS) + 8) S.flVine.call({ K: S.K*kv }, g, pv, p, yS, zz, Y.stone ? 'rose' : 'clematis', col, u, false);
+    /* (bougainvillea: its papery bracts in masses over the leaf, each clump its shade then its lit side) */
+    if(!Y.stone) for(const [j, [p, zz, u]] of L.entries()) if(j % 4 && p > x0 + 8 && p < x1 - 8 && zz > miradorGroundZ(p, yS) + 8) for(const d of [-1, 1]){ const c = S.W(p + d*5 + u*4, yS, zz + 3 + d*u*3), R = (4.6 + 2.4*u)*S.K; g.fillStyle(hillShade(col, 0.74), 1); g.fillCircle(c.x, c.y, R); g.fillStyle(u > 0.6 ? hillShade(col, 1.14) : col, 1); g.fillCircle(c.x - R*0.22, c.y - R*0.24, R*0.72); } }
 }
 /* public stairs up the hill from one run to the next: treads on the risers, a paved path across the shelf between */
 function hillStairs(S, g, onScreen, Y, st){
@@ -301860,14 +301936,15 @@ function mirQueueOn(S, vq, P){
       vq.push({ depth: ucx + ucy - 1, fn: (g) => S.bcDraw(g, key, h.x0, h.oy, gg => Y ? hillTerrace(S, gg, Y, P.M.bloom, h) : miradorDrawDeck(S, gg, h)) }); }
     vq.push({ depth: ucx + ucy, fn: (g) => S.bcDraw(S.propLayer(g, ucx, ucy), "mir|house|" + h.lib + "|" + h.e.ox + "," + h.e.oy + "|" + h.unit.pal, h.e.ox, h.e.oy,
       gg => S.hillLift(h.z, () => Y ? htDrawHouse(S, gg, P.M, h) : miradorDrawHouse(S, gg, h))) });
+    if(Y && !h.top) vq.push({ depth: ucx + ucy + 1, fn: (g) => S.bcDraw(S.propLayer(g, ucx, ucy), "mir|dress|" + h.x0 + "," + h.oy, h.x0, h.oy, gg => hillTerraceDress(S, gg, P, h)) });
   }
   for(const ch of P.rails){
     const a = ch[0], b = ch[ch.length - 1], pts = [S.W(a.x, a.y, a.z), S.W(b.x, b.y, b.z), S.W(a.x, a.y, a.z + 60), S.W(b.x, b.y, b.z + 60)];
     if(!S.ptsOnScreen(pts)) continue;
     vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, "mir|rail|" + a.x + "," + a.y, a.x, a.y, gg => { if(!Y) return miradorDrawRail(S, gg, ch); for(let i = 0; i < ch.length - 1; i++) htDrawRail(S, gg, { look: Y }, { p: [ch[i].x, ch[i].y, ch[i].z], q: [ch[i + 1].x, ch[i + 1].y, ch[i + 1].z], last: i === ch.length - 2 }); }) });
   }
-  for(const p of P.plants){ const c = p.c || (p.c = { ax: p.x, ay: p.y, cx: p.x, cy: p.y, rad: 0, across: p.kind === 'tree' ? 170 : 70, up: p.kind === 'tree' ? 360 : p.kind === 'spire' ? 260 : 90, z: p.z, ps: [p.p] }); if(!S.hillClumpVis(c)) continue;
-    vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "hr|p|" + p.x + "," + p.y, p.x, p.y, gg => p.kind === 'spire' ? htDrawSpire(S, gg, p) : S.hillDrawClump(gg, c)) }); }
+  for(const p of P.plants){ const c = p.c || (p.c = { ax: p.x, ay: p.y, cx: p.x, cy: p.y, rad: 0, across: p.kind === 'tree' || p.kind === 'apple' ? 170 : p.kind === 'hedge' || p.kind === 'garden' || p.kind === 'meadow' ? 120 : 70, up: p.kind === 'tree' || p.kind === 'apple' ? 360 : p.kind === 'spire' ? 260 : 100, z: p.z, ps: [p.kind === 'apple' ? Object.assign(p.p, { kind: 'tree' }) : p.p] }); if(!S.hillClumpVis(c)) continue;
+    vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "hr|p|" + p.kind + "|" + p.x + "," + p.y + (p.leg != null ? "," + p.leg : ""), p.x, p.y, gg => p.kind === 'spire' ? htDrawSpire(S, gg, p) : p.p ? S.hillDrawClump(gg, c) : hillDrawPiece(S, gg, P, p)) }); }
   const nl = nightLevel();
   for(const p of P.lamps){
     if(!S.visProp("lamp", p.x, p.y, p.z)) continue;
