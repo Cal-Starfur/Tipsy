@@ -1380,6 +1380,16 @@
 "orig_group": "Edge lands"
 },
 {
+"id": "plan-parks",
+"title": "The hoods' 87 parks dressed: a centrepiece each, playgrounds, bandstands, ponds and more by size, benches, lamps, beds and trees in each hood's own planting",
+"spec": "docs/kits/streets.md (SP14)",
+"group": "Built, awaiting your test -- City map: parks",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"",
+"orig_group": "City map: parks"
+},
+{
 "id": "edge-petting-farm",
 "title": "Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",

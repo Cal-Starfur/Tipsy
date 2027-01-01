@@ -140,6 +140,14 @@ lattice park outside the plan holds, a landmark park's name, or a `PARK_LANDMARK
 block the roll made a park is housing. They take the park ground (mown lawn, walks, plaza), green on the minimap with a pin and name
 (the lattice's plain park pins under the plan are left out), and a search row each. The site map reads `b.park`.
 
+Each is dressed (THE PLAN'S PARKS, DRESSED: `pkOf(b)`, one seeded layout a park, kept on the block). A centrepiece on the plaza by its name
+(`PK_NAMED`) or its hood (`PK_HOODS`: theme, palms, greens, blooms, centrepieces, places); one to six places on the lawn by its size, each with
+a path from the nearest walk; then benches, lamps, bins, beds, trees and shrubs on what is left. The plaza takes its size from the centrepiece
+with 92 clear round it (`PK_CLR`). A walk ends only where there is pavement outside it. Where the block's middle is off the lawn or hard on
+its edge, the park's middle is the deepest place in it. Nothing tall stands just in front of a centrepiece or a place. Solid: `pkSolidAt`.
+Gantry Cemetery, the gaps, the edge lands and the fairgrounds are not dressed here. A mission put in a park clears its own ground: leave
+`pkOf` null for that block, or drop the pieces it stands on.
+
 ## SP15 The river's branch (Sir, 2026-12-17: "can we add another branch to the river here?")
 `RIVER_BRANCH`, traced off his line on the site map: from one of the river's own points, (19.99, 14.15) -- the confluence -- south-west
 across Warehouse Dist. and Meridian Hts. to the city's west edge at (0, 22.4), leaving straight along its row. `riverCourses()` is every

@@ -582,6 +582,9 @@ graph LR
 - [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `gas-diner` Gas station and diner (Scooter Row, Season 4): the town's first gas station (pumps under a canopy, a kiosk) and a roadside diner on the corner of plan block 171 (centre 95112,15519) on the main avenue between its crossing (94166,11927) and the overpass's west end (block 170 across the avenue holds the police station); pumps and forecourt on the avenue, the diner behind with its car park (Sir, 2026-12-26: "Scooter Row, on the main avenue crossing by the overpass ... lets do this") [docs/kits/streets.md, docs/kits/library.md]
 
+## Built, awaiting your test -- City map: parks
+- [?] `plan-parks` The hoods' 87 parks dressed: a centrepiece each, playgrounds, bandstands, ponds and more by size, benches, lamps, beds and trees in each hood's own planting (Sir, 2027-01-01: "start building all the land marks and parks up in the city map") [docs/kits/streets.md (SP14)]
+
 ## Season 4 -- City map: planned landmarks (by season)
 - [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
