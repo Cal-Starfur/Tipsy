@@ -217,6 +217,14 @@ The street plan and the curved river load in every game; `?streets=0` brings bac
   A car on the deck and Tipsey under it (or the reverse) never meet (`ovpApart`).
 - **GPS** (gpsPlanNet): a walk along each deck's middle from the corners at one end to the other's.
 
+## SP17: an overpass asked for (Sir, 2027-01-01, the Sugar Hill race's bridge: "If not let's place one in the real city there")
+`OVERPASS.sites` lists the ones put up besides the plan's own choosing: `{ at, feet }`, a street up over the avenue it crosses (the first at [35353, 3136], by the drive-in).
+- **Nothing else moves.** It goes up over the finished plan (`spOverSite`): choosing it in `streetPlan` merged the drive-in's and the nursery's blocks and re-rolled shops and homes across the hood. The
+  street stays in the graph under its ramps, cut at points it already has and marked `under` (no traffic, no paint); check the blocks and homes before and after: 0 gone, 0 new.
+- Its crossing is `over`; a side street that met it at a ramp is `ovT`: it ends at the wall, and cars turn round clear of it (`ovWallEnds`).
+- `feet`: how far in from each end of its span the ramps start, to clear a bend (a barrier goes jagged round a tight one) or a driveway.
+- Cars: where the deck lies only on the loop round the whole town (left out), the shortest way round over it, each way, is a loop of its own (`ovDeckLoop`).
+
 ## SP18: kept sites (Sir, 2026-12-18: "lets go one at a time and place them")
 A landmark that stood on lattice blocks past the Flats keeps them: its cells go in `SP_KEEP` (i,j), and `spLatticeCell` counts them as
 lattice, so `spCarve` keeps their blocks, nodes and inner streets and the landmark is placed as before. The plan is TRACED without them
