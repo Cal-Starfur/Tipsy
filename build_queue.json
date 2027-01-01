@@ -1217,11 +1217,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 2 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s2"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind."
 },
 {
 "id": "edge-vineyard",
@@ -1229,11 +1229,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 2 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s2"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind."
 },
 {
 "id": "edge-amphitheatre",
@@ -1241,11 +1241,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 2 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s2"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind."
 },
 {
 "id": "map-city-hall",

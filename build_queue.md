@@ -103,11 +103,8 @@ graph LR
   ul-s1-rest --> ul-s2
   ul-s2 --> hb1
   edge-ground --> edge-stables
-  ul-s2 --> edge-stables
   edge-ground --> edge-vineyard
-  ul-s2 --> edge-vineyard
   edge-ground --> edge-amphitheatre
-  ul-s2 --> edge-amphitheatre
   ul-s2 --> map-city-hall
   ul-s2 --> ul-s3
   ul-s3 --> sunset-hill-homes
@@ -550,9 +547,9 @@ graph LR
 - [!] `hb1` Hydrant Bowling: a side mission on the Hydrant Jump's mechanic, but a bowling lane -- Tipsey is the ball, slingshot pull-back launch (band, green at a good line, release smoke, rolling wheels, skids on a slanted launch), down a pavement lane into ten hydrants racked as pins that he knocks over (each topples and sprays). Its rival a second Chief: the same fire-chief look (HJR), his helmet and coat yellow. Frames and a score. In University, the lane down Sunset Pier's boards (waits on University hood lock | Sir, 2026-12-26: "Bowling is a good idea for a side mission similar to the hydrant jump we use the same mechanic to knock over pins" -- back in the queue; University opens in Season 1 (docs/unlock-plan.md), so it opens with its slice rather than waiting on the old hood lock | Sir, 2026-12-26: keep the hydrants as pins on the pier lane; "it will be in season 2") [Sir, 2026-12-15: "a similar side mission that has the same mechanic but its a bowling type challange not a jump and tipsye has to knock hydrants over like pins". Build off HJW (hjwRelease, hjwDrawBand, hjwBandGood, driftFx skids). Sir, 2026-12-15: in University (the pier's hood), not the Warehouse District; "a simila chief but a diffent color maybe yellow for that mission".]
 
 ## Season 2 -- Edge lands
-- [!] `edge-stables` Riding stables (north edge, Old Town, Season 2; plan block 228 + lawn x 54461-60400, y -3760--760): barn, paddocks and horses, a riding ring; rides onto the trail [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-vineyard` Vineyard and winery (north edge, Old Town, Season 2; plan block 232 + lawn x 60800-64100, y -4160--760): vine rows on the slope, a tasting room and crush shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-stables` Riding stables (north edge, Old Town, Season 2; plan block 228 + lawn x 54461-60400, y -3760--760): barn, paddocks and horses, a riding ring; rides onto the trail (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-vineyard` Vineyard and winery (north edge, Old Town, Season 2; plan block 232 + lawn x 60800-64100, y -4160--760): vine rows on the slope, a tasting room and crush shed (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 
 ## Season 2 -- City map: planned landmarks (by season)
 - [!] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
