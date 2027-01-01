@@ -77227,10 +77227,12 @@ function laneTownCycle(grid, E, ok){ return latticeCycle(grid, E, [0,1,2,3], ok,
    (the right-hand lane in the path, the cars dir +1, laneOffset 0): the face's middle line offset TRAF_LANE to the right, mitred, the
    corners rounded (Chaikin), and emitted as straights at any heading ("pline": segsPosAt/segsHeadingAt; nothing that wants a lattice
    axis reads one). Each street is on two faces, so both its lanes carry cars. The outer face (the whole plan round) is left out. */
-/* a side street that ends at an overpass's ramp (ovT): cut back from its wall, so a car turns round clear of it */
-function ovWallEnds(P, E, NX){ const back = ROAD_HALF + OVP_LOOK.bt + TRAF_LANE + 150; return E.map(e => { const ea = P.nodes[e.a].ovT && !e.overLine, eb = P.nodes[e.b].ovT && !e.overLine; if(!ea && !eb) return e; let Q = ea ? e.pts.slice().reverse() : e.pts.slice(), l = back;
-    while(Q.length > 1){ const p = Q[Q.length - 1], q = Q[Q.length - 2], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if(d > l){ Q[Q.length - 1] = [p[0] + (q[0] - p[0])*l/d, p[1] + (q[1] - p[1])*l/d]; break; } l -= d; Q.pop(); } const t = Q[Q.length - 1], n = NX.push({ x: t[0], y: t[1], deg: 1, ring: false }) - 1;
-    return Object.assign({}, e, ea ? { a: n, pts: Q.reverse() } : { b: n, pts: Q }); }); }
+/* A SIDE STREET THAT MET AN OVERPASS'S RAMP (ovT; Sir, 2027-01-01: "Does this road dead end now?", a street run into the wall) ends as the town's other dead ends do: its edge cut back to an end of its own, so its
+   kerb goes round it, the pavement running on across in front of the wall (`walk` of it), and the cars turn round in it. Done once the blocks are dealt (fairMark), which keep their outlines */
+function ovWallEnds(P){ const walk = 230, back = ROAD_HALF + OVP_LOOK.bt + walk + ROAD_HALF;
+  P.edges.forEach((e, i) => { if(e.overLine || e.kind === "river") return; const ea = P.nodes[e.a].ovT, eb = P.nodes[e.b].ovT; if(!ea && !eb) return; const Q = ea ? e.pts.slice().reverse() : e.pts.slice(); let l = back;
+    while(Q.length > 1){ const p = Q[Q.length - 1], q = Q[Q.length - 2], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if(d > l){ Q[Q.length - 1] = [p[0] + (q[0] - p[0])*l/d, p[1] + (q[1] - p[1])*l/d]; break; } l -= d; Q.pop(); } if(Q.length < 2) return;
+    const t = Q[Q.length - 1], n = P.nodes.push({ x: t[0], y: t[1], deg: 1, ring: false }) - 1; P.nodes[ea ? e.a : e.b].deg--; P.edges[i] = Object.assign({}, e, ea ? { a: n, pts: Q.reverse() } : { b: n, pts: Q }); }); }
 function ovDeckLoop(E, inc, endOf, h0){ const len = h => { let l = 0; const p = E[h >> 1].pts; for(let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return l; }, D = new Map([[h0, 0]]), from = new Map(), done = new Set(), goal = endOf(h0 ^ 1);
   for(let g = 0; g < 3000; g++){ let h = -1, d = 30*BLOCK; for(const [k, v] of D) if(!done.has(k) && v < d){ d = v; h = k; } if(h < 0) return null; done.add(h);
     if(endOf(h) === goal && h !== h0){ const hs = [h]; while(hs[0] !== h0) hs.unshift(from.get(hs[0])); return hs; }
@@ -77240,7 +77242,7 @@ function spTrafficWalks(grid){
   const C = TRAF_LANE, TAU = Math.PI*2;
   /* (SP17 stage 3: each overpass's deck an edge of its own between the avenue's two ends under its ramps (ovEnd), along its curve: the
      faces run on over it as the avenue did, and the cars with them) */
-  const NX = P.nodes.slice(), E = edgeCutStreets(grid.plan, ovWallEnds(P, P.edges.filter(e => !e.indClosed && !e.under), NX), NX), inc = NX.map(() => []), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
+  const NX = P.nodes.slice(), E = edgeCutStreets(grid.plan, P.edges.filter(e => !e.indClosed && !e.under), NX), inc = NX.map(() => []), PP = grid.plan;   // (an industrial complex's own streets carry no traffic: IND_SITES)
   for(const o of PP.overs || []){ const ends = P.nodes.map((n, ni) => ni).filter(ni => P.nodes[ni].ovEnd === o.id); if(ends.length !== 2) continue;
     const G = spOverGeo(o, PP), ss = ends.map(ni => spOverST(G, P.nodes[ni].x, P.nodes[ni].y, 9e9).s), [a, b] = ss[0] < ss[1] ? ends : ends.slice().reverse(), sa = Math.min(...ss), sb = Math.max(...ss);
     const pts = [[P.nodes[a].x, P.nodes[a].y]]; for(let u = Math.ceil((sa + 1)/150)*150; u < sb - 1; u += 150){ const q = G.C.at(u, 0); pts.push([q.x, q.y]); }
@@ -292177,7 +292179,7 @@ function plKit(P){
         if(D < Math.PI - 0.05 && D > 0.05) back = Math.max(back, (b.w + a.w*Math.cos(D))/Math.sin(D)); }
       if(m === 1) back = 0;
       const Dc = back + PL_CROSS_OFF;
-      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null || !!n.ovT && !e.overLine, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
+      ends[a.k][atA ? 0 : 1] = { junction, back: junction ? back : (m === 1 ? 0 : 0), Dc: junction && !a.rim ? Dc : 0, dead: m === 1 && n.ovEnd == null, ov: n.ovEnd != null, w: a.w };   // (an end under an overpass's ramp (ovEnd) is no dead end: the deck carries the street on)
       if(m === 2 && !n.ring && !a.rim){ const b = A[1 - s]; if(!b.rim){ const eb = P.edges[b.k];   /* (a bend: the street it runs on into -- PL_BIKE_BEND) */
         ends[a.k][atA ? 0 : 1].bend = { k: b.k, at: eb.pts[0][0] === b.out[0][0] && eb.pts[0][1] === b.out[0][1] ? 0 : 1 }; } }
       if(!junction || a.rim || e.indClosed) continue;   // (no crossing on an industrial complex's own streets: IND_SITES)
@@ -297487,6 +297489,7 @@ function fairMark(P){
   P._kl = new Map(); P._klN = 9000; { let n = 0; for(const F of plFaces(P).filter(F => F.length > 2)){ const L = plKerbLoop(F); P._kl.set(plFaceKey(F), { li: n, L }); n += L.length; } }
   const n0 = P.edges.slice(); if(!plDropStreets(P, FAIR.drop)) return;
   { const left = new Set(P.edges); for(const e of n0) if(!left.has(e)){ P.nodes[e.a].deg--; P.nodes[e.b].deg--; } }
+  ovWallEnds(P);
   P._faces = null; P._kit = null; P._hash = null;
   const area = L => { let A = 0; for(let k = 0; k < L.length; k++){ const p = L[k], q = L[(k + 1) % L.length]; A += p[0]*q[1] - q[0]*p[1]; } return A/2; };
   const make = (id, at, off, num) => {
@@ -301471,6 +301474,7 @@ function planHomeDrives(grid){
   const out = [], kerbs = plKit(P).kerbs;
   for(const h of planHomes(grid).list){ if(!h.host && !LIB.get(h.lib).ownGarage) continue;
     const { e, u } = h, sea = h.blk.strand, D = sea ? strandDriveOf(grid, e, u.start, h.lib) : planDriveOf(P, kerbs, e, u.start, h.lib); if(!D) continue;
+    { const am = (D.al0 + D.al1)/2, o = SIDEWALK_W + D.back + 60; if(!sea && spOverIn(P, e.ox + e.dv.x*am + e.rv.x*o, e.oy + e.dv.y*am + e.rv.y*o, 0)) continue; }   // (never out into an overpass's ramp: no way through its wall)
     const { al0, al1, back, dr } = D, f = { ox: e.ox + e.rv.x*back, oy: e.oy + e.rv.y*back, dv: e.dv, rv: e.rv }, K = al => [f.ox + f.dv.x*al + f.rv.x*SIDEWALK_W, f.oy + f.dv.y*al + f.rv.y*SIDEWALK_W];
     if(!sea) plDriveCut(kerbs, K(al0), K(al1));   // (the coast street's kerb opens for a drive off this list, as North Sunset Shore's)
     out.push({ col: dr.col, lines: !!dr.lines, arrows: dr.arrows || "in", blockKey: h.blk.key, edge: -1, e: f, al0, al1, back: Math.max(0, back), lib: h.lib, aLab: (dr.from + dr.to)/2, SC: h.sc, housing: true });
