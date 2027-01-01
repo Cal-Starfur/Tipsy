@@ -131,12 +131,16 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     **Ironwright Hall** `plb13802,44448` (engineering: a saw-tooth workshop, a gantry crane in the yard, a great cog); **Harefield Sports Hall** `plb16939,42371`
     (a barrel roof, the playing field and its benches). Halls of residence: **Thistledown Hall** `plb8322,37217` (stepped gables round a garden court),
     **Kestrel House** `plb16315,45041` (a round tower, its court), **Juniper Row** `plb16902,39316` (five boarded houses, vegetable plots).
-  - **Still to build, free**:
-    apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`, `plb6390,63818`; mid-rises
-    `plb55852,38047`, `plb74997,44292`, `plb34946,70620`, `plb64633,59966`, `plb76835,68608`, `plb56861,18602`, `plb25204,46251`, `plb10946,30095`,
-    `plb3460,64268`, `plb7321,71255`; the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`). To look at on the ground first (something
-    small stands at their edge): `plb50583,67952`, `plb96658,70372`, `plb92088,35376`, `plb97221,35004`.
-  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill).
+  - **Mid-rises**, a manner to each hood. Sunset Terrace: **Paloma Arms** `plb55852,38047` (a deco block, its corner in round glass, a palm court and kiosk),
+    **Casa Limonero** `plb74997,44292` (three white steps under clay tile, an arcade, a lemon court). Market: **Cooperage Lofts** `plb34946,70620` (the old barrel works,
+    its saw-roofed taphouse and yard). Little Harbor: **Mizzen Row** `plb64633,59966` (three gabled clapboard houses, a signal mast, a dinghy), **The Packet**
+    `plb76835,68608` (flats in the shape of a steam packet). Old Town: **The Almoners** `plb56861,18602` (pale stone, a slate mansard, a round corner turret).
+    University: **Prisma** `plb25204,46251` (coloured boxes set one over another), **Copperbeech** `plb10946,30095` (three six-sided towers round a pond). Meridian:
+    **Semaphore House** `plb3460,64268` (a slab cut by an open garden floor), **Switchback Terrace** `plb7321,71255` (six houses going up like steps). The Bluffs:
+    **Cormorant House** `plb97221,35004` (cedar flats under a row of shallow vaults, a fire ring).
+  - **Still to build, free**: apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`,
+    `plb6390,63818`; the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`).
+  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
