@@ -68069,16 +68069,21 @@ function kcLessonTick(scene, ow, R, now){
       fuNav(scene, KC_SMAT, "The stairs"); }
     return;
   }
-  if(R.stage === 'fb:to-stairs'){   // (stopped by Jules at the stairs' run-up: he shows them)
-    if(!kcStoppedNear(scene, ow, KC_SMAT, 200) || !KC.J || !KC.J.legs || now < KC.J.last) return;
-    fuNavClear(scene); ow.vel = 0;
-    if(KC.shownS){ R.stage = 'fb:stairs'; KC.L = { wins: 0, misses: 0, stairs: true }; return; }
+  /* (Sir, 2027-01-01: "We shouldn't have to retrigger for the stair climb. Jules should move over on completion of the kerb climb"): no stop,
+     no spot -- Jules rides over the moment the ledge is done and shows the stairs as soon as he gets there, once the set is on the screen
+     (he waits at its foot till Tipsey is close enough to see it, rather than the camera being pulled off him) */
+  if(R.stage === 'fb:to-stairs'){
+    if(!KC.J || !KC.J.legs || now < KC.J.last) return;
+    if(KC.shownS){ fuNavClear(scene); R.stage = 'fb:stairs'; KC.L = { wins: 0, misses: 0, stairs: true }; return; }
+    if(!kcStairsSeen(scene) || !kcDemoClear(ow)) return;   // (seen, and he is not standing on the set or across Jules's line over it)
+    fuNavClear(scene);
     R.stage = 'fb:stairs-show'; R.idea = 0; cineBars(true);
-    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_SDEMO, f: -1 }, { k: 'stand', at: KC_SJS, hd: Math.PI/2, board: true, f: -1 }], now + 500);
+    KC.sjs = kcWatchSpot(ow);   // (where he lands to watch: never on Tipsey, wherever he rolled to)
+    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_SDEMO.slice(0, -1).concat([KC.sjs]), f: -1 }, { k: 'stand', at: KC.sjs, hd: Math.PI/2, board: true, f: -1 }], now + 500);
     return;
   }
   if(R.stage === 'fb:stairs-show'){
-    ow.vel = 0; kcIdeaPlace(scene);
+    kcIdeaPlace(scene); if(Math.abs(ow.vel || 0) > 0.002) ow.vel *= 0.9;   // (he may be rolling when it starts: eased to a stop to watch, never stopped dead)
     const t = now - KC.J.last;
     if(t > 400 && !R.idea){ R.idea = now; kcIdea("Stairs too?"); if(typeof sfxThump === "function") sfxThump(0.2); }
     if(R.idea && now - R.idea > 1700){ kcIdea(null); cineBars(false); KC.shownS = true; R.stage = 'fb:stairs'; KC.L = { wins: 0, misses: 0, stairs: true }; }
@@ -68099,7 +68104,7 @@ function kcLessonTick(scene, ow, R, now){
 function kcLessonAbort(scene){
   const R = fbRun('kerb-climb'); kcIdea(null);
   if(R && (R.stage === 'fb:stairs-show' || R.stage === 'fb:stairs')){ hospSayCard(null); cineBars(false); R.stage = 'fb:to-stairs'; R.idea = 0;   // (the stairs' part: back to their run-up)
-    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shownS ? KC_SJS : KC_SJW, hd: Math.PI/2, board: true, f: -1 }], scene.time.now);
+    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shownS ? (KC.sjs || KC_SJS) : KC_SJW, hd: Math.PI/2, board: true, f: -1 }], scene.time.now);
     if(scene) fuNav(scene, KC_SMAT, "The stairs"); return; }
   if(R && (R.stage === 'fb:show' || R.stage === 'fb:lesson')){ hospSayCard(null); cineBars(false); R.stage = 'fb:ledge'; R.idea = 0;
     if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shown ? KC_JS : KC_JW, hd: KC.shown ? Math.atan2(KC_MAT.y - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2 : -Math.PI/2, board: true }], scene.time.now);
@@ -68215,9 +68220,22 @@ function kcStairQueue(scene, vq){
   const rk = S.xb + 10 + S.rail.y + 4;
   vq.push({ depth: rk, fn: g => scene.bcDraw(g, "kcs|rail", (kcStairTop() + S.xb)/2, S.rail.y, gg => kcStairRailDraw(scene, gg)) });
 }
-/* the lesson's stairs part: Jules rides over from the ledge (KC_TO_STAIRS, to KC_SJW, beside the run-up), Tipsey stopped at the run-up (KC_SMAT:
-   no mat, Jules the trigger) has them shown -- Jules pops up all three, rolls along the deck, turns and rolls back down them, and stands to watch
+/* the lesson's stairs part: Jules rides over from the ledge the moment it is done (KC_TO_STAIRS, to KC_SJW, beside the run-up; the route shows
+   Tipsey the way, KC_SMAT its end) and, once the set is on the screen, shows them -- no stop, no trigger -- Jules pops up all three, rolls along the deck, turns and rolls back down them, and stands to watch
    (KC_SJS) -- then they are his */
+/* Tipsey off the set and clear of Jules's run at it (KC_SDEMO from its run-up on), so Jules never rides through him */
+function kcDemoClear(ow){ if(!ow || kcOnStair(ow.px, ow.py, 40)) return !ow;
+  const P = KC_SDEMO; for(let i = 0; i + 1 < P.length; i++){ const a = P[i], b = P[i + 1]; if(a.x > 17440 || b.x > 17440) continue;   // (his run at the set: from its run-up on; stood by Jules is fine)
+    const dx = b.x - a.x, dy = b.y - a.y, L2 = dx*dx + dy*dy || 1;
+    const u = Math.max(0, Math.min(1, ((ow.px - a.x)*dx + (ow.py - a.y)*dy)/L2)); if(Math.hypot(a.x + dx*u - ow.px, a.y + dy*u - ow.py) < 70) return false; }
+  return true; }
+/* Jules's spot to watch from after his demo: KC_SJS, or the next one round the foot when Tipsey has stopped on it (all open floor) */
+const KC_SJS_ALT = [{ x: 17560, y: 20290 }, { x: 17395, y: 20212 }];
+function kcWatchSpot(ow){ const L = [KC_SJS].concat(KC_SJS_ALT); if(!ow) return KC_SJS;
+  return L.find(q => Math.hypot(q.x - ow.px, q.y - ow.py) >= 90) || L.reduce((a, b) => Math.hypot(b.x - ow.px, b.y - ow.py) > Math.hypot(a.x - ow.px, a.y - ow.py) ? b : a); }
+/* the set and Jules at its foot both on the screen (the demo is his to see) */
+function kcStairsSeen(scene){ const S = KC_STAIR, ym = (S.y0 + S.y1)/2;
+  return !!(scene && scene.visWorldPt && scene.visWorldPt((S.xbk + S.xb)/2, ym, 0, 0) && scene.visWorldPt(KC_SJW.x, KC_SJW.y, 0, 60)); }   // (the set's middle and Jules: the camera then eases to frame the demo, kcCamLook)
 const KC_SMAT = { x: 17530, y: 20370 }, KC_SJW = { x: 17500, y: 20236 }, KC_SJS = { x: 17462, y: 20226 };   // (Jules north-east of the foot, well off the run-up's lane)
 const KC_TO_STAIRS = [{ x: 17690, y: 20800 }, { x: 17770, y: 20560 }, { x: 17640, y: 20330 }, { x: 17560, y: 20262 }, KC_SJW];   // (up past the fun box's east end)
 const KC_SDEMO = [KC_SJW, { x: 17436, y: 20330 }, { x: 17386, y: 20342 }, { x: 17326, y: 20342 }, { x: 17246, y: 20342 }, { x: 17206, y: 20352 }, { x: 17198, y: 20370 }, { x: 17218, y: 20384 },
@@ -68396,7 +68414,7 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(sce
 /* the beacon over Jules, never a bay: waiting in from the gate while the wheel is aboard, then by the ledge's run-up (THE LESSON) */
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); if(!R || scene._inside) return null;
   if(R.stage === 'fb:out'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: 'flag', beaconOnly: true } : null; }
-  if(R.stage === 'fb:ledge' || R.stage === 'fb:to-stairs' || (R.stage === 'fb:lesson' && KC.L && KC.L.wins < KC_WIN.need && !kcOnLedge(scene.ow.px, scene.ow.py, 420))
+  if(R.stage === 'fb:ledge' || (R.stage === 'fb:lesson' && KC.L && KC.L.wins < KC_WIN.need && !kcOnLedge(scene.ow.px, scene.ow.py, 420))
      || (R.stage === 'fb:stairs' && KC.L && KC.L.wins < KC_WIN.stairs && !kcOnStair(scene.ow.px, scene.ow.py, 420))){   // (in a try: only once he is well off what he is climbing)
     const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: 'flag', beaconOnly: true } : null; }
   return null; });
