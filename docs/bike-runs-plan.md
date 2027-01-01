@@ -2,14 +2,14 @@
 
 Sir, 2027-01-01, after THUNDERHEAD: "I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains".
 
-Six hoods touch the hills. Scooter Row has THUNDERHEAD (built). The five below are planned, not built. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish); the lines on it: `docs/city-plan/bike-runs.json`.
+Six hoods touch the hills. Scooter Row has THUNDERHEAD and the Flats SALTLINE (built). The others below are planned. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish); the lines on it: `docs/city-plan/bike-runs.json`.
 
 Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, the same tricks, the hood's own champion's highlights as the opening, and the champion's score to beat. What changes is the mountain, how it rides, its one big moment and its champion.
 
 | Hood | Run | How hard, how long | Champion | Prize on the shelf | Queue |
 |---|---|---|---|---|---|
 | Scooter Row | THUNDERHEAD (built) | Hard, 1:30 | Roz Tallis | the number plate | `bike-run-champion` |
-| The Flats | SALTLINE | Easy, about 2:00 | Tavi Lund | a brass weather vane | `bike-run-flats` |
+| The Flats | SALTLINE (built) | Easy, 2:07 | Tavi Lund | a brass weather vane | `bike-run-flats` |
 | Sugar Hill | WHITEOUT (built) | Medium, 1:23 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
 | Old Town | THE OLD FLUME | Medium, about 1:30 | Cruz Hadley | a dented flume lantern | `bike-run-oldtown` |
 | Palm Gardens | MONSOON | Hard, about 1:50 | Nalani Brooks | a wind-torn red umbrella | `bike-run-palm` |
