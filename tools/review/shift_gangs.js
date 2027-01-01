@@ -20,7 +20,8 @@ const PNG = arg('--png'), ONLY = arg('--only');
         if(!L){ out.push({ gid, who: m.who, fault: 'no look' }); return; }
         g.fillStyle(i % 2 ? 0x2c3a48 : 0x30404e, 1); g.fillRect(20 + i*FACES.length*FW, 40, FACES.length*FW, CH + 10);
         FACES.forEach((th, f) => { sc.cx = 20 + (i*FACES.length + f)*FW + FW/2; sc.cy = 40 + CH - 14*S;
-          sc.drawPersonHullBody(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { dress: L.dress }); });
+          const Hd = shiftGangHeld(gid, i); sc.drawPersonHullBody(g, 0, 0, 0, th, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, Hd ? Object.assign({ hold: Hd.hold }, Hd.pose) : {})); });
+        { const Hd = shiftGangHeld(gid, i); if(Hd) m.who += ' / ' + Hd.k; }
         names.push([20 + i*FACES.length*FW + FACES.length*FW/2, m.who]); });
       g.generateTexture('__sg', W, Hh); g.destroy();
       const im = sc.textures.get('__sg').getSourceImage(), c = document.createElement('canvas'); c.width = W; c.height = Hh;
