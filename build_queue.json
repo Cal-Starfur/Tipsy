@@ -7423,8 +7423,9 @@
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
-"status": "blocked",
-"note": "Waiting on Sir: the Scooter Row Charging 2 depot stands on the block."
+"status": "built",
+"note": "Windlass Tower. Built over the depot (Sir, 2027-01-01: \"Build the tower on top of it? Is that possible to turn the depot into a built in corner of the tower?\"; \"they should have some modern looks\"): a twisting oval tower, outside only; the Scooter Row Charging 2 depot is its podium's south-east corner.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=94050,4300&view=3&free=1"
 },
 {
 "id": "map-oldtown-midrise",

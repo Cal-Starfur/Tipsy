@@ -115,7 +115,8 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Riverside Garage and Heron Court** `plb77804,4775` (35, parking garage): five levels and a spiral ramp; two blocks of balconied flats and their garden.
     **Bramley Garage** `plb79972,10964` (417, parking garage): brick, over a row of shops.
   - **Copperline Lofts** `plb104474,5018` (mid-rise), with Cinnabar House behind it. **Harrier Terrace** `plb105411,12814` (mid-rise), with Ashlar House beside it.
-  - **Not built: the fifth tallest**, block `plb93138,3520` (652): a charge depot for lease (Scooter Row Charging 2) stands on its south-east corner.
+  - **Windlass Tower** `plb93138,3520` (652, tallest): a twisting oval tower, white floors and blue glass under a sweeping glass crown, on a round-cornered podium with a
+    roof pool; the podium's south-east corner is the charge depot that stood there first (Scooter Row Charging 2), its door and room unchanged, the upper floors over it.
 - **The civic blocks, built** (2027-01-01, the section THE CIVIC BLOCKS, straight below DOWNTOWN: `CB_SITES`, added to `CV_SITES`; outside only, doors shut, the rooms
   seen through the glass, people about by day, windows and lamps lit at night): the first of what the map still had planned on ordinary blocks.
   - **Tollgate Market** `plb40343,70612` (market hall, Market): a brick arcade with a trader behind each arch, a glazed clerestory under a zinc roof, the clock over the
