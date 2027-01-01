@@ -5204,7 +5204,7 @@ function fleetPlanKerbCuts(P, kerbs){
 }
 /* one drive's mouth, from kerb point pA to pB, on whichever kerb line it stands (the fleet's yard, the drive-in's gates) */
 /* the driveways and gates that drop the plan's kerb: { at(u, v): u along, v out from the block's side (SIDEWALK_W: the kerb), n out, e along, w half its width } */
-function plDrives(P){ return diDrives().concat(fairDrives(P), edgeEastDrives()); }
+function plDrives(P){ return diDrives().concat(fairDrives(P), edgeEastDrives(), civicDrives()); }
 function plDriveCut(kerbs, pA, pB){
       for(const K of kerbs){ if(Math.min(pA[0], pB[0]) < K.bb[0] - 60 || Math.max(pA[0], pB[0]) > K.bb[2] + 60 || Math.min(pA[1], pB[1]) < K.bb[1] - 60 || Math.max(pA[1], pB[1]) > K.bb[3] + 60) continue;
         const M = K.pts.length;
@@ -7953,6 +7953,8 @@ function owBuildWorld(route){
     { const el = edgeSolidAt(x, y, R); if(el) return el; }
     /* THE PLAN'S PARKS: their trunks, beds, benches, centrepieces and playgrounds (pkSolidAt) */
     { const pk = pkSolidAt(x, y, R); if(pk) return pk; }
+    /* THE CIVIC LANDMARKS: their walls, steps, columns, beds, trees and parked cars (cvSolidAt) */
+    { const cv = cvSolidAt(x, y, R); if(cv) return cv; }
     /* PAW POINT DOG PARK: its fence, shut gates, agility set, fountain, pavilion and people (the rest is the park's lawn) */
     { const pp = ppSolidAt(x, y, R); if(pp) return pp; }
     /* THE COMMUNITY GARDEN in Ferris Field: its beds, shed, bins and fence (the paths and the two gaps are open) */
@@ -58734,6 +58736,7 @@ function fourthTick(scene, ow){
    one thing kept from boot is the city's solid-block list (where the park's
    volume tiles are laid out), so the derby's solids go on the next boot. */
 function coveZ(x, y){
+  { const z = civicZ(x, y); if(z) return z; }   // (up a civic landmark's ramp, on its terrace)
   if(x > MALL_IN.x0 + MALL_IN.AX0 - 1000) return mallInZ(x, y);   // (inside Maritime Mall: its two floors and escalators, its anchors' too)
   { const dz = derbyZ(x, y); if(dz) return dz; }                  // (Tidewater Green: the soapbox ramp, DERBY)
   { const sz = skZ(x, y); if(sz) return sz; }                     // (DRIFTWOOD SKATE PARK: the bowl, the quarter pipes, the fun box)
@@ -248962,8 +248965,8 @@ class WorldScene extends Phaser.Scene {
     let tone;
     if(b.type === "park"){ if(!b._mow){ const rr = mulberry32((0x30e1 ^ Math.imul(Math.round(b.cx) + 3, 0x9e3779b1) ^ Math.imul(Math.round(b.cy) + 11, 0x85ebca6b)) >>> 0);
         b._mow = { a: PARK_MOW.a, b: PARK_MOW.b, mow: rr() < 0.5 ? 1 : 2, mat: rr() < 0.5 ? 0 : 1, w: 2 }; } tone = b._mow; }
-    else tone = b.type === "commercial" && !b.edge ? PLAZA : GRASS;   // (an edge site's block is its lawn)
-    if(b.type === "commercial" && !b.edge && !b._look){ b._look = courtLookAt(b.cx, b.cy); if(b._look === "B") b._look = "A";   // (a service yard's apron steps on the tiles: on a slanting side it saws; pavers or brick)
+    else tone = b.type === "commercial" && !b.edge && !cvSiteOf(b) ? PLAZA : GRASS;   // (an edge site's block is its lawn)
+    if(b.type === "commercial" && !b.edge && !cvSiteOf(b) && !b._look){ b._look = courtLookAt(b.cx, b.cy); if(b._look === "B") b._look = "A";   // (a service yard's apron steps on the tiles: on a slanting side it saws; pavers or brick)
       /* (its apron runs along its own outline: how far a point is in from the nearest side) */
       b._edgeD = (x, y) => { let m = Infinity; for(const e of b.fr){ const dx = x - e.ox, dy = y - e.oy, t = Math.max(0, Math.min(e.len, dx*e.dv.x + dy*e.dv.y));
         m = Math.min(m, Math.hypot(dx - e.dv.x*t, dy - e.dv.y*t)); } return m; }; }
@@ -248979,6 +248982,7 @@ class WorldScene extends Phaser.Scene {
                                     y0: Math.min(T[0][1], T[1][1], T[2][1]), y1: Math.max(T[0][1], T[1][1], T[2][1]), look: b._look, edgeD: b._edgeD, wclip: lawn ? T : null }, tone, 0); }
     } finally { this.drawClip = clip0; }
     if(b.gap && b.gap.name === "karts") kgGroundPaint(this, g); else if(b.gap && b.gap.name === "carwash") cwGroundPaint(this, g);   // (the go-kart track and the car wash, on their turf)
+    if(cvSiteOf(b)) cvGroundPaint(this, g, b);   // (a civic landmark's paving, drives and car park)
     if(b.type !== "park") return;
     const M = PARK_PATH.mats[tone.mat];
     if(b.park && b.park.kind === "cemetery"){ if(plBlockAt(grid.plan, b.cx, b.cy)) gcWalksPaint(this, g, b, M); return; }   // (a cemetery's walks on its chapel's axes: gcFrame)
@@ -290527,6 +290531,302 @@ function plBlocks(P){
    made a park is housing. The site map (sites3) reads b.park. */
 /* grounds the plan lays on its own blocks where a lattice landmark stood (streets.md "Lost to the plan"): the block under `at` */
 const PLAN_GROUNDS = { "Gantry Cemetery": { at: [42492, 46238], icon: "\u{1FAA6}", pin: "#6a6a64", kind: "cemetery" } };
+/* ==================== THE CIVIC LANDMARKS (queue map-city-hall, map-general-hospital; Sir, 2027-01-01: "go ahead and start building all the
+   landmarks and parks up in the city map") ====================
+   The whole-block civic buildings the city map shows past the Flats (docs/city-plan/render.js, SERVICES), outside only. CV_SITES is the
+   record: a building, the plan block it stands on (its `key`, pinned: PLAN_HOMES' and PLAN_SHOPS' `keep` hold the houses and shops off it), the side it fronts (`face`: the way
+   that side looks), its builder. Everything is laid in the front's OWN frame (cvFrame): u to the right along it, v out to the street (0 the
+   block's line, negative into the block), so it stands square to its street whatever way that runs. A builder fills its site's kit once (cvSite):
+     put(u, v, r, h, fn, key)   a still piece, cached; fn(s, g, o) draws it in the frame o. Keyed where it stands, or at `key`
+     box / round / poly         what stops him, in the same frame;  zAt(u, v) ground raised under his wheels (a ramp, a terrace)
+     live                       what moves or glows;  paint(s, g, o) its ground (the block's own lawn shows wherever nothing is laid)
+   and the kit below draws the parts they share -- a mass in square cells (cvMass: he sorts right against every face), windows, glass with the
+   room behind it, columns, steps, courses, paving, planting, flags, lamps, parked cars. Schools, markets and stations are built on it next. */
+const CV = { stone: 0xe9e2d2, stoneD: 0xd6cdb9, trim: 0xf5f0e4, plinth: 0xbdb4a1, roof: 0xb4ada0, copper: 0x74aa97, gilt: 0xd9b24a, bronze: 0x7a6140, iron: 0x2f3336, glass: 0xa9d0dc, dark: 0x2b3942,
+  pave: 0xdbd3c3, paveB: 0xc7bda9, joint: 0xb0a692, line: 0xf2efe6, asph: 0x5f6268, conc: 0xbdb9af, hedge: 0x2f5f2c, warm: 0xffcb52 };
+const CV_SITES = [
+  { id: "cityhall", name: "City Hall", icon: "\u{1F3DB}", pin: "#5a6a86", key: "plb82249,9706", face: [0.785, 0.62], go: [-200, 60], build: cvCityHall },
+  { id: "hospital", name: "General Hospital", icon: "\u{1F3E5}", pin: "#b8322a", key: "plb27644,70744", face: [0, 1], go: [1700, 60], build: cvHospital }
+];
+/* where a site's drives cross the pavement: on the block's side a -> b, w half its width (plDrives drops the kerb there and keeps the lamps and trees off) */
+const CV_DRIVES = [
+  { id: "hospital", a: [29644, 71961], b: [26078, 71983], at: 28238, w: 96 }, { id: "hospital", a: [29644, 71961], b: [26078, 71983], at: 27318, w: 96 }, { id: "hospital", a: [29644, 71961], b: [26078, 71983], at: 28763, w: 130 },
+  { id: "hospital", a: [29746, 69814], b: [29644, 71961], atY: 71210, w: 130 }
+];
+function civicDrives(){ return civicDrives.c || (civicDrives.c = CV_DRIVES.map(d => { const [a, b] = [d.a, d.b], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = [(b[0] - a[0])/l, (b[1] - a[1])/l], n = [e[1], -e[0]], t = d.at != null ? (d.at - a[0])/(b[0] - a[0]) : (d.atY - a[1])/(b[1] - a[1]), x = a[0] + (b[0] - a[0])*t, y = a[1] + (b[1] - a[1])*t;
+  return { id: d.id, x, y, e, n, w: d.w, at: (u, v) => [x + e[0]*u + n[0]*v, y + e[1]*u + n[1]*v] }; })); }
+/* ---- the sites and their frames ---- */
+const cvAt = (o, u, v) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw); return [o.x + c*u - s*v, o.y + s*u + c*v]; };
+const cvSub = (o, u, v) => { const p = cvAt(o, u, v); return { x: p[0], y: p[1], yaw: o.yaw }; };
+const cvUV = (o, x, y) => { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), dx = x - o.x, dy = y - o.y; return [c*dx + s*dy, -s*dx + c*dy]; };
+function cvSiteOf(b){ if(b._cv === undefined) b._cv = CV_SITES.find(S => S.key === b.key) || null; return b._cv; }
+/* the front's frame: the longest side of the block that looks the site's way, its left end (as it is seen from the street) the origin */
+function cvFrame(b, face){ const e = b.fr.filter(e => e.rv.x*face[0] + e.rv.y*face[1] > 0.9).sort((p, q) => q.len - p.len)[0]; if(!e) return null;
+  const ux = e.rv.y, uy = -e.rv.x, fwd = e.dv.x*ux + e.dv.y*uy > 0; return { x: e.ox + (fwd ? 0 : e.dv.x*e.len), y: e.oy + (fwd ? 0 : e.dv.y*e.len), yaw: Math.atan2(uy, ux), len: e.len }; }
+function cvSites(){ const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan; if(!P || !STREETPLAN.on) return []; if(P._cv) return P._cv;
+  return (P._cv = CV_SITES.map(S => { const b = plBlocks(P).list.find(b => b.key === S.key), F = b && cvFrame(b, S.face); if(!F) return null; const g = cvAt(F, S.go[0] + (S.id === "cityhall" ? 900 : 0), S.go[1]); return { S, b, F, bb: b.bb, x: b.cx, y: b.cy, go: g, r: Math.max(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1])/2 }; }).filter(Boolean)); }
+/* a piece's place in the world's order: the nearer end of what it shows the eye (square cells: the same either way, so he sorts right on every side) */
+function cvKey(o, u0, u1, v0, v1){ const D = (u, v) => { const p = cvAt(o, u, v); return p[0] + p[1]; }, c = Math.cos(o.yaw), s = Math.sin(o.yaw), K = []; if(c - s > 0.5) K.push(D(u0, v1), D(u1, v1)); if(c + s > 0.5) K.push(D(u1, v0), D(u1, v1)); return K.length ? Math.min(...K) : D((u0 + u1)/2, (v0 + v1)/2); }
+function cvSite(E){ if(E.kit) return E.kit; const F = E.F, k = E.kit = { F, items: [], sol: [], live: [], lamps: [], foot: [], paint: null, zAt: null };
+  k.put = (u, v, r, h, fn, key) => { const p = cvAt(F, u, v); k.items.push({ x: p[0], y: p[1], r, h, fn, d: key == null ? p[0] + p[1] : key }); };
+  k.box = (u0, u1, v0, v1) => k.sol.push([u0, u1, v0, v1]); k.round = (u, v, r) => k.sol.push([u, v, r]); k.key = (a, b, c, d) => cvKey(F, a, b, c, d);
+  E.S.build(k, E, F); return k; }
+function cvQueue(scene, vq){ if(scene._inside) return; const nl = nightLevel();
+  for(const E of cvSites()){ if(Math.abs(scene.botX - E.x) > E.r + 5200 || Math.abs(scene.botY - E.y) > E.r + 5200 || !scene.visWorldPt(E.x, E.y, E.r, 1100)) continue; const k = cvSite(E), id = "cv|" + E.S.id + "|";
+    k.items.forEach((q, i) => { if(scene.visWorldPt(q.x, q.y, q.r, q.h)) vq.push({ depth: q.d, fn: g => scene.bcDraw(g, id + i, q.x, q.y, gb => q.fn(scene, gb, k.F)) }); });
+    for(const f of k.live) f(scene, vq, k.F);
+    if(nl > 0.02) for(const [x, y, z, d, r] of k.lamps) if(scene.visWorldPt(x, y, 120, z + 60)) vq.push({ depth: x + y + d, fn: () => scene.glowInWorld((gg, fill) => scene.landmarkLampGlow(gg, fill, x, y, z, r || 260, LANDMARK_LAMP_COL, nl)) }); } }
+SEASON_HOOKS.queue.push(cvQueue);
+function cvNear(x, y, m){ for(const E of cvSites()) if(x > E.bb[0] - m && x < E.bb[2] + m && y > E.bb[1] - m && y < E.bb[3] + m) return E; return null; }
+function cvSolidAt(x, y, R){ const E = cvNear(x, y, R + 20); if(!E) return null; const [u, v] = cvUV(E.F, x, y);
+  for(const s of cvSite(E).sol) if(s.length === 3 ? Math.hypot(u - s[0], v - s[1]) < R + s[2] : u > s[0] - R && u < s[1] + R && v > s[2] - R && v < s[3] + R) return FU_BLK;
+  return null; }
+function civicZ(x, y){ const E = cvNear(x, y, 0); if(!E || !E.kit || !E.kit.zAt) return 0; const [u, v] = cvUV(E.F, x, y); return E.kit.zAt(u, v) || 0; }
+function cvGroundPaint(S, g, b){ const E = cvSiteOf(b) && cvSites().find(E => E.b === b); if(!E) return; const k = cvSite(E); if(k.paint) k.paint(S, g, E.F, plTriangles(b)); for(const D of civicDrives()) if(D.id === E.S.id) cvApron(S, g, D); }
+/* on the map: the block's lawn with its buildings on it (`foot`), over whatever the map had there */
+function cvMapPaint(ctx, toScreen, inView, parkFill){ const path = pts => { ctx.beginPath(); pts.forEach((p, i) => { const q = toScreen({ x: p[0], y: p[1] }); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fill(); };
+  for(const E of cvSites()){ if(!inView(E.x, E.y)) continue; ctx.fillStyle = parkFill || "#8fbf7a"; path(E.b.poly); ctx.fillStyle = "#a2a8b0"; for(const f of cvSite(E).foot) path([[f[0], f[2]], [f[1], f[2]], [f[1], f[3]], [f[0], f[3]]].map(p => cvAt(E.F, p[0], p[1]))); } }
+/* ---- what the kit draws: flat pieces ---- */
+const cvLit = (nx, ny) => 0.72 + 0.06*nx + 0.22*ny;
+const cvP = (s, o) => { const c = Math.cos(o.yaw), q = Math.sin(o.yaw); return (u, v, z) => s.W(o.x + c*u - q*v, o.y + q*u + c*v, z || 0); };
+/* (does the eye see a face that looks (nu, nv)? asked of W, as the bend turns it) */
+function cvSees(s, o, nu, nv){ const a = s.W(o.x, o.y, 0), p = cvAt(o, nu*10, nv*10), b = s.W(p[0], p[1], 0); return b.y - a.y > 0.4*s.K; }
+/* one wall: side 'S' | 'E' | 'W' of the frame, at `c`; a along it, z up, `off` out from it */
+function cvFace(s, o, side, c){ const P = cvP(s, o), cs = Math.cos(o.yaw), sn = Math.sin(o.yaw), [nu, nv] = side === 'S' ? [0, 1] : side === 'E' ? [1, 0] : [-1, 0], lit = cvLit(cs*nu - sn*nv, sn*nu + cs*nv), sg = side === 'W' ? -1 : 1;
+  const p = side === 'S' ? (a, z, f) => P(a, c + (f || 0), z) : (a, z, f) => P(c + sg*(f || 0), a, z), F = { side, c, lit, p, see: cvSees(s, o, nu, nv), n: [cs*nu - sn*nv, sn*nu + cs*nv],
+    q: (g, a0, a1, z0, z1, col, f, al, raw) => s.quadOn(g, [p(a0, z0, f), p(a1, z0, f), p(a1, z1, f), p(a0, z1, f)], raw ? col : shadeN(col, lit), al == null ? 1 : al),
+    shape: (g, pts, col, f, al, raw) => s.quadOn(g, pts.map(t => p(t[0], t[1], f)), raw ? col : shadeN(col, lit), al == null ? 1 : al),
+    /* (a word on it: over a0..a1, clipped to the stretch being drawn) */
+    word: (g, a0, a1, z0, z1, txt, col, cl) => { const w = side === 'S' ? cvAt(o, 0, c) : cvAt(o, c, 0), e = side === 'S' ? [cs, sn] : [-sn, cs]; if(a0 < 0 || (cl && cl[0] < 0)){ const k = 20000; kwbWord(s, g, [w[0] - e[0]*k, w[1] - e[1]*k], e, F.n, a0 + k, a1 + k, z0, z1, txt, col, [(cl ? cl[0] : a0) + k, (cl ? cl[1] : a1) + k]); } else kwbWord(s, g, w, e, F.n, a0, a1, z0, z1, txt, col, cl || [a0, a1]); } };
+  return F; }
+function cvBox(s, g, o, u0, u1, v0, v1, z0, z1, col, top, no){   // (no: 'E' / 'S', an end that meets the next piece and is not seen)
+  const P = cvP(s, o), cs = Math.cos(o.yaw), sn = Math.sin(o.yaw);
+  for(const [nu, nv, a, b] of [[-1, 0, [u0, v0], [u0, v1]], [0, -1, [u0, v0], [u1, v0]], [1, 0, [u1, v0], [u1, v1]], [0, 1, [u0, v1], [u1, v1]]]) if(!(no && (nu === 1 && no.includes('E') || nv === 1 && no.includes('S'))) && cvSees(s, o, nu, nv)) s.quadOn(g, [P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], shadeN(col, cvLit(cs*nu - sn*nv, sn*nu + cs*nv)));
+  s.quadOn(g, [P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], top == null ? col : top); }
+/* a course standing `e` out round a mass: a ring, its top and its faces toward the eye only. B { u0, u1, v0, v1 } the mass, R the stretch of it being drawn */
+function cvCourse(s, g, o, B, z0, z1, e, col, R){ R = R || B; const P = cvP(s, o), ex = (v, end, d) => Math.abs(v - end) < 0.5 ? v + d : v + Math.sign(d)*0.8, top = shadeN(col, 1.03);
+  const S = Math.abs(R.v1 - B.v1) < 0.5 && cvFace(s, o, 'S', B.v1), E = Math.abs(R.u1 - B.u1) < 0.5 && cvFace(s, o, 'E', B.u1), W = Math.abs(R.u0 - B.u0) < 0.5 && cvFace(s, o, 'W', B.u0);
+  const a0 = ex(R.u0, B.u0, -e), a1 = ex(R.u1, B.u1, e), b0 = ex(R.v0, B.v0, -e), b1 = ex(R.v1, B.v1, e);
+  if(W && W.see){ s.quadOn(g, [P(B.u0, R.v0, z1), P(B.u0 - e, b0, z1), P(B.u0 - e, b1, z1), P(B.u0, R.v1, z1)], top); W.q(g, b0, b1, z0, z1, col, e); }
+  if(E && E.see){ s.quadOn(g, [P(B.u1, R.v0, z1), P(B.u1 + e, b0, z1), P(B.u1 + e, b1, z1), P(B.u1, R.v1, z1)], top); E.q(g, b0, b1, z0, z1, col, e); }
+  if(S && S.see){ s.quadOn(g, [P(R.u0, B.v1, z1), P(a0, B.v1 + e, z1), P(a1, B.v1 + e, z1), P(R.u1, B.v1, z1)], top); S.q(g, a0, a1, z0, z1, col, e); } }
+/* A MASS IN SQUARE CELLS. M { u0, u1, v0, v1, z0, z1, nu, nv, roof, par: [height, thickness, colour], wall(F, g, a0, a1, c, s): one stretch of one wall,
+   over(s, g, o, c): what its roof carries in this cell, skip(c), dk }. Each cell its own cached piece: its walls where the mass's sides are, its roof, its parapet */
+function cvMass(k, M){ const du = (M.u1 - M.u0)/M.nu, dv = (M.v1 - M.v0)/M.nv, Z = M.z1 + (M.par ? M.par[0] : 0); M.keyAt = (u, v) => { const i = Math.max(0, Math.min(M.nu - 1, Math.floor((u - M.u0)/du))), j = Math.max(0, Math.min(M.nv - 1, Math.floor((v - M.v0)/dv))), a = M.u0 + i*du, b = M.v0 + j*dv; return k.key(a, a + du, b, b + dv) + (M.dk || 0); };
+  for(let j = 0; j < M.nv; j++) for(let i = 0; i < M.nu; i++){ const c = { i, j, u0: M.u0 + i*du, u1: M.u0 + (i + 1)*du, v0: M.v0 + j*dv, v1: M.v0 + (j + 1)*dv, N: j === 0, S: j === M.nv - 1, W: i === 0, E: i === M.nu - 1 }; if(M.skip && M.skip(c)) continue;
+    k.put((c.u0 + c.u1)/2, (c.v0 + c.v1)/2, Math.max(du, dv)/2 + 40, Z + 120, (s, g, o) => cvCell(s, g, o, M, c), M.keyAt((c.u0 + c.u1)/2, (c.v0 + c.v1)/2)); } }
+function cvCell(s, g, o, M, c){ const P = cvP(s, o), z = M.z1, [ph, pw, pc] = M.par || [0, 0, 0], B = (u0, u1, v0, v1, no) => cvBox(s, g, o, u0, u1, v0, v1, z, z + ph, pc, null, no);
+  { const a = c.u0 - (c.W ? 0 : 2), b = c.u1 + (c.E ? 0 : 2), d = c.v0 - (c.N ? 0 : 2), e = c.v1 + (c.S ? 0 : 2); s.quadOn(g, [P(a, d, z), P(b, d, z), P(b, e, z), P(a, e, z)], M.roof); }
+  if(ph){ if(c.N) B(c.u0, c.u1, c.v0, c.v0 + pw, c.E ? '' : 'E'); if(c.W && !M.noW) B(c.u0, c.u0 + pw, c.v0, c.v1, c.S ? '' : 'S'); }
+  if(M.over) M.over(s, g, o, c);
+  for(const [on, side, at, a0, a1] of [[c.W, 'W', c.u0, c.v0, c.v1], [c.E, 'E', c.u1, c.v0, c.v1], [c.S, 'S', c.v1, c.u0, c.u1]]) if(on){ const F = cvFace(s, o, side, at); if(F.see) M.wall(F, g, a0, a1, c, s); }
+  if(ph){ if(c.E) B(c.u1 - pw, c.u1, c.v0, c.v1 + (c.S ? 0 : 1), 'S'); if(c.S) B(c.u0, c.u1 + (c.E ? 0 : 1), c.v1 - pw, c.v1, c.E ? '' : 'E'); } }
+/* A WINDOW: its surround, the dark of the room behind with what little of it shows, the tint of its glass, the bars. L { trim, w (the surround's width), nx, nz (lights across
+   and up), lit (its lamp on after dark), blind (0..1, how far it is down), arch (its head's rise), bar, glass } */
+function cvWin(F, g, a0, a1, z0, z1, L){ L = L || {}; const w = L.w == null ? 6 : L.w, tr = L.trim == null ? CV.trim : L.trim, on = L.lit && isNightNow(), nx = L.nx || 2, nz = L.nz || 2, bar = L.bar == null ? tr : L.bar, h = z1 - z0, A = L.arch || 0;
+  const head = (d, z) => { const o = [], m = (a0 + a1)/2, r = (a1 - a0)/2 + d; for(let i = 0; i <= 10; i++){ const t = i/10*Math.PI; o.push([m + Math.cos(t)*r, z + Math.sin(t)*(A + d)]); } return o; }, shape = (d, b, col, off, al, raw) => A ? F.shape(g, [[a0 - d, z0 - b], [a1 + d, z0 - b]].concat(head(d, z1)), col, off, al, raw) : F.q(g, a0 - d, a1 + d, z0 - b, z1 + d, col, off, al, raw);
+  if(w) shape(w, w*0.5, tr, 0.4); shape(0, 0, CV.dark, 0.6);
+  if(on){ shape(0, 0, CV.warm, 0.7, 1, true); } else { F.q(g, a0, a1, z0 + h*0.42, z1, _pmix(CV.dark, 0xcfc6b2, 0.34), 0.7); F.q(g, a0, a1, z0, z0 + h*0.16, _pmix(CV.dark, 0x9a8a72, 0.3), 0.7); }
+  if(L.blind) F.q(g, a0, a1, z1 - h*L.blind, z1, on ? 0xe2a93e : 0xd9d6cb, 0.8, 1, !!on);
+  shape(0, 0, L.glass || CV.glass, 0.9, on ? 0.1 : 0.4);
+  if(!on){ const m = (a1 - a0)*0.3; F.shape(g, [[a0 + m*0.5, z0], [a0 + m*1.1, z0], [a0 + m*2, z1], [a0 + m*1.4, z1]], 0xffffff, 1, 0.16); }
+  for(let i = 1; i < nx; i++){ const a = a0 + (a1 - a0)*i/nx; F.q(g, a - 1.6, a + 1.6, z0, z1 + A*0.9*Math.sqrt(Math.max(0, 1 - Math.pow(2*i/nx - 1, 2))), bar, 1.1); } for(let i = 1; i < nz; i++){ const z = z0 + h*i/nz; F.q(g, a0, a1, z - 1.6, z + 1.6, bar, 1.1); } if(A) F.q(g, a0, a1, z1 - 1.6, z1 + 1.6, bar, 1.1); }
+/* GLASS WITH ITS ROOM BEHIND IT: an opening in a wall, `room(D)` drawn clipped to it (in the frame: what is really there), then the tint and the frame's bars; doors: [[a0, a1, z], ...] leaves, shut */
+function cvGlazed(s, g, F, a0, a1, z0, z1, room, L){ L = L || {}; const Q = [F.p(a0, z0), F.p(a1, z0), F.p(a1, z1), F.p(a0, z1)], c0 = s.drawClip; F.q(g, a0, a1, z0, z1, 0x3a4248, 0); s.drawClip = Q; try { room(); } finally { s.drawClip = c0; }
+  F.q(g, a0, a1, z0, z1, L.glass || CV.glass, 0.3, isNightNow() ? 0.06 : 0.17); const br = L.bar == null ? 0x4a5258 : L.bar, t = L.t || 2.4; for(const a of L.v || []) F.q(g, Math.max(a0, a - t), Math.min(a1, a + t), z0, z1, br, 0.6); for(const z of L.h || []) F.q(g, a0, a1, z - t, z + t, br, 0.6);
+  for(const [d0, d1, dz] of L.doors || []){ const f = L.leaf == null ? br : L.leaf; for(const [p, q, x, y] of [[d0, d0 + 7, z0, dz], [d1 - 7, d1, z0, dz], [d0, d1, dz - 7, dz], [d0, d1, z0, z0 + 14]]) F.q(g, p, q, x, y, f, 0.8); F.q(g, d1 - 15, d1 - 11, z0 + 48, z0 + 86, CV.gilt, 1.2); } }
+/* a column: its pedestal, the torus, a shaft drawn in toward the top and fluted, the capital and its slab */
+function cvColumn(s, g, o, u, v, r, z0, z1, col){ const p = cvAt(o, u, v), q = r*1.35; cvBox(s, g, o, u - q, u + q, v - q, v + q, z0, z0 + 9, col); edCyl(s, g, p[0], p[1], r*1.22, r*1.12, z0 + 9, z0 + 16, _pdk(col, 0.95), col); edCyl(s, g, p[0], p[1], r, r*0.86, z0 + 16, z1 - 20, col, null, 22);
+  for(let i = 0; i < 7; i++){ const a = Math.PI/4 - 1.25 + i*2.5/6, c = Math.cos(a), t = Math.sin(a); edLn(s, g, [p[0] + c*r, p[1] + t*r, z0 + 20], [p[0] + c*r*0.86, p[1] + t*r*0.86, z1 - 24], 1.3, _pdk(col, 0.8), 0.7); }
+  edCyl(s, g, p[0], p[1], r*0.86, r*1.3, z1 - 20, z1 - 8, _pdk(col, 0.97), col); cvBox(s, g, o, u - q, u + q, v - q, v + q, z1 - 8, z1, col); }
+/* a flight: n steps down from z at v0 to the ground at v1, the top one first */
+function cvSteps(s, g, o, u0, u1, v0, v1, z, n, col){ for(let i = 0; i < n; i++){ const a = v0 + (v1 - v0)*i/n, b = v0 + (v1 - v0)*(i + 1)/n, h = z*(n - i)/(n + 1); cvBox(s, g, o, u0, u1, a, b, 0, h, _pdk(col, 0.96), col); } }
+/* ground: a rectangle laid in slabs, cut in the world to the block's own outline (its triangles: BD9) */
+function cvPave(S, g, o, tris, u0, u1, v0, v1, col, z, al, st){ st = st || 200; const nu = Math.max(1, Math.round((u1 - u0)/st)), nv = Math.max(1, Math.round((v1 - v0)/st)); for(let i = 0; i < nu; i++) for(let j = 0; j < nv; j++) cvLay(S, g, [[u0 + (u1 - u0)*i/nu, v0 + (v1 - v0)*j/nv], [u0 + (u1 - u0)*(i + 1)/nu, v0 + (v1 - v0)*j/nv], [u0 + (u1 - u0)*(i + 1)/nu, v0 + (v1 - v0)*(j + 1)/nv], [u0 + (u1 - u0)*i/nu, v0 + (v1 - v0)*(j + 1)/nv]].map(p => cvAt(o, p[0], p[1])), tris, col, z, al); }
+function cvLay(S, g, Q, tris, col, z, al){ if(!S.ptsOnScreen(Q.map(p => S.W(p[0], p[1], z)))) return; for(const T of tris || [null]){ const c = T ? wClipTri(Q, T) : []; if(!c) continue; S.quadOn(g, (c.length ? c : Q).map(p => S.W(p[0], p[1], z)), col, al == null ? 1 : al); if(!c.length) return; } }
+/* slabs: a paved stretch with its joints, `b` every how far; round the beds in it (`holes`: the block's own lawn shows there) */
+function cvSlabs(S, g, o, tris, u0, u1, v0, v1, col, b, z, holes){ z = z || 0.3; b = b || 90; const J = _pdk(col, 0.87), H = (holes || []).filter(h => h[1] > u0 && h[0] < u1 && h[3] > v0 && h[2] < v1), cut = (a, c, k) => [a, c].concat(...H.map(h => [h[k], h[k + 1]])).filter(t => t >= a && t <= c).sort((p, q) => p - q);
+  const lay = (a0, a1, b0, b1, c, zz) => { const U = cut(a0, a1, 0), V = cut(b0, b1, 2); for(let i = 1; i < U.length; i++) for(let j = 1; j < V.length; j++){ if(U[i] - U[i - 1] < 0.01 || V[j] - V[j - 1] < 0.01) continue; const m = (U[i] + U[i - 1])/2, n = (V[j] + V[j - 1])/2; if(H.some(h => m > h[0] && m < h[1] && n > h[2] && n < h[3])) continue; cvPave(S, g, o, tris, U[i - 1] - 0.6, U[i] + 0.6, V[j - 1] - 0.6, V[j] + 0.6, c, zz); } };
+  lay(u0, u1, v0, v1, col, z); for(let u = Math.ceil(u0/b)*b; u < u1; u += b) lay(u - 1, u + 1, v0, v1, J, z + 0.05); for(let v = Math.ceil(v0/b)*b; v < v1; v += b) lay(u0, u1, v - 1, v + 1, J, z + 0.05); }
+function cvDisc(S, g, o, u, v, r0, r1, col, z, sq){ sq = sq || 1; const N = Math.max(24, Math.round(r1/9)), P = (i, r) => { const a = i/N*Math.PI*2; return cvAt(o, u + Math.cos(a)*r, v + Math.sin(a)*(r0 || sq === 1 ? r - r1 + r1*sq : r*sq)); }; for(let i = 0; i < N; i++) cvLay(S, g, r0 ? [P(i, r0), P(i + 1, r0), P(i + 1, r1), P(i, r1)] : [cvAt(o, u, v), P(i, r1), P(i + 1, r1)], null, col, z); }
+/* a drive over the pavement, in the yard's concrete */
+function cvApron(S, g, D){ const Y = FLEET_PLAN_YARD, q = (a, b, c, d, col, z) => cvLay(S, g, [D.at(a, c), D.at(b, c), D.at(b, d), D.at(a, d)], null, col, z), n = 4; for(let v = 0; v < n; v++){ const v0 = SIDEWALK_W*v/n, v1 = SIDEWALK_W*(v + 1)/n; for(const u of [-1, 0]) q(D.w*u, D.w*(u + 1), v0 - (v ? 0 : 2), v1, Y.slab, 0.4); if(v) q(-D.w, D.w, v0 - 1, v0 + 1, Y.jointCol, 0.5); } q(-1, 1, 0, SIDEWALK_W, Y.jointCol, 0.5); }
+/* a kerb right round a rectangle as one piece: its inner faces, its mitred top, its outer faces -- only those the eye sees */
+function cvRing(s, g, o, u0, u1, v0, v1, w, h, col, top){ const P = cvP(s, o), C = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], I = [[u0 + w, v0 + w], [u1 - w, v0 + w], [u1 - w, v1 - w], [u0 + w, v1 - w]], N = [[0, -1], [1, 0], [0, 1], [-1, 0]], cs = Math.cos(o.yaw), sn = Math.sin(o.yaw), tone = (nu, nv) => shadeN(col, cvLit(cs*nu - sn*nv, sn*nu + cs*nv));
+  const wall = (a, b, nu, nv) => { if(cvSees(s, o, nu, nv)) s.quadOn(g, [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], h), P(a[0], a[1], h)], tone(nu, nv)); };
+  for(let i = 0; i < 4; i++) wall(I[i], I[(i + 1) % 4], -N[i][0], -N[i][1]); for(let i = 0; i < 4; i++){ const j = (i + 1) % 4; s.quadOn(g, [C[i], C[j], I[j], I[i]].map(p => P(p[0], p[1], h)), top); } for(let i = 0; i < 4; i++) wall(C[i], C[(i + 1) % 4], N[i][0], N[i][1]); }
+/* a planting bed: a stone kerb round it (a ring, the far sides first), flowers and shrubs in it; the block's lawn is its ground. Solid whole */
+function cvBed(k, u0, u1, v0, v1, seed, L){ L = L || {}; const H = 13, W = 9, rr = mulberry32(seed);
+  k.put((u0 + u1)/2, (v0 + v1)/2, Math.max(u1 - u0, v1 - v0)/2 + 30, 40, (s, g, o) => { cvRing(s, g, o, u0, u1, v0, v1, W, H, L.kerb || CV.plinth, L.kerb ? _pmix(L.kerb, 0xffffff, 0.15) : CV.stoneD); }, k.key(u0, u0, v0, v0)); k.box(u0, u1, v0, v1);
+  const cols = L.bloom || [0xd8402f, 0xf4c63a, 0xffffff], sp = L.step || 50, put = (u, v, i) => { const p = cvAt(k.F, u, v), T = { x: p[0], y: p[1], k: 'shrub', h: 17 + rr()*4, col: i % 3 ? 0x5f9a48 : 0x6a9a52, bloom: cols[i % cols.length], seed: (seed + i*13) >>> 0 }; k.put(u, v, 40, 60, (s, g) => edPlant(s, g, T)); };
+  let i = 0; for(let u = u0 + 32; u <= u1 - 26; u += sp){ put(u, v1 - 30, i++); if(!L.front && v1 - v0 > 90){ put(u, v0 + 32, i++); if(u + sp/2 < u1 - 26) put(u + sp/2, (v0 + v1)/2, i++); } } }
+function cvTree(k, u, v, h, col, seed, sp, r){ const p = cvAt(k.F, u, v), T = { x: p[0], y: p[1], k: 'tree', h, col, sp: sp || null, seed: seed >>> 0 }; k.put(u, v, 200, 400, (s, g) => edPlant(s, g, T)); k.round(u, v, r || 16); }
+/* a clipped hedge, straight, in lengths */
+function cvHedge(k, u0, u1, v0, v1, h, seed){ const long = u1 - u0 > v1 - v0, L = long ? u1 - u0 : v1 - v0, n = Math.max(1, Math.round(L/90)); for(let i = 0; i < n; i++){ const a = (long ? u0 : v0) + L*i/n, b = a + L/n, q = long ? [a, b, v0, v1] : [u0, u1, a, b]; k.put((q[0] + q[1])/2, (q[2] + q[3])/2, 80, 70, (s, g, o) => { cvBox(s, g, o, q[0], q[1], q[2], q[3], 0, h, CV.hedge, _pmix(CV.hedge, 0xa8d070, 0.3), i < n - 1 ? (long ? 'E' : 'S') : ''); const rr = mulberry32((seed + i*31) >>> 0), P = cvP(s, o); for(let j = 0; j < 26; j++){ const u = q[0] + 3 + rr()*(q[1] - q[0] - 6), t = rr() < 0.6, p = t ? P(u, q[2] + 3 + rr()*(q[3] - q[2] - 6), h) : P(u, q[3], rr()*h); g.fillStyle(_pdk(CV.hedge, rr() < 0.5 ? 0.8 : 1.3), 0.8); g.fillCircle(p.x, p.y, (1.6 + rr()*2)*s.K); } }); } k.box(u0, u1, v0, v1); }
+/* (turn 0: its back to the building, facing the street; any other, quarter turns on) */
+function cvBench(k, u, v, turn){ const a = k.F.yaw + (turn || 0)*Math.PI/2, dv = { x: Math.cos(a), y: Math.sin(a) }, t4 = (turn || 0) % 4, h = BENCH_ART.depth/2, p = cvAt(k.F, u + [0, h, 0, -h][t4], v + [-h, 0, h, 0][t4]); k.put(u, v, 70, 70, (s, g) => s.drawBenchProp(g, p[0], p[1], dv)); const t = (turn || 0) % 2, w = BENCH_ART.w/2 + 2, d = BENCH_ART.depth/2 + 3; k.box(u - (t ? d : w), u + (t ? d : w), v - (t ? w : d), v + (t ? w : d)); }
+/* a path lamp (the fairgrounds' own), lit after dark */
+function cvLamp(k, u, v){ const p = cvAt(k.F, u, v); k.put(u, v, 30, 240, (s, g) => fairLamp(s, g, p[0], p[1])); k.round(u, v, 11); k.lamps.push([p[0], p[1], 209, 3]); }
+/* a flag pole: a stone foot, the pole and its ball still, the flag alive. col: [field, stripe, badge] */
+function cvFlagDraw(s, g, x, y, h, t, C, k){ k = k || 1; const FW = 124*k, FH = 76*k, N = 10, ph = t/330 + x*0.01, at = (u, v) => s.W(x + 4 + u*FW, y + Math.sin(ph - u*5.2)*8*u, h - 5 - v*FH - 5*u*u), ln = u => 0.82 + 0.18*Math.cos(ph - u*5.2); for(let i = 0; i < N; i++){ const a = i/N, b = Math.min(1, (i + 1.04)/N), q = (v0, v1, c) => s.quadOn(g, [at(a, v0), at(b, v0), at(b, v1), at(a, v1)], _pdk(c, ln(a))); q(0, 1, C[0]); q(0.38, 0.62, C[1]); }
+  const c = at(0.34, 0.5); g.fillStyle(C[2], 1); g.fillCircle(c.x, c.y, 15*k*s.K); g.fillStyle(C[0], 1); g.fillCircle(c.x, c.y, 8.5*k*s.K); }
+function cvFlag(k, u, v, h, C, z){ z = z || 0; const [x, y] = cvAt(k.F, u, v), d = x + y; k.put(u, v, 30, h + z + 40, (s, g) => { if(!z) edCyl(s, g, x, y, 17, 15, 0, 14, CV.plinth, CV.stoneD); edCyl(s, g, x, y, 4, 3, z + (z ? 0 : 14), z + h, 0xdfe3e4, null, 10); const b = s.W(x, y, z + h + 5); g.fillStyle(CV.gilt, 1); g.fillCircle(b.x, b.y, 6.5*s.K); }); if(!z) k.round(u, v, 15);
+  k.live.push((s, vq) => { if(s.visWorldPt(x + 60, y, 130, h + z + 20)) vq.push({ depth: d + 1, fn: (g, t) => cvFlagDraw(s, g, x, y, z + h, t || 0, C) }); }); }
+/* A FOUNTAIN: a round basin with its water down in it, a stem, two bowls and a finial; the jets and the rings on the water alive */
+function cvFountain(k, u, v, R){ const [x, y] = cvAt(k.F, u, v), C = CV.stone, ring = (s, r, z) => Array.from({ length: 32 }, (_, i) => s.W(x + Math.cos(i/16*Math.PI)*r, y + Math.sin(i/16*Math.PI)*r, z));
+  k.put(u, v, R + 20, 220, (s, g) => { edCyl(s, g, x, y, R + 7, R + 7, 0, 7, CV.plinth, CV.stoneD); edCyl(s, g, x, y, R, R, 7, 32, C, _pmix(C, 0xffffff, 0.3)); const Q = ring(s, R - 13, 32), c0 = s.drawClip; s.quadOn(g, Q, _pdk(C, 0.72)); s.drawClip = Q; try { s.quadOn(g, ring(s, R - 13, 21), 0x5fb0c9); s.quadOn(g, ring(s, (R - 13)*0.6, 21), 0x7cc4d8, 0.6); } finally { s.drawClip = c0; }
+    edCyl(s, g, x, y, 17, 12, 21, 78, C); edCyl(s, g, x, y, 12, R*0.5, 78, 94, C, _pmix(C, 0xffffff, 0.25)); s.quadOn(g, ring(s, R*0.5 - 6, 94.3), 0x7cc4d8); edCyl(s, g, x, y, 9, 7, 94, 128, C); edCyl(s, g, x, y, 7, R*0.27, 128, 138, C, _pmix(C, 0xffffff, 0.25)); s.quadOn(g, ring(s, R*0.27 - 4, 138.3), 0x7cc4d8); edCyl(s, g, x, y, 5, 3, 138, 156, C, C); }); k.round(u, v, R + 7);
+  k.live.push((s, vq) => { if(!s.visWorldPt(x, y, R + 10, 240)) return; vq.push({ depth: x + y + R*0.4, fn: (g, t) => { const K = s.K; t = (t || 0)/1000;
+    const fall = (r0, z0, r1, z1, n, off) => { for(let i = 0; i < n; i++){ const a = i/n*Math.PI*2 + off; if(Math.cos(a) + Math.sin(a) < -0.5) continue; const at = f => s.W(x + Math.cos(a)*(r0 + (r1 - r0)*f), y + Math.sin(a)*(r0 + (r1 - r0)*f), z0 + (z1 - z0)*f*f); g.lineStyle(Math.max(1, 2*K), 0xe6f7fc, 0.62); for(let j = 0; j < 4; j++){ const p = at(j/4), q = at((j + 1)/4); g.lineBetween(p.x, p.y, q.x, q.y); } const d = at((t*1.5 + i*0.37) % 1); g.fillStyle(0xffffff, 0.9); g.fillCircle(d.x, d.y, 2.2*K); } };
+    fall(R*0.26, 138, R*0.38, 95, 9, 0.2); fall(R*0.5, 94, R*0.68, 22, 14, 0); for(let i = 0; i < 5; i++){ const f = (t*1.1 + i/5) % 1, a = i*2.4, p = s.W(x + Math.cos(a)*3, y + Math.sin(a)*3, 156 + 46*4*f*(1 - f)*0.9); g.fillStyle(0xf2fbff, 0.85); g.fillCircle(p.x, p.y, (3.4 - f)*K); }
+    for(let i = 0; i < 6; i++){ const a = 0.785 - 1.5 + i*0.6, f = (t*0.6 + i*0.29) % 1, p = s.W(x + Math.cos(a)*R*0.7, y + Math.sin(a)*R*0.7, 22); g.lineStyle(Math.max(1, 1.3*K), 0xdff4fa, 0.6*(1 - f)); g.strokeEllipse(p.x, p.y, 22*f*K, 11*f*K); } } }); }); }
+/* parked cars: n stalls of 130 along u from u0, v0..v1 deep, nose to the building (up) or the street; their lines the site's paint lays (cvStallLines) */
+function cvStalls(k, u0, n, v0, v1, up, seed, take){ const rr = mulberry32(seed), KD = ['car', 'hatch', 'suvsmall', 'wagon', 'minivan', 'suv', 'coupe', 'evhatch']; for(let i = 0; i < n; i++){ if(rr() >= take) continue; const u = u0 + (i + 0.5)*130, v = (v0 + v1)/2, kind = KD[Math.floor(rr()*KD.length)]; cvCar(k, kind, u, v, up ? 3 : 1, seed + i*7); k.box(u - 46, u + 46, v - 104, v + 104); } }
+function cvCar(k, kind, u, v, f, seed){ const [x, y] = cvAt(k.F, u, v); k.put(u, v, 170, 190, (s, g) => { const sv = s._paintIdx; s._paintIdx = null; try { s.drawProp(g, kind, x, y, 0, f, 0, null, seed, null); } finally { s._paintIdx = sv; } }); }
+function cvStallLines(S, g, o, u0, n, v0, v1){ for(let i = 0; i <= n; i++) cvPave(S, g, o, null, u0 + i*130 - 3, u0 + i*130 + 3, v0, v1, CV.line, 0.7); }
+function cvArrow(S, g, o, u, v, du, dv){ const at = (a, b) => cvAt(o, u + du*a - dv*b, v + dv*a + du*b); cvLay(S, g, [at(-60, -8), at(12, -8), at(12, 8), at(-60, 8)], null, CV.line, 0.7); cvLay(S, g, [at(12, -28), at(66, 0), at(12, 28)], null, CV.line, 0.7); }
+/* (end: the civic kit) */
+/* ---- CITY HALL (plb82249,9706, by the downtown roundabout): a stone hall with its portico straight to the eye, its clock tower and copper dome, and the civic square before it ----
+   Its axis at A along the front. Two wings either side of the middle block; the portico's terrace 40 up, broad steps down to the square (they stop
+   him) and a ramp up along the left wing (civicZ raises him): he can roll up to the doors. On the axis the fountain; to the left, where the block runs out to a
+   point, the founder in bronze among the beds; lawn and trees behind. */
+function cvCityHall(k, E, F){
+  const A = 1410, C = CV, V = { wing: -580, mid: -555, back: -980, ter: -400, foot: -325 }, TZ = 40, W0 = 170, W1 = 430, o1 = cvSub(F, A, 0), kk = (a, b, c, d) => k.key(A + a, A + b, c, d), rnd = (a, b) => garageHash(((a*7919) ^ (b*104729) ^ 0x51a7) >>> 0);
+  const put = (u, v, r, h, fn, key) => k.put(A + u, v, r, h, (s, g) => fn(s, g, o1), key);
+  /* THE WINGS: a rusticated ground floor, tall windows under it and arched ones over, a balustrade */
+  const wing = (F, g, a0, a1, c, s) => { const S = F.side === 'S'; F.q(g, a0, a1, 0, 300, C.stone); F.q(g, a0, a1, 0, 30, C.plinth, 2); for(let z = 48; z < 148; z += 18) F.q(g, a0, a1, z, z + 1.8, C.stoneD, 0.3);
+    if(S){ const n = 3, w = (a1 - a0)/n; for(let i = 0; i < n; i++){ const m = a0 + w*(i + 0.5); for(let z = 48; z < 148; z += 36) for(const d of [-w/2 + 2, w/2 - 2]) F.q(g, m + d - 0.9, m + d + 0.9, z, z + 18, C.stoneD, 0.4);
+        cvWin(F, g, m - 21, m + 21, 52, 124, { nx: 2, nz: 3, lit: rnd(i, c.u0) < 0.5 }); F.q(g, m - 27, m + 27, 129, 136, C.trim, 2); cvWin(F, g, m - 21, m + 21, 182, 250, { nx: 2, nz: 3, arch: 21, lit: rnd(i + 9, c.u0) < 0.6, blind: rnd(i + 3, c.u0) < 0.4 ? 0.3 : 0 }); F.q(g, m - 30, m + 30, 172, 178, C.trim, 3); } 
+      for(let i = 0; i <= n; i++){ const a = Math.max(a0 + 7, Math.min(a1 - 7, a0 + w*i)); F.q(g, a - 7, a + 7, 164, 286, C.trim, 0.5); F.q(g, a - 9, a + 9, 280, 288, C.trim, 1); F.q(g, a - 9, a + 9, 164, 170, C.trim, 1); } }
+    const B = { u0: c.u0, u1: c.u1, v0: c.v0, v1: c.v1 }; if(F.side !== 'E'){ cvCourse(s, g, F.o1, B, 152, 163, 5, C.trim); cvCourse(s, g, F.o1, B, 288, 302, 9, C.trim); } };
+  const withO = f => (F2, g, a0, a1, c, s) => { F2.o1 = F; f(F2, g, a0, a1, c, s); };
+  for(const sd of [-1, 1]){ const u0 = A + (sd < 0 ? -W1 : W0), M = { u0, u1: u0 + W1 - W0, v0: V.back, v1: V.wing, z0: 0, z1: 302, nu: 1, nv: 1, roof: C.roof, par: [26, 12, C.stone], wall: withO(wing),
+      over: (s, g, o, c) => { const m = (c.u0 + c.u1)/2; cvBox(s, g, o, m - 60, m + 60, -820, -740, 302, 318, C.stoneD); cvBox(s, g, o, m - 54, m + 54, -814, -746, 318, 324, 0x9fc3cf, 0xb9dbe4); for(const u of [-90, 92]) cvBox(s, g, o, m + u - 12, m + u + 12, -700, -676, 302, 346, C.stoneD); } }; cvMass(k, M); k.box(M.u0, M.u1, M.v0, M.v1); k.foot.push([M.u0, M.u1, M.v0, M.v1]); }
+  /* THE MIDDLE: the three doors under the portico, the lobby behind their glass */
+  const lobby = (s, g, m, hw, z0) => { const P = cvP(s, o1), v = V.mid, D = 150, q = (a, c) => s.quadOn(g, a.map(p => P(...p)), c), L = m - hw - 160, R = m + hw + 160, nt = isNightNow(); q([[L, v - D, z0], [R, v - D, z0], [R, v, z0], [L, v, z0]], 0xcabfa8); for(let i = 0; i < 9; i++) for(let j = 0; j < 4; j++) if((i + j) % 2) q([[-210 + i*48, v - D + j*38, z0], [-162 + i*48, v - D + j*38, z0], [-162 + i*48, v - D + (j + 1)*38, z0], [-210 + i*48, v - D + (j + 1)*38, z0]], 0x8f8672);
+    q([[L, v - D, z0], [R, v - D, z0], [R, v - D, 420], [L, v - D, 420]], nt ? 0xffc95a : 0xe2d3b4); for(const u of [-120, -44, 44, 120]) q([[u - 7, v - D + 1, z0], [u + 7, v - D + 1, z0], [u + 7, v - D + 1, 420], [u - 7, v - D + 1, 420]], 0xb89f74); q([[-34, v - D + 1, z0], [34, v - D + 1, z0], [34, v - D + 1, z0 + 120], [-34, v - D + 1, z0 + 120]], 0x8a5a3a);
+    cvBox(s, g, o1, -64, 64, v - 104, v - 74, z0, z0 + 52, 0x7a4a30, 0xb98a5a); const b = P(0, v - 70, 262); g.fillStyle(0xfff0c0, 0.9); for(const d of [-18, 0, 18]){ const c = P(m + d, v - 78, 236 - Math.abs(d)*0.3); if(Math.abs(d) < hw - 8) g.fillCircle(c.x, c.y, 4*s.K); } };
+  const mid = (F2, g, a0, a1, c, s) => { F2.q(g, a0, a1, 0, 352, C.stone); if(F2.side !== 'S') return; const Fm = cvFace(s, o1, 'S', V.mid);
+    for(const m of [-100, 0, 100]){ const hw = m ? 32 : 38, zt = 214; Fm.q(g, m - hw - 9, m + hw + 9, TZ, zt + 14, C.trim, 0.3); cvGlazed(s, g, Fm, m - hw, m + hw, TZ, zt, () => lobby(s, g, m, hw, TZ), { bar: 0x4a3524, v: [m - hw, m, m + hw], h: [172], t: 2.6, leaf: 0x6a4428, doors: [[m - hw, m, 172], [m, m + hw, 172]] }); Fm.q(g, m - hw - 14, m + hw + 14, zt + 14, zt + 24, C.trim, 3); cvWin(Fm, g, m - 22, m + 22, 256, 300, { nx: 2, nz: 2, lit: true }); }
+    cvCourse(s, g, F, { u0: c.u0, u1: c.u1, v0: c.v0, v1: c.v1 }, 338, 352, 8, C.trim); };
+  const MM = { u0: A - W0, u1: A + W0, v0: V.back, v1: V.mid, z0: 0, z1: 352, nu: 1, nv: 1, roof: C.roof, par: [24, 12, C.stone], wall: mid, dk: 2 }; cvMass(k, MM); k.box(MM.u0, MM.u1, MM.v0, MM.v1); k.foot.push([MM.u0, MM.u1, MM.v0, V.ter]);
+  const KM = MM.keyAt(A, V.mid - 1);
+  /* THE CLOCK TOWER: its shaft, the clock, the open belfry with its bell, the copper dome, the lantern and the city's flag over all */
+  const T = { v0: -770, v1: -610, hu: 84 }, vm = (T.v0 + T.v1)/2, cz = 608;
+  put(0, vm, 150, 1120, (s, g, o) => { const st = (d, z0, z1, col) => cvBox(s, g, o, -T.hu + d, T.hu - d, T.v0 + d, T.v1 - d, z0, z1, col), crs = (d, z0, z1, e, col) => cvCourse(s, g, o, { u0: -T.hu + d, u1: T.hu - d, v0: T.v0 + d, v1: T.v1 - d }, z0, z1, e, col || C.trim);
+    st(0, 352, 520, C.stone); let Q = cvFace(s, o, 'S', T.v1); for(let z = 366; z < 510; z += 20) Q.q(g, -T.hu, T.hu, z, z + 1.6, C.stoneD, 0.3); for(const a of [-1, 1]) Q.q(g, a < 0 ? -T.hu : T.hu - 16, a < 0 ? -T.hu + 16 : T.hu, 352, 520, C.trim, 0.6); cvWin(Q, g, -17, 17, 416, 482, { nx: 2, nz: 3, arch: 17, lit: true }); crs(0, 520, 536, 9);
+    st(6, 536, 680, C.stone); Q = cvFace(s, o, 'S', T.v1 - 6); for(const a of [-1, 1]) Q.q(g, a < 0 ? -78 : 60, a < 0 ? -60 : 78, 536, 680, C.trim, 0.6); const disc = (r, col, f) => Q.shape(g, Array.from({ length: 30 }, (_, i) => [Math.cos(i/15*Math.PI)*r, cz + Math.sin(i/15*Math.PI)*r]), col, f, 1, r < 52 && isNightNow()); disc(56, C.gilt, 1); disc(51, 0x3a4248, 1.2); disc(48, isNightNow() ? 0xffe48a : 0xfaf6ea, 1.4);
+    for(let i = 0; i < 12; i++){ const a = i/6*Math.PI, c = Math.cos(a), n = Math.sin(a), w = i % 3 ? 1.3 : 2.8; Q.shape(g, [[c*38 - n*w, cz + n*38 + c*w], [c*45 - n*w, cz + n*45 + c*w], [c*45 + n*w, cz + n*45 - c*w], [c*38 + n*w, cz + n*38 - c*w]], 0x2b2f35, 1.6); } crs(6, 680, 696, 10);
+    /* (the belfry: the far piers, the bell, the near piers and their arch) */
+    const h = 62, z0 = 696, z1 = 800, b0 = vm - h, b1 = vm + h, P = cvP(s, o); s.quadOn(g, [P(-h, b0, z0), P(h, b0, z0), P(h, b1, z0), P(-h, b1, z0)], C.stoneD); for(const a of [-h, h - 20]) cvBox(s, g, o, a, a + 20, b0, b0 + 20, z0, z1, C.stoneD); cvBox(s, g, o, -h + 20, h - 20, b0, b0 + 12, 776, z1, C.stoneD);
+    { const c = cvAt(o, 0, vm); edCyl(s, g, c[0], c[1], 27, 21, 716, 728, 0xb98f3a); edCyl(s, g, c[0], c[1], 21, 15, 728, 756, 0xd2a548); edCyl(s, g, c[0], c[1], 15, 5, 756, 766, 0xd2a548, 0xe2bb62); cvBox(s, g, o, -h + 20, h - 20, vm - 4, vm + 4, 766, 774, 0x5a4030); }
+    for(const a of [-h, h - 20]) cvBox(s, g, o, a, a + 20, b1 - 20, b1, z0, z1, C.stone); Q = cvFace(s, o, 'S', b1); { const N = 12, r = h - 20, arc = i => [Math.cos(Math.PI*(1 - i/N))*r, 752 + Math.sin(Math.PI*(i/N))*36]; for(let i = 0; i < N; i++){ const p = arc(i), q = arc(i + 1); Q.shape(g, [p, q, [q[0], z1], [p[0], z1]], C.stone, 0); } for(let i = 0; i < N; i++){ const p = arc(i), q = arc(i + 1); Q.shape(g, [p, q, [q[0], q[1] + 5], [p[0], p[1] + 5]], C.trim, 0.5); } }
+    { const R = cvFace(s, o, 'S', b1); R.q(g, -h + 20, h - 20, z0, z0 + 20, C.trim, 0.4); } s.quadOn(g, [P(-h, b0, z1), P(h, b0, z1), P(h, b1, z1), P(-h, b1, z1)], C.stone); cvCourse(s, g, o, { u0: -h, u1: h, v0: b0, v1: b1 }, z1, z1 + 14, 10, C.trim); cvBox(s, g, o, -h - 10, h + 10, b0 - 10, b1 + 10, z1 + 10, z1 + 14, C.trim);
+    const c = cvAt(o, 0, vm); edCyl(s, g, c[0], c[1], 58, 58, 814, 842, C.stone, null, 32); edCyl(s, g, c[0], c[1], 63, 63, 842, 849, C.trim, C.trim, 32); edDome(s, g, c[0], c[1], 58, 849, 72, C.copper); for(let i = 0; i < 9; i++){ const a = Math.PI/4 - 1.45 + i*2.9/8, t = f => [c[0] + Math.cos(a)*Math.cos(f)*58.5, c[1] + Math.sin(a)*Math.cos(f)*58.5, 849 + Math.sin(f)*72.5]; for(let j = 0; j < 6; j++) edLn(s, g, t(j/6*1.5), t((j + 1)/6*1.5), 1.6, _pdk(C.copper, 0.78), 0.8); }
+    edCyl(s, g, c[0], c[1], 17, 17, 916, 922, C.trim, C.trim); edCyl(s, g, c[0], c[1], 11, 11, 922, 950, isNightNow() ? C.warm : 0xdff0f2); for(const a of [-0.5, 0.35, 1.2, 2.05]) edLn(s, g, [c[0] + Math.cos(a)*12, c[1] + Math.sin(a)*12, 922], [c[0] + Math.cos(a)*12, c[1] + Math.sin(a)*12, 950], 3, C.trim); edCyl(s, g, c[0], c[1], 15, 15, 950, 955, C.trim, C.trim); edDome(s, g, c[0], c[1], 14, 955, 18, C.copper); }, KM + 1);
+  cvFlag(k, A, vm, 96, [0x2f5f9f, 0xf6f4ee, 0xe8c24a], 972); { const q = k.items[k.items.length - 1]; q.d = KM + 1.2; }
+  k.live.push((s, vq) => { const p = cvAt(o1, 0, T.v1); if(!s.visWorldPt(p[0], p[1], 90, 720)) return; vq.push({ depth: KM + 1.4, fn: g => { const Q = cvFace(s, o1, 'S', T.v1 - 6), h = walkinClockHour(), hand = (a, l, w, col) => { const c = Math.sin(a), n = Math.cos(a); Q.shape(g, [[-c*8 - n*w, cz - n*8 + c*w], [c*l - n*w*0.5, cz + n*l + c*w*0.5], [c*l + n*w*0.5, cz + n*l - c*w*0.5], [-c*8 + n*w, cz - n*8 - c*w]], col, 2); }; hand((h % 12)/6*Math.PI, 25, 3.4, 0x1f2329); hand((h % 1)*Math.PI*2, 38, 2.4, 0x1f2329); } }); });
+  /* THE PORTICO: the terrace and its steps, six columns, the entablature with the building's name, its gable of copper */
+  const KT = KM + 3; put(0, -470, 260, 60, (s, g, o) => { cvBox(s, g, o, -190, 190, V.mid, V.ter, 0, TZ, C.stoneD, C.pave); const P = cvP(s, o); for(let u = -152; u < 190; u += 38) s.quadOn(g, [P(u - 0.8, V.mid, TZ), P(u + 0.8, V.mid, TZ), P(u + 0.8, V.ter, TZ), P(u - 0.8, V.ter, TZ)], C.joint, 0.6); cvSteps(s, g, o, -176, 176, V.ter, V.foot, TZ, 5, C.stone); }, KT);
+  for(const sd of [-1, 1]){ const a = sd < 0 ? -198 : 176; put(a + 11, V.ter + 40, 60, 90, (s, g, o) => { cvBox(s, g, o, a, a + 22, V.ter - 8, V.foot + 6, 0, 56, C.stone); cvBox(s, g, o, a - 3, a + 25, V.ter - 11, V.foot + 9, 56, 63, C.trim); }); k.box(A + a - 3, A + a + 25, V.ter - 11, V.foot + 9); { const u = a + 11, v = V.foot - 16, p = cvAt(o1, u, v); put(u, v, 40, 180, (s, g) => { const K = s.K; clBox(s, g, p[0], p[1], 9, 9, 63, 70, C.iron); clBox(s, g, p[0], p[1], 3.4, 3.4, 70, 128, C.iron); clBox(s, g, p[0], p[1], 8, 8, 128, 132, C.iron); const b = s.W(p[0], p[1], 145); g.fillStyle(0xd9d3c2, 1); g.fillCircle(b.x, b.y, 14*K); g.fillStyle(0xf8f4e8, 1); g.fillCircle(b.x - 2*K, b.y - 2*K, 11*K); }); k.lamps.push([p[0], p[1], 145, 4, 230]); } }
+  k.box(A - 178, A + 178, V.ter - 2, V.foot + 4);
+  for(const u of [-158, -95, -33, 33, 95, 158]){ put(u, -422, 30, 300, (s, g, o) => cvColumn(s, g, o, u, -422, 14, TZ, 292, C.trim)); k.round(A + u, -422, 15); }
+  { const a = -184, b = 184, v0 = V.mid, v1 = -402, z0 = 292, z1 = 336, zr = 412, kE = (() => { const p = cvAt(o1, -184, -402), q = cvAt(o1, 184, -402); return Math.max(p[0] + p[1], q[0] + q[1]) + 4; })(); put(0, v1, 260, 440, (s, g, o) => { const P = cvP(s, o), Q = cvFace(s, o, 'S', v1); cvBox(s, g, o, a, b, v0, v1, z0, z1, C.stone); Q.q(g, a, b, z0, z0 + 5, C.trim, 1); Q.word(g, a + 30, b - 30, z0 + 11, z1 - 9, "CITY HALL", 0x6a5f48); cvBox(s, g, o, a - 10, b + 10, v0, v1 + 10, z1, z1 + 10, C.trim);
+      const e = 12, ze = z1 + 10, L = (u, v, z) => P(u, v, z); s.quadOn(g, [L(a - e, -612, ze), L(a - e, v1 + e, ze), L(0, v1 + e, zr), L(0, -612, zr)], shadeN(C.copper, 1.04)); s.quadOn(g, [L(b + e, -612, ze), L(b + e, v1 + e, ze), L(0, v1 + e, zr), L(0, -612, zr)], shadeN(C.copper, 0.9)); for(let v = -590; v < v1; v += 28) for(const sd of [-1, 1]) s.quadOn(g, [L(sd*(b + e), v, ze + 0.5), L(sd*(b + e), v + 2, ze + 0.5), L(0, v + 2, zr + 0.5), L(0, v, zr + 0.5)], _pdk(C.copper, 0.82), 0.6);
+      Q.shape(g, [[a - 10, ze], [b + 10, ze], [0, zr]], C.stone, 11); Q.shape(g, [[a + 24, ze + 6], [b - 24, ze + 6], [0, zr - 15]], C.stoneD, 11.4); for(const sd of [-1, 1]) Q.shape(g, [[sd*(b + e), ze], [sd*(b + e), ze + 8], [0, zr + 5], [0, zr - 4]], C.trim, 12);
+      const d = (r, col, f) => Q.shape(g, Array.from({ length: 22 }, (_, i) => [Math.cos(i/11*Math.PI)*r, 370 + Math.sin(i/11*Math.PI)*r]), col, f); d(18, C.gilt, 12); d(14, 0x3f6f9f, 12.2); Q.shape(g, [[-9, 363], [9, 363], [5, 379], [0, 371], [-5, 379]], C.gilt, 12.4); for(const sd of [-1, 1]) for(let i = 0; i < 4; i++) Q.shape(g, [[sd*(30 + i*16), 356], [sd*(40 + i*16), 356], [sd*(36 + i*16), 372 - i*3]], C.trim, 11.8); }, kE); }
+  /* THE RAMP up along the left wing, its cheek wall and rail */
+  const R0 = -500, R1 = -190, RV = [-576, -440]; put((R0 + R1)/2, -500, 200, 70, (s, g, o) => { const P = cvP(s, o); s.quadOn(g, [P(R0, RV[0], 0), P(R1, RV[0], TZ), P(R1, RV[1], TZ), P(R0, RV[1], 0)], C.pave); for(let i = 1; i < 8; i++){ const u = R0 + (R1 - R0)*i/8, z = TZ*i/8; s.quadOn(g, [P(u - 1, RV[0], z + 0.3), P(u + 1, RV[0], z + 0.3), P(u + 1, RV[1], z + 0.3), P(u - 1, RV[1], z + 0.3)], C.joint); } cvBox(s, g, o, R1, -170 + 0.5, RV[0], V.mid, 0, TZ, C.stoneD, C.pave); }, KM + 2);
+  for(let i = 0; i < 3; i++){ const a = R0 + (R1 - R0)*i/3, b = R0 + (R1 - R0)*(i + 1)/3; put((a + b)/2, RV[1] + 6, 80, 90, (s, g, o) => { const z = u => TZ*(u - R0)/(R1 - R0), P = cvP(s, o), v0 = RV[1], v1 = RV[1] + 12, Q = cvFace(s, o, 'S', v1); Q.shape(g, [[a, 0], [b, 0], [b, z(b) + 16], [a, z(a) + 16]], C.stone); s.quadOn(g, [P(a, v0, z(a) + 16), P(b, v0, z(b) + 16), P(b, v1, z(b) + 16), P(a, v1, z(a) + 16)], C.trim); for(let u = a + 12; u < b; u += 26) edLn(s, g, cvAt(o, u, v0 + 6).concat(z(u) + 16), cvAt(o, u, v0 + 6).concat(z(u) + 46), 2.4, C.iron); edLn(s, g, cvAt(o, a, v0 + 6).concat(z(a) + 46), cvAt(o, b, v0 + 6).concat(z(b) + 46), 4, C.iron); }, null); k.box(A + a, A + b, RV[1], RV[1] + 12); }
+  put(-184, -425, 40, 90, (s, g, o) => { cvBox(s, g, o, -190, -180, RV[1] + 12, V.ter - 8, TZ, TZ + 30, C.stone); cvBox(s, g, o, -192, -178, RV[1] + 12, V.ter - 8, TZ + 30, TZ + 35, C.trim); }); k.box(A - 192, A - 178, RV[1] + 12, V.ter);
+  put(185, -470, 80, 90, (s, g, o) => { cvBox(s, g, o, 180, 190, V.mid, V.ter - 8, TZ, TZ + 30, C.stone); cvBox(s, g, o, 178, 192, V.mid, V.ter - 8, TZ + 30, TZ + 35, C.trim); }, KT + 1); k.box(A + 178, A + 192, V.mid, V.ter);
+  k.zAt = (u, v) => { u -= A; if(v < RV[0] || v > V.ter || u < R0 || u > 190) return 0; return u > R1 ? TZ : v < RV[1] + 2 ? TZ*(u - R0)/(R1 - R0) : 0; };
+  /* THE SQUARE: the fountain on the axis, beds either side of it, flags by the steps; the founder in his ring of beds to the left */
+  cvFountain(k, A, -165, 82); const G1 = 0x5c9446, G2 = 0x4f8f3e;
+  cvBed(k, A - 400, A - 190, -235, -95, 0x6101); cvTree(k, A - 295, -165, 0.72, G1, 0x6111); cvBed(k, A + 190, A + 320, -235, -95, 0x6102); cvTree(k, A + 255, -165, 0.66, G2, 0x6112);
+  cvFlag(k, A - 250, -300, 330, [0x2f5f9f, 0xf6f4ee, 0xe8c24a]); cvFlag(k, A + 250, -300, 330, [0xc8452f, 0xf6efe0, 0x2f5f9f]);
+  const SX = 640, SV = -285; cvBed(k, 300, 520, -215, -75, 0x6103); cvBed(k, 760, 960, -215, -75, 0x6104); cvBed(k, 530, 635, -480, -400, 0x6105, { front: true, step: 34 }); cvBed(k, 660, 765, -480, -400, 0x6106, { front: true, step: 34 }); cvTree(k, 410, -150, 0.8, G2, 0x6113); cvTree(k, 870, -150, 0.78, G1, 0x6114);
+  const sp = cvAt(F, SX, SV); k.put(SX, SV, 90, 320, (s, g, o) => { const o2 = cvSub(o, SX, SV); cvBox(s, g, o2, -52, 52, -52, 52, 0, 10, C.plinth, C.stoneD); cvBox(s, g, o2, -40, 40, -40, 40, 10, 22, C.stoneD, C.stone); cvBox(s, g, o2, -30, 30, -30, 30, 22, 104, C.stone); cvCourse(s, g, o2, { u0: -30, u1: 30, v0: -30, v1: 30 }, 92, 104, 6, C.trim); cvBox(s, g, o2, -36, 36, -36, 36, 103, 106, C.trim); const Q = cvFace(s, o2, 'S', 30); Q.q(g, -22, 22, 44, 78, C.bronze, 0.6); for(const z of [70, 62, 54]) Q.q(g, -16, z === 54 ? 6 : 16, z, z + 3, C.gilt, 0.9);
+    cvBronze(s, g, o2.x, o2.y, 106, o2.yaw + Math.PI/2); }); k.box(SX - 52, SX + 52, SV - 52, SV + 52);
+  cvBench(k, 500, -290, 1); cvBench(k, 780, -290, 3); cvBench(k, A - 300, -268, 0); for(const [u, v] of [[250, -170], [740, -60], [A - 430, -60], [A - 430, -330], [A + 300, -60], [500, -395]]) cvLamp(k, u, v);
+  /* the lawn behind: trees in two loose rows, clear of the block's line */
+  const PL = E.b.poly.map(q => Array.isArray(q) ? q : [q.x, q.y]), IN = kwbInset(PL, 95), rr = mulberry32(0x6a21); for(let v = -1090, r = 0; v > -1760; v -= 185, r++) for(let u = 850 + (r % 2)*90; u < 2200; u += 205){ const a = u + (rr() - 0.5)*50, b = v + (rr() - 0.5)*40, p = cvAt(F, a, b); if(!indIn(IN, p[0], p[1]) || rr() < 0.12) continue; cvTree(k, a, b, 0.84 + rr()*0.3, [G1, G2, 0x6a9a4a][Math.floor(rr()*3)], 0x6200 + r*40 + Math.round(u)); }
+  for(const [u, v] of [[690, -600], [790, -720], [890, -860]]) cvTree(k, u, v, 0.8, G1, 0x6300 + u);
+  const BEDS = [[A - 400, A - 190, -235, -95], [A + 190, A + 320, -235, -95], [300, 520, -215, -75], [760, 960, -215, -75], [530, 635, -480, -400], [660, 765, -480, -400]].map(q => [q[0] + 4, q[1] - 4, q[2] + 4, q[3] - 4]);
+  k.paint = (S, g, o, T) => { cvSlabs(S, g, o, T, 0, 1900, -360, 0, C.pave, 90, 0.3, BEDS); cvSlabs(S, g, o, T, 440, 1900, -582, -360, C.pave, 90, 0.3, BEDS); cvPave(S, g, o, null, 12, 1764, -5, 2, C.pave, 0.3); for(const [u0, u1, v0, v1] of [[A - 190, A + 190, -325, -262], [A - 190, A + 190, -28, 0]]) cvPave(S, g, o, T, u0, u1, v0, v1, C.paveB, 0.42);
+    cvDisc(S, g, o, A, -165, 100, 128, C.paveB, 0.45); cvDisc(S, g, o, A, -165, 128, 134, C.joint, 0.45); cvDisc(S, g, o, SX, SV, 0, 128, C.paveB, 0.42); cvDisc(S, g, o, SX, SV, 104, 112, C.joint, 0.46); };
+}
+/* a bronze on its plinth: someone of ours, all in the one metal */
+function cvBronze(s, g, x, y, z, th){ const B = CV.bronze, D = _pdk(B, 0.82), L = edLook(0x7c31, { type: 'business', sex: 'f' }); s.drawPersonHull(g, x, y, z, th - Math.PI/2, L.build, _pcol(_pmix(B, 0xffffff, 0.12)), _pcol(B), _pcol(D), { c: D, dk: _pdk(D, 0.8), style: 'bun' }, Object.assign(_pcol(D), { kind: 'dress' }), 0, false, 0, 0, null, null, false, {}); }
+/* ---- THE GENERAL HOSPITAL (plb27644,70744, Market Dist.): brick and cream, two floors along the block and a seven-floor ward tower over them, its stair tower with the red cross at
+   the west end. The entrance, glazed two floors high, on the south front under a glass canopy, its drop-off a loop off the south street round a planted island; EMERGENCY on the east
+   face, its canopy over the ambulances' lane in from the south; the car park east of that, in from the east street; the patients' garden on the lawn to the west. Not Marina General
+   (the Flats'), which it only takes after. All of it in square cells of 200 (cvMass) ---- */
+function cvHospital(k, E, F){
+  const C = CV, BR = 0xb0664a, BD = 0x94513a, CR = 0xefe7d8, GL = 0x9fd2d6, RED = 0xc8342c, BLU = 0x2f5f8a, P0 = { u0: 900, u1: 2500, v0: -1500, v1: -700, z: 300 }, TZ1 = 1000, rnd = (a, b) => garageHash(((Math.round(a)*7919) ^ (Math.round(b)*104729) ^ 0x3c1d) >>> 0), EN = [1500, 1900], SE = 0.8;   // (SE: a stretch of wall runs a hair past its cell, so no seam shows between two)
+  /* THE ENTRANCE HALL behind the glass: a pale floor, a timber back wall with the cross, the desk, seats, a tree in a pot, the lamps in its ceiling */
+  const hall = (s, g, o) => { const P = cvP(s, o), v = P0.v1, D = 190, nt = isNightNow(), q = (a, c) => s.quadOn(g, a.map(p => P(...p)), c); q([[1300, v - D, 1], [1920, v - D, 1], [1920, v, 1], [1300, v, 1]], 0xd9d3c4); for(let u = 1320; u < 1920; u += 60) q([[u, v - D, 1.2], [u + 1.6, v - D, 1.2], [u + 1.6, v, 1.2], [u, v, 1.2]], 0xbfb8a6); q([[1290, v - D, 1], [1920, v - D, 1], [1920, v - D, 290], [1290, v - D, 290]], nt ? 0xffcd62 : 0xd8b98a);
+    for(let u = 1290; u < 1920; u += 22) q([[u, v - D + 0.5, 1], [u + 2, v - D + 0.5, 1], [u + 2, v - D + 0.5, 290], [u, v - D + 0.5, 290]], nt ? 0xe8b048 : 0xbf9c6c); const x = (a, z, w, h, c) => q([[a - w, v - D + 1, z - h], [a + w, v - D + 1, z - h], [a + w, v - D + 1, z + h], [a - w, v - D + 1, z + h]], c); x(1560, 96, 40, 40, 0xf6f2e8); x(1560, 96, 9, 27, RED); x(1560, 96, 27, 9, RED);
+    cvBox(s, g, o, 1480, 1650, v - 150, v - 116, 1, 68, 0x6f8f94, 0xe9e3d4); cvBox(s, g, o, 1520, 1536, v - 138, v - 128, 68, 92, 0x2b3036); cvBox(s, g, o, 1600, 1616, v - 138, v - 128, 68, 92, 0x2b3036); for(const u of [1350, 1392, 1434, 1720, 1762, 1804]){ cvBox(s, g, o, u, u + 34, v - 60, v - 54, 36, 70, BLU); cvBox(s, g, o, u, u + 34, v - 54, v - 26, 30, 38, BLU, _pmix(BLU, 0xffffff, 0.25)); cvBox(s, g, o, u + 14, u + 20, v - 42, v - 36, 1, 30, 0x5a6066); } };
+  const course = (s, g, F2, c, z0, z1, e, col, M) => cvCourse(s, g, F, { u0: M.u0, u1: M.u1, v0: M.v0, v1: M.v1 }, z0, z1, e, col, { u0: c.u0, u1: c.u1, v0: c.v0, v1: c.v1 });
+  /* the podium's wall, 200 at a time: two bays, brick with cream courses */
+  const pod = (Q, g, a0, a1, c, s) => { const ent = Q.side === 'S' && a0 >= EN[0] - 1 && a1 <= EN[1] + 1, er = Q.side === 'E' && a0 > -1310 && a1 < -890; Q.q(g, a0 - SE, a1 + SE, 0, 300, ent ? CR : BR); if(!ent){ for(let z = 24; z < 296; z += 12) Q.q(g, a0, a1, z, z + 1, BD, 0.2, 0.45); Q.q(g, a0, a1, 0, 18, C.plinth, 1); }
+    if(ent){ const l = a0 < EN[0] + 10; cvGlazed(s, g, Q, l ? a0 + 16 : a0, l ? a1 : a1 - 16, 0, 268, () => hall(s, g, F), { glass: GL, bar: 0xe9ece9, t: 2, v: [a0 + 18, a0 + 50, a0 + 100, a0 + 150, a1 - (l ? 0 : 18), a1], h: [132, 200, 266], leaf: 0xdfe4e3, doors: l ? [[a1 - 62, a1, 130]] : [[a0, a0 + 62, 130]] }); }
+    else for(let i = 0; i < 2; i++){ const m = a0 + 50 + i*100, h = rnd(m, Q.c); if(er){ if(i === (a0 < -1200 ? 1 : 0)){ cvGlazed(s, g, Q, m - 46, m + 46, 0, 134, () => { const P = cvP(s, F), u = P0.u1, D = 90, q = (a, col) => s.quadOn(g, a.map(p => P(...p)), col); q([[u - D, m - 200, 1], [u, m - 200, 1], [u, m + 160, 1], [u - D, m + 160, 1]], 0xc9d3d2); q([[u - D, m - 200, 1], [u - D, m + 160, 1], [u - D, m + 160, 240], [u - D, m - 200, 240]], isNightNow() ? 0xffe08a : 0xdfe7e4); q([[u - D + 1, m - 200, 50], [u - D + 1, m + 160, 50], [u - D + 1, m + 160, 58], [u - D + 1, m - 200, 58]], RED); }, { glass: GL, bar: 0xe9ece9, v: [m - 46, m, m + 46], leaf: 0xdfe4e3, doors: [[m - 46, m, 126], [m, m + 46, 126]] }); } else cvWin(Q, g, m - 32, m + 32, 52, 118, { nx: 2, nz: 1, lit: true, glass: GL, trim: CR }); }
+      else cvWin(Q, g, m - 32, m + 32, 42, 120, { nx: 2, nz: 2, lit: h < 0.55, glass: GL, trim: CR, blind: h > 0.7 ? 0.35 : 0 }); cvWin(Q, g, m - 32, m + 32, 184, 256, { nx: 2, nz: 2, lit: h > 0.4, glass: GL, trim: CR, blind: h < 0.25 ? 0.45 : 0 }); }
+    if(!ent){ course(s, g, Q, c, 146, 158, 4, CR, P0M); } course(s, g, Q, c, 284, 300, 7, CR, P0M);
+    if(ent) Q.word(g, EN[0] + 14, EN[1] - 14, 302, 332, "GENERAL HOSPITAL", BLU, [a0, a1]); };
+  const P0M = { u0: P0.u0, u1: P0.u1, v0: P0.v0, v1: P0.v1, z0: 0, z1: 300, nu: 8, nv: 4, roof: 0xbab5a8, par: [30, 12, CR], wall: pod, skip: c => c.j > 0 && c.j < 3 && c.i > 0 && c.i < 7,
+    over: (s, g, o, c) => { const P = cvP(s, o), m = (c.u0 + c.u1)/2, n = (c.v0 + c.v1)/2; if(c.j === 3 && c.i % 3 === 1){ for(let i = 0; i < 2; i++){ const a = m - 66 + i*72; cvBox(s, g, o, a, a + 56, n - 44, n + 30, 300, 312, 0xd9d6cc); s.quadOn(g, [P(a + 5, n - 39, 312.4), P(a + 51, n - 39, 312.4), P(a + 51, n + 25, 312.4), P(a + 5, n + 25, 312.4)], isNightNow() ? C.warm : 0x8fbccb); } } else if(c.i === 7 && c.j > 0 && c.j < 3){ cvBox(s, g, o, m - 52, m + 42, n - 46, n + 38, 300, 352, 0xaab2b6, 0xc6cdd0); for(const d of [-26, 16]) { const p = cvAt(o, m + d, n - 4); edCyl(s, g, p[0], p[1], 17, 17, 352, 358, 0x8d959c, 0x3b4146, 18); } } else if(c.j === 3 && c.i === 6) { cvBox(s, g, o, m - 60, m + 60, n - 14, n + 10, 306, 330, 0xb9c0c3); for(const d of [-44, 40]) cvBox(s, g, o, m + d, m + d + 6, n - 6, n + 2, 300, 306, 0x6d757c); } } };
+  cvMass(k, P0M); k.box(P0.u0 - 4, P0.u1 + 4, P0.v0, P0.v1 + 4); k.foot.push([P0.u0, P0.u1, P0.v0, P0.v1], [2500, 2850, -1290, -910]);
+  /* THE WARD TOWER: a pier of brick each 200, a ribbon of windows and a cream band to a floor */
+  const FL = 135, ward = (Q, g, a0, a1, c, s) => { Q.q(g, a0 - SE, a1 + SE, 300, TZ1, CR); for(let f = 0; f < 5; f++){ const z = 300 + f*FL; Q.q(g, a0, a1, z, z + 7, 0xd2c8b4, 1); for(let i = 0; i < 2; i++){ const b0 = a0 + 12 + i*90, h = rnd(a0 + i*57, f*31 + Q.c); cvWin(Q, g, b0 + 3, b0 + 83, z + 44, z + 112, { nx: 3, nz: 1, w: 0, lit: h < 0.6, glass: GL, bar: 0xdfe4e1, blind: h > 0.55 ? 0.2 + (h - 0.55)*1.1 : 0 }); } Q.q(g, a0 + 12, a1 - 12, z + 38, z + 44, 0xfaf6ec, 2); }
+    for(const a of [a0, a1]) Q.q(g, Math.max(a0, a - 12), Math.min(a1, a + 12), 300, TZ1 - 25, BR, 1.5); course(s, g, Q, c, TZ1 - 25, TZ1 - 13, 6, BD, TM); course(s, g, Q, c, TZ1 - 13, TZ1, 9, CR, TM); };
+  const TM = { u0: 1300, u1: 2300, v0: -1300, v1: -900, z0: 300, z1: TZ1, nu: 5, nv: 2, roof: 0xc2bdb0, par: [30, 12, CR], wall: ward, dk: 0.4, noW: true }; cvMass(k, TM);
+  /* THE STAIR TOWER: brick, a slot of glass up it, the red cross on its head, EMERGENCY's mate */
+  const SM = { u0: 1100, u1: 1300, v0: -1300, v1: -900, z0: 300, z1: 1110, nu: 1, nv: 2, roof: 0xb6b0a3, par: [24, 12, CR], dk: 0.3, wall: (Q, g, a0, a1, c, s) => { const z0 = Q.side === 'E' ? TZ1 : 300; Q.q(g, a0, a1, z0, 1110, BR); for(let z = z0 + 12; z < 1100; z += 12) Q.q(g, a0, a1, z, z + 1, BD, 0.2, 0.45); if(Q.side === 'S'){ for(let f = 0; f < 5; f++) cvWin(Q, g, a0 + 72, a0 + 128, 318 + f*FL, 424 + f*FL, { nx: 2, nz: 3, w: 5, lit: true, glass: GL, trim: CR }); Q.q(g, a0 + 46, a1 - 46, 988, 1096, 0xfaf7ee, 1); Q.q(g, a0 + 88, a1 - 88, 998, 1086, RED, 1.6); Q.q(g, a0 + 56, a1 - 56, 1030, 1054, RED, 1.6); } course(s, g, Q, c, 1098, 1110, 7, CR, SM); } }; cvMass(k, SM);
+  /* ON THE ROOF: the plant behind its louvres, two cooling towers, the stacks, the aerial */
+  const roofKey = (u, v) => TM.keyAt(u, v) + 0.5, rp = (u0, u1, v0, v1, h, fn) => k.put((u0 + u1)/2, (v0 + v1)/2, Math.max(u1 - u0, v1 - v0)/2 + 20, TZ1 + h + 30, fn, roofKey(u1 - 1, v1 - 1));
+  rp(1400, 1790, -1240, -1010, 90, (s, g, o) => { cvBox(s, g, o, 1400, 1790, -1240, -1010, TZ1, TZ1 + 84, 0x9ba4a8, 0xb4bbbd); for(const [sd, at, a, b] of [['S', -1010, 1400, 1790], ['E', 1790, -1240, -1010]]){ const Q = cvFace(s, o, sd, at); for(let z = TZ1 + 10; z < TZ1 + 78; z += 9) Q.q(g, a + 6, b - 6, z, z + 3.4, 0x7d868b, 0.5); for(let u = a; u <= b; u += 65) Q.q(g, Math.max(a, u - 3), Math.min(b, u + 3), TZ1, TZ1 + 84, 0xb9c0c2, 0.8); } for(const [u, v] of [[1470, -1170], [1560, -1170], [1650, -1170]]){ const p = cvAt(o, u, v); edCyl(s, g, p[0], p[1], 13, 13, TZ1 + 84, TZ1 + 140, 0xc3c9cb, 0x3b4146, 16); } });
+  for(const u of [1910, 2050]) rp(u - 56, u + 56, -1180, -1068, 110, (s, g, o) => { const p = cvAt(o, u, -1124); cvBox(s, g, o, u - 56, u + 56, -1180, -1068, TZ1, TZ1 + 12, 0x8d959c); edCyl(s, g, p[0], p[1], 50, 44, TZ1 + 12, TZ1 + 84, 0xd3d8d8, 0xe3e7e6, 26); edCyl(s, g, p[0], p[1], 45, 45, TZ1 + 84, TZ1 + 92, 0xb9c0c2, 0xcfd5d5, 26); const r = Array.from({ length: 24 }, (_, i) => s.W(p[0] + Math.cos(i/12*Math.PI)*36, p[1] + Math.sin(i/12*Math.PI)*36, TZ1 + 92.5)); s.quadOn(g, r, 0x3b4146); for(let i = 0; i < 4; i++) edLn(s, g, [p[0], p[1], TZ1 + 93], [p[0] + Math.cos(i*1.57 + 0.4)*34, p[1] + Math.sin(i*1.57 + 0.4)*34, TZ1 + 93], 6, 0x8d959c); });
+  rp(2170, 2250, -1230, -1150, 220, (s, g, o) => { cvBox(s, g, o, 2170, 2250, -1230, -1150, TZ1, TZ1 + 62, CR, 0xd6cfbf); const p = cvAt(o, 2210, -1190); edLn(s, g, [p[0], p[1], TZ1 + 62], [p[0], p[1], TZ1 + 210], 4, 0x8d959c); for(const z of [120, 160, 196]) edLn(s, g, [p[0] - 16, p[1] + 16, TZ1 + z], [p[0] + 16, p[1] - 16, TZ1 + z], 2, 0x8d959c); const c = s.W(p[0], p[1], TZ1 + 213); g.fillStyle(RED, 1); g.fillCircle(c.x, c.y, 5*s.K); });
+  /* THE ENTRANCE CANOPY: glass on white steel, so the doors are seen through it */
+  const CA = { u0: 1500, u1: 1900, v0: -700, v1: -480, z: 196 }; for(const u of [1520, 1880]){ k.put(u, -492, 20, 220, (s, g, o) => { const p = cvAt(o, u, -492); edCyl(s, g, p[0], p[1], 13, 13, 0, 8, C.plinth, C.stoneD); edCyl(s, g, p[0], p[1], 6, 6, 8, CA.z, 0xf1f2ee); }); k.round(u, -492, 12); }
+  k.put(1700, CA.v1, 260, 240, (s, g, o) => { const P = cvP(s, o), z = CA.z; for(let i = 0; i < 4; i++){ const a = CA.u0 + i*100; s.quadOn(g, [P(a, CA.v0, z + 8), P(a + 100, CA.v0, z + 8), P(a + 100, CA.v1, z + 8), P(a, CA.v1, z + 8)], 0xbfe4ea, 0.3); } for(let u = CA.u0; u <= CA.u1; u += 100) cvBox(s, g, o, Math.max(CA.u0, u - 3), Math.min(CA.u1, u + 3), CA.v0 + 8, CA.v1, z, z + 9, 0xf4f5f1); for(const v of [-590]) cvBox(s, g, o, CA.u0, CA.u1, v - 2, v + 2, z + 2, z + 9, 0xf4f5f1); cvBox(s, g, o, CA.u0, CA.u1, CA.v1 - 6, CA.v1, z - 4, z + 14, 0xf4f5f1); cvBox(s, g, o, CA.u1 - 6, CA.u1, CA.v0 + 8, CA.v1, z - 4, z + 14, 0xf4f5f1); }, k.key(CA.u0, CA.u1, CA.v1 - 2, CA.v1) + 400);
+  /* EMERGENCY: its canopy over the ambulances' lane, red to the street */
+  const EC = { u0: 2500, u1: 2850, v0: -1290, v1: -910, z: 214 }; for(const v of [-1276, -1100, -924]){ k.put(EC.u1 - 16, v, 20, 240, (s, g, o) => { const p = cvAt(o, EC.u1 - 16, v); edCyl(s, g, p[0], p[1], 15, 15, 0, 26, 0xe8c34a, 0xf2d774); edCyl(s, g, p[0], p[1], 9, 9, 26, EC.z, 0xe9e6dc); }); k.round(EC.u1 - 16, v, 15); }
+  k.put((EC.u0 + EC.u1)/2, (EC.v0 + EC.v1)/2, 260, 300, (s, g, o) => { cvBox(s, g, o, EC.u0, EC.u1, EC.v0, EC.v1, EC.z, EC.z + 44, isNightNow() ? 0xff3a28 : RED, 0xe4e0d4); const S = cvFace(s, o, 'S', EC.v1), Q = cvFace(s, o, 'E', EC.u1); for(const [W, a, b] of [[S, EC.u0, EC.u1], [Q, EC.v0, EC.v1]]){ W.q(g, a, b, EC.z, EC.z + 4, 0xf4f1e8, 0.6); W.q(g, a, b, EC.z + 40, EC.z + 44, 0xf4f1e8, 0.6); W.word(g, a + 24, b - 24, EC.z + 8, EC.z + 36, W === S ? "EMERGENCY" : "AMBULANCE", 0xffffff); } }, k.key(EC.u1 - 10, EC.u1, EC.v0, EC.v1) + 420);
+  cvCar(k, 'ambulance', 2612, -1110, 3, null); k.box(2562, 2662, -1235, -985); cvCar(k, 'ambulance', 2612, -700, 3, null); k.box(2562, 2662, -825, -575);
+  /* THE CAR PARK: four rows of five off two aisles */
+  const LU = 2895, LN = 5, ROWS = [[-1930, -1690, true], [-1400, -1160, false], [-1160, -920, true], [-630, -390, false]]; ROWS.forEach((R, i) => cvStalls(k, LU, LN, R[0], R[1], R[2], 0x7700 + i*131, 0.72));
+  for(const [u, v] of [[2890, -1160], [3600, -1420], [3590, -300], [2890, -330]]) cvLamp(k, u, v);
+  /* the island in the drop-off: the hospital's sign, a flag, flowers, trees; the walk's lamps and benches */
+  const IS = [1370, 1900 + 130, -290, -70]; k.put(1700, -120, 190, 130, (s, g, o) => { cvBox(s, g, o, 1540, 1860, -134, -106, 0, 14, C.plinth, C.stoneD); cvBox(s, g, o, 1552, 1848, -131, -109, 14, 96, BR); cvBox(s, g, o, 1546, 1854, -134, -106, 96, 104, CR); const Q = cvFace(s, o, 'S', -109); Q.q(g, 1564, 1836, 22, 90, CR, 0.5); Q.word(g, 1632, 1830, 60, 82, "GENERAL", BLU); Q.word(g, 1632, 1830, 28, 50, "HOSPITAL", BLU); Q.q(g, 1572, 1622, 31, 81, RED, 0.8); Q.q(g, 1592, 1602, 38, 74, 0xffffff, 1); Q.q(g, 1579, 1615, 51, 61, 0xffffff, 1); }); k.box(1538, 1862, -136, -104);
+  for(let i = 0; i < 9; i++){ const u = 1560 + i*35, p = cvAt(F, u, -82), T = { x: p[0], y: p[1], k: 'shrub', h: 15, col: 0x5f9a48, bloom: [0xf4c63a, 0xffffff, 0xd8402f][i % 3], seed: 0x7810 + i }; k.put(u, -82, 40, 50, (s, g) => edPlant(s, g, T)); }
+  cvFlag(k, 1470, -180, 340, [0xf6f4ee, 0xc8342c, 0x2f5f8a]); cvTree(k, 1420, -110, 0.72, 0x5c9446, 0x7821); cvTree(k, 1960, -200, 0.8, 0x4f8f3e, 0x7822); cvTree(k, 1700, -232, 0.62, 0x6a9a4a, 0x7823);
+  cvBench(k, 1420, -560, 0); cvBench(k, 1980, -560, 0); for(const u of [1060, 1340, 2060, 2380]) cvLamp(k, u, -515);
+  /* beds under the front's windows, trees along the street's lawn */
+  cvBed(k, 920, 1290, -690, -630, 0x7901, { front: true, kerb: 0xcfc6b4 }); cvBed(k, 2110, 2480, -690, -630, 0x7902, { front: true, kerb: 0xcfc6b4 });
+  const G = [0x5c9446, 0x4f8f3e, 0x6a9a4a, 0x7f9a6a]; [[1050, -180], [860, -240], [2330, -250], [2450, -330], [640, -170], [420, -260], [200, -180], [2420, -90]].forEach(([u, v], i) => cvTree(k, u, v, 0.86 + (i % 3)*0.12, G[i % 4], 0x7a00 + i*7, i % 4 === 3 ? 'birch' : null));
+  /* THE PATIENTS' GARDEN: a walk round a round pool, benches, hedges, its trees */
+  const GU = 430, GV = -1000; cvFountain(k, GU, GV, 96); for(const [u, v, t] of [[GU, GV - 200, 0], [GU, GV + 200, 2], [GU - 200, GV, 3], [GU + 200, GV, 1]]) cvBench(k, u, v, t); for(const [u, v] of [[GU - 150, GV - 150], [GU + 150, GV - 150], [GU - 150, GV + 150], [GU + 150, GV + 150]]) cvLamp(k, u, v);
+  cvHedge(k, 190, 330, -1290, -1268, 34, 0x7b01); cvHedge(k, 530, 670, -1290, -1268, 34, 0x7b02); cvHedge(k, 190, 330, -732, -710, 34, 0x7b03); cvHedge(k, 530, 670, -732, -710, 34, 0x7b04);
+  [[120, -560], [330, -520], [620, -500], [760, -640], [100, -860], [40, -1120], [120, -1400], [340, -1460], [560, -1420], [740, -1330], [760, -1620], [520, -1700], [280, -1740], [20, -1640], [1000, -1700], [1250, -1780], [1500, -1690], [1750, -1790], [2000, -1700], [2250, -1780]].forEach(([u, v], i) => cvTree(k, u, v, 0.84 + garageHash(i + 77)*0.34, G[(i*3) % 4], 0x7c00 + i*11, i % 5 === 2 ? 'birch' : i % 7 === 3 ? 'jacaranda' : null));
+  /* THE OXYGEN by the service corner: the white tank on its legs in its fence */
+  { const u = 2680, v = -1810, p = cvAt(F, u, v), c = [[-110, -120], [110, -120], [110, 120], [-110, 120]].map(q => cvAt(F, u + q[0], v + q[1])); k.put(u, v, 70, 330, (s, g, o) => { cvBox(s, g, o, u - 90, u + 90, v - 90, v + 90, 0, 8, C.conc); for(const a of [3.9, 2.3, 5.5, 0.785]) edLn(s, g, [p[0] + Math.cos(a)*34, p[1] + Math.sin(a)*34, 8], [p[0] + Math.cos(a)*34, p[1] + Math.sin(a)*34, 46], 7, 0x8d959c); edCyl(s, g, p[0], p[1], 20, 46, 34, 52, 0xe4e8e8); edCyl(s, g, p[0], p[1], 46, 46, 52, 236, 0xf3f5f3); edCyl(s, g, p[0], p[1], 46.6, 46.6, 196, 212, BLU); edDome(s, g, p[0], p[1], 46, 236, 26, 0xf3f5f3); edLn(s, g, [p[0] + 50, p[1] + 20, 8], [p[0] + 50, p[1] + 20, 180], 4, 0xaab2b6); });
+    for(let i = 0; i < 4; i++){ const a = c[i], b = c[(i + 1) % 4]; for(let j = 0; j < 2; j++){ const f = { a: [a[0] + (b[0] - a[0])*j/2, a[1] + (b[1] - a[1])*j/2], b: [a[0] + (b[0] - a[0])*(j + 1)/2, a[1] + (b[1] - a[1])*(j + 1)/2] }, m = cvUV(F, (f.a[0] + f.b[0])/2, (f.a[1] + f.b[1])/2); k.put(m[0], m[1], 90, 130, (s, g) => kgFence(s, g, f)); } } k.box(u - 114, u + 114, v - 124, v + 124); }
+  /* THE GROUND: the forecourt's paving, the drop-off loop, the ambulances' lane, the car park, the garden's walks; the block's own lawn everywhere else */
+  k.paint = (S, g, o, T) => { const kerb = (u0, u1, v0, v1) => cvPave(S, g, o, T, u0, u1, v0, v1, 0xd0cabd, 0.34), road = (u0, u1, v0, v1, c) => cvPave(S, g, o, T, u0, u1, v0, v1, c || C.asph, 0.4);
+    cvSlabs(S, g, o, T, 900, 2500, -704, -470, 0xd2ccbf, 80); kerb(1128, 1352, -478, 0); kerb(2048, 2272, -478, 0); kerb(1340, 2060, -478, -298); kerb(2500, 2872, -1480, 0); kerb(2864, 3578, -1952, -368);
+    /* (the loop: in at the west, out at the east) */
+    road(1140, 1340, -470, 0); road(2060, 2260, -470, 0); road(1340, 2060, -470, -310);
+    road(2510, 2860, -1470, 0, C.conc); road(2872, 3570, -1944, -376); road(2850, 2880, -1680, -1410); road(2850, 2880, -900, -650); road(3568, 3760, -880, -620);
+    for(const R of ROWS) cvStallLines(S, g, o, LU, LN, R[0], R[1]); cvPave(S, g, o, null, LU, LU + LN*130, -1162, -1158, C.line, 0.7); for(const v of [-1236, -984]) cvPave(S, g, o, null, 2554, 2670, v - 3, v + 3, 0xe8b54a, 0.7); for(const u of [2554, 2670]) cvPave(S, g, o, null, u - 3, u + 3, -1236, -984, 0xe8b54a, 0.7);
+    cvArrow(S, g, o, 1240, -200, 0, -1); cvArrow(S, g, o, 2160, -200, 0, 1); cvArrow(S, g, o, 1480, -390, 1, 0); cvArrow(S, g, o, 2760, -260, 0, -1); cvArrow(S, g, o, 3240, -1545, -1, 0); cvArrow(S, g, o, 3240, -775, 1, 0);
+    for(let i = 0; i < 7; i++) cvPave(S, g, o, null, 1610 + i*28, 1624 + i*28, -466, -314, C.line, 0.72);
+    const W = 0xd8c9a8, WD = _pdk(W, 0.86); for(const [d, c, z] of [[6, WD, 0.34], [0, W, 0.4]]){ cvPave(S, g, o, T, GU - 42 - d, GU + 42 + d, GV, 0, c, z); cvPave(S, g, o, T, GU, 904, GV - 42 - d, GV + 42 + d, c, z); cvPave(S, g, o, T, GU, 904, -600 - d, -516 + d, c, z); cvPave(S, g, o, T, GU - 42 - d, GU + 42 + d, -1560, GV, c, z); cvDisc(S, g, o, GU, GV, 0, 236 + d, c, z); } cvDisc(S, g, o, GU, GV, 104, 124, C.paveB, 0.46); };
+}
+/* ==================== (end: the civic landmarks) ==================== */
 /* THE GAPS (Sir, 2026-12-26): the two blocks the kept airfield and Crate Yard left between themselves and the plan, each a site of its own: the
    go-kart track east of the airfield, the car wash between Crate Yard and Fleet Heavy. `at`: a point in it. Turf, what is built on it laid over (kgGroundPaint, cwGroundPaint) */
 const PLAN_GAPS = [{ name: "karts", at: [31841, 13173] }, { name: "carwash", at: [28592, 29940] }];
@@ -307994,6 +308294,7 @@ function tpMapIndex(route){
   const planP = STREETPLAN.on && g2.plan;
   if(planP) for(const b of plBlocks(g2.plan).list) if(b.park) addPark(b.park.name, b.park.kind || "park", b.cx, b.cy);   // (SP14: the plan's named parks, the lattice's plain ones under it left out)
   if(planP) for(const S of fairPins()) addPark(S.name, "landmark", S.go[0], S.go[1]);   // (the fairgrounds)
+  if(planP) for(const E of cvSites()) addPark(E.S.name, "landmark", E.go[0], E.go[1]);   // (the civic landmarks)
   for(const b2 of g2.blocks)
     if(b2.type === "park" && !(planP && spInPlan(b2.cx/BLOCK, b2.cy/BLOCK) && mapParkKind(b2.cx, b2.cy, route) === "park"))
       addPark(mapParkName(b2.cx, b2.cy, route), mapParkKind(b2.cx, b2.cy, route), b2.cx, b2.cy);
@@ -309816,6 +310117,7 @@ function drawRouteMap(route){
   ctx.lineCap = "round";
   /* THE STREET PLAN over the closed city (stage 1, ?streets=1: docs/kits/streets.md) */
   if(STREETPLAN.on && WORLDGEN_COAST && !usingAtlas) spMapPaint(ctx, toScreen, scale, pal, inView, parkFill, bgRoute.grid.plan);
+  if(STREETPLAN.on && WORLDGEN_COAST && !usingAtlas) cvMapPaint(ctx, toScreen, inView, parkFill);   // (the civic landmarks' blocks)
   /* SIERRA VISTA'S GATE ROUND, after the streets: it sits across the end of
      one, whose stroke would otherwise pave over its island */
   if(WORLDGEN_COAST){
@@ -310007,6 +310309,13 @@ function drawRouteMap(route){
     ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(S.icon, p.x, p.y-8);
     tpMapLabel(ctx, S.name, p.x, p.y+10, 12, true);
     placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "landmark", name: S.name, x: S.go[0], y: S.go[1] } });
+  }
+  if(STREETPLAN.on && bgRoute.grid.plan) for(const E of cvSites()){   // (the civic landmarks)
+    if(!inView(E.x, E.y)) continue; const p = toScreen({ x: E.x, y: E.y });
+    ctx.fillStyle = E.S.pin; ctx.beginPath(); ctx.arc(p.x, p.y-8, 8, 0, Math.PI*2); ctx.fill();
+    ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(E.S.icon, p.x, p.y-8);
+    tpMapLabel(ctx, E.S.name, p.x, p.y+10, 12, true);
+    placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "landmark", name: E.S.name, x: E.go[0], y: E.go[1] } });
   }
   if(STREETPLAN.on && bgRoute.grid.plan) for(const S of EDGE_SITES.concat(EDGE_EAST)){   // (the edge lands' places)
     const x = S.own ? S.blk[0] : (S.x0 + S.x1)/2, y = S.own ? S.blk[1] : (S.y0 + (S.y1 == null ? EDGE.y1 : S.y1))/2; if(!inView(x, y)) continue;

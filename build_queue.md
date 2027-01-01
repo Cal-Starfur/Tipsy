@@ -105,7 +105,6 @@ graph LR
   edge-ground --> edge-stables
   edge-ground --> edge-vineyard
   edge-ground --> edge-amphitheatre
-  ul-s2 --> map-city-hall
   ul-s2 --> ul-s3
   ul-s3 --> sunset-hill-homes
   ul-s3 --> driftwood-school
@@ -548,7 +547,8 @@ graph LR
 - [?] `edge-amphitheatre` Amphitheatre (north edge, Old Town, Season 2; plan block 233 + lawn x 64448-68300, y -3760--760): a bandshell and grass terraces cut into the hill; concerts (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"). On its lawn only, y -1760 to -930: houses stand on its block and the Golden Steps behind.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 
 ## Season 2 -- City map: planned landmarks (by season)
-- [!] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [?] `map-city-hall` City Hall, Old Town (Season 2), on its block as the city plan map shows (Built ahead of its season, outside only (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"): block plb82249,9706, CV_SITES.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=83000,9961&view=3&free=1) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [?] `map-general-hospital` General Hospital, Market District, on its block as the city plan map shows (Built ahead of its season, outside only (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"): block plb27644,70744, CV_SITES.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=27776,71593&view=3&free=1) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Season 3 -- Unlock: Season 3
 - [!] `ul-s3` Season 3: Sunset Terrace, Meridian Hts. and Market Dist. -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order (Driftwood Elementary (driftwood-school) goes up here) -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]

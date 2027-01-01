@@ -1252,11 +1252,22 @@
 "title": "City Hall, Old Town (Season 2), on its block as the city plan map shows",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 2 -- City map: planned landmarks (by season)",
-"deps": [
-"ul-s2"
-],
-"status": "blocked",
-"orig_group": "City map: planned landmarks (by season)"
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=83000,9961&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): block plb82249,9706, CV_SITES."
+},
+{
+"id": "map-general-hospital",
+"title": "General Hospital, Market District, on its block as the city plan map shows",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 2 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=27776,71593&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): block plb27644,70744, CV_SITES."
 },
 {
 "id": "ul-s3",
