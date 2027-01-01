@@ -555,6 +555,17 @@
 "status": "built"
 },
 {
+"id": "josie-ring-art",
+"title": "Center Ring art pass: the audience",
+"deps": [
+"josie-ring-animals"
+],
+"note": "\"We need a pass on the art. The audience first they seem generic\" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Next: the rest of the ring's art, when Sir says what.",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "built"
+},
+{
 "id": "sugar-midrise",
 "title": "The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first",
 "spec": "docs/city-plan.md",

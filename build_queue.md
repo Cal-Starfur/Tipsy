@@ -59,6 +59,7 @@ graph LR
   josie-m2 --> josie-m3
   josie-m3 --> josie-ring-laps
   josie-ring-laps --> josie-ring-animals
+  josie-ring-animals --> josie-ring-art
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
   rr-kit --> rr-mall
@@ -448,6 +449,7 @@ graph LR
 - [?] `josie-m3` Josie 3, Center Ring: Tipsey goes on in the show with Josie standing on his lid, a mini game of laps, hoops and holding her balance (the mini game in 3D) (Agreed. Item: her gold sash Sir, 2027-01-01: "I like the missions too let's build them will make the game 3d".)
 - [?] `josie-ring-laps` Center Ring, harder every lap: each lap adds one new thing, flaming hoops among them (Agreed, all six (Sir, 2027-01-01): bars; hoops; flaming hoops; clowns crossing with a rolling ball and a seesaw ramp; juggling pins thrown for Josie to catch; lights down, a finale of everything faster. Sir, 2027-01-01: "maybe it gets harder per lap. Flameing hoops come to mind. What else".)
 - [?] `josie-ring-animals` Center Ring: lions, zebras, elephants and the ringmaster in the laps, and in the big top's own show (Agreed (Sir, 2027-01-01): "We need to jump the lions mout and a lion tamer is ther his jaws open waiting under us. Let's have the hoops being held by elephants". The elephants hold the hoops, plain and flaming, in their trunks; a lion lies across the way with his jaws open under the jump, his tamer beside him; zebras canter across in a line; the ringmaster on a drum in the middle presents each new thing with his hat and bows at the end; all of them round the ring for the finale. The same animals in the big top's own show. First asked: "we need lions and zebras and elephants involved too and the ring leader or something I'm not sure".)
+- [?] `josie-ring-art` Center Ring art pass: the audience ("We need a pass on the art. The audience first they seem generic" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Next: the rest of the ring's art, when Sir says what.)
 - [ ] `sugar-midrise` The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first [docs/city-plan.md]
 
 ## Season 1: to build -- City map: planned landmarks (by season)
