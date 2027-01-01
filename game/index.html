@@ -278406,6 +278406,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        par, and hjSim/the slalom API are written against botS advancing
        under throttle. Free steering does not make them better, it makes
        them meaningless. */
+    /* ONE CLOCK A FRAME (Sir, 2027-01-01: "carts near me are still jerky"): the races' ticks run with him, in owStep, and read _frameDt; set only before the draw it was still the
+       LAST frame's, so on every uneven frame the others moved by one length of time and he by another, and whoever was beside him jumped back and forth */
+    this._frameDt = dt;
     if(OW_ARMED && !this.ow && this.route && this.state === "play"
        && (this.mode === "freeroam" || this.mode === "delivery")) owInstall(this);
     if(this.ow && this.ow.on){
