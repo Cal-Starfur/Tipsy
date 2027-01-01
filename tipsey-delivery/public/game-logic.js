@@ -308896,7 +308896,13 @@ function mnCavernBack(T, G, Gl, s0, s1){ const M = MINE;
       G.box(o, -7, 7, v - 2, v + 2, zb - 14, zb, 0x5a5650); } } }
 /* a pit's near lip: a caution band across its lane(s) just short of the edge, yellow and black, lit (the glow mesh), and a thinner one at the far lip */
 function mnPitLip(T, Gl, g){ const M = MINE, lns = g.ln === 0 ? [0] : [g.ln];
-  for(const ln of lns) for(const [sE, d, w] of [[g.s0, -1, 44], [g.s1, 1, 14]]){ const a = mnAt(T, sE + d*(w/2 + 2), ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th), hw = M.gauge + 30;
+  /* the near lip: a HURDLE standing across the rails (Sir, 2027-01-01: "let's have them be hurdles not lay flat"): two posts outside the rails, a
+     striped bar at knee height, lit; low enough that the hop (apex ~105) sails over it with the wagon. The far lip keeps a thin band where he lands */
+  for(const ln of lns){ const a = mnAt(T, g.s0 - 6, ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, hw = M.gauge + 24;
+    for(const sd of [-1, 1]){ Gl.box(o, -3, 3, sd*hw - 3, sd*hw + 3, -8, 50, 0x2a2622); Gl.box(o, -6, 6, sd*hw - 7, sd*hw + 7, -2, 4, 0x2a2622); }
+    for(let v = -hw + 3, i = 0; v < hw - 3; v += 14, i++) Gl.box(o, -4, 4, v, Math.min(hw - 3, v + 14), 34, 46, i % 2 ? 0x1c1c1c : 0xffc21e);
+    for(let v = -hw + 3, i = 0; v < hw - 3; v += 14, i++) Gl.box(o, -2, 2, v, Math.min(hw - 3, v + 14), 16, 24, i % 2 ? 0xffc21e : 0x1c1c1c); }
+  for(const ln of lns) for(const [sE, d, w] of [[g.s1, 1, 14]]){ const a = mnAt(T, sE + d*(w/2 + 2), ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th), hw = M.gauge + 30;
     const P = (u, v) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + 1];
     for(let v = -hw, i = 0; v < hw; v += 12, i++) Gl.quad(P(-w/2, v), P(w/2, v), P(w/2, Math.min(hw, v + 12)), P(-w/2, Math.min(hw, v + 12)), i % 2 ? 0x1c1c1c : 0xffc21e); } }
 /* where a runaway cart is, as he comes on (tied to his own way along: it sets off as he nears the detour and meets him in its middle); null till then */
