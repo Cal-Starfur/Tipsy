@@ -33,6 +33,7 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 
 - **The hill:** The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma.
 - **The big moment:** The broken trestle: the middle is gone, and he jumps it.
+- **Built 2027-01-01** (`tdrRun` `old-flume`, RUN: THE OLD FLUME): 93,700 units, about 1:38 flat out; Cruz Hadley's 7,500 is beaten by six varied tricks (7,670) and not by none (4,420).
 - **How it rides:** Narrow boards, so the line matters more than speed.
 - **Site:** start (59200, -24300), finish (72500, -18000), x 59200 to 72500, y -24301 to -17889.
 
