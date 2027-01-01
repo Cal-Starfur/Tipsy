@@ -43,7 +43,7 @@ to make the city more real when it expands"), as a real street graph rather than
      those back).
 3. **Routing and GPS** -- `generateRoute`/`segs` and the GPS walk run on the graph's edges (polylines, not axis runs); addresses on plan edges. *(2026-12-16, the GPS: `gpsPlanNet` -- a corner in every angle of a junction, both walks of every street, crossings over every arm, the ring's walk round a roundabout -- hooked to the lattice where they meet; A* straight-line when the plan is on. Routes and addresses still to come.)*
 4. **Driving and collision** -- `surfaceAt`/`classify` read the plan's road and kerb polygons; Tipsey's lane offsets along a polyline. *(2026-12-16: `planSurface` -- road, kerb stone, curb band, walk, a ring's island 'park' -- in `surfaceK` and `grid.classify`.)*
-5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks. *(2026-12-16, the cars: `spTrafficWalks` drives every block round on its right (a face of the graph, its middle line offset TRAF_LANE right, corners Chaikin-rounded, dead ends U-turned, rings driven anticlockwise on the map), as "pline" segments at any heading, at `outerSpacing`. Still to come: giving way at rings and junctions, people on the walks.)*
+5. **Traffic, signals and crossings** -- cars on the graph (roundabouts give way, no signals there), people on its sidewalks. *(2026-12-16, the cars: `spTrafficWalks` drives every block round on its right (a face of the graph, its middle line offset TRAF_LANE right, corners Chaikin-rounded, dead ends U-turned, rings driven anticlockwise on the map), as "pline" segments at any heading, at `outerSpacing`. The junctions, 2027-01-01: signals, giving way and people over the crossings, SP21.)*
 6. **Lots and buildings** -- blocks are the graph's faces; lots cut along each face's street edges, buildings placed square to their own street. Then the flag comes off and a slice that opens is laid on the plan. *(2026-12-16, the blocks: `plBlocks` -- each face inside its kerbs, set back the walk's width (as a lattice block is its cell less road and walk), simplified to straight FRONTAGES (`{ox,oy,dv,rv,len,m0,m1}`, as `blockEdgesOf`'s, with corner margins), rolled housing / park / commercial by thirds (a pocket too small for a house row a park); a face the river or sea runs through is left the quay's paving (`plWet`). Their ground is an unbuilt lattice block's -- a housing yard's lawn, a shop yard's pavers or brick (never the service yard: its apron saws on a slanting side), a park's mown lawn with up to four walks from its longest sides to a plaza -- through the same fills, clipped to the outline a triangle at a time (`plTriangles`, `planBlockGround`). `surfaceK` reads them as the lattice's (`plBlockAt`: building or park). Still to come: their props (benches, picnic tables, parked cars), then houses and shops on the frontages once the hoods are authored.)*
 
 **Check (stage 1):** boot with `?streets=1`: no page errors, the map shows the plan over the closed slices, the lattice where open; with no
@@ -307,6 +307,26 @@ units) drawn round its blocks; `indMark` (run in `spCarve`, kept on `P._ind`) ta
 - Check: the plan dumped from above (faces, closed streets, fence, gates: every fence end meets a gate post, no gate on a public sidewalk),
   each gate screenshotted shut from outside, a clip of one opening as he drives up, no cars on the closed streets, `?streets=0` boots.
 
+## SP21: the junctions (2027-01-01): lights, giving way, people over the crossings
+Every junction of the plan, in every hood (walkers only in Sugar Hill and University). Code: "THE PLAN'S JUNCTIONS" (`PLJ`), just above
+`buildWorldCurbRamps`; read off `plKit` and the plan as they are at boot, never written down, so a kerb or block moved takes its posts along.
+- **A junction** (`plJunctions`) is a node with three streets or more, or two and more so close that a car could not stand between
+  (`PLJ.room`): one box, taken at one go. Its key is "i,j" like the lattice's, i from `PLJ.base` up. Each arm's box edge is as far behind
+  its stop line as a Flats box's, so the Flats' `STOP_LINE_D` serves both.
+- **Lights** where avenues cross, and by the Flats' own rule where the shops are (`stopNodePick`). The Flats' mast arm and the Flats' clock
+  (`signalPhaseAt`): one an approach, at any angle, square to its own street, on clear pavement off the ramps, furniture, drives and
+  buildings (`plSignals`). The two arms most in line share a green.
+- **Giving way** at the rest: the street that runs through goes, the side street waits at its line for a gap; past `PLJ.patience` at the
+  line it gets its turn. No sign says so (the city has none); the stop line does. **At a roundabout** whoever comes in waits for what is
+  on the ring and about to pass them.
+- **The cars are the Flats'** (`updateSignalHolds`, `updateTrafficSpacing`): a plan loop's boxes are worked out once along it (`plJnSpans`),
+  and only where its next box is and whether it may take it (`_plJnGo`) are asked differently. Never a second traffic system.
+- **Cars cross** (`plJnDeal`): driven round its blocks every loop only ever turned right, so nothing met. At a share of the junctions the
+  ways through are dealt again (straight on, or left at a T), one lane in to one lane out, no loop over `PLJ.loopMax` blocks.
+- **Walkers** (`plJnFolk`, `PLJ_FOLK`): up one pavement, over the zebra on the same clock (`pedPlan`), along the other side and back. Where
+  there is no light the cars wait for them, as at an all-way stop.
+- A plan street that ends on the Flats' border joins that junction: its light, or its all-way stop, with the post its other approaches have.
+
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
 or edge there is no longer drawn. Found by booting with no flag and with `?streets=0` and comparing (each screenshotted both ways):
@@ -392,8 +412,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
   courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The
   door's lane stays clear; pieces are solid and ordered with the shops (`h.court`). A street that only bends (under 60 deep) has none.
-- **Not built yet on the plan (stage 6):** the corner buildings, porches, lots and civic blocks are still to come, and
-  junctions have no signals or giving way yet.
+- **Not built yet on the plan (stage 6):** the corner buildings, porches, lots and civic blocks are still to come
+  (the junctions' signals and giving way: SP21).
 - ~~**Tools**~~ the perf spots re-set on the plan 2026-12-23, each on a pavement or an island (in a lane a car tips him and the rescue
   measures the Flats): `round` (Old Town's roundabout), `otriv` (a bridge over the Palma River), `ovpass` (an overpass), `kworks` (Kickstand
   Works); the check opens a spot's slice for its run (the lock turned him back to the Flats otherwise).

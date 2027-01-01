@@ -19,7 +19,7 @@ Maps: `docs/city-plan/unlock-now.png` (what unlocks today, drawn over the street
 - The hoods are still the 4 x 3 district squares (`hoodAtWorld`) and the slices still cut on them, so the lock still works. But the
   streets are now curved, so a square slice cuts through blocks and streets at odd places. The lock's roadblocks stand where a street
   crosses the square's edge, not at a block's edge.
-- Past the Flats the plan's blocks are **bare ground**: no houses, shops, porches or lots, and junctions have no signals or giving way.
+- Past the Flats the plan's blocks are **bare ground**: no houses, shops, porches or lots. (Its junctions have signals and giving way since 2027-01-01: streets.md, SP21.)
   Opening a slice today opens empty blocks.
 - The **Boardwalk** follow-ups (Pier Fry, Pier Light, Tide Pool Rescue, Carousel Lights...) are seaside stories, but their slices are
   in the hood east of the Flats, now named **Sugar Hill** (Sir, 2026-12-26); the Boardwalk name moves to the coast.
