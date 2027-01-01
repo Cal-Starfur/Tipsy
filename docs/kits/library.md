@@ -172,6 +172,12 @@ tables. The labs (`labs/`) are where most of them were built and can be opened o
 | Hang glider, bluff, windsock | `ebGlider` (any heading, bank and height, flown, carried or parked), `EBG` (its whole round off the clock), `ebSock`; the bluff's faceted rock skin in `ED_BUILD.hanggliding` | live: the one flying and the sock |
 | Settling tank, filter bed, silos | `ebTank` (a round tank, its arm turning live), `ebBed` (full, drained or being washed), `ebSign`, `ED_BUILD.waterworks` | |
 | Wind turbine, substation | `ebTurbine` (tower cached), `ebRotor` (live, culled by where its hub is on screen, not its foot), `EBT`; transformers, switchgear and gantry in `ED_BUILD.windfarm` | |
+| Ball games (bat, ball, glove, racket, soccer) | `epKit` (a player in a strip), `epArms` (a hand to a point), `epRacket`, `epBall`, `epArc`, `epKey`/`epGo` (moves off keyframes), `epCast` (a site's people by the hour); the plays themselves in `ED_BUILD.sportspark` | live |
+| Sports ground pieces | `epStand` (stands with a crowd), `epMesh` (tall chain link, with gaps), `epFlood` (floodlight mast); dugouts, backstop, goals, nets and scoreboard in `ED_BUILD.sportspark` | |
+| Hotel pool side | `epPool` (any rounded pool, lit at night), `epPoolHit`, `epBed` (sunbed), `epSwim` (a bather's look); cabanas, thatched bar, fountain, hot pools and the stepped hotel blocks in `ED_BUILD.spahotel` | |
+| Guyed radio mast, satellite dish | the mast, its guys and anchors in `ED_BUILD.radiomast` (measures in `EPM`; lamps live, each culled where it is on screen), `epDish` (any size, turn and tilt, front or back) | |
+| Motorhome, trailer, camping | `epRv` (`rv`, `trailer`, `silver`; lies along x), `epAwning`, `epChair` (camp chair, any heading), `epBell` (bell tent), `epFire` (fire ring, lit by a test) | the flame is live |
+| Roll-up storage units, keypad, boat on a trailer | `ED_BUILD.storage` | |
 | Wildflowers, beehives, beekeeper, butterflies | `ebMeadow` / `ebDrift` (flowers by the thousand in the ground pass), `ebClump` (tall stems standing), `ebHives`, `ebFlutter`, the keeper's veil and the insect house in `ED_BUILD.apiary` | |
 | Feed stand, hen house, trough, goat spool | `ED_BUILD.pettingfarm` | |
 | School bus | `VAN_KINDS.schoolbus` (the minibus in yellow) | |

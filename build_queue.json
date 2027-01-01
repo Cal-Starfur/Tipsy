@@ -1536,11 +1536,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s5"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111500,57150&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-spa-hotel",
@@ -1548,11 +1549,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s5"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111600,66600&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-campground",
@@ -1560,11 +1562,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s5"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111400,78300&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-storage",
@@ -1572,11 +1575,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s5"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=110980,82080&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-radio-mast",
@@ -1584,11 +1588,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 5 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s5"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111560,75000&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "map-river-harbour",

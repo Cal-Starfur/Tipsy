@@ -135,15 +135,10 @@ graph LR
   ul-s4 --> map-downtown
   ul-s4 --> ul-s5
   edge-ground --> edge-sports-park
-  ul-s5 --> edge-sports-park
   edge-ground --> edge-spa-hotel
-  ul-s5 --> edge-spa-hotel
   edge-ground --> edge-campground
-  ul-s5 --> edge-campground
   edge-ground --> edge-storage
-  ul-s5 --> edge-storage
   edge-ground --> edge-radio-mast
-  ul-s5 --> edge-radio-mast
   ul-s5 --> map-river-harbour
   bb-night --> bb-m2
   edge-ground --> edge-works-yard
@@ -590,11 +585,11 @@ graph LR
 - [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
 
 ## Season 5 -- Edge lands
-- [!] `edge-sports-park` Sports park (east edge, Palm Gardens, Season 5; plan blocks 112, 705, 557 + lawn x 110260-113660, y 55669-64536): ball fields, tennis courts and a clubhouse [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-spa-hotel` Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-campground` Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-storage` Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-sports-park` Sports park (east edge, Palm Gardens, Season 5; plan blocks 112, 705, 557 + lawn x 110260-113660, y 55669-64536): ball fields, tennis courts and a clubhouse (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=111500,57150&view=3&free=1) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-spa-hotel` Hilltop spa hotel (east edge, Palm Gardens, Season 5; plan blocks 615, 430 + lawn x 110260-113660, y 65569-70339): a resort hotel with pools on the hill above Palm Gardens (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=111600,66600&view=3&free=1) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-campground` Campground and RV park (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-113460, y 77300-81000): campers and tents on pitches, a camp store and wash house (moved here for the golf course) (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=111400,78300&view=3&free=1) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-storage` Self-storage (east edge, Palm Gardens, Season 5; on the street, lawn x 110260-111560, y 81200-83000): rows of roll-up units behind a gate and keypad (moved here for the golf course) (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=110980,82080&view=3&free=1) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=111560,75000&view=3&free=1) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 
 ## Season 5 -- City map: planned landmarks (by season)
 - [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
