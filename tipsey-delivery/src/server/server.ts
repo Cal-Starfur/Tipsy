@@ -761,6 +761,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'honeymoon-suite': 'Honeymoon Suite',
   'center-ring': 'Center Ring',
   thunderhead: 'THUNDERHEAD',
+  whiteout: 'WHITEOUT',
   'dead-air': 'Dead Air',
   'dorm-drill': 'Dorm Drill',
   'vet-school': 'Vet School',
