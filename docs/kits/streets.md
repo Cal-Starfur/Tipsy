@@ -102,6 +102,8 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
   folded out the same way takes a traced outline (`plBlockOutline`), or goes if it is all sidewalk. It takes seconds, so it is baked: after any change to the
   streets run `node tools/bake_homes.js` (twice if it says so); `--check` fails if any kerb is worked out live. Signs, lights and crossings there need pavement
   under them (`planPosts`, `planCrossings`, `X.ok`).
+- **Round a roundabout, never over it** (Sir, 2027-01-01, cars over the grass by Quarterdeck: "Yes fix it"): a traffic loop is cut by the ring's own circle (`spRingRound`), every time it comes inside it, never by the ring's middle
+  point: a loop may pass one ring twice, and a street may fork inside it. After any change to the streets or the traffic `node tools/review/traffic_roads.js` must PASS.
 - **No sharp kerb corners** (Sir, 2027-01-01, Quarterdeck's point at the roundabout: "This steet edge is funky what going on can we find more like it and fix them"): a kerb corner is always a curve. `plKerbNose` rolls a
   circle into each: on the block's side for a block's own point (`PL_KERB_R`; the tip past it is road), on the road's side (the street's half width) for the outside of a bend, so the kerb goes round with the asphalt and
   leaves no dead pocket. What is left with no road over it and no kerb round it is paved as road (`plKerbGaps`, baked: `PLAN_GAP_BAKE`, by `node tools/bake_homes.js`). Only the stone's line: blocks are laid from

@@ -7763,6 +7763,16 @@
 "note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
 },
 {
+"id": "streets-ring-cars",
+"title": "Streets: cars go round the roundabouts",
+"spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (streets.md, Round a roundabout; tools/review/traffic_roads.js). Sir: \"Yes fix it\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-kerb-corners",
 "title": "Streets: no sharp kerb corners",
 "spec": "Every kerb corner of the street plan is a curve, the kerb round the outside of a bend goes with the asphalt, and bare strips of paving left out in the road are road.",

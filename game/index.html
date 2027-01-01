@@ -77276,6 +77276,29 @@ function ovDeckLoop(E, inc, endOf, h0){ const len = h => { let l = 0; const p = 
   for(let g = 0; g < 3000; g++){ let h = -1, d = 30*BLOCK; for(const [k, v] of D) if(!done.has(k) && v < d){ d = v; h = k; } if(h < 0) return null; done.add(h);
     if(endOf(h) === goal && h !== h0){ const hs = [h]; while(hs[0] !== h0) hs.unshift(from.get(hs[0])); return hs; }
     for(const q of inc[endOf(h)]){ if(q.h === (h ^ 1) || (q.h >> 1) === (h0 >> 1)) continue; const v = d + len(q.h); if(!D.has(q.h) || v < D.get(q.h)){ D.set(q.h, v); from.set(q.h, h); } } } return null; }
+/* ROUND A ROUNDABOUT, NEVER OVER IT (Sir, 2027-01-01, cars straight over the grass by Quarterdeck: "Yes fix it"). Asked of the circle, not of the ring's middle point: a loop may pass the same ring twice, and a street
+   may fork inside it and never reach its middle. Every time the line (pts, closed) comes inside the ring road's middle (Rl) it goes round on it from where it came in to where it last goes out; a street that forks
+   on the ring's own road or hard by it (out to RO) and would run back against the traffic is met from the ring where it leaves it. tools/review/traffic_roads.js must PASS */
+function spRingRound(pts, n){
+  const TAU = Math.PI*2, Rl = BLOCK*STREETPLAN.ringR - ROAD_HALF, RO = Rl + ROAD_HALF + 130, d = q => Math.hypot(q[0] - n.x, q[1] - n.y), ang = q => Math.atan2(q[1] - n.y, q[0] - n.x), wr = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const s0 = pts.findIndex(q => d(q) >= RO); if(s0 < 0) return;
+  const p = pts.slice(s0).concat(pts.slice(0, s0)); p.push(p[0]);
+  /* where a stretch a-b meets the circle r: [in, out] along it, or null */
+  const hit = (a, b, r) => { const vx = b[0] - a[0], vy = b[1] - a[1], ux = a[0] - n.x, uy = a[1] - n.y, A = vx*vx + vy*vy, B = ux*vx + uy*vy, D = B*B - A*(ux*ux + uy*uy - r*r); if(A < 1e-6 || D <= 0) return null; const q = Math.sqrt(D); return [(-B - q)/A, (-B + q)/A]; };
+  const at = (a, b, t) => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], out = [p[0]];
+  for(let k = 1; k < p.length; k++){
+    const h = hit(p[k - 1], p[k], RO); if(!h || h[0] > 1 || h[1] < 0){ out.push(p[k]); continue; }
+    let j = k; while(d(p[j]) < RO) j++;                                  // (the run inside: p[k - 1] and p[j] out of it, p[k .. j - 1] in)
+    let e0 = null, k0 = 0, e1 = null, k1 = 0;
+    for(let m = k; m <= j; m++){ const q = hit(p[m - 1], p[m], Rl); if(!q || q[0] > 1 || q[1] < 0) continue; if(!e0){ e0 = at(p[m - 1], p[m], Math.max(0, q[0])); k0 = m; } e1 = at(p[m - 1], p[m], Math.min(1, q[1])); k1 = m; }
+    if(!e0){ for(let m = k; m <= j; m++) out.push(p[m]); k = j; continue; }
+    const c0 = at(p[k - 1], p[k], h[0]), h1 = hit(p[j - 1], p[j], RO), c1 = at(p[j - 1], p[j], h1[1]); let a0 = ang(e0), a1 = ang(e1);
+    if(wr(a0 - ang(c0)) > 0.12){ a0 = ang(c0); k0 = k; } if(wr(ang(c1) - a1) > 0.12){ a1 = ang(c1); k1 = j; }
+    for(let m = k; m < k0; m++) out.push(p[m]);
+    const sw = ((a0 - a1) % TAU + TAU) % TAU || TAU, N = Math.max(3, Math.ceil(sw/0.2)); for(let q = 0; q <= N; q++){ const t = a0 - sw*q/N; out.push([n.x + Math.cos(t)*Rl, n.y + Math.sin(t)*Rl]); }
+    for(let m = k1; m <= j; m++) out.push(p[m]); k = j; }
+  out.pop(); pts.splice(0, pts.length, ...out);
+}
 function spTrafficWalks(grid){
   const P = grid && grid.plan && plStreetsOnly(grid.plan), out = []; if(!P) return out;
   const C = TRAF_LANE, TAU = Math.PI*2;
@@ -77305,19 +77328,9 @@ function spTrafficWalks(grid){
   function addFace(hs, own){
     const pts = []; for(const x of hs){ const q = ptsOf(x); for(let k = pts.length ? 1 : 0; k < q.length; k++) pts.push(q[k]); }
     if(pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1) pts.pop();
-    /* round a roundabout: the face's line through a ring's middle cut where it meets the ring road's middle, the ring driven between
+    /* round a roundabout: wherever the face's line comes inside the ring road's middle it is cut there and the ring driven between
        (anticlockwise as the map shows it, so the right-hand lane is its outer one) */
-    for(const n of P.nodes){ if(!n.ring) continue;
-      let k = pts.findIndex(q => Math.abs(q[0] - n.x) < 1 && Math.abs(q[1] - n.y) < 1); if(k < 0) continue;
-      const sh = k - (pts.length >> 1); if(sh) pts.push(...pts.splice(0, (sh + pts.length) % pts.length)); k = pts.length >> 1;
-      const Rl = BLOCK*STREETPLAN.ringR - ROAD_HALF, d = q => Math.hypot(q[0] - n.x, q[1] - n.y);
-      let i = k, j = k; while(i > 0 && d(pts[i - 1]) < Rl) i--; while(j < pts.length - 1 && d(pts[j + 1]) < Rl) j++;
-      if(i === 0 || j === pts.length - 1) continue;
-      const cut = (o, q) => { const t = (Rl - d(o))/((d(q) - d(o)) || 1); return [o[0] + (q[0] - o[0])*t, o[1] + (q[1] - o[1])*t]; };
-      const e0 = cut(pts[i], pts[i - 1]), e1 = cut(pts[j], pts[j + 1]), a0 = Math.atan2(e0[1] - n.y, e0[0] - n.x), a1 = Math.atan2(e1[1] - n.y, e1[0] - n.x);
-      const sw = ((a0 - a1) % TAU + TAU) % TAU || TAU, N = Math.max(3, Math.ceil(sw/0.2)), arc = [];
-      for(let q = 0; q <= N; q++){ const t = a0 - sw*q/N; arc.push([n.x + Math.cos(t)*Rl, n.y + Math.sin(t)*Rl]); }
-      pts.splice(i, j - i + 1, ...arc); }
+    for(const n of P.nodes) if(n.ring) spRingRound(pts, n);
     let A = 0, L = 0; for(let k = 0; k < pts.length; k++){ const a = pts[k], b = pts[(k + 1) % pts.length]; A += a[0]*b[1] - b[0]*a[1]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
     faces.push({ pts, A, L, own }); }
   const sgn = Math.sign(faces.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
