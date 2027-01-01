@@ -66,6 +66,12 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   Paw Point Dog Park and Community Garden; the Letters' Park and Vista Ridge Security Post; Kickstand Works (its yards, buildings and
   gates), Gantry Cemetery, the Fairgrounds with Carousel Lights and the Ferris wheel, the plan's two test buildings, the four overpasses (deck dark, ramps grey),
   the Cone Slalom and Foothill Scramble courses (dashed), and on each hood's own map its parks by name. All read from the game's own plans.
+- **Civic landmarks, built** (2027-01-01, `CV_SITES`, the section THE CIVIC LANDMARKS; outside only, doors shut): each on its own plan block, pinned by the
+  block's key and already held clear of houses and shops by the `keep` lists of `PLAN_HOMES` and `PLAN_SHOPS`.
+  - **City Hall**, block `plb82249,9706` (416, Old Town, by the downtown roundabout), fronting its south-east street: the portico and its ramp, the clock tower,
+    the square with its fountain and the founder's bronze.
+  - **General Hospital**, block `plb27644,70744` (51, Market Dist.), fronting its south street: the ward tower, the drop-off loop, EMERGENCY and its ambulances'
+    lane on the east side, the car park in from the east street, the patients' garden to the west.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.

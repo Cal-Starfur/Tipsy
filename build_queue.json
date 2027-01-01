@@ -552,7 +552,7 @@
 "note": "Agreed (Sir, 2027-01-01): \"We need to jump the lions mout and a lion tamer is ther his jaws open waiting under us. Let's have the hoops being held by elephants\". The elephants hold the hoops, plain and flaming, in their trunks; a lion lies across the way with his jaws open under the jump, his tamer beside him; zebras canter across in a line; the ringmaster on a drum in the middle presents each new thing with his hat and bows at the end; all of them round the ring for the finale. The same animals in the big top's own show. First asked: \"we need lions and zebras and elephants involved too and the ring leader or something I'm not sure\".",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
-"status": "pending"
+"status": "built"
 },
 {
 "id": "sugar-midrise",
@@ -1263,11 +1263,22 @@
 "title": "City Hall, Old Town (Season 2), on its block as the city plan map shows",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 2 -- City map: planned landmarks (by season)",
-"deps": [
-"ul-s2"
-],
-"status": "blocked",
-"orig_group": "City map: planned landmarks (by season)"
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=83000,9961&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): block plb82249,9706, CV_SITES."
+},
+{
+"id": "map-general-hospital",
+"title": "General Hospital, Market District, on its block as the city plan map shows",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 2 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=27776,71593&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): block plb27644,70744, CV_SITES."
 },
 {
 "id": "ul-s3",
@@ -7210,7 +7221,7 @@
 },
 {
 "id": "shift-gang-critters",
-"title": "Shift gangs' critters still to draw: gull, sea lion, otter, crab, gopher, goose, owl (SEC_CAST_DRAW's way: a lurk and a run, flat for the feeds), for the market, fairground, boatyard, beach patrol, golf and solar shifts",
+"title": "Shift gangs' critters: gull, sea lion, otter, crab, gopher, goose, owl, and rat, pigeon, squirrel, skunk, jackrabbit (every gang two at least; the feed's pigeon and gull in the town's own colours -- in the street they are the town's drawProp('pigeons') and drawSeagull)",
 "spec": "Sir, 2026-12-31: \"start building all the gangs\"",
 "group": "Night Watch shifts in the new hoods",
 "deps": [],
