@@ -300783,7 +300783,7 @@ function mnGapAt(T, s, ln){ for(const g of T.gaps) if(s > g.s0 && s < g.s1 && (g
 /* THE MINE'S OWN LIGHT: the rock lit by the lanterns near the eye (L: where, relative to the eye, w how bright) and his lamp (H: where and
    which way), fogged to black; G 1: a light itself */
 const MINE_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;void main(){vec4 w=M*vec4(p,1.0);q=w.xyz;m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);k=c;gl_Position=V*w;d=gl_Position.w;}";
-const MINE_FS = "precision highp float;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;uniform vec4 L[10];uniform vec4 H;uniform vec4 Hd;uniform vec4 T;uniform vec3 F;uniform vec3 S;uniform float G;void main(){vec3 col=k.rgb*T.rgb;if(G<0.5){vec3 l=vec3(0.07,0.065,0.075);for(int i=0;i<10;i++){vec3 v=L[i].xyz-q;float r=length(v);float dy=step(15.0,L[i].w);float cl=step(5.0,L[i].w)-dy;float wi=L[i].w-cl*10.0-dy*20.0;float a=clamp(1.0-r/(520.0+cl*380.0+dy*1100.0),0.0,1.0);vec3 lc=mix(mix(vec3(1.0,0.74,0.42),vec3(0.42,0.78,1.0),cl),vec3(1.0,0.95,0.86),dy);l+=lc*a*a*(0.3+0.7*abs(dot(m,v/max(r,1.0))))*min(wi,1.6)*1.05;}vec3 h=q-H.xyz;float hr=length(h);float sp=clamp((dot(h/max(hr,1.0),Hd.xyz)-0.86)/0.1,0.0,1.0)*clamp(1.0-hr/1700.0,0.0,1.0);l+=vec3(1.0,0.96,0.84)*sp*1.1*H.w*(0.35+0.65*abs(dot(m,h/max(hr,1.0))));l+=S*clamp(1.0-d/2600.0,0.0,1.0);col*=l;}float f=clamp((d-S.z*0.0-900.0)/2600.0,0.0,1.0);gl_FragColor=vec4(mix(col,F,f*(G>1.5?0.0:1.0)),k.a*T.a);}";
+const MINE_FS = "precision highp float;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;uniform vec4 L[10];uniform vec4 H;uniform vec4 Hd;uniform vec4 T;uniform vec3 F;uniform vec3 S;uniform float G;void main(){vec3 col=k.rgb*T.rgb;if(G<0.5){vec3 l=vec3(0.24,0.2,0.17);for(int i=0;i<10;i++){vec3 v=L[i].xyz-q;float r=length(v);float dy=step(15.0,L[i].w);float cl=step(5.0,L[i].w)-dy;float wi=L[i].w-cl*10.0-dy*20.0;float a=clamp(1.0-r/(760.0+cl*380.0+dy*1100.0),0.0,1.0);vec3 lc=mix(mix(vec3(1.0,0.74,0.42),vec3(0.42,0.78,1.0),cl),vec3(1.0,0.95,0.86),dy);l+=lc*a*a*(0.3+0.7*abs(dot(m,v/max(r,1.0))))*min(wi,1.6)*1.05;}vec3 h=q-H.xyz;float hr=length(h);float sp=clamp((dot(h/max(hr,1.0),Hd.xyz)-0.86)/0.1,0.0,1.0)*clamp(1.0-hr/1700.0,0.0,1.0);l+=vec3(1.0,0.96,0.84)*sp*1.1*H.w*(0.35+0.65*abs(dot(m,h/max(hr,1.0))));l+=S*clamp(1.0-d/4200.0,0.0,1.0);col*=l;}float f=clamp((d-S.z*0.0-1700.0)/4200.0,0.0,1.0);gl_FragColor=vec4(mix(col,F,f*(G>1.5?0.0:1.0)),k.a*T.a);}";
 function mnInit(){
   if(!kgvInit()) return false; const gl = KGV.gl; if(MN.gl === gl) return true;
   KGV.prog = KGV.prog || gl.getParameter(gl.CURRENT_PROGRAM);
@@ -300976,8 +300976,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
     const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
-  const reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
-    rodArm(sh, [2, hy, hz], -0.38, [-0.45, sd*0.25, -1], () => claw(2, hy - sd*0.4, hz, false), fromEl); };
+  const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
+    rodArm(sh, [LHX, hy, hz], -0.38, [-0.9, sd*0.35, -0.6], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow back and down: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
   /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
   const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
@@ -300987,7 +300987,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const tm = thr*MN_THR.all, sh0 = [0, -sd*12.5, zc + 10], G = o.grip && (() => { const v = o.grip.map((q, i) => q - sh0[i]), l = Math.hypot(...v), k = l > 38 ? 38/l : 1; return sh0.map((q, i) => q + v[i]*k); })();
   const hand = !thr ? rim : G ? (tm < MN_THR.grab ? lp(rim, G, Math.sin(tm/MN_THR.grab*Math.PI/2)) : tm < MN_THR.let ? G : lp(G, rim, (tm - MN_THR.let)/(MN_THR.all - MN_THR.let)))
     : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
-  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, [0.15, thr ? 0 : -sd, thr ? 1 : 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
+  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [-0.8, -sd*0.45, -0.5] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
   if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(false); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
   const late = !!S._mnReach;
@@ -301063,11 +301063,14 @@ function mnCartDraw(T, S, now, put, mat){
 /* THE THROW'S CLOCK (Sir, 2026-12-31: "show me Rusty grabbing the handle up close" -- Tipsey ran on past the lever while the throw played, his hand
    closing on air): his hand goes out ahead (to grab), takes the grip as Tipsey comes level with it and snaps the lever over while it is in reach
    (grab..let), then comes back (all). The throw starts early by Tipsey's speed, so 'level' falls in the middle of the snap (mnStep) */
-const MN_THR = { grab: 190, let: 250, all: 430 };
+const MN_THR = { grab: 190, let: 225, all: 420 };
+/* the lever's two places: leant out from the rails, or in toward them (never over the box); it swings across the track, so his hand on it stays level
+   with him as Tipsey goes by -- never trailing back behind him (Sir, 2027-01-01: "the arm is reaching back for the lever, that's wrong") */
+const mnLevPos = set => set > 0 ? 0.18 : -0.45;
 /* where the lever's grip is in the world now (mnLeverDraw's lever: its pivot 15 back and 15 in from the stand, 71 up to the grip, rolled over by ang) */
 function mnLeverAng(S, f, i, now){ const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1;
-  return (S.thrA === set && t < 1 ? -set + 2*set*t : set)*0.55; }
-function mnGripW(T, S, i, now){ const f = T.forks[i], q = f.s0 - MINE.lever, a = mnAt(T, q, 0), c = Math.cos(a.th), n = Math.sin(a.th), ang = mnLeverAng(S, f, i, now), F = -15 - 71*Math.sin(ang), L = 44;   // (it swings along the track, in its quadrant: pulled back as he goes by)
+  return S.thrA === set && t < 1 ? mnLevPos(-set) + (mnLevPos(set) - mnLevPos(-set))*t : mnLevPos(set); }
+function mnGripW(T, S, i, now){ const f = T.forks[i], q = f.s0 - MINE.lever, a = mnAt(T, q, 0), c = Math.cos(a.th), n = Math.sin(a.th), ang = mnLeverAng(S, f, i, now), F = -15, L = 44 - 71*Math.sin(ang);   // (it swings across the track, in its quadrant)
   return [a.x + F*c - n*L, a.y + F*n + c*L, a.z + 20 + 71*Math.cos(ang)]; }
 function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
   const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
@@ -301084,8 +301087,8 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
       M.box(o, -9, 9, -112, 36, -3, 4, 0x4e3622, 1.5); M.box(o, -1.4, 1.4, -96, -12, 4, 7, IRN2); M.box(o, -2.6, 2.6, -98, -93, 3, 8, IRON, 1);   // head timber; throw rod to the points
       M.box(o, -26, 12, -27, 32, 4, 7, IRON, 1); for(const [u, v] of [[-22, -23], [8, -23], [-22, 28], [8, 28]]) M.cyl(o, u, v, 7, 9, 1.8, 1.3, 6, IRN2);   // base plate, bolts
       M.box(o, -8, 8, 12, 30, 7, 24, IRON, 2.5); M.box(o, -9, 9, 11, 31, 24, 27, IRN2, 1);   // the housing under the spindle
-      for(const sd of [-1, 1]) M.box(o, -24, -6, -20 + sd*4.5 - 1.2, -20 + sd*4.5 + 1.2, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
-      M.box(o, -25, -5, -25.5, -14.5, 20, 23, IRON);   // ...and the arc across their tops
+      for(const sd of [-1, 1]) M.box(o, -15 + sd*4.5 - 1.2, -15 + sd*4.5 + 1.2, -30, -8, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
+      M.box(o, -20.5, -9.5, -31, -7, 20, 23, IRON);   // ...and the arc across their tops
       M.cyl(o, 0, SY, 27, TZ - TR, 2.4, 2, 8, IRON);   // the spindle
       F(M, ring(TR + 2, 16, SY, TZ, 0), -2.2, 0x2a2d31); F(M, ring(TR, 16, SY, TZ, 0), -2.6, 0x9a3324);   // the target: iron rim, signal-red face
       M.cyl(o, 0, SY, TZ + TR, TZ + TR + 6, 1.8, 1.8, 8, IRON); M.box(o, -4.5, 4.5, SY - 4.5, SY + 4.5, TZ + TR + 6, TZ + TR + 8, IRON, 1);   // the lamp's post and foot
@@ -301097,7 +301100,7 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
      a bright red grip on its end */
   put(mnMesh('levArm3', (M, o) => { M.cyl(o, 0, 0, -3, 3, 4.5, 4.5, 10, IRN2); M.box(o, -2.8, 2.8, -2.8, 2.8, 0, 52, 0x3a3e44, 1); M.box(o, -3.6, 3.6, -3.6, 3.6, 8, 12, IRN2);
     M.cyl(o, 0, 0, 52, 70, 4.6, 4.6, 10, 0xd8432c); M.ball(o, 0, 0, 71, 5.6, 0xe8553a, 5.6, 10); }),
-    mat(x - 15*Math.cos(a.th) - 20*ux, y - 15*Math.sin(a.th) - 20*uy, a.z + 20, a.th, 0, ang, 1), 0); }); }
+    mat(x - 15*Math.cos(a.th) - 20*ux, y - 15*Math.sin(a.th) - 20*uy, a.z + 20, a.th, mnLeverAng(S, f, i, now), 0, 1), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
@@ -301212,8 +301215,8 @@ function mnDraw(scene, dt, now){
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + 8*Math.max(0, S.v - M.v.cruise))*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 20, z = 9000;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];
   const out = S.stage === 'out' ? Math.min(1, (now - S.t1)/800) : 0, inn = S.stage === 'in' ? Math.max(0, 1 - (now - S.t0)/900) : 0, day = Math.max(out, inn);
-  const fog = [0.02 + day*0.9, 0.018 + day*0.88, 0.016 + day*0.82]; gl.clearColor(...fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-  gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...fog); gl.uniform3f(U.S, 0.06 + day*0.6, 0.05 + day*0.55, 0.04 + day*0.5);
+  const fog = [0.09 + day*0.82, 0.07 + day*0.8, 0.055 + day*0.76]; gl.clearColor(...fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...fog); gl.uniform3f(U.S, 0.2 + day*0.5, 0.17 + day*0.48, 0.14 + day*0.44);   // (the drift's fill: every wall, beam and rock made out even between lanterns -- Sir, 2027-01-01: "we are making the cave too dark, everything is impossible to see")
   /* the lanterns nearest the eye, and his lamp */
   const Ls = T.lights.filter(q => q.s > S.s - 700 && q.s < S.s + 2400).slice(0, 10), Lv = []; for(let i = 0; i < 10; i++){ const q = Ls[i]; if(q) Lv.push(q.x - E[0], q.y - E[1], q.z - E[2], q.day ? 20 + 1.5*Math.max(0, 1 - Math.abs((q.s ? T.len : 0) - S.s)/2200) : q.cool ? 10.9 : 1 + 0.06*Math.sin(now/90 + i*1.7)); else Lv.push(0, 0, -1e5, 0); } gl.uniform4fv(U.L, Lv);
   gl.uniform4f(U.H, me.x - E[0], me.y - E[1], me.z + 50 + S.z - E[2], 1); gl.uniform4f(U.Hd, Math.cos(me.th), Math.sin(me.th), -0.08, 0);
