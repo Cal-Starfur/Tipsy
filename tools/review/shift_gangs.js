@@ -16,7 +16,7 @@ const PNG = arg('--png'), ONLY = arg('--only');
       const names = [];
       const seen = new Set(); Array.from({ length: N }, (_, i) => ({ who: '#' + (i + 1) })).forEach((m, i) => { const L = shiftGangLook(gid, i);
         { const U = L && L.uniform || {}, t = JSON.stringify([L && L.shirt, L && L.pants, U, L && L.skin, L && L.hair, L && L.shoe, L && L.build && L.build.n]); if(seen.has(t)) out.push({ gid, who: m.who, fault: 'same as another' }); seen.add(t);
-          m.who = U.face ? U.face.k : U.rubber ? U.rubber : U.gaiter ? 'gaiter' : '?'; }
+          m.who = U.face ? U.face.k : U.rubber ? U.rubber : U.gaiter ? 'gaiter' : U.lens != null ? 'shades' : '?'; }
         if(!L){ out.push({ gid, who: m.who, fault: 'no look' }); return; }
         g.fillStyle(i % 2 ? 0x2c3a48 : 0x30404e, 1); g.fillRect(20 + i*FACES.length*FW, 40, FACES.length*FW, CH + 10);
         FACES.forEach((th, f) => { sc.cx = 20 + (i*FACES.length + f)*FW + FW/2; sc.cy = 40 + CH - 14*S;
