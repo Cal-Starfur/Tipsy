@@ -251071,8 +251071,8 @@ class WorldScene extends Phaser.Scene {
       for(const p of rec.plants) if(Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400) plants.push(p);
       for(const h of rec.homes){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
-      if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, 420)) see(h);
-      if(h.wings) for(const w of h.wings) if(this.visWorldPt(w.x, w.y, w.r*2, Math.max(420, w.h + 60))){ see(w); w.of = h; }
+      if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, h.strip && h.strip.top ? h.strip.top + 200 : 420)) see(h);
+      if(h.wings) for(const w of h.wings) if(this.visWorldPt(w.x, w.y, w.r*2, Math.max(420, (w.tall || w.h) + 60))){ see(w); w.of = h; }
       if(h.court) for(const p of h.court.pieces) if(this.visWorldPt(p.x, p.y, 120, p.h)){ see(p); p.at = h; }
       if(!h.yard) continue; yards.push(h);
       for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
@@ -251083,7 +251083,7 @@ class WorldScene extends Phaser.Scene {
     if(on){ const bd = bx + by; for(const p of near){ if(Math.hypot(p.quad[0][0] - bx, p.quad[0][1] - by) > p.qr + 500) continue; const d = planFront(p.quad, he);
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
       if(fix.size) planSettle(near, fix, 12, new Set(near)); }
-    for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => { planWingDraw(this, gg, w.of, w); if(w.roof) planStripRoof(this, gg, w.of, w.roof, w.h, w.seed); }) });   // (the corner kit's wings)
+    for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => { planWingDraw(this, gg, w.of, w); if(w.roof){ planStripRoof(this, gg, w.of, w.roof, w.h, w.seed); if(w.roof.tower) planIronDraw(this, gg, w.of, w.roof); } }) });   // (the corner kit's wings)
     for(const p of near) if(p.at) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plc|" + p.at.shop.name + "|" + p.k + Math.round(p.x) + "," + Math.round(p.y), p.x, p.y, gg => planCourtDraw(this, gg, p.at, p)) });   // (a corner's forecourt)
     for(const h of near){ if(!h.lib) continue;
       const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
@@ -251091,7 +251091,7 @@ class WorldScene extends Phaser.Scene {
       if(!h.path && !h.host && !h.shop) planHomePathOf(grid, h);
       if(this._unitKeys){ const xs = h.quad.map(q => q[0]), ys = h.quad.map(q => q[1]); this._unitKeys.push({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), k: h.key }); }
       if(h.shop){ vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), "pls|" + h.shop.name + "|" + Math.round(ux) + "," + Math.round(uy), ux, uy, gg =>
-        { planShopPainted(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear)); if(h.strip) planStripRoof(this, gg, h, h.roofs, planRoofOf(h)[0]*PLAN_WING.z, hashStr(h.shop.name) >>> 0); }) }); continue; }
+        { planShopPainted(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear)); if(h.strip) planStripRoof(this, gg, h, h.roofs, planRoofOf(h)[0]*PLAN_WING.z, hashStr(h.shop.name) >>> 0); if(h.roofs && h.roofs.tower) planIronDraw(this, gg, h, h.roofs); }) }); continue; }
       vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
         this.planHomePath(gg, h);
         const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0); LIB.setOpenLot(true);
@@ -298337,15 +298337,66 @@ function planStrips(got, env){
 function planStripRoof(s, g, h, r, z0, seed){
   const st = h.strip, hex = c => parseInt(c.slice(1), 16), z = st.z, zb = z - PLAN_STRIP.up*PLAN_WING.z, wall = hex(h.shop.paint[0]), band = hex(st.band), deck = hex(st.deck), O = r.out, n = O.length, at = (p, q, t) => [p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t];
   const quad = (p, q, za, zc, col) => s.quadOn(g, [s.W(p[0], p[1], za), s.W(q[0], q[1], za), s.W(q[0], q[1], zc), s.W(p[0], p[1], zc)], col);
-  for(const H of r.wells || []) s.quadOn(g, H.map(p => s.W(p[0], p[1], z)), deck);
-  s.quadOn(g, O.map(p => s.W(p[0], p[1], z)), deck);
+  if(!r.tower){ for(const H of r.wells || []) s.quadOn(g, H.map(p => s.W(p[0], p[1], z)), deck); s.quadOn(g, O.map(p => s.W(p[0], p[1], z)), deck); }   // (under a tower there is no roof: planIronDraw)
   const R = mulberry32(seed ^ 0x77), xs = r.Q.map(q => q[0]), ys = r.Q.map(q => q[1]), cx = xs.reduce((a, b) => a + b, 0)/n, cy = ys.reduce((a, b) => a + b, 0)/n, e0 = r.Q[1], dx = e0[0] - r.Q[0][0], dy = e0[1] - r.Q[0][1], dl = Math.hypot(dx, dy) || 1; let ar = 0; r.Q.forEach((p, i) => { const q = r.Q[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); ar = Math.abs(ar)/2;
-  if(ar > 45000) planFillRoof(s, g, { x: cx, y: cy, dv: { x: dx/dl, y: dy/dl }, len: Math.min(dl, 400), area: ar*(R() < 0.5 ? 0.5 : 1), seed }, deck, z);
-  const E = r.open.map(([i, t0, t1, street]) => { const a = O[i], b = O[(i + 1) % n], p = at(a, b, t0), q = at(a, b, t1), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, q, street, l, nx: (q[1] - p[1])/l, ny: (p[0] - q[0])/l }; }).filter(e => e.l > 1);
-  for(const e of E){ const on = (k0, k1, col) => s.quadOn(g, [s.W(e.p[0] - e.nx*k0, e.p[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k0, e.q[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k1, e.q[1] - e.ny*k1, z), s.W(e.p[0] - e.nx*k1, e.p[1] - e.ny*k1, z)], col); on(0, 10, _pdk(e.street ? band : deck, 1.14)); on(10, 12.5, _pdk(deck, 0.8)); }   // (the coping)
+  if(ar > 45000 && !r.tower) planFillRoof(s, g, { x: cx, y: cy, dv: { x: dx/dl, y: dy/dl }, len: Math.min(dl, 400), area: ar*(R() < 0.5 ? 0.5 : 1), seed }, deck, z);
+  const E = r.open.map(([i, t0, t1, street]) => { const a = O[i], b = O[(i + 1) % n], p = at(a, b, t0), q = at(a, b, t1), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return { p, q, street, l, nx: (q[1] - p[1])/l, ny: (p[0] - q[0])/l }; }).filter(e => e.l > 1 && (!r.tower || e.street));
+  if(!r.tower) for(const e of E){ const on = (k0, k1, col) => s.quadOn(g, [s.W(e.p[0] - e.nx*k0, e.p[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k0, e.q[1] - e.ny*k0, z), s.W(e.q[0] - e.nx*k1, e.q[1] - e.ny*k1, z), s.W(e.p[0] - e.nx*k1, e.p[1] - e.ny*k1, z)], col); on(0, 10, _pdk(e.street ? band : deck, 1.14)); on(10, 12.5, _pdk(deck, 0.8)); }   // (the coping)
   for(const e of E.filter(e => e.nx + e.ny > 0.02).sort((a, b) => a.p[0] + a.p[1] + a.q[0] + a.q[1] - b.p[0] - b.p[1] - b.q[0] - b.q[1])){ const k = e.street ? 1 : e.ny > e.nx ? 0.86 : 0.78;
     if(zb > z0 + 1) quad(e.p, e.q, z0, zb, _pdk(wall, k*(e.street ? 1.08 : 1)));
     quad(e.p, e.q, Math.max(z0, zb), z, _pdk(band, k)); quad(e.p, e.q, z - 7, z, _pdk(band, k*1.16)); if(e.street) quad(e.p, e.q, Math.max(z0, zb), Math.max(z0, zb) + 4, _pdk(band, 0.74)); }
+}
+/* THE FLAT IRON (Sir, 2027-01-01, of blank spot 2, the sliver at a wedge block's point: "Let's turn it into a high rise ontop of it this can be our flat iron
+   building with shops on the lowest level"). Little Harbor's wedge, Oyster Bed Guitars to Mooring Garment: the shops, their fills and their strip's band stay as
+   the ground floor, the point's fill rounded out over the spot, and one tower over the whole: limestone, bow bays, an arcade under a deep cornice. Drawn a slice
+   at a time with the piece it stands on, so each keeps that piece's place in the order. strip.top: how high it really goes (planHomeHeightAt, the culls) */
+const PLAN_IRON = { block: "plb67688,70736", tip: [67473, 69078], foot: [67783, 69931], top: 1836, floor: 156, floors: 7, stone: 0xdccfb4, trim: 0xece2cc, deck: 0xa9a59b };
+function planFlatIron(got, b){
+  const C = PLAN_IRON; if(b.key !== C.block) return; const at = q => got.find(h => Math.hypot(h.ux - q[0], h.uy - q[1]) < 40), t = at(C.tip), m = at(C.foot), W = (h, k) => h && (h.wings || []).find(w => w.tag === h.shop.name + "|f" + k);
+  const nose = W(t, 0), e = W(m, 0), w = W(m, 1); if(!t || !m || !nose || !e || !w || !t.strip || t.strip !== m.strip) return;   // (the block dealt another way: no tower)
+  /* the point rounded out */
+  const i = nose.quad.findIndex((p, k) => Math.hypot(p[0] - 66845, p[1] - 68346) < 12), Q = nose.quad, a = Q[i], z = Q[(i + 1) % Q.length]; if(i < 0) return;
+  const mx = (a[0] + z[0])/2, my = (a[1] + z[1])/2, ux = (z[0] - a[0])/2, uy = (z[1] - a[1])/2, l = Math.hypot(ux, uy), arc = [150, 120, 90, 60, 30].map(d => { const r = d*Math.PI/180; return [mx + ux*Math.cos(r) + uy/l*76*Math.sin(r), my + uy*Math.cos(r) - ux/l*76*Math.sin(r)]; });
+  Q.splice(i + 1, 0, ...arc); nose.tags.splice(i, 1, ...arc.map(() => "s"), "s"); nose.r = Math.max(...Q.map(q => Math.hypot(q[0] - nose.x, q[1] - nose.y)));
+  /* the slices: E down the long street side, S along the courtyard's front, in whole bays */
+  const A = z, D = e.quad[0], K = e.quad[1], L = w.quad[1], mix = (p, q, f) => [p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f], E1 = mix(A, D, 15/30), E2 = mix(A, D, 20/30), S2 = mix(K, L, 2/9), S7 = mix(K, L, 7/9), W1 = mix(a, L, 0.534), W2 = mix(a, L, 0.698), M1 = mix(E2, W2, 1/3), M2 = mix(E2, W2, 2/3);
+  const set = (r, T, faces, o) => { r.tower = Object.assign({ T, faces }, o); };
+  set(nose.roof, [A, E1, W1, a].concat(arc), [[A, E1, 15, 0]], { edge: [[A, E1], [W1, a], [a, arc[0]], ...arc.map((p, k) => [p, arc[k + 1] || A])] }); set(t.roofs, [E1, E2, W2, W1], [[E1, E2, 5, 15]], { edge: [[E1, E2], [W2, W1]], tank: mix(mix(E1, E2, 0.5), mix(W1, W2, 0.5), 0.55) });
+  set(e.roof, [E2, D, K, S2, M1], [[E2, D, 10, 20], [D, K, 1, 0], [K, S2, 2, 0]], { edge: [[E2, D], [D, K], [K, S2]] }); set(m.roofs, [M1, S2, S7, M2], [[S2, S7, 5, 2]], { edge: [[S2, S7]], house: mix(mix(M1, M2, 0.5), mix(S2, S7, 0.5), 0.42) }); set(w.roof, [M2, S7, L, W2], [[S7, L, 2, 7]], { edge: [[S7, L], [L, W2]] });
+  t.strip = m.strip = Object.assign({}, t.strip, { top: C.top }); for(const h of [t, m]) for(const q of h.wings) q.tall = C.top;
+}
+/* one slice: its walls from the strip's roof up, then its roof */
+function planIronDraw(s, g, h, r){
+  const C = PLAN_IRON, T = r.tower, z0 = h.strip.z, night = isNightNow(), F0 = z0 + 34, F1 = F0 + C.floors*C.floor, ZC = C.top - 76, ZT = C.top;
+  const side = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = (q[0] - p[0])/l, dy = (q[1] - p[1])/l, k = dy < -dx || -dx > dy ? 1 : 0.9, P = (t, z, o) => s.W(p[0] + dx*t + dy*o, p[1] + dy*t - dx*o, z);
+    return { l, k, end: dx + dy > 0, q: (t0, t1, za, zb, c, o, kk) => s.quadOn(g, [P(t0, za, o || 0), P(t1, za, o || 0), P(t1, zb, o || 0), P(t0, zb, o || 0)], _pdk(c, k*(kk || 1))), lid: (t0, t1, z, o0, o1, c) => s.quadOn(g, [P(t0, z, o0), P(t1, z, o0), P(t1, z, o1), P(t0, z, o1)], c),
+      cap: (t, za, zb, o0, o1, c) => s.quadOn(g, [P(t, za, o0), P(t, za, o1), P(t, zb, o1), P(t, zb, o0)], _pdk(c, k > 0.95 ? 0.84 : 1)), P }; };
+  for(const [p, q, n, n0] of T.faces){ const f = side(p, q), L = f.l, B = L/n, st = C.stone, seed = Math.round(p[0]*7 + p[1]*13);
+    const V = 1.5, run = (za, zb, c, o, kk) => f.q(-V - o*0.42, L + V + o*0.42, za, zb, c, o, kk);   // (each slice laps the next, and a band its corner)
+    run(z0, ZC + 44, st, 0); run(z0, F0, C.trim, 5); f.lid(-V, L + V, F0, 0, 5, _pdk(C.trim, 1.06)); run(z0, z0 + 6, C.trim, 5.2, 0.78);
+    for(let z = F0 + 26; z < F0 + C.floor*2 - 8; z += 26) run(z, z + 2.5, st, 0.4, 0.82);                                        // (the first two floors in courses)
+    const win = (t, za, zb, o, j) => { const hw = Math.min(17, B*0.29), lit = night && natHash(seed + j*131 + Math.round(t)*17) < 0.42; f.q(t - hw - 5, t + hw + 5, za - 5, zb + 8, C.trim, o + 0.6); f.q(t - hw, t + hw, za, zb, lit ? 0xf0cd86 : 0x4c5f6b, o + 1); if(!lit) f.q(t - hw, t + hw, (za + zb)/2, zb, 0x647b88, o + 1.1);
+      f.q(t - hw, t + hw, (za + zb)/2 - 2, (za + zb)/2 + 2, C.trim, o + 1.4); f.q(t - 1.2, t + 1.2, za, zb, C.trim, o + 1.4); f.lid(t - hw - 7, t + hw + 7, za - 5, o, o + 6, _pdk(C.trim, 1.08)); f.q(t - hw - 7, t + hw + 7, za - 11, za - 5, C.trim, o + 6, 0.84); };
+    /* the bow bays: two bays wide, a bay either side, the third floor to the last but one */
+    const bow = k => n > 1 && (k + n0) % 5 > 0 && (k + n0) % 5 < 3, b0 = F0 + C.floor*2, b1 = F1 - C.floor, O = 15, rows = (k, o, j0, j1) => { for(let j = j0; j < j1; j++){ const z = F0 + C.floor*j; win((k + 0.5)*B, z + 34, z + 120, o, j); } };
+    const order = Array.from({ length: n }, (_, k) => k); if(!f.end) order.reverse();
+    for(let j = 2; j <= C.floors; j++) run(F0 + C.floor*j - 5, F0 + C.floor*j + 3, C.trim, 1.5, 0.95);                         // (the floors' string courses)
+    for(const k of order){ const wide = bow(k); rows(k, 0, 0, wide ? 2 : C.floors); if(wide) rows(k, 0, C.floors - 1, C.floors); if(!wide) continue; const t0 = k*B + (bow(k - 1) && k > 0 ? 0 : 5), t1 = (k + 1)*B - (bow(k + 1) && k < n - 1 ? 0 : 5), last = f.end ? !(bow(k + 1) && k < n - 1) : !(bow(k - 1) && k > 0);
+      f.q(t0, t1, b0, b1, st, O, 1.05); if(last) f.cap(f.end ? t1 : t0, b0, b1, 0, O, st); f.lid(t0, t1, b1, 0, O, _pdk(C.trim, 1.04)); f.q(t0, t1, b1 - 9, b1, C.trim, O + 0.4); f.q(t0, t1, b0, b0 + 12, C.trim, O + 0.4, 0.86);
+      for(let j = 3; j < C.floors - 1; j++) f.q(t0, t1, F0 + C.floor*j - 5, F0 + C.floor*j + 3, C.trim, O + 0.4, 0.95); rows(k, O, 2, C.floors - 1); }
+    /* the arcade: a tall arched light to a bay, piers between */
+    run(F1 - 6, F1 + 10, C.trim, 6); f.lid(-V, L + V, F1 + 10, 0, 6, _pdk(C.trim, 1.08)); for(let k = 0; k < n; k++){ const t = (k + 0.5)*B, hw = Math.min(20, B*0.33), za = F1 + 22, zs = ZC - 52, arch = (w, o) => { const A = [f.P(t - w, za, o), f.P(t + w, za, o)]; for(let i = 0; i <= 8; i++){ const a = i/8*Math.PI; A.push(f.P(t + Math.cos(a)*w, zs + Math.sin(a)*w*1.15, o)); } return A; }, lit = night && natHash(seed + k*77) < 0.5;
+      s.quadOn(g, arch(hw + 6, 1), _pdk(C.trim, f.k)); s.quadOn(g, arch(hw, 1.4), lit ? 0xf0cd86 : _pdk(0x4c5f6b, f.k)); f.q(t - 1.4, t + 1.4, za, zs + hw, C.trim, 1.8); f.q(t - hw, t + hw, zs - 2, zs + 2, C.trim, 1.8); if(k) f.q(k*B - 4, k*B + 4, F1 + 10, ZC, C.trim, 3); }
+    /* the cornice: a frieze, its brackets, a deep shelf */
+    run(ZC, ZC + 26, C.trim, 4); run(ZC, ZC + 4, C.trim, 5, 0.8); run(ZC + 26, ZC + 44, C.trim, 8, 0.72); const nb = Math.max(1, Math.round(L/22)); for(let k = 0; k < nb; k++) f.q((k + 0.28)*L/nb, (k + 0.72)*L/nb, ZC + 22, ZC + 44, C.trim, 20, 0.97); }
+  const n = T.T.length, cx = T.T.reduce((a, p) => a + p[0], 0)/n, cy = T.T.reduce((a, p) => a + p[1], 0)/n;
+  s.quadOn(g, T.T.map(p => { const l = Math.hypot(p[0] - cx, p[1] - cy) || 1; return s.W(p[0] + (p[0] - cx)/l*3, p[1] + (p[1] - cy)/l*3, ZT); }), C.deck);
+  for(const [p, q] of T.edge){ const f = side(p, q), vis = (q[1] - p[1]) - (q[0] - p[0]) > 0; if(vis){ f.q(-6, f.l + 6, ZC + 44, ZT - 10, C.trim, 28); f.q(-7, f.l + 7, ZT - 10, ZT, C.trim, 31, 1.05); } f.lid(vis ? -7 : -3, f.l + (vis ? 7 : 3), ZT, -12, vis ? 31 : 8, _pdk(C.trim, 1.08)); f.lid(-1, f.l + 1, ZT, -15, -12, _pdk(C.deck, 0.78)); }
+  const p0 = T.tank || T.house; if(!p0) return; const d = T.faces[0], yaw = Math.atan2(d[1][1] - d[0][1], d[1][0] - d[0][0]), P = { x: p0[0], y: p0[1], yaw };
+  if(T.house){ fbBox(s, g, P, -74, 74, -46, 46, ZT, ZT + 92, _pdk(C.stone, 0.94)); fbBox(s, g, P, -79, 79, -51, 51, ZT + 92, ZT + 101, C.trim); return; }   // (the lift's house)
+  for(const [x, y] of [[-24, -24], [24, -24], [-24, 24], [24, 24]]) fbBox(s, g, P, x - 3, x + 3, y - 3, y + 3, ZT, ZT + 54, 0x4a4138); fbBox(s, g, P, -33, 33, -33, 33, ZT + 54, ZT + 60, 0x5d5044);   // (the water tank on its stand)
+  const ring = (rr, z) => Array.from({ length: 20 }, (_, i) => s.W(P.x + Math.cos(i/20*Math.PI*2)*rr, P.y + Math.sin(i/20*Math.PI*2)*rr, z)), wood = 0x94714e; for(let i = 0; i < 12; i++){ const a0 = -Math.PI/4 + i*Math.PI/12, a1 = a0 + Math.PI/12, q = (a, z) => s.W(P.x + Math.cos(a)*36, P.y + Math.sin(a)*36, z); s.quadOn(g, [q(a0, ZT + 60), q(a1, ZT + 60), q(a1, ZT + 136), q(a0, ZT + 136)], _pdk(wood, (i % 2 ? 0.86 : 0.92) + 0.14*Math.sin(a0))); for(const z of [72, 98, 124]) s.quadOn(g, [q(a0, ZT + z), q(a1, ZT + z), q(a1, ZT + z + 3), q(a0, ZT + z + 3)], 0x4f4740); }
+  const R1 = ring(40, ZT + 136), top = s.W(P.x, P.y, ZT + 168); s.quadOn(g, R1, 0x5a5148); for(const i of [10, 9, 11, 8, 12, 7, 13, 6, 14, 5, 15, 4, 16, 3, 17, 2, 18, 1, 19, 0].map(k => (k + 2) % 20)) s.quadOn(g, [R1[i], R1[(i + 1) % 20], top], _pdk(0x6f6458, 0.9 + 0.16*Math.sin((i + 0.5)/20*Math.PI*2)));
 }
 /* the wing a point is in or within R of (or null) */
 function planWingAt(h, x, y, R){
@@ -298442,7 +298493,22 @@ function planCourt(h){
   if(kind === "clock") did = put("clock", mid, top*0.55);
   if(!did) kind = "tubs";   // (no room for it, or none dealt: the tubs and the board alone. No bench: Sir, 2026-12-31, "to much crammed into the space")
   put("board", door + side*(C.lane + 28), top*0.55); put("tub", w*0.5, top); put("tub", side < 0 ? 0 : w, 60); if(R() < 0.6) put("tub", side < 0 ? w : 0, 60);
-  h.court = { poly: P.map(p => at(p[0], p[1])), door: at(door, 0), kind, pieces, sol, r: Math.max(...P.map(p => Math.hypot(p[0] - w/2, p[1]))) }; h.wr = Math.max(h.wr || 0, h.sh.dd*h.sc/2 + top + 20);
+  const U = planCourtWrap(h, P, w);
+  h.court = { poly: (U || P).map(p => at(p[0], p[1])), wrap: !!U, door: at(door, 0), kind, pieces, sol, r: Math.max(...P.map(p => Math.hypot(p[0] - w/2, p[1]))) }; h.wr = Math.max(h.wr || 0, h.sh.dd*h.sc/2 + top + 20);
+}
+/* THE PAVING ROUND THE CORNER PIECE (Sir, 2027-01-01, blank spot 4: "another tiny miss from the patio"): the forecourt stopped square at the shop's own side, and the
+   ground before the fill beside it (its corner door's step) was left bare. Where that fill's street face sets off from the shop's front corner and comes out on the block's
+   edge, the paving follows the face there and comes back along the edge. P in the shop's own (along, out); the whole outline, or null where there is nothing to take in */
+function planCourtWrap(h, P, w){
+  const dv = h.e.dv, rv = h.e.rv, L = q => [(q[0] - h.ux)*dv.x + (q[1] - h.uy)*dv.y, (q[0] - h.ux)*rv.x + (q[1] - h.uy)*rv.y], O = h.blk.poly.map(L), n = O.length, near = (p, q, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < r, area = Q => Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0]*q[1] - q[0]*p[1]; }, 0)/2;
+  const on = p => { let b = null, bd = 9; for(let i = 0; i < n; i++){ const a = O[i], c = O[(i + 1) % n], d = volSegDist(p[0], p[1], [a[0], a[1], c[0], c[1]]).d; if(d < bd){ bd = d; b = i; } } return b; };   // (the outline's run a point lies on)
+  let U = null;
+  for(const end of [0, w]){ const c = [end, 0], V = U || P, ci = V.findIndex(p => near(p, c, 3)), m = V.length; if(ci < 0) continue; const k = [ci + 1, ci + m - 1].map(i => i % m).find(i => Math.abs(V[i][0] - end) < 1.5 && V[i][1] > 8); if(k === undefined) continue; const from = on(V[k]); if(from === null) continue;
+    let best = null; for(const f of h.wings || []){ const Q = f.quad.map(L), T = f.tags || [], i0 = Q.findIndex(p => near(p, c, 6)); if(i0 < 0) continue;
+      for(const d of [1, -1]){ const path = []; for(let i = i0, t = 0; t < Q.length - 1; t++){ const e = d > 0 ? i : (i + Q.length - 1) % Q.length; if(T[e] === "m" || T[e] === "o") break; i = (i + d + Q.length) % Q.length; path.push(Q[i]); const to = on(Q[i]); if(to === null) continue;
+          for(const g of [1, -1]){ const back = []; for(let j = to, z = 0; j !== from && z < 9; z++){ back.push(O[g > 0 ? (j + 1) % n : j]); j = (j + g + n) % n; } const A = [c].concat(path, back, [V[k]]), a = Math.abs(area(A)); if(a > 250 && a < 30000 && back.length < 9 && A.every(p => Math.hypot(p[0] - end, p[1]) < 420) && (!best || a < best.a)) best = { a, mid: path.concat(back) }; } break; } } }
+    if(!best) continue; const fwd = (ci + 1) % m === k, N = V.slice(); N.splice(fwd ? ci + 1 : ci, 0, ...(fwd ? best.mid : best.mid.slice().reverse())); if(Math.abs(area(N)) > Math.abs(area(V)) + best.a*0.9) U = N; }
+  return U && U.filter((p, i) => !near(p, U[(i + 1) % U.length], 1));
 }
 /* THE SHOP COURTYARDS (Sir, 2027-01-01, blank spot 1 of the 108: "1 looks like it should be a courtyard?"): an open neck of a block with shop doors at both
    ends, paved as one place out to its street edges round a small still fountain, a planter or two, the doors' lanes clear; no benches (PLAN_COURT: "to much
@@ -298460,10 +298526,19 @@ function planShopYards(got, b){
     c.r = Math.max(...c.poly.map(p => Math.hypot(p[0] - h.cx, p[1] - h.cy))); h.wr = Math.max(h.wr || 0, c.r + 20); }
 }
 /* a courtyard's paving: a border along its outline, rings of setts round the fountain */
+/* an outline drawn in by d all round, its corners mitred */
+function planInset(P, d){
+  const n = P.length; let ar = 0; P.forEach((p, i) => { const q = P[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); const sg = ar > 0 ? 1 : -1, N = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1])/l*sg, (q[0] - p[0])/l*sg]; });
+  let I = P.map((p, i) => { const a = N[(i + n - 1) % n], b = N[i], k = d/Math.max(0.35, 1 + a[0]*b[0] + a[1]*b[1]); return [p[0] + (a[0] + b[0])*k, p[1] + (a[1] + b[1])*k]; });
+  /* (at a sharp point, or along an edge shorter than d, the drawn-in line crosses itself: each loop is cut off where it crosses, the larger part kept) */
+  const big = Q => Math.abs(Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0]*q[1] - q[0]*p[1]; }, 0));
+  for(let t = 0, hit = true; hit && t < 12; t++){ hit = false; const m = I.length; for(let i = 0; i < m && !hit; i++) for(let j = i + 2; j < m; j++){ if((j + 1) % m === i) continue; const a = I[i], b = I[i + 1], c = I[j], e = I[(j + 1) % m], ux = b[0] - a[0], uy = b[1] - a[1], vx = e[0] - c[0], vy = e[1] - c[1], D = ux*vy - uy*vx; if(Math.abs(D) < 1e-9) continue;
+      const f = ((c[0] - a[0])*vy - (c[1] - a[1])*vx)/D, k = ((c[0] - a[0])*uy - (c[1] - a[1])*ux)/D; if(f <= 0 || f >= 1 || k <= 0 || k >= 1) continue; const x = [a[0] + ux*f, a[1] + uy*f], A = [x].concat(I.slice(i + 1, j + 1)), B = I.slice(0, i + 1).concat([x], I.slice(j + 1)); I = big(A) > big(B) ? A : B; hit = true; break; } }
+  return I;
+}
 function planShopYardPaint(s, g, h){
   const c = h.court, hex = q => parseInt(q.slice(1), 16), P = c.poly, n = P.length, [mx, my] = c.yard.mid, lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col), edge = _pmix(hex(h.shop.paint[2]), 0xa59c8d, 0.78), stone = 0xbfb6a6, A = 0xc9bfae, B = 0xb0a696;
-  let ar = 0; P.forEach((p, i) => { const q = P[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); const sg = ar > 0 ? 1 : -1, N = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1])/l*sg, (q[0] - p[0])/l*sg]; });
-  const I = P.map((p, i) => { const a = N[(i + n - 1) % n], b = N[i], k = 10/Math.max(0.35, 1 + a[0]*b[0] + a[1]*b[1]); return [p[0] + (a[0] + b[0])*k, p[1] + (a[1] + b[1])*k]; });
+  const I = planInset(P, 10);
   const fill = (Q, col) => { const E = Phaser.Geom.Polygon.Earcut(Q.flat()); for(let i = 0; i < E.length; i += 3) lay([Q[E[i]], Q[E[i + 1]], Q[E[i + 2]]], col); };   // (its outline bows in: quadOn's fan would spill over it)
   fill(P, edge); fill(I, stone); const far = Math.max(...P.map(p => Math.hypot(p[0] - mx, p[1] - my)));
   for(let r = 62, k = 0; r < far; r += 22, k++){ const m = Math.max(12, Math.round(r*Math.PI*2/32)); for(let i = 0; i < m; i++){ const a0 = (i + (k % 2)*0.5)/m*Math.PI*2, a1 = a0 + Math.PI*2/m, g0 = 1.2/r, Q = [[r + 1.2, a0 + g0], [r + 1.2, a1 - g0], [r + 20.8, a1 - g0], [r + 20.8, a0 + g0]].map(([d, a]) => [mx + Math.cos(a)*d, my + Math.sin(a)*d]);
@@ -298475,9 +298550,10 @@ function planCourtPaint(s, g, cs){
   const P = s.route.grid.plan, hex = c => parseInt(c.slice(1), 16);
   for(const h of planHomes(s.route.grid).list){ const c = h.court; if(!c || Math.abs(h.cx - s.camX) > cs + (c.yard ? c.r : 500) || Math.abs(h.cy - s.camY) > cs + (c.yard ? c.r : 500)) continue;
     if(c.yard){ planShopYardPaint(s, g, h); continue; }
-    const m = [0, 1].map(k => c.poly.reduce((t, q) => t + q[k], 0)/c.poly.length), ins = d => c.poly.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1, k = Math.max(0, 1 - d/l*1.25); return [m[0] + (q[0] - m[0])*k, m[1] + (q[1] - m[1])*k]; }), lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col);
+    const m = [0, 1].map(k => c.poly.reduce((t, q) => t + q[k], 0)/c.poly.length), ins = d => c.wrap ? planInset(c.poly, d) : c.poly.map(q => { const l = Math.hypot(q[0] - m[0], q[1] - m[1]) || 1, k = Math.max(0, 1 - d/l*1.25); return [m[0] + (q[0] - m[0])*k, m[1] + (q[1] - m[1])*k]; }), lay = (Q, col) => s.quadOn(g, Q.map(q => s.W(q[0], q[1], 0)), col);
     const edge = _pmix(hex(h.shop.paint[2]), 0x6e6a64, 0.45), stone = _pmix(hex(h.shop.paint[1]), 0xb9b2a4, 0.62), dark = _pmix(hex(h.shop.paint[0]), 0xa49c8e, 0.6);
-    lay(c.poly, edge); const Q = ins(9), [dx, dy] = [c.door[0] + h.e.rv.x*2, c.door[1] + h.e.rv.y*2]; lay(Q, stone);
+    const all = (Q, col) => { if(!c.wrap) return lay(Q, col); const E = Phaser.Geom.Polygon.Earcut(Q.flat()); for(let i = 0; i < E.length; i += 3) lay([Q[E[i]], Q[E[i + 1]], Q[E[i + 2]]], col); };   // (round a corner piece it bows in)
+    all(c.poly, edge); const Q = ins(9), [dx, dy] = [c.door[0] + h.e.rv.x*2, c.door[1] + h.e.rv.y*2]; all(Q, stone);
     /* (the courses: rays from the door, every other one a shade of the walls', and two bands across them) */
     const N = 12, pt = t => { t = ((t % 1) + 1) % 1*Q.length; const i = Math.floor(t) % Q.length, f = t - Math.floor(t), p = Q[i], q = Q[(i + 1) % Q.length]; return [p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f]; };
     const th = q => Math.atan2((q[0] - dx)*h.e.dv.x + (q[1] - dy)*h.e.dv.y, (q[0] - dx)*h.e.rv.x + (q[1] - dy)*h.e.rv.y), rim = []; for(let k = 0; k < 240; k++){ const q = pt(k/240), a = th(q); if(Math.abs(a) < 1.5) rim.push([a, q]); } rim.sort((p, q) => p[0] - q[0]);
@@ -298558,7 +298634,7 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
-      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); out.push(...got);
+      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); planFlatIron(got, b); out.push(...got);
       if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
@@ -298880,8 +298956,8 @@ function planHomeSolidAt(grid, x, y, R){
 const PLAN_HOME_PLANT = { type: "housing", plant: true };
 /* how tall it is there (the x-ray's march): its roof, as hoodShopHeightAt answers a Flats house */
 function planHomeHeightAt(grid, x, y){
-  if(grid && grid.plan) for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ const w = h.wings && planWingAt(h, x, y, 0); if(w) return h.strip && w.roof ? h.strip.z : w.h; }
-  return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { if(h.strip && volBuiltHeight(v, q.a, q.b, 'street', true) > 0) return h.strip.z; let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
+  if(grid && grid.plan) for(const rec of planHomesNear(grid, x, y)) for(const h of rec.homes){ const w = h.wings && planWingAt(h, x, y, 0); if(w) return h.strip && w.roof ? h.strip.top || h.strip.z : w.h; }
+  return planHomeAt(grid, x, y, 0, (h, sh, v, q) => { if(h.strip && volBuiltHeight(v, q.a, q.b, 'street', true) > 0) return h.strip.top || h.strip.z; let z = volBuiltHeight(v, q.a, q.b, 'street', true); if(z === null) return null;
     if(z > 0){ const rz = LIB.roofAt(h.lib, q.a, q.b); if(rz !== null) z = Math.min(z, rz); }
     return z*q.SC*(sh.zs === undefined ? 1.5 : sh.zs); });
 }
