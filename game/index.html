@@ -224120,10 +224120,18 @@ function shiftGangLook(gid, seed){
   const U = Object.assign({}, head || {}, extra || {}, mask || {});
   if(U.rubber) delete U.band;   // (no headband round a pull-over mask)
   const G0 = SHIFT_GANGS[gid];
-  if(G0.coats){ U.glasses = 0x0c0c0e; U.lens = 0x060607; }   // (the hackers: every one in the small black shades)
+  if(G0.coats){ if(rnd() < 0.75){ U.glasses = 0x0c0c0e; U.lens = 0x060607; } else { delete U.glasses; delete U.lens; } }   // (the hackers: most in the small black shades)
   const out = Object.assign({}, L, { shirt: shade(pick(M.shirts)), pants: shade(pick(M.pants)), dress: null, uniform: U });
   /* (a long coat: the hull's dress over the trousers, to the knees (its long one is a gown to the floor), in near-black -- the hackers, SHIFT_GANGS[].coats) */
-  if(G0.coats){ const cc = G0.coats[Math.floor(rnd()*G0.coats.length) % G0.coats.length]; out.dress = { c: cc, dk: _pdk(cc, 0.7) }; out.shirt = { c: cc, dk: _pdk(cc, 0.78), long: true }; }   // (the coat's body and sleeves too: the dress alone read as a skirt under a jumper)
+  /* (the hackers each dressed their own way, Sir, 2027-01-01: "You still are dressing them all the same and some should be in black": a long coat
+     (four in ten -- black the likeliest), a vest over a shirt (three in ten), or a long-sleeved top alone; black, or a dark colour; trousers their own) */
+  if(G0.coats){ const blk = [0x101012, 0x161618], dark = G0.coats, tops = [0x101012, 0x6a6e72, 0x5a1e2a, 0x4a5a3a, 0x23304a, 0xd8d4cc, 0x3a3f46];
+    const u = rnd(), col = a => a[Math.floor(rnd()*a.length) % a.length], cc = rnd() < 0.5 ? col(blk) : col(dark);
+    if(u < 0.4){ out.dress = { c: cc, dk: _pdk(cc, 0.7) }; out.shirt = { c: cc, dk: _pdk(cc, 0.78), long: true }; }   // (the coat's body and sleeves too: the dress alone read as a skirt)
+    else if(u < 0.7){ const t = col(tops); out.shirt = { c: t, dk: _pdk(t, 0.78), long: true }; U.vest = _pcol(cc); }
+    else { const t = rnd() < 0.5 ? col(blk) : col(tops); out.shirt = { c: t, dk: _pdk(t, 0.78), long: true }; }
+    const pc = rnd() < 0.5 ? col(blk) : col([0x2b2d33, 0x23304a, 0x3a3428, 0x3a3f46]); out.pants = _pcol(pc);
+    out.hair = Object.assign({}, out.hair, { style: B.sex === 'f' ? col(['slick', 'bun', 'bob', 'pony']) : col(['slick', 'crop', 'buzz', 'part']) }); }
   const sh = pick(M.shoes); if(sh) out.shoe = Object.assign(_pcol(sh[0]), { kind: 'boot' });   // (boots on all of them: a sneaker takes a bright shop colour of its own, the folk drawer's palette)
   { const mc = o => o && o.c != null ? Object.assign({}, o, { c: shiftGangMute(o.c), dk: _pdk(shiftGangMute(o.c), 0.78) }) : o;
     out.shirt = mc(out.shirt); delete out.shirt.tank; out.pants = mc(out.pants); delete out.pants.shorts; if(out.shoe) out.shoe = mc(out.shoe);
