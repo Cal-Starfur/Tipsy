@@ -7841,6 +7841,16 @@
 ],
 "status": "pending",
 "note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\""
+},
+{
+"id": "kart-memory",
+"title": "Races: the page reloading at the start",
+"spec": "A race start ran the iPad out of memory: every scene kept its own building list after it was sent to the graphics chip.",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (races.md RK40). Held after a start: +226 MB before, +66 after. Waiting on his iPad to confirm.",
+"orig_group": "Robot races"
 }
 ],
 "meta": {
