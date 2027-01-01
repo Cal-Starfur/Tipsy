@@ -569,12 +569,11 @@
 "title": "Pier Plaza and the high-end shops on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there)",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 1: to build -- City map: planned landmarks (by season)",
-"deps": [
-"ul-boardwalk"
-],
-"status": "pending",
+"deps": [],
+"status": "built",
 "orig_group": "City map: planned landmarks (by season)",
-"note": "The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this."
+"note": "The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this. Built 2027-01-01, outside only (PIER PLAZA): the square, six shops, four patios, two car parks; the boutique row's gold awnings and courtyard. The seaside follow-ups still move there with ul-boardwalk.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-960,40780&view=3&free=1"
 },
 {
 "id": "da13",

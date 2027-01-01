@@ -39,8 +39,15 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   that alley. There is a walkway gap to the sand at each street end, and open breaks at the pier, the river mouth and the harbour.
 - **Pier Plaza**: where the pier lands, the Strand gives way to a plaza at the pier's foot, lined with restaurants (patios on the
   boardwalk) and shops, with two parking lots behind them reached from the hoods' street ends.
+  Built 2027-01-01 (`PZ`, the section PIER PLAZA in `game/index.html`, x -1720 to -736, y 37718 to 43634, outside only): the square with its blue
+  waves, compass rose, pelican fountain, arch, gelato stand and busker; Seafoam Tea Bar, Pier End Taffy and Dos Olas Cantina north of it, Windlass
+  Oysters, Sunbrim Hats and Bella Riva Pizzeria south; each row fronts south onto its patio, which opens on the boardwalk; a car park behind each
+  row off the coast street (mouths at y 38750 and 42600). The way from the street to the pier (y 40664, 320 each side) is kept clear.
 - **High-end shops**: the block behind Pier Plaza on University's side. Its fronts are one continuous row of boutiques with gold
   awnings, and a courtyard sits in the middle.
+  Built: the 33 boutiques are `PLAN_SHOPS.luxe`; Goldleaf Row (2027-01-01, `pzRowBuild`, `pzAwning`) gave every front without one a gold awning,
+  clipped trees at the doors and the courtyard its fountain, benches and trees. The row is closed all round, so the courtyard is seen over the roofs
+  and not entered.
 - **Sierra Vista**: drawn from `sierraGeo()`: four grass shelves with retaining walls, the one switchback drive up them, the 15 homes
   (stars), their garages, the Brenta Palladian Estate, the tennis court and the gate round. Its road runs down from the gate to the
   Flats' top street. Map-only: the homes are drawn at the city's house size (1.3); in the game they stay at 1.6, fitted to their

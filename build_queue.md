@@ -59,7 +59,6 @@ graph LR
   josie-m2 --> josie-m3
   josie-m3 --> josie-ring-laps
   josie-ring-laps --> josie-ring-animals
-  ul-boardwalk --> map-pier-plaza
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
   rr-kit --> rr-mall
@@ -452,7 +451,7 @@ graph LR
 - [ ] `sugar-midrise` The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first [docs/city-plan.md]
 
 ## Season 1: to build -- City map: planned landmarks (by season)
-- [ ] `map-pier-plaza` Pier Plaza and the high-end shops on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) (The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this.) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [?] `map-pier-plaza` Pier Plaza and the high-end shops on the west coast below the Flats, as the city plan map lays them (with ul-boardwalk: the seaside follow-ups move there) (The Strand's beach houses, west and south coasts, are built (2026-12-31, planStrand); the pier's plaza is left clear for this. Built 2027-01-01, outside only (PIER PLAZA): the square, six shops, four patios, two car parks; the boutique row's gold awnings and courtyard. The seaside follow-ups still move there with ul-boardwalk.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=-960,40780&view=3&free=1) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Waiting on your decision -- Flats dead space
 - [!] `da13` Sunset Pier, area 13 (an edge of University) (Sir, 2026-12-28: "not sure what area 13 is". It is Sunset Pier, number 13 in the Flats dead-space report; Sir there: "the pier is not part of the flats that will be later work." It already has its deck, the round deck, the Roundhouse Aquarium, the boat landing and Feeding Time. Nothing more is planned; Sir to say if he wants anything else on it.) [docs/state/HANDOFF.md]
