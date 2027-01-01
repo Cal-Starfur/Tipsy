@@ -302807,7 +302807,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
-    rodArm(sh, [LHX, hy, hz], -0.38, [-0.9, sd*0.35, -0.6], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow back and down: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
+    rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
   /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
   const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
@@ -302817,7 +302817,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const tm = thr*MN_THR.all, sh0 = [0, -sd*12.5, zc + 10], G = o.grip && (() => { const v = o.grip.map((q, i) => q - sh0[i]), l = Math.hypot(...v), k = l > 38 ? 38/l : 1; return sh0.map((q, i) => q + v[i]*k); })();
   const hand = !thr ? rim : G ? (tm < MN_THR.grab ? lp(rim, G, Math.sin(tm/MN_THR.grab*Math.PI/2)) : tm < MN_THR.let ? G : lp(G, rim, (tm - MN_THR.let)/(MN_THR.all - MN_THR.let)))
     : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
-  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [-0.8, -sd*0.45, -0.5] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
+  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [0.8, -sd*0.5, -0.3] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
   if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(false); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
   const late = !!S._mnReach;
