@@ -62,11 +62,11 @@ The rule: the mission that unlocks a vehicle is in the hood that houses it, in t
 | | **Site shed**, new, the block beside the Heavy Yard (`plb36847,33545`), its building site on the same block | forklift | Topping Out (forklift's leg) |
 | | a charging depot for lease (the plan's own badges; the Kickstand Works end) | warehouse robot | Number 4 Builds a Winner, re-homed here (`so-warehouse-unlock`) |
 | **Market Dist.** (3) | **Fleet road bays**, new, a commercial block near the south coast (`plb32037,75449`) | delivery pod | Beach Fest at Driftwood Beach Club |
-| **Scooter Row** (4) | **Fleet airstrip**, new, on the east edge lawn (x 110260-113060, y 21161-24639, the Petting farm's site, 648: it moves) with the **fleet hangars** on the block beside it (`plb105818,22700`) | air taxi, delivery plane, cargo drone | Fire Watch (the lookout over Scooter Row, where the High Plateau Traverse ends), Air Mail (to Mirador, the lake and trailhead on the same edge), Lookout Supply (supply runs to that lookout) |
+| **Scooter Row** (4) | **Fleet airport**, site still to choose (Sir, 2027-01-01: the petting farm keeps the east edge lawn it was planned on; queue `fleet-airport`) | air taxi, delivery plane, cargo drone | Fire Watch (the lookout over Scooter Row, where the High Plateau Traverse ends), Air Mail (to Mirador, the lake and trailhead on the same edge), Lookout Supply (supply runs to that lookout) |
 
 Notes and open points:
 - "Mirador Heights" and "the Sierra Palma lookout" are taken as Scooter Row's east hills (Mirador Lake, the trailhead, the bike park, the traverse's lookout over the hood); the old redesign had put Mirador Heights in The Bluffs.
-- The airstrip needs a plane hangar kit (`planeHangar` is named, not built) and a runway; the two planes wait on the flight controller (P9) either way. The air taxi can come first.
+- The fleet airport needs a plane hangar kit (`planeHangar` is named, not built) and a runway; the two planes wait on the flight controller (P9) either way. The air taxi can come first.
 - The season order follows the hoods: Warehouse Dist. 2, Market Dist. 3, Scooter Row 4. Until a hood's season opens its depot stays shut and its vehicle shows "Comes in <hood>'s season" in the Fleet tab (today the generic "a later season", `F.later`).
 - The Heavy Yard being the one hall already built in a later hood is why it stays: its missions move to it.
 

@@ -140,6 +140,14 @@ lattice park outside the plan holds, a landmark park's name, or a `PARK_LANDMARK
 block the roll made a park is housing. They take the park ground (mown lawn, walks, plaza), green on the minimap with a pin and name
 (the lattice's plain park pins under the plan are left out), and a search row each. The site map reads `b.park`.
 
+Each is dressed (THE PLAN'S PARKS, DRESSED: `pkOf(b)`, one seeded layout a park, kept on the block). A centrepiece on the plaza by its name
+(`PK_NAMED`) or its hood (`PK_HOODS`: theme, palms, greens, blooms, centrepieces, places); one to six places on the lawn by its size, each with
+a path from the nearest walk; then benches, lamps, bins, beds, trees and shrubs on what is left. The plaza takes its size from the centrepiece
+with 92 clear round it (`PK_CLR`). A walk ends only where there is pavement outside it. Where the block's middle is off the lawn or hard on
+its edge, the park's middle is the deepest place in it. Nothing tall stands just in front of a centrepiece or a place. Solid: `pkSolidAt`.
+Gantry Cemetery, the gaps, the edge lands and the fairgrounds are not dressed here. A mission put in a park clears its own ground: leave
+`pkOf` null for that block, or drop the pieces it stands on.
+
 ## SP15 The river's branch (Sir, 2026-12-17: "can we add another branch to the river here?")
 `RIVER_BRANCH`, traced off his line on the site map: from one of the river's own points, (19.99, 14.15) -- the confluence -- south-west
 across Warehouse Dist. and Meridian Hts. to the city's west edge at (0, 22.4), leaving straight along its row. `riverCourses()` is every
@@ -345,6 +353,11 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   (`PLAN_WING`, `planCornerWings`, `planWingDraw`). A shop facing out over a corner fills the wedge each side of it with a wing of its own building, cut to the gap: its front on the
   street line to its neighbour's, its walls against theirs, in its paint, cornice, band and board, its trade on the board. ONE BUILDING (Sir: "the roof of the new pieces don't match the original piece ... it should [be] unifying with the original build"): the wing takes the kit's own roof (`PLAN_SHOPS.roof`: height, deck colour, cornice), at its full height with floors of sashes over a tall one, and no coping where the two roofs meet (`ROOF_JOIN`). Three looks (striped awning,
   lamps, painted panel). Where there is no wedge its bare side is dressed as a shopfront (`skin`). Wings are solid, x-rayed, mapped and ordered with the shops (`h.wings`).
+- **The fill kit (2026-12-31; Sir, a bare block end beside a sushi bar circled: "This shop should fill this space"; two corner shops jammed into one end: "a jumble mess")**
+  (`PLAN_FILL`, `planShopFills`). A shop with bare ground beside or behind it grows to fill it, whatever its shape: a wedge's tip, a narrow block's whole end, right through to the
+  street behind. The ground is cut by the block's edge, then by each neighbour's wall; every edge on a street is a shopfront, a sharp corner between two is cut off for a door, the roof
+  is the shop's own. Never over a lot kept for something else, the kerb, or the ground before another shop's front (`walk`). Two corner shops at one end: the gap between them is filled
+  out to the street, one straight front with a door at each corner. `node tools/review/shop_gaps.js` counts what is still bare.
 - **The corner's forecourt (2026-12-31; Sir, the bare triangle before the door circled: "Each should also work out a way to do something with the corner that is showing")**
   (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
   courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The
