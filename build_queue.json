@@ -7622,8 +7622,9 @@
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "pending",
-"note": "Free on the ground; being built next."
+"status": "built",
+"note": "Larkspur Theatre, Fernhollow Botanic Garden, Ironwright Hall, Harefield Sports Hall; dorms Thistledown, Kestrel House, Juniper Row. Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); docs/city-plan.md lists each with its spot.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=10397,42539&view=3&free=1"
 },
 {
 "id": "civ-midrises-rest",
@@ -7631,8 +7632,9 @@
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "pending",
-"note": "Free on the ground; being built next."
+"status": "built",
+"note": "Eleven: Paloma Arms, Casa Limonero, Cooperage Lofts, Mizzen Row, The Packet, The Almoners, Prisma, Copperbeech, Semaphore House, Switchback Terrace, Cormorant House. Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); docs/city-plan.md lists each with its spot.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=26802,47397&view=3&free=1"
 },
 {
 "id": "civ-meridian-apartments",
@@ -7640,21 +7642,23 @@
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "pending",
-"note": "Free on the ground; being built next."
+"status": "built",
+"note": "The Breakers, The Heronry, The Gateway, Orchard Square, Terracine, The Pebbles, The Car Barn. Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); docs/city-plan.md lists each with its spot.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=23082,66343&view=3&free=1"
 },
 {
 "id": "civ-police-rest",
-"title": "Little Harbor police (plb67332,62056), Meridian police (plb15536,71611), and the other hoods' fire, police and post offices on empty frontages",
+"title": "Police stations: Little Harbor (plb67332,62056), Meridian Hts. (plb15536,71611), Warehouse Dist. (a plot on plb38194,41113)",
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "pending",
-"note": "Free on the ground; being built next."
+"status": "built",
+"note": "Harbor Police, Meridian Heights Police, Warehouse District Police. Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); docs/city-plan.md lists each with its spot.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=68048,62690&view=3&free=1"
 },
 {
 "id": "civ-depot-blocks",
-"title": "Market hall plb28972,67823 and mid-rise plb93648,68628",
+"title": "Market hall plb28972,67823 and mid-rises plb93648,68628, plb50583,67952, plb96658,70372, plb92088,35376",
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
@@ -7682,6 +7686,15 @@
 "status": "done",
 "note": "Built 2027-01-01: made-up trees, lamps, shop rows and hills out; schools, Flats blocks, crossings, bike lanes, roundabout islands, each hood's own street trees in.",
 "orig_group": "Robot races"
+},
+{
+"id": "civ-stations-rest",
+"title": "The other hoods' stations: fire (every hood but Sugar Hill and the Flats), police (Market, Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs), post (every hood but Meridian)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "blocked",
+"note": "Waiting on Sir: the frontages the map gives them are homes' yards, alleys or too shallow; each needs a site of its own or a shop's place."
 }
 ],
 "meta": {
