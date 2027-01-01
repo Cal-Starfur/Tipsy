@@ -7286,8 +7286,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 5 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 5 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01: Fold Farm, on the plateau."
 },
 {
 "id": "hills-tarn-cabins",
@@ -7295,8 +7295,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 6 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 6 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01: six cabins round the west tarn."
 },
 {
 "id": "hills-ghost-town",
@@ -7304,8 +7304,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 7 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 7 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01: Seam Town, a block and a half north-west of the mine's west entrance."
 },
 {
 "id": "hills-monastery",
@@ -7313,8 +7313,8 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 8 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 8 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. Built 2027-01-01: on the plateau east of the mine."
 },
 {
 "id": "mt-mine-side",

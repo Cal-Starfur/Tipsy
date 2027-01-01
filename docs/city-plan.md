@@ -86,10 +86,10 @@ Eight more places up on the hills ("some can even be remote also they can includ
 - **Built**: High Plateau Ranch: a big ranch house, a red barn, a windmill, corrals, cattle and horses on open grass.
 - **Built**: Timberline: a hill neighbourhood (20 or more houses, a road up) on the north range between the Palma and Mirador trails: log cabins and A-frames in pine woods, gravel lanes, stone chimneys.
 - **Built** as Skyline Terraces: a hill neighbourhood (22 houses) of low glass and concrete homes with pools. Planned as Bluffs Terraces on the east foothills above The Bluffs; those are flat, so it is on the north range.
-- Sheep farm: a stone farmhouse, drystone walls, a shearing shed, the flock on the plateau.
-- Tarn cabins: five or six off-grid cabins round a mountain lake, docks, canoes, solar panels.
-- Miners' ghost town by the Old Seam Mine: a leaning saloon, an assay office, one house still lived in.
-- Hilltop monastery: a bell tower, a cloister garden, beehives.
+- **Built** as Fold Farm: a stone farmhouse, drystone walls, a shearing shed, the flock on the plateau.
+- **Built**: Tarn cabins: six off-grid cabins round the west tarn, docks, canoes, solar panels.
+- **Built** as Seam Town: a miners' ghost town a block and a half north-west of the Old Seam Mine's west entrance: a leaning saloon, an assay office, one house still lived in.
+- **Built**: Hilltop monastery: a bell tower, a cloister garden, beehives.
 
 ## The edge lands (Sir, 2026-12-26)
 
