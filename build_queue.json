@@ -7831,18 +7831,19 @@
 ],
 "status": "built",
 "note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg Hill and 3D ride built: about 83 s, Junie Vance 8,500, the frosted goggles.",
-"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=54336,-25370&view=3&free=1"
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=54160,-24520&view=3&free=1"
 },
 {
 "id": "bike-run-oldtown",
 "title": "THE OLD FLUME, Old Town: The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma. The broken trestle: the middle is gone, and he jumps it. Champion Cruz Hadley",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 98 s, Cruz Hadley 7,500, the dented flume lantern.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=60560,-24720&view=3&free=1"
 },
 {
 "id": "bike-run-palm",
