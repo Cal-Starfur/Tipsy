@@ -760,6 +760,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'campus-radio': 'Campus Radio',
   'honeymoon-suite': 'Honeymoon Suite',
   'center-ring': 'Center Ring',
+  thunderhead: 'THUNDERHEAD',
   'dorm-drill': 'Dorm Drill',
   'vet-school': 'Vet School',
   'showtime': 'Showtime',

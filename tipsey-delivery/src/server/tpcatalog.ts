@@ -293,6 +293,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'caldwells-yard': {bestMax: 1, completeAt: 1},
   'honeymoon-suite': {bestMax: 1, completeAt: 1},
   'center-ring': {bestMax: 1, completeAt: 1},
+  thunderhead: {bestMax: 1, completeAt: 1},
   'dorm-drill': {bestMax: 1, completeAt: 1},
   'vet-school': {bestMax: 1, completeAt: 1},
   'showtime': {bestMax: 1, completeAt: 1},
