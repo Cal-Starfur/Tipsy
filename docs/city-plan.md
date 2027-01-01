@@ -77,15 +77,15 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Range Lakes Trail** (built 2026-12-28): from The Bluffs' east edge street (y 44400) over the east band's trail to the range's middle lake and round it, south to the third and round that, down to a lookout over Palm Gardens (118900, 76300).
   The whole-city map now runs to x 42.2 and y -8.4 blocks, so the range's lakes and the plateau show.
 
-- **Hill neighbourhoods on the north range** (`HILL_ROADS`, built 2026-12-31): Golden Steps (x 57000-71500, in at x 60600), Mirador Heights (x 99000-113100, in at x 100096), Orchard Rise (x 108800-127300, in at x 108800), and (2027-01-01) Timberline (x 81000-93300, in at x 90200): log cabins and A-frames in the pines, south of Mirador Creek, its lane running west first and east along the top to just short of the Old Seam Mine. The stables, vineyard and amphitheatre lawns stay south of y -2000 there and leave the road at x 60390-60810 open.
+- **Hill neighbourhoods on the north range** (`HILL_ROADS`, built 2026-12-31): Golden Steps (x 57000-71500, in at x 60600), Mirador Heights (x 99000-113100, in at x 100096), Orchard Rise (x 108800-127300, in at x 108800), and (2027-01-01) Timberline (x 81000-93300, in at x 90200): log cabins and A-frames in the pines, south of Mirador Creek, its lane running west first and east along the top to just short of the Old Seam Mine; and Skyline Terraces (x 35700-48900, in at x 48900 between the scout camp and the Ferris Climb trailhead): glass and concrete, a pool on every terrace, over Sugar Hill. The stables, vineyard and amphitheatre lawns stay south of y -2000 there and leave the road at x 60390-60810 open.
 
 ## Hill and remote places (Sir, 2027-01-01)
 
 Eight more places up on the hills ("some can even be remote also they can include fire watch stations and ranches"), in build order; each is a node in `build_queue.json` (`hills-*`):
 - **Built**: Fire watch stations: four lookout towers along the high plateau, each in sight of the next, each with a ranger's cabin, water tank and helipad, a dirt track in off the trails.
 - **Built**: High Plateau Ranch: a big ranch house, a red barn, a windmill, corrals, cattle and horses on open grass.
-- Timberline: a hill neighbourhood (20 or more houses, a road up) on the north range between the Palma and Mirador trails: log cabins and A-frames in pine woods, gravel lanes, stone chimneys.
-- Bluffs Terraces: a hill neighbourhood (20 or more houses) on the east foothills above The Bluffs: low glass and concrete homes cut into the slope, with pools.
+- **Built**: Timberline: a hill neighbourhood (20 or more houses, a road up) on the north range between the Palma and Mirador trails: log cabins and A-frames in pine woods, gravel lanes, stone chimneys.
+- **Built** as Skyline Terraces: a hill neighbourhood (22 houses) of low glass and concrete homes with pools. Planned as Bluffs Terraces on the east foothills above The Bluffs; those are flat, so it is on the north range.
 - Sheep farm: a stone farmhouse, drystone walls, a shearing shed, the flock on the plateau.
 - Tarn cabins: five or six off-grid cabins round a mountain lake, docks, canoes, solar panels.
 - Miners' ghost town by the Old Seam Mine: a leaning saloon, an assay office, one house still lived in.

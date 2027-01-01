@@ -7240,7 +7240,7 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 1 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
 },
 {
@@ -7249,7 +7249,7 @@
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
+"status": "built",
 "note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 2 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
 },
 {
@@ -7263,12 +7263,12 @@
 },
 {
 "id": "hills-bluffs-terraces",
-"title": "Bluffs Terraces: a hill neighbourhood (20 or more houses) on the east foothills above The Bluffs: low glass and concrete homes cut into the slope, with pools",
+"title": "Skyline Terraces (planned as Bluffs Terraces): a hill neighbourhood of 22 low glass and concrete homes, a pool on every terrace",
 "spec": "docs/city-plan.md (Hill and remote places), docs/kits/library.md",
 "group": "Hills -- communities and remote places",
 "deps": [],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 4 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+"status": "built",
+"note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 4 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out. BUILT 2027-01-01 as Skyline Terraces on the north range over Sugar Hill (x 35700-48900), its road in between the scout camp and the Ferris Climb trailhead: the east foothills above The Bluffs are flat, and a hill neighbourhood has to be on a real hill."
 },
 {
 "id": "hills-sheepfarm",
