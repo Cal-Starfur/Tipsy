@@ -222169,11 +222169,23 @@ const WILD_TOWN = {
   r: { raccoon: 12, possum: 11, coyote: 15, deer: 20, buck: 21, cat: 10, rabbit: 8 },   // (body radius, for what's solid: twkBlocked)
   run: 3.2, shy: { raccoon: 230, possum: 200, coyote: 320, deer: 380, buck: 360, rabbit: 260 }, calm: 750, near: 3200, car: 46, pts: 9
 };
+/* THE REST OF THE CRITTERS (Sir, 2027-01-01: "I want to put all the critters into the world where they would be naturally" -- "Yes"): the gangs'
+   critters (SEC_CAST_DRAW, drawn in the town by secWorld, side on the way each goes) in WILD_TOWN too, each where it would be and at its own
+   hours (A.hours: 'night', 'day' or 'any'): rats by the street's bins and skunks in Sunset Terrace's yards at night; squirrels in the parks by
+   day; owls by the hill sites and Timberline's cabins at night; gophers, geese and jackrabbits on the golf course, jackrabbits in the vineyard,
+   by day; sea lions out on the harbour's fingers, otters by its rocks, crabs on the beach, all day. ws: each one's size (the feeds' s, in
+   world units); fly: goes up when it takes fright (z climbs, fly.up a ms) and over what is solid */
+Object.assign(WILD_TOWN.v, { rat: 0.05, skunk: 0.02, squirrel: 0.06, owl: 0.02, gopher: 0.03, goose: 0.025, jackrabbit: 0.05, sealion: 0.015, otter: 0.03, crab: 0.02 });
+Object.assign(WILD_TOWN.r, { rat: 6, skunk: 10, squirrel: 6, owl: 8, gopher: 6, goose: 10, jackrabbit: 8, sealion: 22, otter: 10, crab: 5 });
+Object.assign(WILD_TOWN.shy, { rat: 160, skunk: 150, squirrel: 200, owl: 220, gopher: 180, goose: 170, jackrabbit: 300, sealion: 140, otter: 200, crab: 90 });
+WILD_TOWN.ws = { rat: 34, skunk: 52, squirrel: 38, owl: 44, gopher: 34, goose: 64, jackrabbit: 58, sealion: 118, otter: 56, crab: 26 };
+WILD_TOWN.fly = { owl: { up: 0.12, max: 260 }, goose: { up: 0.06, max: 140 } };
 let _wildTown = null;
 /* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
    the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
 function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
 function wildTownHourIn(kind, A){
+  if(A && A.hours){ const L = nightLevel(); return A.hours === 'any' ? true : A.hours === 'night' ? L >= 0.5 : L < 0.5; }   // (the rest of the critters: their own hours)
   if(A && A.day) return true;   // (out on the mountain trails, the deer and the rabbits are about by day: MT_WILD)
   const L = nightLevel(); if(kind !== 'deer' && kind !== 'buck') return L >= 0.5;
   if(L > 0) return true;   // (deer: the night, and two hours either side of it)
@@ -222209,6 +222221,21 @@ function wildTownPlan(scene){
   for(let i = 0; i < HOUSE_WALKINS.length; i += 7){ const h = HOUSE_WALKINS[i], L = landmarkLabWorld(h.name), ent = LIB.get(h.name); if(!L || !ent) continue;
     const c = L(220, -300); if(!c || !isFinite(c.x)) continue;   // (round the house: its yard behind, as HOUSE_YARD's pieces are, its sides, the walk before it)
     patch((i/7) % 2 ? 'possum' : 'raccoon', c.x, c.y, 600); }
+  /* THE REST OF THE CRITTERS, each at home (hours on A.hours) */
+  const home = (kind, x, y, R, hours) => { const n0 = out.length; if(isFinite(x) && isFinite(y)) patch(kind, x, y, R); for(let i = n0; i < out.length; i++){ out[i].hours = hours; out[i].sec = true; } };
+  const G = W.grid;
+  try { const F = plFurniture(G).list.filter(f => f.type === 'bin'); for(let i = 0; i < F.length; i += 9) home('rat', F[i].wx, F[i].wy, 160, 'night'); } catch(e){}
+  try { const H = planHomes(G).list; let k = 0; for(const h of H){ const a = (h.u && h.u.w || 200)/2, x = h.ux + h.e.dv.x*a - h.e.rv.x*80, y = h.uy + h.e.dv.y*a - h.e.rv.y*80, hd = hoodAtWorld(x, y);
+      if(hd && hd.n === 'Sunset Terrace' && (k++ % 10 === 0)) home('skunk', x, y, 280, 'night'); } } catch(e){}
+  try { const PK = pkParks(); for(let i = 0; i < PK.length; i++){ const b = PK[i], K = pkOf(b), big = /Quad|Bell Tower/.test(b.park && b.park.name || ''); if(i % 2 && !big) continue;
+      home('squirrel', K.x, K.y, Math.min(520, (K.R || 400)*0.7), 'day'); if(big) home('squirrel', K.x + 120, K.y - 90, 360, 'day'); } } catch(e){}
+  try { if(typeof HS_SITES !== 'undefined') for(const h of HS_SITES) home('owl', h.x + 160, h.y + 120, 300, 'night');
+    const TL = hillRoadPlans(G).find(q => q.id === 'timberline' || q.name === 'Timberline'); if(TL) TL.houses.forEach((h, i) => { if(i % 4 === 0) home('owl', (h.x0 + h.x1)/2, h.yBack, 240, 'night'); }); } catch(e){}
+  try { for(const [id, S] of Object.entries(GOLF.sites)) S.holes.forEach((hl, i) => { const m = hl.P[Math.floor(hl.P.length/2)];
+      home(i % 2 ? 'jackrabbit' : 'gopher', m[0], m[1] - 130, 260, 'day'); if(id === 'golfpond' && hl.green) home('goose', hl.green[0] - 200, hl.green[1], 260, 'day'); }); } catch(e){}
+  try { const V = EDGE_SITES.find(e => e.id === 'vineyard'); if(V) for(const f of [0.25, 0.6, 0.85]) home('jackrabbit', V.x0 + (V.x1 - V.x0)*f, (V.y0 + EDGE.y1)/2, 320, 'day'); } catch(e){}
+  try { const HG = harborGeo(); HG.fingers.forEach((f, i) => { if(i % 2 === 0) home('sealion', f.x0 + 30, f.y1 - 20, 90, 'any'); }); (HG.rocks || []).slice(0, 4).forEach(r => home('otter', r.x, r.y, (r.r || 60) + 80, 'any')); } catch(e){}
+  try { const B = beachGeoOf(G); for(const f of [0.2, 0.45, 0.7, 0.9]){ const x = B.xSea + (B.xIn - B.xSea)*0.35, y = B.yTop + (B.ySouth - B.yTop)*f; home('crab', x, y, 260, 'any'); } } catch(e){}
   return (_wildTown = out);
 }
 function wildTownStep(scene, A, dt, t){
@@ -222229,6 +222256,7 @@ function wildTownStep(scene, A, dt, t){
     if(e < CARC.wid/2 + C.car + 30){ vx = ex/e; vy = ey/e; sp = Math.max(sp, C.v[A.kind]*2); } }
   /* round what's solid: the way it wants, or turned a little each side, or it gives up that point */
   const step = sp*Math.min(dt, 80), base = Math.atan2(vy, vx);
+  if(A.flee && WILD_TOWN.fly && WILD_TOWN.fly[A.kind]){ A.x += Math.cos(base)*step; A.y += Math.sin(base)*step; A.th = base; A.mv = true; A.ph += step; return; }   // (a flier: up and over)
   for(const da of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]){ const a = base + da, nx = A.x + Math.cos(a)*step, ny = A.y + Math.sin(a)*step;
     if(ok(nx, ny)){ A.x = nx; A.y = ny; A.th = a; A.mv = true; A.ph += step; return; } }
   A.mv = false; A.tgt = null; A.wait = 600;
@@ -222245,6 +222273,12 @@ function wildTownQueue(scene, t, queuePerson, layerFor){
     if(!A.on) continue;
     wildTownStep(scene, A, dt, now);
     if(!seen) continue;
+    if(A.sec){   /* (the rest of the critters: the feeds' drawer, side on the way it goes; a flier climbing while it flees) */
+      const F = WILD_TOWN.fly[A.kind]; A.z = F ? (A.flee ? Math.min(F.max, (A.z || 0) + F.up*dt) : Math.max(0, (A.z || 0) - F.up*dt)) : 0;
+      const x = A.x, y = A.y, zz = z + (A.z || 0), th = A.th, kind = A.kind, mv = A.mv, fl = A.flee;
+      queuePerson(x, y, (g, tt) => { const T = tt || now, P0 = scene.W(x, y, zz), P1 = scene.W(x + Math.cos(th)*10, y + Math.sin(th)*10, zz);
+        secWorld(scene, layerFor(x, y), kind, P0, WILD_TOWN.ws[kind]*scene.K, P1.x - P0.x >= 0 ? 1 : -1, mv || (F && zz > z + 2) ? { pose: 'run', ph: T*(fl ? 0.02 : 0.01) } : {}); });
+      continue; }
     const LC = WILD_TOWN.looks || (WILD_TOWN.looks = {}), look = LC[A.kind] || (LC[A.kind] = wildLookOf(A.kind)); if(!look) continue;   // (true to size: the feeds' are scaled up to read on a camera)
     const x = A.x, y = A.y, th = A.th, legK = Math.sqrt(Math.max(1, look.B.leg || 1)), ph = now*(A.flee ? 0.03 : 0.012)/legK;
     queuePerson(x, y, (g, tt) => scene.drawDogHull(layerFor(x, y), x, y, z, th, look, { t: tt || now, walkPhase: A.mv ? ph : 0, walkAmt: A.mv ? 1 : 0,
