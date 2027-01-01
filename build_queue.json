@@ -7745,9 +7745,21 @@
 "title": "Dead Air: the hackers themselves in the 3D yard (at the van's open door at their screens, and driving it off at six)",
 "spec": "follow-up of dead-air (the gang is drawn in 2D: SHIFT_GANGS.hackers)",
 "group": "Night Watch shifts in the new hoods",
-"deps": ["dead-air"],
+"deps": [
+"dead-air"
+],
 "status": "pending",
 "note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
+},
+{
+"id": "kart-far-town",
+"title": "Races: the town stands out to the horizon",
+"spec": "Every street race draws the city's own homes, shops, landmarks, civic buildings, parks and trees as far as 7400 from the road (they stopped at 2600 and the ground went on bare).",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (races.md RK39).",
+"orig_group": "Robot races"
 }
 ],
 "meta": {
