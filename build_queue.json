@@ -1349,11 +1349,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-quarry",
@@ -1361,11 +1361,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-mirador-trailhead",
@@ -1373,11 +1373,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "plan-parks",
@@ -1395,11 +1395,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-hang-gliding",
@@ -1443,11 +1443,11 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-apiary",

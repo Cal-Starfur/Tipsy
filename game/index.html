@@ -2539,6 +2539,7 @@ function sliceCellAt(x, y){
     const d = sliceBlockDist(b, x, y); if(d > S.reach) continue;
     if(d < bd){ bd = d; best = b; }
     if(d < od && sliceCellOpen(b.c.gc, b.c.gr)){ od = d; open = b; } }
+  if(x > EE.street && WORLDGEN_COAST){ const e = edgeEastCell(x, y); if(e) return e; }   // (the east edge's lots, likewise)
   if(y < -ROAD_HALF && WORLDGEN_COAST){ const e = edgeSiteCell(x, y); if(e) return e; }   // (an edge land's site is one place, with the street at its gate)
   if(!best) return sq;
   return bd <= SIDEWALK_W || !open ? best.c : open.c;
@@ -7023,7 +7024,7 @@ function fleetPlanKerbCuts(P, kerbs){
 }
 /* one drive's mouth, from kerb point pA to pB, on whichever kerb line it stands (the fleet's yard, the drive-in's gates) */
 /* the driveways and gates that drop the plan's kerb: { at(u, v): u along, v out from the block's side (SIDEWALK_W: the kerb), n out, e along, w half its width } */
-function plDrives(P){ return diDrives().concat(fairDrives(P)); }
+function plDrives(P){ return diDrives().concat(fairDrives(P), edgeEastDrives()); }
 function plDriveCut(kerbs, pA, pB){
       for(const K of kerbs){ if(Math.min(pA[0], pB[0]) < K.bb[0] - 60 || Math.max(pA[0], pB[0]) > K.bb[2] + 60 || Math.min(pA[1], pB[1]) < K.bb[1] - 60 || Math.max(pA[1], pB[1]) > K.bb[3] + 60) continue;
         const M = K.pts.length;
@@ -8253,6 +8254,7 @@ const VAN_PAINT = {
             { body: 0x3f8a5a, band: 0xf2f3f1 }],
   shuttle: [{ body: 0xf2f3f1, band: 0x2e6fb0 }, { body: 0xf2f3f1, band: 0x3f8a5a }, { body: 0xf2f3f1, band: 0x21a3b5 },
             { body: 0x2e3a56, band: 0xe8b54a }, { body: 0xd9dde0, band: 0xc8352e }],
+  school:  [{ body: 0xf2b52c, band: 0x2f2b28 }],
   icecream:[{ body: 0xf6f2e8, band: 0xe98fb0, accent: 0x8fd3c0 }, { body: 0xf6f2e8, band: 0x8fd3c0, accent: 0xe98fb0 },
             { body: 0x9cc4e4, band: 0xf6f2e8, accent: 0xe98fb0 }, { body: 0xe98fb0, band: 0xf6f2e8, accent: 0x8fd3c0 }],
   fry:     [{ body: 0x1f6fb2, band: 0xf4f1e6, accent: 0xf2c230 }],   // (Pier Fry's fish-and-chips truck: FOLLOW-UPS)
@@ -8287,6 +8289,7 @@ const VAN_KINDS = {
   hiroofvan:     { len: 250, v: { roofH: 156, winH: 126, hoodLen: 50, hoodH: 72, hoodF: 62, wheelA: [-0.62, 0.66] }, pal: "fleet", add: ["band"] },
   minibus:       { len: 292, wid: 94, v: { roofH: 150, winH: 132, hoodLen: 42, wheelA: [-0.6, 0.68] }, pal: "shuttle", slide: false, rear: "bus",
                    band: [62, 70], add: ["band", "busDoor", "busWindows", "roofAC"] },
+  schoolbus:     { len: 320, wid: 96, v: { roofH: 152, winH: 132, hoodLen: 50, wheelA: [-0.6, 0.68] }, pal: "school", slide: false, rear: "bus", band: [62, 68], add: ["band", "busDoor", "busWindows"] },   // (the minibus in a school's yellow: the petting farm's)
   icecreamtruck: { len: 240, v: { roofH: 144, hoodLen: 30, rake: 12, hoodH: 74, hoodF: 64, pillar: 30 }, pal: "icecream", slide: false, rear: "door",
                    band: [56, 64], word: "ICE CREAM", add: ["band", "serve", "awning", "coneSign", "cone"] },
   tacotruck:     { len: 270, v: { roofH: 160, hoodLen: 26, rake: 8, hoodH: 76, hoodF: 66, pillar: 30 }, pal: "taco", slide: false, rear: "door",
@@ -12684,7 +12687,8 @@ function owSplashCheck(scene, ow, D){
   const wY = Math.abs(hy) > 0.05 && harborWaterAt(ow.px, ow.py + Math.sign(hy)*reach, ds);
   const vN = wX && wY ? sp : wX ? Math.abs(hx)*sp : wY ? Math.abs(hy)*sp : sp*0.7;
   if(vN < OW_SPLASH.minV) return false;
-  owSplashStart(scene, ow, hx, hy, sp);
+  const ew = edWaterAt(ow.px + hx*reach, ow.py + hy*reach);   // (a pool sunk below its rim: the east edge's k.water)
+  owSplashStart(scene, ow, hx, hy, sp, ew ? { fallZ: -ew.water.z, fallMs: 320, wz: ew.water.z } : null);
   return true;
 }
 function owSplashStart(scene, ow, hx, hy, sp, opt){
@@ -12710,7 +12714,7 @@ function owSplashStart(scene, ow, hx, hy, sp, opt){
                 ix, iy, reach, hide: false, drops: [], fallZ: opt && opt.fallZ, fallMs: opt && opt.fallMs, wz: (opt && opt.wz) || 0 };
   ow.splashZ = 0;
   scene.tipCause = "splash";
-  scene.tipTow = WORLDGEN_COAST && !!ncLakeAt(ix, iy);   // (Sir, 2026-12-28: into the east range's lakes -- out in the hills, no dock to fish him off: towed in for repairs, as off the plateau's edge)
+  scene.tipTow = WORLDGEN_COAST && !!(ncLakeAt(ix, iy) || edWaterAt(ix, iy));   // (Sir, 2026-12-28: into the east range's lakes -- out in the hills, no dock to fish him off: towed in for repairs, as off the plateau's edge)
   scene.spilled = true;            // the cargo goes down with him
   owTip(scene, (hx - hy) >= 0 ? 1 : -1);   // the card, the Continue arm (at the dry point), the hold
 }
@@ -13652,7 +13656,7 @@ function owStep(scene, dt){
                             (harborBlocks(x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // PELICAN HARBOR: the water and the harbor building (flying: over the water)
                             (nssBlocked(W.grid, x, y, D.botR) ? OW_CURB_BLOCK : null) ||   // NORTH SUNSET SHORE's houses
                             (beachBlocks(ow, W.grid, x, y, D.botR) && !(FP.fly && _overWater(x, y)) ? OW_CURB_BLOCK : null) ||   // the beach: the sea, the pier's rails, the dunes, the lifeguard stations
-                            (WORLDGEN_COAST && !FP.fly && ncLakeAt(x, y) ? OW_CURB_BLOCK : null) ||   // (Sir, 2026-12-28: "can tipsey fall into the lake?") the east range's lakes: the shore a kerb at a crawl, in at speed (owSplashCheck: oceanWaterAt holds them)
+                            (WORLDGEN_COAST && !FP.fly && (ncLakeAt(x, y) || edWaterAt(x, y)) ? OW_CURB_BLOCK : null) ||   // (Sir, 2026-12-28: "can tipsey fall into the lake?") the east range's lakes: the shore a kerb at a crawl, in at speed (owSplashCheck: oceanWaterAt holds them)
                             (!(FP.fly && flyFoothillCorridor(x, y)) && (owNorthEdgeBlocks(W, x + (ox||0), y + (oy||0)) || owNorthEdgeBlocks(W, x, y)) ? OW_CURB_BLOCK : null);   // the foothills past the north rim (his centre too: on a slanted trail edge the corner probe alone let him slip off onto the hill's foot -- Sir, 2026-12-02: "if I go off trail sometimes it jumps my position") (a flyer: over the Flats' stretch of them, flyFoothillCorridor)
   /* A STEERED VEHICLE'S BODY (fleetBody): the capsule along its centre line, a disc of its half-width at every point of it */
   const _fb = SV || (FLEET[fleetCur()] && FLEET[fleetCur()].cls === "walk") ? fleetBody() : null, _tr = SV && SV.trail && !SEMT.bob ? owTrailer(ow, SV) : null;
@@ -25423,7 +25427,7 @@ function oceanWaterAt(grid, x, y){
   if(!WORLDGEN_COAST || !grid) return false;
   const G = beachGeoOf(grid);
   if(y <= G.yTop) return false;                       // the harbor's own water (harborWaterAt)
-  if(ncLagoonWet(grid, x, y) || ncLakeAt(x, y) || riverWaterAt(grid, x, y)) return true;  // (Driftwood Lagoon, the east range's lakes, THE PALMA RIVER)
+  if(ncLagoonWet(grid, x, y) || ncLakeAt(x, y) || riverWaterAt(grid, x, y) || edWaterAt(x, y)) return true;  // (the old quarry's pool: edWaterAt; Driftwood Lagoon, the east range's lakes, THE PALMA RIVER)
   if(!seaPast(grid, x, y) || ncIsleAt(x, y)) return false;   // (the natural waterline and the islands: THE NATURAL COAST)
   return !beachOnPier(grid, x, y);
 }
@@ -206446,7 +206450,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
     splitAt(it){ return houseSplitAt(it); },
-    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed, kitPlanter, pathRun }); },
+    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed, kitPlanter, kitCrate, kitHeap, pathRun }); },
     yardKit(g, G, k, fn){
       if(!ctx) ctx = makeCtx2Phaser();
       K = k || 1; SC = 1; ZSCALE = 1; MIRROR = 0; BOFF = 0; AOFF = 0; SEE = false; FLANK_RIGHT = true; SHOP_SLOT = { G };
@@ -241207,6 +241211,7 @@ class WorldScene extends Phaser.Scene {
     if(WORLDGEN_COAST){ miradorGround(this, g, onScreen); yield;   // MIRADOR HEIGHTS' road up the hills, its drives and pads (each a step of its own: together one tile's step held a frame 50 ms)
       fhGround(this, g, onScreen); yield;                          // THE FOOTHILL TRAILS
       hsGround(this, g); yield; }                                  // THE HILL AND REMOTE PLACES' yards, lanes and pads
+    edgeEastLate(this, g);                  // THE EAST EDGE's sites: their drives in over the pavement (EDGE_EAST)
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
     yield;
     this.hillShadeGround(g, onScreen);      // THE HILLS DRAWN: the slopes shaded away from the light, lit toward it (HILL_SHADE)
@@ -289173,7 +289178,7 @@ function eastLandGeo(grid){
     const r = 1 - Math.abs(fbm(u/1.45, v/1.45, 51, 4));
     return h + top*m*(0.95*(0.7 + 0.3*m)*(0.5 + 0.5*r*r) + 0.04*fbm(u/2.6, v/2.6, 61, 3));
   };
-  return (_eastLand = { grid, cX1, coastY, z, knoll });
+  return (_eastLand = { grid, cX1, coastY, z: (x, y) => { const f = edgeEastFlat(x, y), h = f > 0 ? z(x, y) : 0; return h > 0 ? h*f : h; }, knoll });   // (laid flat in the east edge's lots: EDGE_EAST)
 }
 function mapTerrain(grid){
   const key = grid.cols + "x" + grid.rows;
@@ -294832,6 +294837,12 @@ function edgeNotchToe(x, plain, wob){
     const t = d/EDGE.ease, e = t*t*(3 - 2*t); out = Math.min(out, at + (plain - at)*e); }
   return out; }
 function edgeSiteAt(x, y, m){ m = m || 0; if(!STREETPLAN.on) return null; return EDGE_SITES.find(s => x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < EDGE.y1 + m) || null; }
+/* a site's fence runs as bays of rail, end to end, and its bounds (`skip`: none there) */
+function edgeBays(E, runs, skip){
+  for(const R of runs) for(let i = 1; i < R.length; i++){ const p = R[i - 1], q = R[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 6) continue; const m = Math.max(1, Math.round(l/EDGE.bay));
+    for(let k = 0; k < m; k++){ const at = u => [p[0] + (q[0] - p[0])*u, p[1] + (q[1] - p[1])*u], a = at(k/m), b = at((k + 1)/m); if(skip && skip((a[0] + b[0])/2, (a[1] + b[1])/2)) continue; E.bays.push({ a, b }); E.segs.push([a[0], a[1], b[0], b[1]]); } }
+  const xs = E.segs.flatMap(q => [q[0], q[2]]), ys = E.segs.flatMap(q => [q[1], q[3]]); E.bb = [Math.min(...xs) - 500, Math.max(...xs) + 500, Math.min(...ys) - 500, Math.max(...ys) + 500];
+  return E; }
 /* the sites laid on the plan: each one's block, its fence's bays, its gates (once, on P) */
 function edgeLand(){
   const sc = scn(), P = sc && sc.route && sc.route.grid && sc.route.grid.plan; if(!P) return [];
@@ -294862,10 +294873,8 @@ function edgeLand(){
     /* the runs as bays of rail: { a, b } end to end, none over a depot's own lot */
     const deps = (P._depotLots || []).map(d => ({ u: d.cu, G: depotGeom() }));
     const onDep = (x, y) => deps.some(d => { const u = d.u, dx = x - u.ux, dy = y - u.uy, a = dx*u.e.dv.x + dy*u.e.dv.y, c = dx*u.e.rv.x + dy*u.e.rv.y; return a > -30 && a < d.G.WW + 60 && c < 60 && c > -d.G.DD - 30; });
-    for(const R of runs) for(let i = 1; i < R.length; i++){ const p = R[i - 1], q = R[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if(l < 6) continue; const m = Math.max(1, Math.round(l/EDGE.bay));
-      for(let k = 0; k < m; k++){ const at = u => [p[0] + (q[0] - p[0])*u, p[1] + (q[1] - p[1])*u], a = at(k/m), b = at((k + 1)/m); if(onDep((a[0] + b[0])/2, (a[1] + b[1])/2)) continue; E.bays.push({ a, b }); E.segs.push([a[0], a[1], b[0], b[1]]); } }
-    const xs = E.segs.flatMap(q => [q[0], q[2]]), ys = E.segs.flatMap(q => [q[1], q[3]]); E.bb = [Math.min(...xs) - 500, Math.max(...xs) + 500, Math.min(...ys) - 500, Math.max(...ys) + 500];
-    out.push(E); }
+    out.push(edgeBays(E, runs, onDep)); }
+  out.push(...edgeEastLand(edgeBays));   // (THE EAST EDGE's: EDGE_EAST)
   { const E = fairLand(P); if(E) out.push(E); }   // (the fairgrounds, run by the edge sites' kit: FAIR)
   return out;
 }
@@ -294882,6 +294891,48 @@ function edgeCutStreets(P, E, nodes){
     for(const [u, v] of parts) out.push(Object.assign({}, e, { a: at(u), b: at(v), pts: [[u, 0], [v, 0]] })); }
   return out;
 }
+/* ==================== THE EAST EDGE (Sir, 2027-01-01: "go ahead and start building all the landmarks and parks in the city map") ====================
+   The lawn behind the city's east edge street, made into places: EDGE_EAST, a fenced lot each, its `doors` opening west onto the street, which stays
+   open. Run by the edge lands' own kit (edgeLand hands these over too: fence, solids, ED_BUILD, people), with what the east needs of its own:
+     THE GROUND   it is flat all through the foothill band (its hills are shading alone: eastLandGeo's z), so a lot lays that shading flat and eases it
+                  back in over `ease` past its fence (edgeEastFlat); the band's scattered plants keep out (eastPlantBlocked).
+     A SITE       x0 (EE.x0, behind the pavement's paving) to x1, y0 to y1; doors [[ya, yb, opts]]: a way in from the street, its kerb dropped and its drive laid
+                  over the pavement (opts.trail: a trail's own way, its drive only as far as its dirt); `back`, `north`, `south`: openings in those fences, a trail's.
+     WATER        k.water = { in(x, y), z } in a builder is water to him, z down: in at speed, a kerb at a crawl, as the range's lakes are (edWaterAt).
+   Tall things stand over the street on the screen: none within about 1.1 times their height of the pavement. */
+const EE = { x0: 110420, street: 110220, ease: 700 };
+const EDGE_EAST = [
+  { id: "orchard", name: "Orchard", icon: "\u{1F34E}", x0: EE.x0, x1: 113060, y0: 10943, y1: 14400, doors: [[13500, 13800]] },
+  { id: "quarry", name: "Old Quarry", icon: "\u{1F3CA}", x0: EE.x0, x1: 113460, y0: 15637, y1: 18600, doors: [[18040, 18340]] },
+  { id: "miradorhead", name: "Mirador Lake Trailhead", icon: "\u{1F97E}", x0: EE.x0, x1: 111560, y0: 18800, y1: 20400, doors: [[18880, 19282, { trail: 1 }], [19700, 20000]], back: [[18880, 19282]] },
+  { id: "pettingfarm", name: "Petting Farm", icon: "\u{1F410}", x0: EE.x0, x1: 113060, y0: 21161, y1: 24639, doors: [[23560, 23900]] },
+  { id: "rangehead", name: "Range Lakes Trailhead", icon: "\u{1F97E}", x0: EE.x0, x1: 111560, y0: 43200, y1: 45400, doors: [[43640, 43940], [44200, 44602, { trail: 1 }]], back: [[44200, 44602]] }
+];
+function edgeEastAt(x, y, m){ m = m || 0; if(x < EE.x0 - 2000 || !STREETPLAN.on) return null; return EDGE_EAST.find(s => x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < s.y1 + m) || null; }
+/* how much of the foothills' shading is left at (x, y): none in a lot, all of it `ease` past one */
+function edgeEastFlat(x, y){
+  if(x < EE.x0 || !STREETPLAN.on) return 1; let f = 1;
+  for(const s of EDGE_EAST){ const dx = Math.max(0, x - s.x1), dy = Math.max(0, s.y0 - y, y - s.y1); if(dx >= EE.ease || dy >= EE.ease) continue; const d = Math.min(1, Math.hypot(dx, dy)/EE.ease); f = Math.min(f, d*d*(3 - 2*d)); }
+  return f; }
+/* the east sites laid out, for edgeLand: each one's fence, open at its doors (`bays` its own: edgeLand's) */
+function edgeEastLand(bays){
+  return EDGE_EAST.map(s => { const E = { s, id: s.id, segs: [], bays: [], gates: [], b: null }, runs = [];
+    const cut = (a, b, holes, at) => { let c = a; for(const [p, q] of (holes || []).slice().sort((u, v) => u[0] - v[0]).concat([[b, b]])){ if(p > c) runs.push([at(c), at(p)]); c = Math.max(c, q); } };
+    cut(s.y0, s.y1, s.doors, v => [s.x0, v]); cut(s.y0, s.y1, s.back, v => [s.x1, v]); cut(s.x0, s.x1, s.north, v => [v, s.y0]); cut(s.x0, s.x1, s.south, v => [v, s.y1]);
+    return bays(E, runs); }); }
+/* its drives over the pavement: the plan's shape (plDrives), the kerb dropped and the street's lamps kept off them */
+function edgeEastDrives(){ if(edgeEastDrives.c) return edgeEastDrives.c; const L = []; if(STREETPLAN.on) for(const s of EDGE_EAST) for(const [a, b, o] of s.doors){ const m = (a + b)/2, trail = !!(o && o.trail); L.push({ x: EE.street, y: m, e: [0, 1], n: [-1, 0], w: trail ? FH_TRAIL.hw : (b - a)/2 - 20, trail, at: (u, v) => [EE.street - v, m + u] }); }
+  return (edgeEastDrives.c = L); }
+/* late in the ground pass (the rim's own strip of paving is down by then): each drive in from its dropped kerb to the lot's own ground, and the trails' mouths */
+function edgeEastLate(S, g){
+  for(const D of edgeEastDrives()){ if(!S.visWorldPt(D.x, D.y, 500, 60)) continue; const Y = FLEET_PLAN_YARD, q = (u0, v0, u1, v1, c, z) => { const P = [D.at(u0, v0), D.at(u1, v0), D.at(u1, v1), D.at(u0, v1)].map(p => S.W(p[0], p[1], z)); if(S.ptsOnScreen(P)) S.quadOn(g, P, c); }, v0 = D.trail ? 4 : EE.street - EE.x0;   // (a trail's stops where its dirt begins)
+    for(let i = 0; i < 3; i++) for(const u of [-1, 0]) q(D.w*u, v0 - 4 + (SIDEWALK_W - 4 - v0)*i/3, D.w*(u + 1), v0 - 4 + (SIDEWALK_W - 4 - v0)*(i + 1)/3, Y.slab, 0.9);
+    for(let i = 1; i < 6; i++){ const v = v0 + (SIDEWALK_W - v0)*i/6; q(-D.w, v - 1, D.w, v + 1, Y.jointCol, 1); } } }
+/* the slice a lot belongs to: the block's across the street from its first door, whole */
+function edgeEastCell(x, y){ const s = edgeEastAt(x, y, 200); if(!s) return null; if(!s._cell || s._cellP !== SLICE_PLAN.P){ s._cellP = SLICE_PLAN.P; s._cell = sliceCellAt(EE.street - 1900, (s.doors[0][0] + s.doors[0][1])/2); } return s._cell; }
+/* a builder's water at (x, y): the lot's kit, or null */
+function edWaterAt(x, y){ const s = edgeEastAt(x, y); if(!s) return null; const E = edgeLand().find(q => q.s === s), k = E && edgeSite(E); return k && k.water && k.water.in(x, y) ? k : null; }
+/* (end: the east edge) */
 /* a gate's leaf (sd -1 the north one, +1 the south): hinged at its kerb post, `open` swings it in along the lane */
 function edgeLeaf(G, sd){ const w = G.open*Math.PI/2*0.96, h = EDGE.hinge - 8, l = EDGE.hinge - 14; return { a: [G.x, sd*h], b: [G.x + G.dir*Math.sin(w)*l, sd*(h - Math.cos(w)*l)] }; }
 function edgeTick(scene){
@@ -294892,7 +294943,7 @@ function edgeTick(scene){
     let t = G.open + (want - G.open)*0.07; if(Math.abs(want - t) < 0.004) t = want; G.open = t; }
 }
 function edgeSolidAt(x, y, R){
-  if(y > 9900 || y < -6000) return null;
+  if((y > 9900 && x < EE.street - 600) || y < -6000) return null;
   const near = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy)/(dx*dx + dy*dy || 1))); return Math.hypot(x - a[0] - dx*t, y - a[1] - dy*t) < r; };
   for(const E of edgeLand()){ if(x < E.bb[0] || x > E.bb[1] || y < E.bb[2] || y > E.bb[3]) continue;
     for(const s of E.segs) if(near([s[0], s[1]], [s[2], s[3]], R + (s[4] || 5))) return FU_BLK;
@@ -294961,9 +295012,9 @@ function edgeKitQueue(scene, vq){
     for(const q of k.items) if(scene.visWorldPt(q.x, q.y, q.r, q.h)) vq.push({ depth: q.d, fn: g => scene.bcDraw(g, "ed|" + E.id + "|" + q.i, q.x, q.y, gb => q.fn(scene, gb)) });
     for(const f of k.live) f(scene, vq); } }
 SEASON_HOOKS.queue.push(edgeKitQueue);
-SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; for(const E of edgeLand()){ if(scene.botX < E.bb[0] - 2500 || scene.botX > E.bb[1] + 2500 || scene.botY > E.bb[3] + 2500) continue; const k = edgeSite(E); if(!k) continue; for(const p of k.folk) fbPerson(scene, keyQueue, layerFor, p, p.look); } });
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; for(const E of edgeLand()){ if(scene.botX < E.bb[0] - 2500 || scene.botX > E.bb[1] + 2500 || scene.botY > E.bb[3] + 2500 || (E.s && scene.botY < E.bb[2] - 2500)) continue; const k = edgeSite(E); if(!k) continue; for(const p of k.folk) fbPerson(scene, keyQueue, layerFor, p, p.look, p.z); if(k.people) k.people(scene, t, keyQueue, layerFor); } });
 function edgeKitSolid(E, x, y, R){ const k = edgeSite(E); if(!k) return null; for(const s of k.sol) if(x > s[0] - R && x < s[1] + R && y > s[2] - R && y < s[3] + R) return FU_BLK; if(k.hit && k.hit(x, y, R)) return FU_BLK; for(const p of k.folk) if(Math.hypot(x - p.x, y - p.y) < R + 16) return FU_BLK; return null; }
-function edgeGroundPaint(S, g){ for(const E of edgeLand()){ const k = edgeSite(E); if(k && k.paint) k.paint(S, g); } }
+function edgeGroundPaint(S, g){ for(const E of edgeLand()){ if(E.s && E.s.x0 === EE.x0 && !S.visWorldPt((E.bb[0] + E.bb[1])/2, (E.bb[2] + E.bb[3])/2, (E.bb[1] - E.bb[0] + E.bb[3] - E.bb[2])/2, 300)) continue; const k = edgeSite(E); if(k && k.paint) k.paint(S, g); } }
 /* THE PLANT NURSERY AND TREE FARM: three poly tunnels open at both ends (he can drive through), trees in pots in rows, tables of flowering
    shrubs, an open-fronted sales shed facing the lane, young trees in rows in the block across it */
 function edTunnel(scene, g, T, a, b, far){
@@ -295498,6 +295549,277 @@ ED_BUILD.amphitheatre = (k, E) => {
    dropped at them, and its own paths. Two car parks across the streets, east (`lotE`) and west (`lotW`: a street out, two bits of ground one lot).
    The other blocks keep the kind, the parks and the numbers they were dealt (b.num: docs/city-plan.md), and every other kerb its street furniture
    (K.li): the merge is made after the deal. What stands is run by the edge sites' kit (fairLand, ED_BUILD.fair). The rides come one at a time. */
+/* ==================== THE EAST EDGE SITES (EDGE_EAST's builders) ==================== */
+/* what they share. eePeople: the people of a place, out between its hours; who is about changes only while none of it is on the screen, so nobody comes
+   or goes in sight. Each { x, y, th, z, look, pose (or act(t) giving one), draw(g, s) something of theirs drawn over them } */
+function eePeople(k, list, h0, h1, at, r){
+  let on = null; const open = () => { const h = walkinClockHour(); return h >= h0 && h < h1; }, h0k = k.hit, p0 = k.people; k.open = () => on == null ? (on = open()) : on;
+  k.hit = (x, y, R) => (k.open() && list.some(p => !p.soft && Math.hypot(x - p.x, y - p.y) < R + 16)) || !!(h0k && h0k(x, y, R));
+  k.people = (s, t, keyQueue, layerFor) => { if(p0) p0(s, t, keyQueue, layerFor); if(on !== open() && (on == null || !s.visWorldPt(at[0], at[1], r, 300))) on = open(); if(!on) return;
+    for(const p of list) eePerson(s, keyQueue, layerFor, p, s.time.now); }; }
+function eePerson(s, keyQueue, layerFor, p, now){ if(!s.visProp("people", p.x, p.y)) return; const L = p.look, pose = p.act ? p.act(now, p) : p.pose, mv = !!p.moving;
+  keyQueue(p.x, p.y, () => { const g = layerFor(p.x, p.y); if(p.under) p.under(g, s, now); s.drawPersonHull(layerFor(p.x, p.y), p.x, p.y, p.z || 0, p.th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, mv ? walkAt(p.x, p.y) : 0, mv, 0, 0, null, L.uniform, false, Object.assign({ dress: L.dress }, pose)); if(p.over) p.over(layerFor(p.x, p.y), s, now); }); }
+/* arms: hands at a across, b ahead, z up off the ground (the arms kit's own reach) */
+const eeHands = (L, a, b, z, grip) => { const B = L.build, q = armsPut(B, a, b, z - (B.legH + B.torsoH - 1), 0, grip); return { lift: [q[0], q[0]], bend: [q[1], q[1]], armOut: [q[2], q[2]] }; };
+function eeTree(k, x, y, h, sp, col, o){ const T = { x, y, k: 'tree', h, col: col || 0x4f8f3e, sp: sp || null, seed: Math.round(x*3 + y*7) >>> 0 }; k.put(x, y, 170*h + 20, 380*h, (s, g) => { if(o && o.mulch){ const c = s.W(x, y, 0.5); g.fillStyle(0x7a5c3e, 1); g.fillEllipse(c.x, c.y, 104*h*s.K, 52*h*s.K, 20); } edPlant(s, g, T); }); k.round(x, y, 18); }
+function eeBench(k, x, y, d){ k.put(x, y, 80, 70, (s, g) => s.drawBenchProp(g, x, y, DIRV[d])); d % 2 ? k.box(x - 50, x + 50, y - 18, y + 18) : k.box(x - 18, x + 18, y - 50, y + 50); }
+function eeTable(k, x, y){ k.put(x, y, 130, 90, (s, g) => s.drawPicnicTable(g, x, y, { x: 1, y: 0 })); k.box(x - 108, x + 108, y - 70, y + 70); }
+/* a country car park's stalls (edStalls' cars), each with a timber sleeper at its head in place of a painted line: give back what lays them */
+function eeStalls(k, x0, n, y0, y1, up, seed, take){ edStalls(k, x0, n, y0, y1, up, seed, take); const y = up ? y0 - 4 : y1 - 10; for(let i = 0; i < n; i++){ const a = x0 + i*130 + 18; k.put(a + 47, y + 7, 60, 20, (s, g) => edBx(s, g, a, a + 94, y, y + 14, 0, 12, 0x8a6a48)); } k.box(x0 + 10, x0 + n*130 - 10, y, y + 14); }
+/* a name over a way in: two posts in the fence's line and the board between them, read from inside and from the street's far side alike (its east face), in
+   lengths, each at its own place. Kept above him: z 196 up */
+function eeArch(k, E, n, word, col, ink){ const [a, b] = E.s.doors[n], x = E.s.x0, N = Math.max(3, Math.round((b - a + 48)/84)), Y0 = a - 24, L = b - a + 48;
+  for(const y of [a - 6, b + 6]){ k.put(x, y, 40, 300, (s, g) => { edBx(s, g, x - 16, x + 16, y - 16, y + 16, 0, 10, 0x9c968a); edBx(s, g, x - 10, x + 10, y - 10, y + 10, 10, 268, 0x8a6240); edBx(s, g, x - 13, x + 13, y - 13, y + 13, 268, 276, 0x6d4c30); }); k.round(x, y, 16); }
+  for(let i = 0; i < N; i++){ const p = Y0 + L*i/N, q = Y0 + L*(i + 1)/N; k.put(x, (p + q)/2, 80, 330, (s, g) => { edBx(s, g, x - 7, x + 7, p, q, 194, 258, col); edBx(s, g, x - 10, x + 10, p, q, 258, 265, _pdk(col, 0.8)); kwbWord(s, g, [x + 7.2, Y0], [0, 1], [1, 0], 26, L - 26, 206, 248, word, ink || 0xf6f0dc, [L*i/N, L*(i + 1)/N]); }, x + Y0 + L + 24 + i); } }
+/* a trail's map on its board, under a little roof; `map(q, ln, dot)` paints it: u -78..78, v 52..136 */
+function eeBoard(k, x, y, word, map){ k.put(x, y, 130, 210, (s, g) => { for(const u of [-88, 78]) edBx(s, g, x + u, x + u + 10, y - 5, y + 5, 0, 150, 0x7d5836); edBx(s, g, x - 84, x + 84, y - 4, y + 4, 46, 142, 0x5a4028); const yy = y + 4.6, q = (P, c) => edQ(s, g, P.map(p => [x + p[0], yy, p[1]]), c);
+    q([[-78, 52], [78, 52], [78, 136], [-78, 136]], 0xe9e2c8); map(q, (T, w, c) => { for(let i = 1; i < T.length; i++) edLn(s, g, [x + T[i - 1][0], yy + .4, T[i - 1][1]], [x + T[i][0], yy + .4, T[i][1]], w, c); }, (u, v, r, c) => { const p = s.W(x + u, yy + .5, v); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*s.K); });
+    edBx(s, g, x - 98, x + 98, y - 16, y + 18, 150, 157, 0x4f7a6a); edBx(s, g, x - 84, x + 84, y - 5, y + 5, 160, 190, 0x7d5836); kwbWord(s, g, [x - 84, y + 5], [1, 0], [0, 1], 8, 160, 166, 184, word, 0xf6f1de, [0, 300]); }); k.box(x - 90, x + 90, y - 10, y + 10); }
+const eeOval = (x, y, rx, ry) => Array.from({ length: 18 }, (_, i) => { const a = i/18*Math.PI*2; return [x + Math.cos(a)*rx*(1 + 0.08*Math.sin(a*3)), y + Math.sin(a)*ry]; });
+/* dirt paths along points, each [points, width]: one edge round the lot of them, a shade down */
+function eePaths(s, g, L, col){ for(const [d, c, z] of [[9, _pdk(col, 0.84), 0.35], [0, col, 0.45]]) for(const [Q, w] of L){ const h = w/2 + d; for(let i = 1; i < Q.length; i++){ const a = Q[i - 1], b = Q[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1])/l*h, ny = (b[0] - a[0])/l*h, n = Math.max(1, Math.round(l/200)), at = u => [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u];
+    for(let j = 0; j < n; j++){ const p = at(j/n), q = at((j + 1)/n), P = [s.W(p[0] + nx, p[1] + ny, z), s.W(q[0] + nx, q[1] + ny, z), s.W(q[0] - nx, q[1] - ny, z), s.W(p[0] - nx, p[1] - ny, z)]; if(s.ptsOnScreen(P)) s.quadOn(g, P, c); } }
+    for(const b of Q){ const D = Array.from({ length: 16 }, (_, j) => { const t = j/16*Math.PI*2; return s.W(b[0] + Math.cos(t)*h, b[1] + Math.sin(t)*h, z); }); if(s.ptsOnScreen(D)) s.quadOn(g, D, c); } } }
+/* a privy: board and batten, a vent pipe, a door to the south */
+function eePrivy(k, x, y, col){ k.put(x, y + 50, 90, 200, (s, g) => { edBx(s, g, x - 62, x + 62, y - 56, y + 72, 0, 6, 0xb3aea2); edBx(s, g, x - 52, x + 52, y - 48, y + 48, 6, 118, col); for(let u = -40; u < 52; u += 13) edQ(s, g, [[x + u, y + 48.4, 6], [x + u + 2, y + 48.4, 6], [x + u + 2, y + 48.4, 118], [x + u, y + 48.4, 118]], _pdk(col, 0.72)); for(let v = -36; v < 48; v += 13) edQ(s, g, [[x + 52.4, y + v, 6], [x + 52.4, y + v + 2, 6], [x + 52.4, y + v + 2, 118], [x + 52.4, y + v, 118]], _pdk(col, 0.64));
+    edQ(s, g, [[x - 26, y + 49, 6], [x + 22, y + 49, 6], [x + 22, y + 49, 100], [x - 26, y + 49, 100]], 0x4a3422); edQ(s, g, [[x - 22, y + 49.3, 6], [x + 18, y + 49.3, 6], [x + 18, y + 49.3, 96], [x - 22, y + 49.3, 96]], 0x3f6f5f); edQ(s, g, [[x + 10, y + 49.6, 46], [x + 14, y + 49.6, 46], [x + 14, y + 49.6, 54], [x + 10, y + 49.6, 54]], 0xe8c25a);
+    const r = [[x - 64, y - 60, 118], [x + 64, y - 60, 118], [x + 64, y + 66, 142], [x - 64, y + 66, 142]]; edQ(s, g, [[x + 52, y - 48, 118], [x + 52, y + 48, 118], [x + 52, y + 48, 138], [x + 52, y - 48, 120]], _pdk(col, 0.78)); edQ(s, g, [[x - 52, y + 48, 118], [x + 52, y + 48, 118], [x + 52, y + 48, 138], [x - 52, y + 48, 138]], _pdk(col, 0.95)); edQ(s, g, r, 0x5b6a60); edQ(s, g, [[x - 64, y + 66, 136], [x + 64, y + 66, 136], [x + 64, y + 66, 142], [x - 64, y + 66, 142]], 0x46534b); edCyl(s, g, x - 34, y - 20, 5, 5, 126, 178, 0x3b3f44, 0x23262b, 10); }); k.box(x - 54, x + 54, y - 50, y + 52); }
+/* THE ORCHARD AND FARM STAND: apples and citrus in rows, grass alleys wide enough for him between, a farm track up through them; the stand by the car park,
+   red boards under a green roof, its crates heaped; ladders, picking crates, the wagon of bins */
+ED_BUILD.orchard = (k, E) => {
+  const X0 = E.s.x0, rr = mulberry32(0x0a7c), S = { x0: 110780, x1: 111260, y0: 12960, y1: 13170, H: 196 }, RED = 0xa83c2c, TR = 0xf2e8d0, GR = 0x3f6f4c, TK = [111590, 111750];
+  /* the rows: a kind a row, the track's way and a few gaps left */
+  const ROWS = [[11090, 'apple', 0x5a8f45], [11390, 'apple', 0x4f8440], [11690, 'citrus', 0x4f8a44], [11990, 'citrus', 0x4f8a44], [12290, 'apple', 0x679a4e], [12590, 'apple', 0x5a8f45], [12890, 'apple', 0x4f8440], [13190, 'citrus', 0x4f8a44], [13490, 'apple', 0x5a8f45], [13790, 'apple', 0x679a4e], [14090, 'apple', 0x4f8440]], trees = [];
+  ROWS.forEach(([y, sp, col], r) => { for(let x = X0 + 230, i = 0; x < E.s.x1 - 100; x += 205, i++){ if(x > TK[0] - 70 && x < TK[1] + 70 || (y > 12650 && x < TK[1] + 70) || rr() < 0.04) continue; const h = (x < X0 + 900 ? 0.74 : 0.84) + rr()*0.12; eeTree(k, x, y + (rr() - 0.5)*16, h, sp, col, { mulch: 1 }); trees.push([x, y, h, sp]); } });
+  for(let x = X0 + 230; x < TK[0] - 60; x += 205) eeTree(k, x, 14290, 0.76 + rr()*0.1, 'apple', 0x5a8f45, { mulch: 1 });
+  /* what the yard kit draws: fruit in slatted crates (kitCrate), here at a world place */
+  const kit = (s, g, x, y, fn) => LIB.yardKit(g, (a, b, z) => s.W(x + a, y + b, z), s.K, fn), crate = (Y, a, b, z, kind, r) => Y.kitCrate(a - 27, a + 27, b - 20, b + 20, z, 19, kind, r || 5);
+  /* ---- the stand: its back wall and floor, its west wall's inside, the jars on the back shelf, the two tiers of crates, the east wall, the roof ---- */
+  const nB = 8, W8 = (S.x1 - S.x0)/nB;
+  for(let i = 0; i < nB; i++){ const a = S.x0 + i*W8, b = a + W8; k.put((a + b)/2, S.y0 + 20, 90, 220, (s, g) => { edQ(s, g, [[a, S.y0, 1], [b, S.y0, 1], [b, S.y1, 1], [a, S.y1, 1]], 0x9c8f78); edBx(s, g, a, b, S.y0, S.y0 + 8, 0, S.H, 0xc49a6a); for(let x = a; x < b; x += 15) edQ(s, g, [[x, S.y0 + 8.3, 0], [x + 1.6, S.y0 + 8.3, 0], [x + 1.6, S.y0 + 8.3, S.H], [x, S.y0 + 8.3, S.H]], 0xa47e52);
+      if(!i){ edQ(s, g, [[S.x0 + 8, S.y0, 0], [S.x0 + 8, S.y1, 0], [S.x0 + 8, S.y1, S.H], [S.x0 + 8, S.y0, S.H]], 0x9a7448); return; }
+      for(const z of [58, 104]){ edBx(s, g, a, b, S.y0 + 8, S.y0 + 34, z - 4, z, 0x8a6240); for(let j = 0; j < 4; j++){ const x = a + 8 + j*14.5, c = z > 90 ? [0xd9902e, 0xc0662a, 0xe2b24a][(i + j) % 3] : [0xb02a2a, 0x7a2a4a, 0xe0a030, 0x6f9a3a][(i*3 + j) % 4], h = z > 90 ? 26 : 17; edCyl(s, g, x, S.y0 + 21, 6, 6, z, z + h, c, 0xf2ead6, 10); } } }, a + S.y0); }
+  const FR = [['apple', 'greenapple', 'apple', 'orange', 'lemon', 'peach', 'apple', 'greenapple'], ['greenapple', 'apple', 'plum', 'apple', 'orange', 'apple', 'lemon', 'apple']];
+  for(let i = 0; i < nB; i++) for(const [t, y, z] of [[0, S.y1 - 34, 62], [1, S.y1 + 12, 38]]){ const x = S.x0 + (i + 0.5)*W8; k.put(x, y, 60, 120, (s, g) => { edBx(s, g, x - W8/2, x + W8/2, y - 22, y + 22, z - 5, z, 0xb98a56); edQ(s, g, [[x - W8/2, y + 22.3, 0], [x + W8/2, y + 22.3, 0], [x + W8/2, y + 22.3, z - 5], [x - W8/2, y + 22.3, z - 5]], 0x8f2f22); for(let u = -W8/2; u < W8/2; u += 12) edQ(s, g, [[x + u, y + 22.5, 0], [x + u + 1.4, y + 22.5, 0], [x + u + 1.4, y + 22.5, z - 5], [x + u, y + 22.5, z - 5]], 0x74251a);
+      if(i === nB - 1) edQ(s, g, [[x + W8/2 + .3, y - 22, 0], [x + W8/2 + .3, y + 22, 0], [x + W8/2 + .3, y + 22, z - 5], [x + W8/2 + .3, y - 22, z - 5]], 0x74251a); kit(s, g, x, y, Y => crate(Y, 0, 0, z, FR[t][i])); const q = (a, b, u, v, c) => edQ(s, g, [[x + a, y + 22.9, u], [x + b, y + 22.9, u], [x + b, y + 22.9, v], [x + a, y + 22.9, v]], c); q(-13, 13, z + 1, z + 12, 0x2f3a34); q(-8, 8, z + 5, z + 7, 0xf2ead6); }); }
+  for(let i = 0; i < 3; i++){ const a = S.y0 + (S.y1 - S.y0)*i/3, b = S.y0 + (S.y1 - S.y0)*(i + 1)/3; k.put(S.x1 + 4, (a + b)/2, 70, 220, (s, g) => { edBx(s, g, S.x1, S.x1 + 8, a, b, 0, S.H, RED); for(let y = a; y < b; y += 14) edQ(s, g, [[S.x1 + 8.3, y, 0], [S.x1 + 8.3, y + 1.5, 0], [S.x1 + 8.3, y + 1.5, S.H], [S.x1 + 8.3, y, S.H]], 0x7c2a1e); if(i === 2) edQ(s, g, [[S.x1 + 8.5, b - 9, 0], [S.x1 + 8.5, b, 0], [S.x1 + 8.5, b, S.H], [S.x1 + 8.5, b - 9, S.H]], TR); }, S.x1 + b); }
+  k.put((S.x0 + S.x1)/2, S.y1, 300, 330, (s, g) => { const a = S.x0 - 24, b = S.x1 + 32, y0 = S.y0 - 24, y1 = S.y1 + 66, ym = S.y0 + 84, zt = S.H + 84, zf = S.H - 14; for(const x of [S.x0 + 2, (S.x0 + S.x1)/2, S.x1]) edBx(s, g, x - 4, x + 4, S.y1 + 44, S.y1 + 52, 0, S.H - 4, TR);
+    edQ(s, g, [[S.x1 + 8.2, S.y0, S.H], [S.x1 + 8.2, S.y1, S.H], [S.x1 + 8.2, ym, zt - 6]], _pdk(RED, 0.86)); edQ(s, g, [[a, y0, S.H - 2], [b, y0, S.H - 2], [b, ym, zt], [a, ym, zt]], _pdk(GR, 0.8)); edQ(s, g, [[a, ym, zt], [b, ym, zt], [b, y1, zf], [a, y1, zf]], GR);
+    for(let x = a + 24; x < b; x += 24) edQ(s, g, [[x, ym, zt + .6], [x + 2.4, ym, zt + .6], [x + 2.4, y1, zf + .6], [x, y1, zf + .6]], _pdk(GR, 0.82)); edQ(s, g, [[a, ym, zt + 1], [b, ym, zt + 1], [b, ym + 9, zt - 2], [a, ym + 9, zt - 2]], _pmix(GR, 0xffffff, 0.2)); edQ(s, g, [[a, y1, zf - 9], [b, y1, zf - 9], [b, y1, zf], [a, y1, zf]], _pdk(GR, 0.68));
+    edQ(s, g, [[b, y1, zf - 9], [b, y1, zf], [b, ym, zt], [b, ym, zt - 10]], TR); edQ(s, g, [[b, y0, S.H - 11], [b, y0, S.H - 2], [b, ym, zt], [b, ym, zt - 10]], _pdk(TR, 0.9));
+    /* (its board along the eave) */
+    const m = (a + b)/2; edBx(s, g, m - 170, m + 170, y1 - 2, y1 + 5, zf - 4, zf + 46, TR); edQ(s, g, [[m - 164, y1 + 5.3, zf + 2], [m + 164, y1 + 5.3, zf + 2], [m + 164, y1 + 5.3, zf + 40], [m - 164, y1 + 5.3, zf + 40]], RED); kwbWord(s, g, [m - 164, y1 + 5.4], [1, 0], [0, 1], 14, 314, zf + 7, zf + 35, "FARM STAND", 0xfaf2dc, [0, 400]); }, S.x1 + S.y1 + 90);
+  k.box(S.x0 - 6, S.x1 + 12, S.y0 - 6, S.y1 + 54);
+  /* beside it: barrels of cider, pumpkins in a heap on a pallet, buckets of sunflowers */
+  for(const [x, y] of [[S.x1 + 70, S.y1 - 30], [S.x1 + 128, S.y1 - 24]]){ k.put(x, y, 40, 90, (s, g) => { edCyl(s, g, x, y, 21, 25, 0, 32, 0xa4703c); edCyl(s, g, x, y, 25, 21, 32, 64, 0xa4703c, 0xc99a62); for(const z of [10, 48]) edCyl(s, g, x, y, 24, 24.6, z, z + 5, 0x4a4f54); edBx(s, g, x + 12, x + 24, y + 12, y + 16, 14, 19, 0xd8b04a); }); k.round(x, y, 26); }
+  { const x = S.x1 + 100, y = S.y1 + 66; k.put(x, y, 90, 70, (s, g) => { edBx(s, g, x - 62, x + 62, y - 40, y + 40, 4, 10, 0xb08a5c); for(const u of [-62, -4, 54]) edBx(s, g, x + u, x + u + 8, y - 40, y + 40, 0, 4, 0x8a6a44); const L = []; for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) L.push([x - 44 + i*29, y - 25 + j*25, 10, 0]); for(let i = 0; i < 3; i++) for(let j = 0; j < 2; j++) L.push([x - 29 + i*29, y - 12 + j*25, 29, 1]); L.sort((p, q) => p[3] - q[3] || p[0] + p[1] - q[0] - q[1]);
+      for(const [a, b, z] of L){ const c = s.W(a, b, z + 9), K = s.K, r = 13 + (Math.round(a*7 + b) % 4); for(const [u, w, col] of [[0, 2.1, 0xb85a18], [-0.5, 1.25, 0xe07a22], [0.5, 1.25, 0xd06c1c], [0, 0.95, 0xf08c2c]]){ g.fillStyle(col, 1); g.fillEllipse(c.x + u*r*K, c.y, r*w*K, r*1.5*K, 14); } g.fillStyle(0x5f7a34, 1); g.fillRect(c.x - 1.6*K, c.y - r*0.98*K, 3.4*K, 6*K); } }); k.box(x - 64, x + 64, y - 42, y + 42); }
+  for(const [x, y, c] of [[S.x0 - 44, S.y1 + 20, 'sunflower'], [S.x0 - 40, S.y1 - 30, 'sunflower'], [S.x0 - 84, S.y1 + 4, 'sunflower']]){ k.put(x, y, 40, 110, (s, g) => { edCyl(s, g, x, y, 13, 16, 0, 26, 0x9fb0b6, 0x3a4a34, 14); for(const [u, v] of [[-7, -6], [7, -5], [-2, 3], [7, 7]]) s.vgPlant(g, (a, b, z) => s.W(a, b, z), x + u, y + v, 24, c, 52 + 6*fgH(u*5 + x), false, fgH(x + u*3)); }); k.round(x, y, 16); }
+  /* the board on the grass by the way in */
+  { const x = 110560, y = 13370; k.put(x, y, 60, 110, (s, g) => { const q = (u0, u1, z0, z1, c, o) => edQ(s, g, [[x + u0, y + 14 - z0*0.16 + o, z0], [x + u1, y + 14 - z0*0.16 + o, z0], [x + u1, y + 14 - z1*0.16 + o, z1], [x + u0, y + 14 - z1*0.16 + o, z1]], c); edQ(s, g, [[x - 36, y - 16, 0], [x - 30, y - 16, 0], [x - 30, y, 88], [x - 36, y, 88]], 0x7a5636); edQ(s, g, [[x + 30, y - 16, 0], [x + 36, y - 16, 0], [x + 36, y, 88], [x + 30, y, 88]], 0x7a5636); q(-38, 38, 0, 92, 0x9a7048, 0); q(-32, 32, 12, 86, 0x2c3a34, .5); kwbWord(s, g, [x - 32, y + 5], [1, 0], [0, 1], 4, 60, 62, 78, "APPLES", 0xf6f1de, [0, 90]); kwbWord(s, g, [x - 32, y + 8], [1, 0], [0, 1], 8, 56, 42, 54, "CIDER", 0xf2c84a, [0, 90]); kwbWord(s, g, [x - 32, y + 10], [1, 0], [0, 1], 6, 58, 20, 34, "HONEY", 0xf0a04a, [0, 90]); }); k.box(x - 38, x + 38, y - 16, y + 16); }
+  /* the picking: a three-legged ladder at a tree, crates filled and stacked, the wagon of bins on the track */
+  const ladder = (x, y) => { k.put(x, y, 70, 190, (s, g) => { const t = [x, y - 20, 150]; edLn(s, g, [x - 4, y - 62, 0], t, 5, 0x9a7a4e); for(const d of [-1, 1]) edLn(s, g, [x + d*25, y + 20, 0], [x + d*6, y - 18, 152], 6, 0xc9a468); for(let i = 1; i < 9; i++){ const u = i/9, w = 25 - 19*u; edLn(s, g, [x - w, y + 20 - 38*u, 152*u], [x + w, y + 20 - 38*u, 152*u], 4, 0xe0c088); } }); k.box(x - 26, x + 26, y - 60, y + 24); };
+  const stack = (x, y, L) => { k.put(x, y, 60, 90, (s, g) => kit(s, g, x, y, Y => L.forEach(([a, b, z, f]) => crate(Y, a, b, z, f, 5)))); k.box(x - 56, x + 56, y - 26, y + 26); };
+  const at = (r, n) => trees.filter(t => Math.abs(t[1] - ROWS[r][0]) < 20)[n]; const A = at(4, 2), B = at(5, 6), C = at(1, 7), D = at(9, 2);
+  if(A){ ladder(A[0] + 78, A[1] + 62); stack(A[0] - 60, A[1] + 80, [[-29, 0, 0, 'apple'], [29, 0, 0, 'apple'], [0, 0, 20, 'apple']]); } if(B){ ladder(B[0] - 76, B[1] + 66); stack(B[0] + 70, B[1] + 74, [[-29, 0, 0, 'apple'], [29, 0, 0, 'greenapple']]); } if(C) stack(C[0] + 20, C[1] + 86, [[-29, 0, 0, 'apple'], [29, 0, 0, 'apple'], [0, 0, 20, 'greenapple']]); if(D) ladder(D[0] + 80, D[1] + 60);
+  const bin = (s, g, x, y, z, f) => { edBx(s, g, x - 40, x + 40, y - 36, y + 36, z, z + 44, 0xb98a56); for(const h of [12, 27]){ edQ(s, g, [[x - 40, y + 36.3, z + h], [x + 40, y + 36.3, z + h], [x + 40, y + 36.3, z + h + 3], [x - 40, y + 36.3, z + h + 3]], 0x7a5636); edQ(s, g, [[x + 40.3, y - 36, z + h], [x + 40.3, y + 36, z + h], [x + 40.3, y + 36, z + h + 3], [x + 40.3, y - 36, z + h + 3]], 0x6a4a2e); } kit(s, g, x, y, Y => Y.kitHeap(-37, 37, -33, 33, z + 42, f, 6.4)); };
+  { const x = 111666, y = 12430; for(let i = 0; i < 3; i++){ const yy = y - 92 + i*84; k.put(x, yy, 80, 130, (s, g) => { if(!i) edLn(s, g, [x, yy - 42, 24], [x, yy - 130, 16], 7, 0x4a5056); for(const sd of [-1, 1]) if(i !== 1){ const wx = x + sd*36; if(sd > 0){ const c = Array.from({ length: 16 }, (_, j) => s.W(wx + 8, yy + Math.cos(j/16*6.283)*19, 19 + Math.sin(j/16*6.283)*19)); s.quadOn(g, c, 0x2b2d30); s.quadOn(g, Array.from({ length: 12 }, (_, j) => s.W(wx + 8.4, yy + Math.cos(j/12*6.283)*9, 19 + Math.sin(j/12*6.283)*9)), 0xc8402e); } } edBx(s, g, x - 46, x + 46, yy - 42, yy + 42, 38, 46, 0x8a6a46); bin(s, g, x, yy, 46, ['apple', 'apple', 'greenapple'][i]); }); } k.box(x - 48, x + 48, y - 140, y + 130); }
+  eeTable(k, 111020, 12640); eeTable(k, 111330, 12690);
+  eeStalls(k, 110640, 6, 13850, 14080, false, 0x6101, 0.72); edPickupAt(k, 111560, 13010, 1, 0x6177);
+  eeArch(k, E, 0, "ORCHARD", 0x3f6f4c);
+  k.paint = (s, g) => { const D = 0xb99a6c; eePaths(s, g, [TK[0] + 34, TK[1] - 34].map(x => [[[x, 11010], [x, 12700], [x, 13500]], 38]), D); eeGravel(s, g, [[110560, 13440, 111780, 14090], [X0 - 6, 13520, 110570, 13780], [110700, S.y1 + 24, 111420, 13450]], 0xc6b594); };
+  const look = (n, o) => streetLook(n, Object.assign({ adult: true, aid: 'none' }, o)), SL = look(0x8a11, { type: 'woman', sex: 'f' }), P1 = look(0x8a29, { type: 'man', sex: 'm' }), PK = look(0x8a3b, { type: 'man', sex: 'm' });
+  const pick = L => (t, p) => { const u = 0.5 + 0.5*Math.sin(t*0.0016 + p.x), h = eeHands(L, 7, 24, 150 + 14*u), q = eeHands(L, 8, 20, 142); return { lift: [q.lift[0], h.lift[0]], bend: [q.bend[0], h.bend[0]], armOut: [0.1, 0.1], gest: true, headTilt: -0.3 }; };
+  const F = [{ x: S.x1 + 34, y: S.y1 + 20, th: 1.9, look: SL }, { x: 110930, y: S.y1 + 92, th: -1.5, look: P1, pose: { headTilt: 0.2 } }, { x: 110986, y: S.y1 + 98, th: -1.7, look: streetLook(0x8a47, { type: 'kid' }) }, { x: 111180, y: S.y1 + 104, th: -1.9, look: look(0x8a53, { type: 'tourist', sex: 'f' }) }];
+  if(A) F.push({ x: A[0] + 20, y: A[1] + 74, th: -1.9, look: PK, act: pick(PK) }); if(C){ const L = look(0x8a67, { type: 'woman', sex: 'f' }); F.push({ x: C[0] - 40, y: C[1] + 66, th: -1.1, look: L, act: pick(L) }); }
+  eePeople(k, F, 8, 19, [111300, 12700], 1700); };
+/* THE MIRADOR LAKE TRAILHEAD: a gravel car park off the street, the map under its roof, a bench, tables, the privy, where the Mirador Lake Loop leaves */
+ED_BUILD.miradorhead = (k, E) => {
+  eeStalls(k, 110640, 6, 20030, 20250, false, 0x6201, 0.7); eeArch(k, E, 1, "MIRADOR", 0x4f7a6a);
+  eeBoard(k, 110820, 19440, "MIRADOR LAKE", (q, ln, dot) => { q([[-78, 52], [78, 52], [78, 72], [20, 66], [-30, 74], [-78, 68]], 0xa9c98a); q([[-78, 68], [-30, 74], [20, 66], [78, 72], [78, 136], [-78, 136]], 0xd9c48c); q([[-10, 130], [14, 116], [38, 128], [60, 112], [78, 122], [78, 136], [-10, 136]], 0x9a9488); q(eeOval(22, 96, 30, 14), 0x4a9ac0); ln([[-70, 60], [-52, 62], [-40, 74], [-22, 84], [-12, 92]], 2.4, 0xc8502e); ln(eeOval(22, 96, 37, 19).concat([eeOval(22, 96, 37, 19)[0]]), 2.4, 0xc8502e); dot(-70, 60, 5, 0xd8402f); });
+  eeBench(k, 111170, 19470, 1); eePrivy(k, 111390, 19440, 0x9a7a54); eeTable(k, 110590, 19440); k.put(111060, 19450, 40, 80, (s, g) => s.drawDrinkFountain(g, 111060, 19450)); k.round(111060, 19450, 20);
+  /* a rail for bikes, two leant on it: the rail alone here */
+  for(const x of [111160, 111220, 111280]){ k.put(x, 19570, 30, 70, (s, g) => { const c = 0x5f6a70; edLn(s, g, [x, 19545, 0], [x, 19545, 50], 5, c); edLn(s, g, [x, 19545, 50], [x, 19595, 50], 5, c); edLn(s, g, [x, 19595, 50], [x, 19595, 0], 5, c); }); k.box(x - 5, x + 5, 19540, 19600); }
+  const rr = mulberry32(0x3120); for(const [x, y, h, sp] of [[111480, 19660, 0.95, 'conifer'], [110520, 19570, 0.55, 'olive'], [111500, 18850, 0.8, 'conifer']]) eeTree(k, x, y, h + rr()*0.1, sp, sp === 'conifer' ? 0x3f7a4a : 0x5c9446);
+  for(const [x, y, r] of [[111500, 19340, 44], [110500, 20240, 30], [111470, 19980, 36]]) eeRock(k, x, y, r);
+  k.paint = (s, g) => { const C = 0xc6b594; eePaths(s, g, [[[[110980, 19740], [110980, 19530], [110980, 19200]], 120], [[[110760, 19530], [111400, 19530]], 74]], 0xb99a6c); eeGravel(s, g, [[110560, 19690, 111440, 20270], [E.s.x0 - 6, 19720, 110570, 19980]], C); };
+  const look = (n, o) => streetLook(n, Object.assign({ adult: true, aid: 'none' }, o)); eePeople(k, [{ x: 110790, y: 19524, th: -1.6, look: look(0x8b11, { type: 'tourist', sex: 'm' }) }, { x: 110852, y: 19532, th: -1.9, look: look(0x8b23, { type: 'tourist', sex: 'f' }) }, { x: 111330, y: 19780, th: 2.9, look: look(0x8b37, { type: 'jogger', sex: 'f' }) }], 7, 20, [111000, 19600], 900); };
+/* a boulder: the east's own (drawHarborRocks), r its half width */
+function eeRock(k, x, y, r){ const q = Object.assign(WorldScene.prototype.hillPlantOf("rock", x, y, fgH(Math.round(x*3 + y))), { r }); k.put(x, y, r + 30, r*2 + 20, (s, g) => s.drawHarborRocks(g, [q])); k.round(x, y, r*0.95); }
+/* gravel in several rects that run together: one edge round the lot of them */
+function eeGravel(s, g, L, col){ for(const [x0, y0, x1, y1] of L) edRect(s, g, x0 - 7, y0 - 7, x1 + 7, y1 + 7, _pdk(col, 0.86), 0.3); for(const [x0, y0, x1, y1] of L){ edRect(s, g, x0, y0, x1, y1, col, 0.4); const rr = mulberry32((Math.round(x0)*31 ^ Math.round(y0)*17) >>> 0), n = Math.min(900, Math.round((x1 - x0)*(y1 - y0)/2600));
+    for(let i = 0; i < n; i++){ const x = x0 + rr()*(x1 - x0), y = y0 + rr()*(y1 - y0), r = 2 + rr()*2.6, c = rr() < 0.5 ? _pdk(col, 0.88) : _pmix(col, 0xffffff, 0.35), p = s.W(x, y, 0.5); if(p.x < -9 || p.y < -9 || p.x > s.vpW() + 9 || p.y > s.vpH() + 9) continue; g.fillStyle(c, 1); g.fillEllipse(p.x, p.y, r*1.5*s.K, r*0.8*s.K, 6); } } }
+/* THE OLD QUARRY: cut stone benches along its north side, the pit flooded to 70 below its rim (k.water), ledges down into it, the old derrick's mast and boom with
+   a rope on it: a swimmer swings out off the timber stage, lets go, swims round to the steps and climbs out to go again. Sunbathers on the slabs */
+const EEQ = { z: -70, pool: [[111250, 16250], [111640, 16190], [112050, 16150], [112150, 16330], [112760, 16330], [112930, 16600], [112930, 17230], [112720, 17330], [112700, 17640], [112250, 17780], [111750, 17760], [111640, 17600], [111300, 17540], [111170, 17200], [111050, 17130], [111060, 16500]],
+  stage: [112300, 112620, 16130, 16322, 26], hang: [112470, 16440, 606], rope: 500, steps: [112165, 112290], col: 0xb4ab9a,
+  in(x, y){ if(x < 111000 || x > 113000 || y < 16100 || y > 17850) return false; const P = EEQ.pool; let c = false; for(let i = 0, j = P.length - 1; i < P.length; j = i++) if((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0])*(y - P[i][1])/(P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; } };
+/* a polygon cut by a convex one (both wound the same way round: +) */
+function eeCut(P, Q){ let out = P; for(let i = 0; i < Q.length && out.length; i++){ const a = Q[i], b = Q[(i + 1) % Q.length], sd = p => (b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0]), R = []; out.forEach((p, k) => { const q = out[(k + 1) % out.length], u = sd(p), v = sd(q); if(u >= 0) R.push(p); if((u >= 0) !== (v >= 0)){ const t = u/(u - v); R.push([p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]); } }); out = R; } return out; }
+const eeSub = (P, st) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1])/st)); return Array.from({ length: n }, (_, k) => [p[0] + (q[0] - p[0])*k/n, p[1] + (q[1] - p[1])*k/n]); });
+/* the swinger's round, by the clock: where he is (x, y, z his feet), which way, what he is doing, and how the rope hangs (a: its angle, out +) */
+function eeSwing(t){ const Q = EEQ, H = Q.hang, A0 = 0.478, T = 26000, c = ((t % T) + T) % T, e = fgE, end = [H[0], H[1] + Math.sin(A0)*Q.rope], x0 = H[0], y0 = H[1] - Math.sin(A0)*Q.rope - 32, top = Q.stage[4], R = {}, leg = (P, s) => { let i = 1; while(i < P.length - 1 && s > P[i].at) i++; const a = P[i - 1], b = P[i], u = Math.max(0, Math.min(1, (s - a.at)/(b.at - a.at))); return { x: a.x + (b.x - a.x)*u, y: a.y + (b.y - a.y)*u, z: a.z + (b.z - a.z)*u, th: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  const way = (L, v) => { let at = 0; return L.map((p, i) => { if(i) at += Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1], p[2] - L[i - 1][2])/v; return { x: p[0], y: p[1], z: p[2], at }; }); };
+  if(!Q._w){ const sx = (Q.steps[0] + Q.steps[1])/2; Q._sw = way([[end[0], end[1] + 66, Q.z], [112420, 16850, Q.z], [112290, 16760, Q.z], [sx, 16560, Q.z]], 0.085); Q._w = way([[sx, 16560, Q.z], [sx, 16470, -58], [sx, 16322, 0], [sx, 16215, 0], [112262, 16215, 0], [112322, 16215, top], [x0, 16215, top], [x0, y0, top]], 0.072); }
+  const t1 = 3000, t2 = t1 + 1500, t3 = t2 + 520, t4 = t3 + 900, t5 = t4 + Q._sw[3].at, t6 = t5 + Q._w[7].at;
+  const swing = u => -A0*Math.cos(Math.PI*u), loose = s => A0*Math.cos(s/1500*Math.PI)*Math.exp(-s/3800);
+  if(c < t1){ Object.assign(R, { m: 'hold', x: x0, y: y0, z: top, th: Math.PI/2, a: c < 900 ? -A0*e(c/900) : -A0 }); }
+  else if(c < t2){ const a = swing((c - t1)/1500); Object.assign(R, { m: 'swing', a, x: x0, y: H[1] + Math.sin(a)*Q.rope - 32, z: H[2] - Math.cos(a)*Q.rope - 130, th: Math.PI/2 }); }
+  else { R.a = loose(c - t2); if(c > t6 - 1600) R.a *= Math.max(0, 1 - (c - t6 + 1600)/900); const zr = H[2] - Math.cos(A0)*Q.rope - 130;
+    if(c < t3){ const u = (c - t2)/520; Object.assign(R, { m: 'fall', x: x0, y: end[1] - 32 + 98*u, z: zr + 26*u - (zr + 26 - Q.z + 130)*u*u, th: Math.PI/2, u }); }
+    else if(c < t4) Object.assign(R, { m: 'under', x: x0, y: end[1] + 66, z: Q.z, u: (c - t3)/900 });
+    else if(c < t5) Object.assign(R, leg(Q._sw, c - t4), { m: 'swim', u: Math.min(1, (c - t4)/500) });
+    else if(c < t6) Object.assign(R, leg(Q._w, c - t5), { m: 'walk' });
+    else Object.assign(R, { m: 'wait', x: x0, y: y0, z: top, th: Math.PI/2, a: 0 }); }
+  R.c = c; R.t = [t1, t2, t3, t4, t5, t6]; return R; }
+const EE_SWIM = [0xe8503a, 0x2f8fc4, 0xf2b53a, 0x8a4fa0, 0x2fa08a, 0xe8689a, 0x2f3f7a];
+ED_BUILD.quarry = (k, E) => {
+  const Q = EEQ, ST = Q.col, rr = mulberry32(0x0a55), P = eeSub(Q.pool, 140), WA = 0x4f9db4; k.water = { in: Q.in, z: Q.z };
+  const outer = eeSub(kwbInset(Q.pool, -92), 140), rim = eeSub(kwbInset(Q.pool, -16), 140);
+  k.paint = (s, g) => { const at = (L, z) => L.map(p => s.W(p[0], p[1], z)), fill = (L, z, c, a) => { const q = at(L, z); if(q.length > 2 && s.ptsOnScreen(q)){ g.fillStyle(c, a == null ? 1 : a); g.fillPoints(q, true); } };
+    for(let x = 111180; x < 113150; x += 140) for(const [y0, y1] of [[15860, 16060], [16060, 16340]]) fill([[x, y0], [Math.min(x + 140, 113180), y0], [Math.min(x + 140, 113180), y1], [x, y1]], 0.25, _pdk(ST, 0.84 + 0.05*fgH(x + y0))); fill(outer, 0.3, _pdk(ST, 0.9)); eeGravel(s, g, [[110560, 17900, 111500, 18480], [E.s.x0 - 6, 18060, 110570, 18320], [110940, 17700, 111240, 17910]], 0xbfb5a2);
+    /* the apron's joints and its worn patches */
+    for(let i = 0; i < outer.length; i += 2){ const a = outer[i], b = rim[Math.round(i*rim.length/outer.length) % rim.length]; if(Math.hypot(a[0] - b[0], a[1] - b[1]) < 170) edLn(s, g, [a[0], a[1], 0.5], [b[0], b[1], 0.5], 2, _pdk(ST, 0.78)); }
+    fill(rim, 0.5, _pmix(ST, 0xffffff, 0.2));
+    /* the water, sunk: seen through the pit's mouth; the walls' north and west sides over it, strata along them; its deeps (clear of the near rim, which hides what lies under it) */
+    fill(P, 0.6, WA); const d = -Q.z, n = Q.pool.length;
+    for(const [ins, c] of [[130, 0x3f8ba6], [230, 0x327a98], [350, 0x286a89]]) fill(eeCut(eeSub(kwbInset(Q.pool, ins), 140), [[110000, 15000], [114000, 15000], [114000, 19000], [110000, 19000]]), Q.z, c);
+    for(let i = 0; i < n; i++){ const a = Q.pool[i], b = Q.pool[(i + 1) % n], nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny); if(nx + ny < 0) continue; const m = Math.max(1, Math.round(l/90)), lit = shadeN(ST, kwbLit([nx/l, ny/l]));
+      for(let j = 0; j < m; j++){ const p = [a[0] + (b[0] - a[0])*j/m, a[1] + (b[1] - a[1])*j/m], q = [a[0] + (b[0] - a[0])*(j + 1)/m, a[1] + (b[1] - a[1])*(j + 1)/m]; for(const [u, v, c] of [[0, 24, lit], [24, 46, _pdk(lit, 0.9 + 0.05*((i + j) % 2))], [46, 62, _pdk(lit, 0.78)], [62, d, 0x4c6a62]]){ const cut = eeCut(P, [[p[0] + u, p[1] + u], [q[0] + u, q[1] + u], [q[0] + v, q[1] + v], [p[0] + v, p[1] + v]]); fill(cut, 0.6, c); } if((i*3 + j) % 2){ const e = 8 + (j*13 % 30); edLn(s, g, [q[0], q[1], 0], [q[0], q[1], -e - 16], 1.6, _pdk(lit, 0.7)); } } }
+    /* light on the water */
+    for(let i = 0; i < 26; i++){ const x = 111250 + rr2(i)*1500, y = 16420 + rr2(i + 99)*1150, w = 16 + rr2(i + 7)*32; if(Q.in(x - 90, y - 90) && Q.in(x + 170, y + 170) && Q.in(x + 90, y + 90)){ edLn(s, g, [x - w, y + w, Q.z], [x + w, y - w, Q.z], 2, 0x9fd0dc, 0.34); } } };
+  const rr2 = i => fgH(i*977 + 13);
+  /* the cut benches: blocks in two lifts, each at its own place, drill marks down their faces */
+  const cut = (x0, x1, y0, y1, h, sd) => { k.put((x0 + x1)/2, (y0 + y1)/2, (x1 - x0)/2 + 90, h + 20, (s, g) => { const c = _pmix(ST, sd % 3 ? 0xd8c8a8 : 0x8f8a84, 0.18 + 0.1*(sd % 4)); edBx(s, g, x0, x1, y0, y1, 0, h, c); const f = (u0, u1, z0, z1, q) => edQ(s, g, [[x0 + u0, y1 + .4, z0], [x0 + u1, y1 + .4, z0], [x0 + u1, y1 + .4, z1], [x0 + u0, y1 + .4, z1]], q), W = x1 - x0; for(let z = 44; z < h - 12; z += 52) f(0, W, z, z + 3, _pdk(c, 0.7)); for(let u = 14; u < W - 4; u += 22) if(fgH(u*3 + sd*71) > 0.35){ const z = Math.floor(fgH(u + sd)*h/52)*52; f(u, u + 2.4, Math.max(3, z), Math.min(h - 4, z + 40), _pdk(c, 0.74)); } f(0, W, 0, 7, _pdk(c, 0.66));
+      for(let y = y0 + 16; y < y1 - 6; y += 30) if(fgH(y*5 + sd) > 0.5) edQ(s, g, [[x1 + .4, y, 20], [x1 + .4, y + 2.4, 20], [x1 + .4, y + 2.4, h - 10], [x1 + .4, y, h - 10]], _pdk(c, 0.62)); edQ(s, g, [[x0 + 9, y0 + 9, h + .4], [x1 - 16, y0 + 9, h + .4], [x1 - 9, y1 - 14, h + .4], [x0 + 14, y1 - 9, h + .4]], _pmix(c, 0xffffff, 0.2)); }, x1 + y1 - 60); k.box(x0, x1, y0, y1); };
+  for(let i = 0, x = 111230; x < 113150; i++){ const w = 130 + Math.round(rr()*50), h = 236 + Math.round(rr()*3)*34; cut(x, x + w, 15730 - Math.round(rr()*2)*14, 15872, h, i); x += w; }
+  for(let i = 0, x = 111330; x < 113020; i++){ const w = 120 + Math.round(rr()*60), h = 92 + Math.round(rr()*2)*30; if(i !== 5) cut(x, x + w, 15873, 15990 + Math.round(rr()*2)*12, h, i + 40); x += w; }
+  /* slabs to lie on, and blocks cut and left */
+  const slab = (x0, x1, y0, y1, h, c) => { const B = (s, g) => { edBx(s, g, x0, x1, y0, y1, 0, h, c || _pmix(ST, 0xffffff, 0.12)); edQ(s, g, [[x0 + 8, y0 + 8, h + .3], [x1 - 14, y0 + 6, h + .3], [x1 - 8, y1 - 10, h + .3], [x0 + 12, y1 - 6, h + .3]], _pmix(c || ST, 0xffffff, 0.28)); }; k.put((x0 + x1)/2, (y0 + y1)/2, Math.max(x1 - x0, y1 - y0)/2 + 40, h + 20, B, x0 + y0 + 20); k.box(x0, x1, y0, y1); };
+  slab(110660, 110880, 16560, 16790, 20); slab(110690, 110900, 16900, 17090, 16); slab(113070, 113290, 16700, 16900, 20); slab(113060, 113260, 17060, 17240, 16); slab(111900, 112110, 17910, 18090, 18); slab(112260, 112500, 17900, 18080, 22);
+  for(const [x, y, n] of [[112860, 17700, 3], [113000, 17820, 1], [110700, 16180, 2]]) for(let i = 0; i < (n > 2 ? 2 : 1); i++) for(let z = 0; z < (n > 1 && !i ? 2 : 1); z++){ const a = x + i*112, b = y; k.put(a, b, 90, 130, (s, g) => { edBx(s, g, a - 50, a + 50, b - 38, b + 38, z*48, z*48 + 46, _pmix(ST, 0xe8dcc0, 0.3 + z*0.2)); for(const u of [-30, -8, 16, 36]) edQ(s, g, [[a + u, b + 38.3, z*48 + 28], [a + u + 3, b + 38.3, z*48 + 28], [a + u + 3, b + 38.3, z*48 + 46], [a + u, b + 38.3, z*48 + 46]], _pdk(ST, 0.7)); }, a + b + z*2); k.box(a - 50, a + 50, b - 38, b + 38); }
+  /* ledges down into the water on its north and west sides; the steps out of it beside the stage */
+  const ledge = (x0, x1, y0, y1, z) => k.put((x0 + x1)/2, (y0 + y1)/2, Math.max(x1 - x0, y1 - y0)/2 + 60, 60, (s, g) => { edBx(s, g, x0, x1, y0, y1, Q.z, z, ST); edQ(s, g, [[x0 + 5, y0 + 5, z + .3], [x1 - 7, y0 + 5, z + .3], [x1 - 7, y1 - 7, z + .3], [x0 + 5, y1 - 7, z + .3]], _pmix(ST, 0xffffff, 0.2)); }, x0 + y0 - 60);
+  ledge(111080, 111230, 16640, 16980, -40); ledge(111230, 111330, 16700, 16900, -58); ledge(111420, 111760, 16236, 16350, -36); ledge(111500, 111700, 16350, 16430, -56);
+  for(let i = 4; i >= 0; i--){ const y = 16334 + i*27, z = -14 - i*12; k.put((Q.steps[0] + Q.steps[1])/2, y, 100, 60, (s, g) => edBx(s, g, Q.steps[0], Q.steps[1], y, y + 27, Q.z, z, _pmix(ST, 0xffffff, 0.16)), Q.steps[0] + 16334 - 40 + i); }
+  /* the stage of old timbers, a step up at its west end; the derrick's mast behind it, its boom out over the water */
+  const [sx0, sx1, sy0, sy1, sh] = Q.stage, WD = 0x9a7a54; for(let i = 0; i < 4; i++){ const a = sx0 + (sx1 - sx0)*i/4, b = sx0 + (sx1 - sx0)*(i + 1)/4; k.put((a + b)/2, (sy0 + sy1)/2, 130, 60, (s, g) => { edBx(s, g, a, b, sy0, sy1, 0, sh, WD); for(let y = sy0 + 16; y < sy1; y += 16) edQ(s, g, [[a, y, sh + .3], [b, y, sh + .3], [b, y + 1.6, sh + .3], [a, y + 1.6, sh + .3]], _pdk(WD, 0.78)); edQ(s, g, [[a, sy1 + .3, 0], [b, sy1 + .3, 0], [b, sy1 + .3, sh - 8], [a, sy1 + .3, sh - 8]], _pdk(WD, 0.66)); }, a + sy0 - 30); } k.put(sx0 - 20, 16215, 50, 30, (s, g) => edBx(s, g, sx0 - 34, sx0, 16170, 16260, 0, 13, WD), sx0 + sy0 - 40);
+  k.box(sx0 - 34, sx1, sy0, sy1 + 8); k.box(Q.steps[0] - 10, sx0, 16180, 16335);
+  const M = [112560, 16100], TP = [Q.hang[0], Q.hang[1]]; k.put(M[0], M[1], 60, 700, (s, g) => { edCyl(s, g, M[0], M[1], 26, 24, 0, 12, 0x6a6e70, 0x7c8082, 14); edCyl(s, g, M[0], M[1], 11, 8, 12, 660, 0x7a5a3c, 0x8a6a48, 12); for(const z of [60, 300, 560]) edCyl(s, g, M[0], M[1], 11.6, 11.6, z, z + 9, 0x4a4e52, null, 12); }, M[0] + M[1]); k.round(M[0], M[1], 24);
+  k.put((M[0] + TP[0])/2, (M[1] + TP[1])/2, 260, 700, (s, g) => { const a = [M[0], M[1] + 10, 250], b = [TP[0], TP[1] + 14, Q.hang[2] + 10]; edLn(s, g, [M[0], M[1], 655], b, 2.6, 0x4a4e52); edLn(s, g, [M[0], M[1], 560], [a[0] + (b[0] - a[0])*.55, a[1] + (b[1] - a[1])*.55, a[2] + (b[2] - a[2])*.55], 2.2, 0x4a4e52); edLn(s, g, a, b, 13, 0x5a4028); edLn(s, g, [a[0], a[1], a[2] + 2.5], [b[0], b[1], b[2] + 2.5], 7, 0x8a6a48); edLn(s, g, [b[0], b[1], b[2] - 12], [b[0], b[1], b[2] + 10], 17, 0x4a4e52); }, M[0] + M[1] + 20);
+  for(const [x, y] of [[112880, 16110]]){ k.put((x + M[0])/2, (y + M[1])/2, 210, 680, (s, g) => { edCyl(s, g, x, y, 9, 7, 0, 14, 0x6a6e70, 0x7c8082, 10); edLn(s, g, [x, y, 12], [M[0], M[1], 650], 2.2, 0x4a4e52); }, M[0] + M[1] - 14); k.round(x, y, 12); }
+  /* a throw ring on its post, a bench, tables, towels' people below */
+  { const x = 110990, y = 17660; k.put(x, y, 40, 120, (s, g) => { edBx(s, g, x - 5, x + 5, y - 5, y + 5, 0, 104, 0xf1ece0); edBx(s, g, x - 24, x + 24, y - 6, y + 8, 50, 96, 0x2f6fa0); const c = s.W(x, y + 8.5, 73), K = s.K; g.lineStyle(7*K, 0xf6f3ea, 1); g.strokeEllipse(c.x, c.y, 25*K, 31*K); g.lineStyle(7*K, 0xd8402f, 1); for(let i = 0; i < 4; i++){ g.beginPath(); for(let j = 0; j <= 4; j++){ const a = (i*90 + 20 + j*10)*Math.PI/180, px = c.x + Math.cos(a)*12.5*K, py = c.y + Math.sin(a)*15.5*K; j ? g.lineTo(px, py) : g.moveTo(px, py); } g.strokePath(); } }); k.round(x, y, 20); }
+  eeTable(k, 111640, 18240); eeTable(k, 111980, 18330); eeBench(k, 111330, 17700, 3); eePrivy(k, 111600, 18480, 0x8f7350);
+  eeStalls(k, 110640, 6, 18250, 18470, false, 0x6301, 0.75); eeArch(k, E, 0, "OLD QUARRY", 0x6f6a60);
+  for(const [x, y, h, sp] of [[112760, 18380, 0.9, null], [113200, 18300, 1, 'conifer'], [113330, 17500, 0.9, 'conifer'], [113340, 16340, 1.05, 'conifer'], [113290, 15900, 0.95, 'birch'], [110640, 15790, 0.6, 'birch'], [110900, 15740, 0.66, null], [112420, 18480, 0.7, 'birch'], [113330, 17960, 0.8, 'birch']]) eeTree(k, x, y, h, sp, sp === 'conifer' ? 0x3f7a4a : sp === 'birch' ? 0x86b05a : 0x5c9446);
+  for(const [x, y, r] of [[111010, 16240, 46], [110940, 16330, 30], [113060, 16440, 52], [113110, 17420, 44], [112960, 17500, 30], [111560, 17900, 34], [110600, 17300, 34], [112700, 17960, 40]]) eeRock(k, x, y, r);
+  /* ---- who is there ---- */
+  /* in their swim things, off the street's people: he in trunks, she in a one-piece, both barefoot */
+  const BL = (n, o) => { const sex = o.sex || (fgH(n) < 0.5 ? 'f' : 'm'), L = Object.assign({}, streetLook(n, Object.assign({ adult: true, aid: 'none', sex }, o)), { dress: null, uniform: null }), sk = L.skin, b = EE_SWIM[Math.floor(fgH(n + 3)*EE_SWIM.length)], hc = PEOPLE_HAIR[Math.floor(fgH(n + 5)*5)]; L.shoe = { c: sk.c, dk: sk.dk, kind: 'bare' }; L.pants = { c: b, dk: _pdk(b, 0.8), shorts: true }; L.shirt = sex === 'm' ? { c: sk.c, dk: sk.dk, tank: true } : { c: b, dk: _pdk(b, 0.8), tank: true }; L.hair = { c: hc, dk: _pdk(hc, 0.8), style: sex === 'm' ? (n % 2 ? 'crop' : 'buzz') : n % 2 ? 'pony' : 'long' }; return L; }, cols = [[0xe8705a, 0xf4f2ec], [0x4fb3d9, 0xf2c14e], [0x7fcf8a, 0xf4f2ec], [0xf08ab8, 0xf6e7a8]];
+  const towel = (x, y, a, z, n) => (g, s) => { const c = Math.cos(a), q = Math.sin(a), at = (u, v) => s.W(x + u*c - v*q, y + u*q + v*c, z + .5); for(let i = 0; i < 6; i++){ const u0 = -95 + i*190/6, u1 = u0 + 32.2; s.quadOn(g, [at(u0, -40), at(u1, -40), at(u1, 40), at(u0, 40)], cols[n % 4][i % 2]); } };
+  const lie = (x, y, z, n, sd) => { const L = BL(sd, { type: n % 2 ? 'tourist' : 'surfer' }); return { x: x + 70, y, z: z + 1, th: 0, look: L, soft: 1, under: towel(x, y, 0, z, n), act: t => ({ pitch: -Math.PI/2, pitchLift: L.build.torsoD/2 + 1, headTilt: 0.5, lift: [0.1, n % 2 ? 2.6 : 0.1], bend: n % 2 ? 1.6 : 0, legs: Math.sin(t*0.0004 + n*2) > 0.6 ? { [-1]: [0, 0], [1]: [0.7, 1.3] } : null }) }; };
+  const PP = [lie(110776, 16616, 20, 0, 0x8c11), lie(110776, 16730, 20, 1, 0x8c23), lie(113176, 16756, 20, 2, 0x8c37), lie(112006, 17996, 18, 3, 0x8c41), lie(112376, 17960, 22, 1, 0x8c57)];
+  /* sat on the slabs' edges and the near rim, looking at the water; stood on the rim */
+  const sat = (x, y, z, th, n, o) => { const L = BL(n, o), q = armsPut(L.build, 7, 17, -L.build.torsoH*0.6, 0); return { x, y, z: 0, th, look: L, soft: 1, pose: { sit: z, lift: [q[0], q[0]], bend: [q[1], q[1]], armOut: [q[2], q[2]], at: 'lap', headTilt: 0.12 } }; };
+  PP.push(sat(112384, 18094, 22, Math.PI/2, 0x8c6b, { type: 'surfer', sex: 'f' }), sat(110912, 16980, 16, 0, 0x8c7d, { type: 'tourist', sex: 'm' }), { x: 112560, y: 17830, th: -1.9, look: BL(0x8c83, { type: 'surfer', sex: 'm' }), pose: { headTilt: 0.15 } }, { x: 112610, y: 17850, th: -2.1, look: BL(0x8c97, { type: 'surfer', sex: 'f' }) }, { x: 112404, y: 16170, z: sh, th: Math.PI/2, soft: 1, look: BL(0x8ca3, { type: 'surfer', sex: 'f' }) });
+  /* the swimmers: round and round the deep, and one laid back in a ring */
+  const film = (g, s, x, y, r, a) => { const c = s.W(x, y, Q.z + 3); g.fillStyle(0x3f8ba6, a); g.fillEllipse(c.x, c.y, r*2*s.K, r*s.K, 22); }, ripple = (g, s, x, y, t, r) => { for(let i = 0; i < 2; i++){ const u = ((t/1700) + i*0.5) % 1, c = s.W(x, y, Q.z + 1); g.lineStyle(Math.max(0.8, 1.6*s.K), 0xd6eef2, 0.55*(1 - u)); g.strokeEllipse(c.x, c.y, (r + u*40)*2*s.K, (r + u*40)*s.K, 22); } };
+  const stroke = (t, n) => ({ pitch: Math.PI/2, pitchLift: 7, lift: [1.6 + 0.9*Math.sin(t*0.005 + n), 1.6 - 0.9*Math.sin(t*0.005 + n)], bend: 0.2, noShadow: true, headTilt: -0.5, gest: true });
+  const swim = (cx, cy, rx, ry, v, n, sd) => { const p = { x: cx, y: cy, z: Q.z - 9, th: 0, look: BL(sd, { type: 'surfer', sex: n % 2 ? 'f' : 'm' }), soft: 1 }; p.act = t => stroke(t, n); p.tick = t => { const a = t*v + n*2.1, s = Math.sign(v); p.x = cx + Math.cos(a)*rx; p.y = cy + Math.sin(a)*ry; p.th = Math.atan2(Math.cos(a)*ry*s, -Math.sin(a)*rx*s); }; p.over = (g, s, t) => { const c = Math.cos(p.th), q = Math.sin(p.th); film(g, s, p.x - c*8, p.y - q*8, 46, 0.42); ripple(g, s, p.x + c*34, p.y + q*34, t + n*600, 18); }; return p; };
+  const SW = [swim(111960, 16880, 420, 190, 0.00016, 0, 0x8d11), swim(112120, 17130, 330, 190, -0.00019, 1, 0x8d23), swim(111700, 16790, 190, 150, 0.00026, 2, 0x8d37)];
+  { const L = BL(0x8d4f, { type: 'tourist', sex: 'f' }), p = { x: 112560, y: 16960, z: Q.z - 8, th: 0.9, look: L, soft: 1 }; p.tick = t => { p.x = 112560 + 34*Math.sin(t*0.00021); p.y = 16960 + 26*Math.cos(t*0.00017); p.th = 0.9 + 0.5*Math.sin(t*0.00011); }; const ring = (g, s, half) => { const c = s.W(p.x, p.y, Q.z + 8), K = s.K, N = 24, el = (i, r, r2) => { const a = i/N*Math.PI*2; return { x: c.x + Math.cos(a)*r*K, y: c.y + Math.sin(a)*r2*K }; }; for(let i = 0; i < N; i++){ if((i < N/2) !== half) continue; g.fillStyle(Math.floor(i/3) % 2 ? 0xf6f3ea : 0xe8527a, 1); g.fillPoints([el(i, 50, 27), el(i + 1, 50, 27), el(i + 1, 29, 13), el(i, 29, 13)], true); } };
+    p.under = (g, s, t) => { ripple(g, s, p.x, p.y, t, 46); ring(g, s, false); }; p.over = (g, s) => ring(g, s, true); p.act = () => { const q = armsPut(L.build, 20, 8, -L.build.torsoH*0.55, 0); return { sit: 10, lift: [q[0], q[0]], bend: [q[1], q[1]], armOut: [q[2], q[2]], at: 'ring', headTilt: -0.15, noShadow: true }; }; SW.push(p); }
+  eePeople(k, PP.concat(SW), 9, 19.5, [111950, 17050], 1900); const pp0 = k.people;
+  /* the one on the rope */
+  const SL = BL(0x8e45, { type: 'surfer', sex: 'm', heavy: false }), up = { lift: [0.25, 0.25], bend: [0.12, 0.12], armOut: [2.85, 2.85], headTilt: -0.15, at: 'rope' };
+  k.people = (s, t, keyQueue, layerFor) => { for(const p of SW) p.tick(t); pp0(s, t, keyQueue, layerFor); const H = Q.hang; if(!s.visWorldPt(H[0], H[1] + 100, 420, 660)) return; const on = k.open(), R = eeSwing(t), a = on ? R.a : 0, tip = [H[0], H[1] + Math.sin(a)*Q.rope, H[2] - Math.cos(a)*Q.rope];
+    const draw = (x, y, z, th, pose, mv, over) => keyQueue(x, y, () => { s.drawPersonHull(layerFor(x, y), x, y, z, th - Math.PI/2, SL.build, SL.skin, SL.shirt, SL.pants, SL.hair, SL.shoe, mv ? walkAt(x, y) : 0, mv, 0, 0, null, null, false, pose); if(over) over(layerFor(x, y)); });
+    keyQueue(H[0], Math.min(tip[1], H[1]) - (a < -0.05 ? 0 : 20), () => { const g = layerFor(H[0], H[1]); edLn(s, g, H, tip, 4.4, 0x8a7448); edLn(s, g, H, tip, 2, 0xd8c08a); edLn(s, g, [tip[0], tip[1], tip[2] - 8], [tip[0], tip[1], tip[2] + 5], 9, 0xb89a60); });
+    if(!on) return;
+    if(R.m === 'hold' || R.m === 'wait') draw(R.x, R.y, R.z, R.th, R.m === 'hold' && R.c > 700 ? up : { headTilt: 0.1 }, false);
+    else if(R.m === 'swing') draw(R.x, R.y, R.z, R.th, Object.assign({}, up, { legs: [[0.5, 0.7], [0.3, 0.5]], noShadow: true }), false);
+    else if(R.m === 'fall'){ if(R.z > Q.z - 70) draw(R.x, R.y, R.z, R.th, { lift: [0.3, 0.3], bend: [0.3, 0.3], armOut: [1.7, 1.7], legs: [[0.9, 1.4], [0.8, 1.3]], noShadow: true, gest: true }, false, g => { if(R.u > 0.72) film(g, s, R.x, R.y, 40*(R.u - 0.72)/0.28, 0.7); }); }
+    else if(R.m === 'swim') draw(R.x, R.y, Q.z - 9 - 16*(1 - R.u), R.th, stroke(t, 4), false, g => { film(g, s, R.x, R.y, 46, 0.42 + 0.5*(1 - R.u)); ripple(g, s, R.x, R.y, t, 20); });
+    else if(R.m === 'walk') draw(R.x, R.y, R.z, R.th, {}, true, g => { if(R.z < -40) film(g, s, R.x, R.y, 30, 0.6*(-40 - R.z)/30); });
+    if(R.c > R.t[2] - 60 && R.c < R.t[2] + 1100){ const u = (R.c - R.t[2] + 60)/1160, x = Q.hang[0], y = Q.hang[1] + Math.sin(0.478)*Q.rope + 66; keyQueue(x, y + 30, () => { const g = layerFor(x, y + 30), c = s.W(x, y, Q.z + 2), K = s.K; g.fillStyle(0xe6f5f7, 0.75*(1 - u)); g.fillEllipse(c.x, c.y, (40 + 90*u)*K, (20 + 45*u)*K, 22); g.lineStyle(2.4*K, 0xf4fbfc, 0.9*(1 - u)); g.strokeEllipse(c.x, c.y, (50 + 150*u)*K, (25 + 75*u)*K, 24); for(let i = 0; i < 16; i++){ const q = i*2.4, v = 0.6 + 0.4*fgH(i*5), r = 46*v*u*1.3, h = (150*v*u - 165*u*u)*1.1; if(h < 0) continue; g.fillStyle(i % 3 ? 0xf4fbfc : 0xbfe2ea, 0.95*(1 - u*0.6)); g.fillCircle(c.x + Math.cos(q)*r*K, c.y + Math.sin(q)*r*0.5*K - h*K, (4.6 - 2.6*u)*K); } }); } }; };
+/* THE RANGE LAKES TRAILHEAD: the Range Lakes Trail's own: a timber shelter over its tables on the lawn by the trail, the map of the three lakes */
+ED_BUILD.rangehead = (k, E) => {
+  eeStalls(k, 110640, 6, 43440, 43650, true, 0x6401, 0.65); eeArch(k, E, 0, "RANGE LAKES", 0x46618a);
+  eeBoard(k, 110800, 44090, "RANGE LAKES", (q, ln, dot) => { q([[-78, 52], [78, 52], [78, 84], [10, 70], [-78, 74]], 0xa9c98a); q([[-78, 74], [10, 70], [78, 84], [78, 136], [-78, 136]], 0x9fb58a); q([[-60, 136], [-34, 116], [-8, 132], [22, 110], [50, 130], [78, 118], [78, 136]], 0xa09a94); const A = eeOval(-26, 92, 17, 8), B = eeOval(18, 98, 15, 8), C = eeOval(54, 104, 13, 7); for(const L of [A, B, C]) q(L, 0x4a9ac0); ln([[-70, 60], [-54, 66], [-44, 78], [-32, 82], [-8, 84], [10, 88], [34, 90], [50, 95]], 2.4, 0xc8502e); dot(-70, 60, 5, 0xd8402f); });
+  eeBench(k, 111110, 44110, 1); k.put(111210, 44095, 40, 80, (s, g) => s.drawDrinkFountain(g, 111210, 44095)); k.round(111210, 44095, 20); eePrivy(k, 111420, 44000, 0x6f7f8a);
+  /* the shelter: eight posts on stone feet, rafters, a shingled hip roof; two tables under it, a fire ring beyond */
+  const S = { x0: 110800, x1: 111240, y0: 44790, y1: 45090, h: 168 }, PX = [S.x0, S.x0 + 147, S.x0 + 293, S.x1]; for(const y of [S.y0, S.y1]) for(const x of PX){ k.put(x, y, 30, 180, (s, g) => { edBx(s, g, x - 14, x + 14, y - 14, y + 14, 0, 34, 0x9c968a); edBx(s, g, x - 8, x + 8, y - 8, y + 8, 34, S.h, 0x8a6240); }); k.round(x, y, 17); }
+  for(const x of [S.x0 + 118, S.x1 - 118]) eeTable(k, x, (S.y0 + S.y1)/2);
+  k.put((S.x0 + S.x1)/2, (S.y0 + S.y1)/2, 340, 330, (s, g) => { const e = 34, a = S.x0 - e, b = S.x1 + e, c = S.y0 - e, d = S.y1 + e, m = (c + d)/2, z = S.h, t = z + 104, R0 = [a + 150, m, t], R1 = [b - 150, m, t], C = 0x6f5138; edQ(s, g, [[a, c, z], [b, c, z], R1, R0], _pdk(C, 0.94)); edQ(s, g, [[a, d, z], [a, c, z], R0], _pdk(C, 0.9)); edQ(s, g, [[b, c, z], [b, d, z], R1], _pdk(C, 0.76)); edQ(s, g, [[a, d, z], [b, d, z], R1, R0], C);
+    for(let i = 1; i < 9; i++){ const u = i/9, L = (p, q) => [p[0] + (q[0] - p[0])*u, p[1] + (q[1] - p[1])*u, p[2] + (q[2] - p[2])*u]; edLn(s, g, L([a, d, z], R0), L([b, d, z], R1), 1.6, _pdk(C, 0.8)); edLn(s, g, L([b, c, z], R1), L([b, d, z], R1), 1.6, _pdk(C, 0.62)); } edLn(s, g, R0, R1, 6, _pmix(C, 0xffffff, 0.2)); edLn(s, g, [b, d, z], R1, 4, _pmix(C, 0xffffff, 0.14)); edLn(s, g, [a, d, z], R0, 4, _pmix(C, 0xffffff, 0.14)); edQ(s, g, [[a, d, z - 9], [b, d, z - 9], [b, d, z], [a, d, z]], 0x4f3826); edQ(s, g, [[b, c, z - 9], [b, d, z - 9], [b, d, z], [b, c, z]], 0x402c1e); }, S.x1 + S.y1 + 30);
+  { const x = 111380, y = 45060; k.put(x, y, 60, 40, (s, g) => { edCyl(s, g, x, y, 42, 40, 0, 16, 0x9c968a, 0x8a8478, 14); edCyl(s, g, x, y, 31, 31, 15.6, 16, 0x2f2b28, 0x2f2b28, 14); for(const [a, b] of [[-20, 8], [0, -14], [14, 12]]) edLn(s, g, [x + a, y + b, 20], [x - a*0.6, y - b*0.8, 24], 8, 0x6a4a30); }); k.round(x, y, 42); for(const [u, v] of [[-4, 96], [96, 4]]){ k.put(x + u, y + v, 70, 40, (s, g) => { const h = v > 50; if(h) edBx(s, g, x + u - 52, x + u + 52, y + v - 12, y + v + 12, 0, 22, 0x8a6a48); else edBx(s, g, x + u - 12, x + u + 12, y + v - 52, y + v + 52, 0, 22, 0x8a6a48); }); v > 50 ? k.box(x + u - 52, x + u + 52, y + v - 12, y + v + 12) : k.box(x + u - 12, x + u + 12, y + v - 52, y + v + 52); } }
+  for(const [x, y, h, sp] of [[111480, 43300, 1, 'conifer'], [111470, 43760, 0.9, 'conifer'], [110560, 44880, 0.6, 'birch'], [110620, 45260, 0.7, 'birch'], [110980, 45310, 0.8, 'conifer'], [111330, 45310, 0.95, 'conifer'], [111490, 44760, 0.85, 'birch']]) eeTree(k, x, y, h, sp, sp === 'conifer' ? 0x3f7a4a : 0x86b05a);
+  for(const [x, y, r] of [[111480, 44130, 36], [110520, 43270, 30], [111500, 45250, 40]]) eeRock(k, x, y, r);
+  k.paint = (s, g) => { const C = 0xc2b49a; eePaths(s, g, [[[[110975, 43890], [110975, 44260]], 120], [[[110720, 44170], [111440, 44170]], 74], [[[111020, 44560], [111020, 44800]], 90]], 0xb99a6c); eeGravel(s, g, [[110560, 43400, 111440, 43930], [E.s.x0 - 6, 43660, 110570, 43920]], C); eeGravel(s, g, [[S.x0 - 40, S.y0 - 40, S.x1 + 40, S.y1 + 40]], C); };
+  const look = (n, o) => streetLook(n, Object.assign({ adult: true, aid: 'none' }, o)); eePeople(k, [{ x: 110790, y: 44168, th: -1.5, look: look(0x8f11, { type: 'tourist', sex: 'f' }) }, { x: 111040, y: 43720, th: 2.2, look: look(0x8f23, { type: 'jogger', sex: 'm' }) }, { x: 111260, y: 44660, th: 2.6, look: look(0x8f37, { type: 'tourist', sex: 'm' }) }, { x: 111214, y: 44712, th: -0.6, look: streetLook(0x8f41, { type: 'kid' }) }], 7, 20, [111000, 44300], 1100); };
+/* THE PETTING FARM. A fence of boards along points (straight runs along the axes), a post at each joint, each length at its own place */
+function eeFence(k, pts, h, n, post, board){ for(let i = 1; i < pts.length; i++){ const p = pts[i - 1], q = pts[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), m = Math.max(1, Math.round(l/60)), ax = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]), x0 = Math.min(p[0], q[0]), y0 = Math.min(p[1], q[1]), st = l/m;
+    for(let j = 0; j <= m; j++){ const x = ax ? x0 + j*st : x0, y = ax ? y0 : y0 + j*st; if(j < m || i === pts.length - 1 || true) k.put(x, y, 20, h + 30, (s, g) => edBx(s, g, x - 3.6, x + 3.6, y - 3.6, y + 3.6, 0, h + 7, post), x + y + 1.5); if(j === m) continue;
+      k.put(ax ? x + st/2 : x, ax ? y : y + st/2, 46, h + 20, (s, g) => { for(let r = 0; r < n; r++){ const z = h*(r + 0.62)/n - 3; ax ? edBx(s, g, x + 3.6, x + st - 3.6, y - 1.6, y + 1.6, z, z + 8, board) : edBx(s, g, x - 1.6, x + 1.6, y + 3.6, y + st - 3.6, z, z + 8, board); } }); }
+    ax ? k.box(x0 - 4, x0 + l + 4, y0 - 5, y0 + 5) : k.box(x0 - 5, x0 + 5, y0 - 4, y0 + l + 4); } }
+/* beasts at large in a pen, each in its own part of it ([x0, x1, y0, y1]): a stroll, a turn, a graze, by the clock; laid down out of hours (k.open). `at`: [x, y, th] one stood
+   where it is fed, its head over the rail; z: up on something */
+function eeHerd(k, list, c, r){ const T = 15000, V = 0.034; k.live.push((s, vq) => { if(!s.visWorldPt(c[0], c[1], r, 160)) return; const t0 = s.time.now, open = k.open ? k.open() : true; list.forEach((B, i) => { let x, y, th, mv = false, eat = 0; const t = t0 + i*3700;
+      if(B.at){ [x, y, th] = B.at; eat = B.z ? 0 : 0.12*Math.max(0, Math.sin(t*0.006)); th += 0.12*Math.sin(t*0.0005); } else { const R = B.box, P = n => [R[0] + fgH(i*131 + n*7)*(R[1] - R[0]), R[2] + fgH(i*57 + n*11 + 5)*(R[3] - R[2])], n = Math.floor(t/T), u = t - n*T, a = P(n), b = P(n + 1), d = P(n + 2), D = Math.min(T - 3500, Math.hypot(b[0] - a[0], b[1] - a[1])/V), m = Math.min(1, u/D), h0 = Math.atan2(b[1] - a[1], b[0] - a[0]), h1 = Math.atan2(d[1] - b[1], d[0] - b[0]), w = u > T - 1300 ? fgE((u - T + 1300)/1300) : 0; x = a[0] + (b[0] - a[0])*m; y = a[1] + (b[1] - a[1])*m; th = h0 + Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))*w; mv = u < D && open; if(!mv && open) eat = fgE((u - D - 300)/700)*fgE((T - 1500 - u)/600); if(!open){ const q = P(0); x = q[0]; y = q[1]; th = i*1.7; } }
+      if(!s.visWorldPt(x, y, 90, 140)) return; if(B.kind === 'hen'){ if(!open) return; const pk = mv ? 0 : Math.pow(Math.max(0, Math.sin(t*0.0045)), 2)*eat; vq.push({ depth: x + y, fn: g => fgKit(s, g || s.g, x, y, mv ? Math.abs(Math.sin(t*0.012))*1.2 : 0, th, H => shbHen(H, [0xf4efe2, 0xb5653a, 0x6a4a3a][i % 3], pk), 1) }); return; }
+      vq.push({ depth: x + y + (B.z ? 60 : 0), fn: g => { const st = s._seenThrough; s._seenThrough = true; try { shbBeast(s, g || s.g, x, y, B.z || 0, th, B.kind, B.coat || 0, { bed: !open && !B.z, eat: eat*(B.kind === 'pony' ? 0.9 : 1), walk: mv ? 1 : 0, ph: t*0.006, tail: Math.sin(t*0.003)*Math.max(0, Math.sin(t*0.0007)), live: B.kind === 'pony' }); } finally { s._seenThrough = st; } } }); }); }); }
+/* a gambrel barn, its gable to the south (the show barn's kit): x its middle, y1 its south wall, U half its width, V its length; its two leaves shut, crossed; its name over them */
+function eeBarn(k, x, y1, U, V, E, name, RED, TRIM, RC){ const F = frFrame(x, y1, 0), D = 78, DH = 170, key = (u, v) => x + u + y1 + v, put = (u, v, r, h, fn, d) => k.put(x + u, y1 + v, r, h, fn, d == null ? key(u, v) : d), boards = (s, g, side, at, a, b, z0, z1, l) => { side === 'v' ? fgBx(s, g, F, a, b, at - 7, at, z0, z1, RED) : fgBx(s, g, F, at - 7, at, a, b, z0, z1, RED); for(let q = Math.ceil(a/14)*14; q < b; q += 14) fgFace(s, g, F, side, at + 0.3, q, q + 1.4, z0, z1, _pdk(RED, l)); };
+  for(const [a, b] of [[-U, -D], [D, U]]) for(let i = 0; i < 3; i++){ const p = a + (b - a)*i/3, q = a + (b - a)*(i + 1)/3; put((p + q)/2, -4, 50, E, (s, g) => { boards(s, g, 'v', 0, p, q, 0, E, 0.8); fgFace(s, g, F, 'v', 0.5, p, q, 0, 9, 0x6a5a48); if(p === -U || q === U) fgFace(s, g, F, 'v', 0.6, p === -U ? p : q - 9, p === -U ? p + 9 : q, 0, E, TRIM); }); }
+  put(0, -4, 110, E + 10, (s, g) => { boards(s, g, 'v', 0, -D, D, DH, E, 0.8); for(const d of [-1, 1]){ const a = d < 0 ? -D : 1, b = d < 0 ? -1 : D, f = (x0, x1, z0, z1, c) => fgFace(s, g, F, 'v', 1.3, x0, x1, z0, z1, c), P = (u, z) => s.W(x + u, y1 + 1.4, z); fgFace(s, g, F, 'v', 1, a, b, 0, DH, _pdk(RED, 1.06)); for(let u = a + 10; u < b; u += 10) f(u, u + 1, 4, DH, _pdk(RED, 0.86)); for(const [z0, z1] of [[2, 10], [82, 90], [DH - 8, DH]]) f(a, b, z0, z1, TRIM); f(a, a + 7, 2, DH, TRIM); f(b - 7, b, 2, DH, TRIM); for(const h of [0, 80]) for(const up of [0, 1]){ const z0 = 10 + h, z1 = 82 + h; s.quadOn(g, [P(a + 7, (up ? z1 : z0) - 4), P(b - 7, (up ? z0 : z1) - 4), P(b - 7, (up ? z0 : z1) + 4), P(a + 7, (up ? z1 : z0) + 4)], TRIM); } } fgFace(s, g, F, 'v', 1.5, -1, 1, 2, DH, 0x3a1c14); fgFace(s, g, F, 'v', 1.2, -D, D, DH, DH + 7, TRIM); for(const d of [-1, 1]) fgFace(s, g, F, 'v', 1.2, d*D - 4, d*D + 4, 0, DH + 7, TRIM); }, key(D, -4) + 1);
+  const n = Math.round(V/70); for(let i = 0; i < n; i++){ const a = -V + V*i/n, b = -V + V*(i + 1)/n, m = (a + b)/2; put(U - 4, m, 60, E, (s, g) => { boards(s, g, 'u', U, a, b, 0, E, 0.7); fgFace(s, g, F, 'u', U + 0.5, a, b, 0, 9, 0x54483a); if(!i || i === n - 1) fgFace(s, g, F, 'u', U + 0.6, i ? b - 9 : a, i ? b : a + 9, 0, E, _pdk(TRIM, 0.86)); if(i % 2){ fgFace(s, g, F, 'u', U + 0.6, m - 21, m + 21, 84, 136, _pdk(TRIM, 0.86)); fgFace(s, g, F, 'u', U + 0.8, m - 17, m + 17, 88, 132, 0x3a2a20); fgFace(s, g, F, 'u', U + 0.9, m - 17, m + 17, 88, 132, 0xbcd6dc, 0.35); fgFace(s, g, F, 'u', U + 1, m - 1.4, m + 1.4, 88, 132, _pdk(TRIM, 0.86)); fgFace(s, g, F, 'u', U + 1, m - 17, m + 17, 108.6, 111.4, _pdk(TRIM, 0.86)); } }); }
+  put(0, -V/2, U + 130, E + 260, (s, g) => { const kn = U - 88, R = [[-U - 12, E - 6], [-kn, E + 112], [0, E + 162], [kn, E + 112], [U + 12, E - 6]], v0 = -V - 12, v1 = 14, W = (u, v, z) => s.W(x + u, y1 + v, z); for(const [i, l] of [[1, 1.12], [2, 1.0], [3, 0.76]]){ const a = R[i], b = R[i + 1]; s.quadOn(g, [W(a[0], v0, a[1]), W(a[0], v1, a[1]), W(b[0], v1, b[1]), W(b[0], v0, b[1])], _pdk(RC, l)); for(let j = 1; j < 6; j++){ const t = j/6, u = a[0] + (b[0] - a[0])*t, z = a[1] + (b[1] - a[1])*t; s.quadOn(g, [W(u, v0, z), W(u, v1, z), W(u, v1, z + 1.6), W(u, v0, z + 1.6)], _pdk(RC, l*0.86)); } }
+    /* a vented cupola on the ridge */
+    { const c = { x, y: y1 - V/2, yaw: 0 }; fbBox(s, g, c, -30, 30, -30, 30, E + 140, E + 204, TRIM); for(const z of [170, 180, 190]){ s.quadOn(g, [W(-22, -V/2 + 30.4, E + z), W(22, -V/2 + 30.4, E + z), W(22, -V/2 + 30.4, E + z + 5), W(-22, -V/2 + 30.4, E + z + 5)], 0x6a5a48); s.quadOn(g, [W(30.4, -V/2 - 22, E + z), W(30.4, -V/2 + 22, E + z), W(30.4, -V/2 + 22, E + z + 5), W(30.4, -V/2 - 22, E + z + 5)], 0x5a4a3a); } const q = (a, b) => s.quadOn(g, [W(a[0], -V/2 + a[1], E + 204), W(b[0], -V/2 + b[1], E + 204), W(0, -V/2, E + 244)], _pdk(RC, a[0] > 0 && b[0] > 0 ? 0.76 : 1)); q([-36, -36], [36, -36]); q([-36, 36], [-36, -36]); q([36, -36], [36, 36]); q([-36, 36], [36, 36]); }
+    const G = [[-U, E], [-kn - 4, E + 106], [0, E + 154], [kn + 4, E + 106], [U, E]]; s.quadOn(g, G.map(q => W(q[0], 0.2, q[1])), _pdk(RED, 0.97)); const top = u => { const a = Math.abs(u); return a > kn + 4 ? E + 106*(U - a)/(U - kn - 4) : E + 106 + 48*(kn + 4 - a)/(kn + 4); }; for(let u = -U + 14; u < U; u += 14) fgFace(s, g, F, 'v', 0.5, u, u + 1.4, E, top(u) - 3, _pdk(RED, 0.8)); fgFace(s, g, F, 'v', 0.7, -U, U, E - 2, E + 6, TRIM);
+    fgFace(s, g, F, 'v', 0.8, -27, 27, E + 68, E + 124, TRIM); fgFace(s, g, F, 'v', 1, -22, 22, E + 73, E + 119, 0x4a2c1c); fgFace(s, g, F, 'v', 1.1, -22, 22, E + 73, E + 92, 0xdcb95a); for(let j = 0; j < 9; j++) fgFace(s, g, F, 'v', 1.2, -21 + j*5, -19 + j*5, E + 80 + (j*7 % 13), E + 92 + (j*5 % 8), 0xc9a24a);
+    fgBx(s, g, F, -140, 140, 1, 7, E + 12, E + 58, TRIM); fgFace(s, g, F, 'v', 7.3, -135, 135, E + 17, E + 53, 0x3f5f3a); fgWord(s, g, F, 'v', 7.5, -124, 124, E + 22, E + 48, name, 0xfaf2d8);
+    for(let i = 0; i < 4; i++){ const a = R[i], b = R[i + 1], q = [a[1] - b[1], b[0] - a[0]], l = Math.hypot(q[0], q[1]), o = [q[0]/l*9, q[1]/l*9]; s.quadOn(g, [W(a[0], v1, a[1]), W(b[0], v1, b[1]), W(b[0] - o[0], v1, b[1] - o[1]), W(a[0] - o[0], v1, a[1] - o[1])], TRIM); } }, key(U, 0) + 6);
+  k.box(x - U - 4, x + U + 4, y1 - V - 4, y1 + 8); }
+ED_BUILD.pettingfarm = (k, E) => {
+  const PO = 0x8a6038, BR = 0xf4ead2, BB = 0xb98a56, F0 = frFrame(0, 0, 0), C = 0xc8b48c;
+  eeBarn(k, 111980, 21960, 250, 470, 190, "PETTING FARM", 0xb03a2c, 0xf4ead2, 0x5b5f64);
+  /* the pens: goats (a stump and a spool to stand on), sheep, hens by their house, the pony's paddock, the sow's sty */
+  const G = [111120, 111640, 22330, 22760], S = [111880, 112620, 22330, 22900], H = [110600, 110930, 22420, 22760], P = [110600, 111480, 21330, 21900], Y = [112420, 112860, 21560, 21900], box = (R, h, n, b) => eeFence(k, [[R[0], R[2]], [R[1], R[2]], [R[1], R[3]], [R[0], R[3]], [R[0], R[2]]], h, n, PO, b);
+  box(G, 42, 2, BB); box(S, 42, 2, BB); box(H, 34, 3, BB); box(P, 62, 3, BR); box(Y, 44, 3, BB); for(const R of [G, S, H, P, Y]) k.box(R[0], R[1], R[2], R[3]);
+  { const x = 111330, y = 22480; k.put(x, y, 60, 70, (s, g) => { edCyl(s, g, x, y, 24, 24, 0, 26, 0x9a7248, null, 16); edCyl(s, g, x, y, 42, 42, 26, 33, 0xb98a56, 0xcfa56c, 20); edCyl(s, g, x, y, 8, 8, 33, 33.5, 0x5a4028, 0x5a4028, 10); }, x + y - 60); k.put(x + 74, y - 6, 60, 50, (s, g) => edQ(s, g, [[x + 40, y - 22, 33], [x + 40, y + 10, 33], [x + 116, y + 10, 1], [x + 116, y - 22, 1]], 0xa87c48), x + y - 40); }
+  const trough = (x, y, w) => k.put(x, y, w/2 + 20, 40, (s, g) => { for(const u of [-w/2 + 8, w/2 - 14]) edBx(s, g, x + u, x + u + 6, y - 12, y + 12, 0, 12, 0x6a5038); edBx(s, g, x - w/2, x + w/2, y - 13, y + 13, 12, 28, 0x9fa8ac); edQ(s, g, [[x - w/2 + 3, y - 10, 28.2], [x + w/2 - 3, y - 10, 28.2], [x + w/2 - 3, y + 10, 28.2], [x - w/2 + 3, y + 10, 28.2]], 0x6aa6c4); }, x + y - 30);
+  trough(111220, 22372, 110); trough(112480, 22372, 120); trough(111400, 21372, 120); trough(112760, 21600, 100);
+  const bale = (x, y, z, al) => { k.put(x, y, 40, 60, (s, g) => shbBale(s, g, F0, x, y, z, al), x + y + z*0.1); if(!z) k.box(x - (al ? 28 : 15), x + (al ? 28 : 15), y - (al ? 15 : 28), y + (al ? 15 : 28)); };
+  for(const [x, y, z, a] of [[112290, 22010, 0, 1], [112350, 22010, 0, 1], [112320, 22010, 25, 1], [112290, 22044, 0, 1], [111680, 22010, 0, 1], [111690, 22014, 25, 1], [112760, 22300, 0, 0]]) bale(x, y, z, a);
+  /* the hens' house on its legs, a ramp down */
+  { const x = 110700, y = 22480; k.put(x, y, 70, 110, (s, g) => { for(const [u, v] of [[34, -24], [-38, 24], [34, 24]]) edBx(s, g, x + u, x + u + 6, y + v - 3, y + v + 3, 0, 22, 0x6a5038); edBx(s, g, x - 44, x + 44, y - 30, y + 30, 22, 70, 0xb03a2c); edQ(s, g, [[x - 14, y + 30.4, 24], [x + 10, y + 30.4, 24], [x + 10, y + 30.4, 56], [x - 14, y + 30.4, 56]], 0xf4ead2); edQ(s, g, [[x - 11, y + 30.6, 24], [x + 7, y + 30.6, 24], [x + 7, y + 30.6, 53], [x - 11, y + 30.6, 53]], 0x3a2a20); edQ(s, g, [[x + 44.3, y - 30, 70], [x + 44.3, y + 30, 70], [x + 44.3, y, 92]], 0x8f2f22); edQ(s, g, [[x - 50, y - 37, 66], [x + 50, y - 37, 66], [x + 50, y, 95], [x - 50, y, 95]], 0x4a4e54); edQ(s, g, [[x - 50, y, 95], [x + 50, y, 95], [x + 50, y + 37, 66], [x - 50, y + 37, 66]], 0x5b5f64); edQ(s, g, [[x - 14, y + 31, 22], [x + 10, y + 31, 22], [x + 10, y + 84, 1], [x - 14, y + 84, 1]], 0xa87c48); for(let i = 1; i < 6; i++) edQ(s, g, [[x - 14, y + 31 + i*9, 22.6 - i*3.55], [x + 10, y + 31 + i*9, 22.6 - i*3.55], [x + 10, y + 33 + i*9, 22.2 - i*3.55], [x - 14, y + 33 + i*9, 22.2 - i*3.55]], 0x7a5836); }, x + y - 20); }
+  /* the feed stand: a counter of cups and carrots under a striped roof, whoever minds it behind */
+  const T = { x: 111420, y: 23060 }; { const x = T.x, y = T.y; for(const [u, v] of [[-76, -56], [70, -56]]) k.put(x + u, y + v, 20, 170, (s, g) => edBx(s, g, x + u, x + u + 6, y + v, y + v + 6, 0, 150, BR));
+    for(let i = 0; i < 3; i++){ const a = x - 76 + i*50.7, b = a + 50.7; k.put((a + b)/2, y, 40, 90, (s, g) => { edBx(s, g, a, b, y - 16, y + 16, 0, 46, 0x3f6f4c); for(let u = a + 12; u < b; u += 12) edQ(s, g, [[u, y + 16.3, 0], [u + 1.4, y + 16.3, 0], [u + 1.4, y + 16.3, 46], [u, y + 16.3, 46]], 0x2f5639); edBx(s, g, a - (i ? 0 : 5), b + (i === 2 ? 5 : 0), y - 20, y + 20, 46, 51, 0xcfa56c); if(i === 1) for(let j = 0; j < 8; j++) edCyl(s, g, a + 10 + (j % 4)*10, y - 6 + Math.floor(j/4)*11, 3.6, 4.6, 51, 61, j % 2 ? 0xd8402f : 0xf4ead2, 0xd9b35a, 10); else LIB.yardKit(g, (p, q, z) => s.W((a + b)/2 + p, y + q, z), s.K, Yk => Yk.kitCrate(-22, 22, -14, 14, 51, 12, i ? 'carrot' : 'apple', 4.4)); }, a + y + 30); } k.box(x - 82, x + 82, y - 62, y + 22);
+    k.put(x, y, 110, 240, (s, g) => { for(const u of [-76, 70]) edBx(s, g, x + u, x + u + 6, y + 20, y + 26, 0, 140, BR); const z0 = 138, z1 = 176, ym = y - 16, n = 10, x0 = x - 90, w = 180/n; for(let i = 0; i < n; i++){ const a = x0 + i*w, b = a + w, c = i % 2 ? 0xf4ead2 : 0x3f6f4c; edQ(s, g, [[a, y - 66, z0 + 6], [b, y - 66, z0 + 6], [b, ym, z1], [a, ym, z1]], _pdk(c, 0.88)); edQ(s, g, [[a, ym, z1], [b, ym, z1], [b, y + 36, z0], [a, y + 36, z0]], c); edQ(s, g, [[a, y + 36, z0 - 12], [b, y + 36, z0 - 12], [b, y + 36, z0], [a, y + 36, z0]], _pdk(c, 0.86)); } edQ(s, g, [[x0 + 180, y - 66, z0 + 6], [x0 + 180, ym, z1], [x0 + 180, y + 36, z0], [x0 + 180, y + 36, z0 - 6], [x0 + 180, ym, z1 - 8], [x0 + 180, y - 66, z0]], 0xd8cdb2); edBx(s, g, x - 46, x + 46, y + 37, y + 41, z0 - 6, z0 + 26, 0xf4ead2); kwbWord(s, g, [x - 46, y + 41.4], [1, 0], [0, 1], 8, 84, z0 + 1, z0 + 19, "FEED", 0xb03a2c, [0, 200]); }, x + 90 + y + 40); }
+  eeTable(k, 110760, 23120); eeTable(k, 111960, 23180); eeBench(k, 111590, 22930, 1); eePrivy(k, 112560, 23240, 0xb03a2c);
+  /* the car park: cars along its south, the school's bus across its east end */
+  eeStalls(k, 110640, 7, 24250, 24470, false, 0x6501, 0.72); { const x = 111860, y = 23960; k.put(x, y, 210, 190, (s, g) => { const sv = s._paintIdx; s._paintIdx = null; try { s.drawProp(g, 'schoolbus', x, y, 0, 3, 0, null, 0x77, null); } finally { s._paintIdx = sv; } }); k.box(x - 54, x + 54, y - 166, y + 166); }
+  eeArch(k, E, 0, "PETTING FARM", 0x3f6f4c);
+  for(const [x, y, h, sp] of [[110640, 22120, 0.66, 'apple'], [112900, 23200, 1, null], [112860, 24200, 1.05, null], [112380, 24420, 0.95, 'birch'], [112920, 22700, 0.95, 'birch'], [111500, 21290, 0.9, null], [112900, 21300, 1, 'conifer'], [112480, 21280, 0.95, 'conifer'], [110560, 22900, 0.6, 'apple'], [112240, 23700, 0.8, 'apple']]) eeTree(k, x, y, h, sp, sp === 'conifer' ? 0x3f7a4a : sp === 'birch' ? 0x86b05a : 0x5c9446);
+  k.paint = (s, g) => { const DR = 0xb99a6c, ST = 0xc9ab68; eePaths(s, g, [[[[111420, 23480], [111420, 23180], [111760, 23060], [111760, 22160], [111960, 22060]], 150], [[[111760, 22220], [111030, 22220], [111030, 23060], [111420, 23180]], 110], [[[111030, 22220], [111030, 21990]], 90], [[[111960, 22100], [112640, 22120], [112640, 21980]], 90]], DR);
+    eeGravel(s, g, [[110560, 23440, 112000, 24480], [E.s.x0 - 6, 23580, 110570, 23880]], C);
+    /* straw down in the sty, the pens worn to earth round their troughs */
+    edRect(s, g, Y[0] + 4, Y[2] + 4, Y[1] - 4, Y[3] - 4, 0x8a6a46, 0.5); edRect(s, g, H[0] + 4, H[2] + 4, H[1] - 4, H[3] - 4, 0xb89a68, 0.5); edRect(s, g, G[0] + 4, G[2] + 4, G[1] - 4, G[3] - 4, 0xb3935f, 0.5); for(const [x, y, rx, ry] of [[112480, 22390, 110, 50], [111400, 21400, 120, 54]]){ const q = eeOval(x, y, rx, ry).map(p => s.W(p[0], p[1], 0.5)); if(s.ptsOnScreen(q)) s.quadOn(g, q, 0xb3935f); }
+    for(let i = 0; i < 220; i++){ const R = i % 3 ? G : Y, x = R[0] + 14 + fgH(i*3)*(R[1] - R[0] - 28), y = R[2] + 14 + fgH(i*5 + 1)*(R[3] - R[2] - 28), a = fgH(i)*3; edLn(s, g, [x, y, 0.7], [x + Math.cos(a)*13, y + Math.sin(a)*13, 0.7], 1.5, i % 2 ? 0xe0bf68 : ST); } };
+  const kid = n => streetLook(n, { type: 'kid' }), ad = (n, o) => streetLook(n, Object.assign({ adult: true, aid: 'none' }, o));
+  const feed = (L, n, h) => t => { const B = L.build, sh = B.legH + B.torsoH - 1, a = armsPut(B, 4, 27, (h || 44) - sh + 2.5*Math.sin(t*0.004 + n), 0, true); return (t + n*997) % 9000 < 6800 ? { lift: [0.05, a[0]], bend: [0.15, a[1]], armOut: [0, a[2]], hold: SHB_FEED, waist: 0.12, headTilt: 0.25 } : { headTilt: 0.2 }; };
+  const K = [0x9011, 0x9023, 0x9037, 0x9041].map(kid), FH = ad(0x9053, { type: 'woman', sex: 'f' });
+  eePeople(k, [{ x: 111210, y: G[3] + 22, th: -Math.PI/2, look: K[0], act: feed(K[0], 1) }, { x: 111420, y: G[3] + 22, th: -Math.PI/2, look: K[1], act: feed(K[1], 4) }, { x: 111318, y: G[3] + 48, th: -Math.PI/2, look: ad(0x9067, { type: 'tourist', sex: 'f' }), pose: { headTilt: 0.2 } }, { x: S[0] - 22, y: 22600, th: 0, look: K[2], act: feed(K[2], 2) }, { x: S[0] - 44, y: 22680, th: -0.2, look: ad(0x9071, { type: 'man', sex: 'm' }) }, { x: 110760, y: 22786, th: -Math.PI/2, look: K[3], pose: { headTilt: 0.35 } },
+    { x: T.x + 8, y: T.y - 42, th: Math.PI/2, look: FH, soft: 1 }, { x: T.x + 30, y: T.y + 74, th: -1.8, look: ad(0x9083, { type: 'tourist', sex: 'm' }) }, { x: T.x - 16, y: T.y + 82, th: -1.4, look: kid(0x9097) }, { x: 111030, y: 21926, th: -Math.PI/2, look: kid(0x90a3), act: feed(K[0], 6, 66) }], 9, 18, [111700, 22900], 2100);
+  eeHerd(k, [{ kind: 'goat', coat: 0, at: [111210, G[3] - 36, Math.PI/2] }, { kind: 'goat', coat: 1, at: [111420, G[3] - 36, Math.PI/2] }, { kind: 'goat', coat: 2, z: 33, at: [111330, 22480, 0.7] }, { kind: 'goat', coat: 1, box: [111170, 111270, 22430, 22600] }, { kind: 'goat', coat: 0, box: [111500, 111590, 22560, 22690] }, { kind: 'goat', coat: 2, box: [111470, 111590, 22380, 22420] }], [111380, 22550], 380);
+  eeHerd(k, [{ kind: 'sheep', at: [S[0] + 38, 22600, Math.PI] }, { kind: 'sheep', box: [112000, 112170, 22420, 22600] }, { kind: 'sheep', box: [112020, 112230, 22680, 22840] }, { kind: 'sheep', box: [112290, 112540, 22440, 22590] }, { kind: 'sheep', box: [112320, 112560, 22660, 22850] }], [112250, 22620], 480);
+  eeHerd(k, [{ kind: 'hen', box: [110790, 110900, 22450, 22540] }, { kind: 'hen', box: [110630, 110740, 22610, 22730] }, { kind: 'hen', box: [110780, 110900, 22580, 22730] }, { kind: 'hen', box: [110640, 110760, 22590, 22720] }, { kind: 'hen', box: [110770, 110890, 22600, 22730] }], [110760, 22590], 260);
+  eeHerd(k, [{ kind: 'pony', coat: 1, at: [111030, P[3] - 62, Math.PI/2] }, { kind: 'pony', coat: 2, box: [110700, 110900, 21440, 21760] }, { kind: 'calf', box: [111180, 111400, 21480, 21780] }], [111040, 21600], 520);
+  eeHerd(k, [{ kind: 'pig', box: [112490, 112640, 21640, 21840] }, { kind: 'pig', box: [112690, 112800, 21680, 21840] }], [112640, 21730], 280); };
+/* (end: the east edge sites) */
 const FAIR = { name: "Fairgrounds", icon: "\u{1F3A1}", at: [53250, 4700], num: 224, westX: 49080, H: 112, half: 13, inset: 20, post: 420, run: 84,
   drop: [[49214, 1518], [50593, 2170], [51863, 2592], [52895, 2854], [54303, 3119], [52075, 3309], [51894, 5373], [53896, 325], [53833, 1070], [53731, 2250], [54773, 5165], [51356, 7895]],
   gates: [{ id: "main", at: [53240, 6500], hw: 300, big: true }, { id: "north", at: [51450, 400], hw: 220, big: true }, { id: "east", at: [56680, 5030], hw: 200, big: true }, { id: "goods", at: [49400, 4950], hw: 150 }],
@@ -302530,6 +302852,7 @@ function eastPlantBlocked(G, x, y, m){
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
   if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
+  if(edgeEastAt(x, y, 60 + m)) return true;                       // (the east edge's lots: EDGE_EAST)
   return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(d => fhTrailSurface(x + d[0]*(m + 40), y + d[1]*(m + 40)));   // (the mountain trails crossing the band: Mirador Lake Loop, Range Lakes)
 }
 /* THE PLANTING: one cell's clumps, built once and kept (a slot every `step`, a fixed count of rolls per slot); each clump cut
@@ -310499,6 +310822,7 @@ function sliceFogMap(ctx, toScreen, scale, W, H){
   for(const R of S.rings) if(R.blocks.some(b => sliceCellOpen(b.c.gc, b.c.gr))){ const n = 24; for(let k = 0; k < n; k++){ const a = k/n*Math.PI*2, s = toScreen({ x: R.x + Math.cos(a)*R.r, y: R.y + Math.sin(a)*R.r }); k ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); } g.closePath(); }
   g.fill("nonzero");
   if(STREETPLAN.on) for(const s of EDGE_SITES){ const c = edgeSiteCell((s.x0 + s.x1)/2, EDGE.y1); if(c && sliceCellOpen(c.gc, c.gr)) mapRectFill(g, toScreen, toScreen({ x: s.x0 - 200, y: s.y0 }), toScreen({ x: s.x1 + 200, y: 0 })); }   // (the edge lands' sites with their slice)
+  if(STREETPLAN.on) for(const s of EDGE_EAST){ const c = edgeEastCell(s.x0 + 9, s.y0 + 9); if(c && sliceCellOpen(c.gc, c.gr)) mapRectFill(g, toScreen, toScreen({ x: EE.street - 400, y: s.y0 - 200 }), toScreen({ x: s.x1 + 200, y: s.y1 + 200 })); }
   const E = hoodLockEdge(), PAD = 8*BLOCK; mapRectFill(g, toScreen, toScreen({ x: -PAD, y: -PAD }), toScreen({ x: DISTRICT_W*BLOCK + E, y: DISTRICT_H*BLOCK + E }));
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.88; ctx.drawImage(F.cv, 0, 0); ctx.restore();
   return true;
@@ -311083,8 +311407,8 @@ function drawRouteMap(route){
     tpMapLabel(ctx, S.name, p.x, p.y+10, 12, true);
     placePins.push({ id: "place", x: p.x, y: p.y - 8, r: 14, place: { kind: "landmark", name: S.name, x: S.go[0], y: S.go[1] } });
   }
-  if(STREETPLAN.on && bgRoute.grid.plan) for(const S of EDGE_SITES){   // (the edge lands' places)
-    const x = S.own ? S.blk[0] : (S.x0 + S.x1)/2, y = S.own ? S.blk[1] : (S.y0 + EDGE.y1)/2; if(!inView(x, y)) continue;
+  if(STREETPLAN.on && bgRoute.grid.plan) for(const S of EDGE_SITES.concat(EDGE_EAST)){   // (the edge lands' places)
+    const x = S.own ? S.blk[0] : (S.x0 + S.x1)/2, y = S.own ? S.blk[1] : (S.y0 + (S.y1 == null ? EDGE.y1 : S.y1))/2; if(!inView(x, y)) continue;
     const p = toScreen({x, y});
     ctx.fillStyle = "#6b4a2b"; ctx.beginPath(); ctx.arc(p.x, p.y-8, 8, 0, Math.PI*2); ctx.fill();
     ctx.font = "10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(S.icon, p.x, p.y-8);

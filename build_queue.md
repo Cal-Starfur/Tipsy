@@ -116,13 +116,9 @@ graph LR
   edge-ground --> edge-homes
   ul-s4 --> edge-homes
   edge-ground --> edge-orchard
-  ul-s4 --> edge-orchard
   edge-ground --> edge-quarry
-  ul-s4 --> edge-quarry
   edge-ground --> edge-mirador-trailhead
-  ul-s4 --> edge-mirador-trailhead
   edge-ground --> edge-petting-farm
-  ul-s4 --> edge-petting-farm
   edge-ground --> edge-hang-gliding
   ul-s4 --> edge-hang-gliding
   edge-ground --> edge-water-works
@@ -130,7 +126,6 @@ graph LR
   edge-ground --> edge-wind-farm
   ul-s4 --> edge-wind-farm
   edge-ground --> edge-range-lakes-trailhead
-  ul-s4 --> edge-range-lakes-trailhead
   edge-ground --> edge-apiary
   ul-s4 --> edge-apiary
   edge-ground --> edge-solar-farm
@@ -570,14 +565,14 @@ graph LR
 ## Season 4 -- Edge lands
 - [!] `edge-golf-course` Golf course (north edge, Scooter Row, Season 4; plan blocks 518, 30, 37, 162, 416, 417, 658, 655, 654, 711, 681 + lawn x 68642-107000, y -4160--760): an 18-hole course over the whole stretch, the stream its water hazard (footbridges over it, nothing built on it), a clubhouse and car park on the top street, driving range and putting green; the Palma Reservoir Loop starts from the clubhouse car park (x 77418) (Sir, 2026-12-26: "Lets merge all of these to make a golf course": the range, lookout, campground, storage and works yard lots; "Add these in too": the bike park, solar farm and gas station lots, out to x 107000 beside the homes) (Timberline (built 2027-01-01) climbs the hills behind it at x 81000-93300, its lane crossing the lawn at x 90200: along there the course keeps to the flat in front of the hills (y -2000--760).) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [ ] `edge-homes` Edge homes (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113260, y -760-10600): hillside houses on all the open land of the north-east corner, from the street pavements (the corner the top street and the east streets leave) to the hills, and down the east edge to the orchard: a lane in off the edge street, front doors and drives facing the city, gardens up the slope (Sir, 2026-12-26: "Lets make this homes"); the house kit, its own yards (HOUSE_YARD) (The hillside part is built: Orchard Rise (HILL_ROADS orchardrise), 25 fieldstone and red-roofed houses up the north range round the corner, x 108800-127000. Still to build: the flat lawn below it, x 110260-113260, y -760-10600. Orchard Rise landscaped 2027-01-01: apple rows, meadow, fieldstone, split rail, kitchen gardens.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-mirador-trailhead` Mirador Lake trailhead (east edge, Scooter Row, Season 4; on the street, lawn x 110260-111560, y 18800-20400): car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-petting-farm` Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-orchard` Orchard and farm stand (east edge, Scooter Row, Season 4; plan block 652 + lawn x 110260-113060, y 10943-14400): fruit tree rows and a roadside stand (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-quarry` Old quarry swimming hole (east edge, Scooter Row, Season 4; plan block 650 + lawn x 110260-113460, y 15637-18600): a flooded quarry, rope swing, rocks to sit on (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-mirador-trailhead` Mirador Lake trailhead (east edge, Scooter Row, Season 4; on the street, lawn x 110260-111560, y 18800-20400): car park and map board where the Mirador Lake Loop leaves the edge street (y 19081) (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-petting-farm` Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-hang-gliding` Hang-glider launch (east edge, The Bluffs, Season 4; plan block 646 + lawn x 110260-112460, y 26053-29755): a launch ramp off the bluff and a windsock [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-water-works` Water treatment works (east edge, The Bluffs, Season 4; plan block 644 + lawn x 110260-113260, y 31192-35345): settling tanks and a pump house, fenced [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-wind-farm` Wind turbines (east edge, The Bluffs, Season 4; plan block 633 + lawn x 110260-113460, y 36843-41800): a row of turbines turning on the ridge [docs/city-plan.md (The edge lands), docs/kits/library.md]
-- [!] `edge-range-lakes-trailhead` Range Lakes trailhead (east edge, The Bluffs, Season 4; on the street, lawn x 110260-111560, y 43200-45400): car park and map board where the Range Lakes Trail leaves the edge street (y 44418) [docs/city-plan.md (The edge lands), docs/kits/library.md]
+- [?] `edge-range-lakes-trailhead` Range Lakes trailhead (east edge, The Bluffs, Season 4; on the street, lawn x 110260-111560, y 43200-45400): car park and map board where the Range Lakes Trail leaves the edge street (y 44418) (Built ahead of its season (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"), on its lawn only (EDGE_EAST); no plan block taken.) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-apiary` Wildflower meadow and apiary (east edge, The Bluffs, Season 4; plan blocks 109, 111 + lawn x 110260-112860, y 45800-53765): meadow paths and hive rows, a honey shed [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-solar-farm` Solar farm (east hills edge, The Bluffs, Season 4; on the street, lawn x 115857-127051, y 30521-42546): panel rows stepped up the east foothills behind the water works and wind farm, an inverter shed and a service track in from the edge street (Sir, 2026-12-26: "Solar farm here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
 - [!] `edge-bike-park` Mountain bike park (east hills edge, Scooter Row, Season 4; on the street, lawn x 117832-133307, y 16871-29221): up in the east hills by Mirador Lake, reached from the Mirador trailhead and the lake loop: pump track, jumps, berms and downhill runs on the slope; a race on it (Sir, 2026-12-26: "Mountain bike park here") [docs/city-plan.md (The edge lands), docs/kits/library.md]
