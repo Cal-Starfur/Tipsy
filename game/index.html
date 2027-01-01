@@ -292958,15 +292958,25 @@ function kgvPaint(){ const L = []; let f = [0, 1], s = [1, 0, 1], path = [];
     strokePath(){ for(const p of path) run(p); return g; }, fillPath(){ for(const p of path) poly(p, f[0], f[1]); return g; } };
   return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
 const KGV_ROLL = 0.06;
+const KGV_FIT = [[70, -45, 8], [70, 45, 8], [-70, -45, 8], [-70, 45, 8], [-62, -24, 74], [-62, 24, 74], [-8, 0, 96], [30, 0, 40]];
+/* whether it still looks right so moved: no point of it off by more than a 400th of the screen's height (about 2 px) */
+function kgvFits(U, Q, vh){ const A = kgvFit(U, Q); return U.every((u, i) => Math.hypot((A[0]*u[0] + A[2]*u[1] + A[4] - Q[i][0])*KGV.cv.width/2, (A[1]*u[0] + A[3]*u[1] + A[5] - Q[i][1])*vh/2) < vh/400); }
+/* the flat picture's move that best carries its points U to where they are now, Q: [xx, xy, yx, yy, x, y] (least squares) */
+function kgvFit(U, Q){ const n = U.length; let ux = 0, uy = 0, qx = 0, qy = 0, a = 0, b = 0, d = 0, p = 0, q = 0, r = 0, s = 0; for(let i = 0; i < n; i++){ ux += U[i][0]/n; uy += U[i][1]/n; qx += Q[i][0]/n; qy += Q[i][1]/n; }
+  for(let i = 0; i < n; i++){ const x = U[i][0] - ux, y = U[i][1] - uy, X = Q[i][0] - qx, Y = Q[i][1] - qy; a += x*x; b += x*y; d += y*y; p += X*x; q += X*y; r += Y*x; s += Y*y; }
+  const k = a*d - b*b; if(!(k > 1e-14)) return [1, 0, 0, 1, qx - ux, qy - uy]; const A = (p*d - q*b)/k, C = (q*a - p*b)/k, B = (r*d - s*b)/k, D = (s*a - r*b)/k; return [A, B, C, D, qx - A*ux - C*uy, qy - B*ux - D*uy]; }
 function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   const gl = KGV.gl, th = Math.atan2(q.y - E[1], q.x - E[0]) + Math.PI*0.75, c = Math.cos(th), s = Math.sin(th), S = q.s, a = q.yaw - th;   // (the city sees along (-1, -1): a, how it would stand there to be seen as it is from here)
   const Z = KGV.pen || (KGV.pen = Object.create(scene)); let cw = 1, cz = 0;
   const gc = (q.gr || 0)*Math.cos(a), gs = (q.gr || 0)*Math.sin(a), clip = (x, y, z) => { z += x*gc + y*gs; const X = q.x - E[0] + (x*c - y*s)*S, Y = q.y - E[1] + (x*s + y*c)*S, H = q.z - E[2] + z*S; return [V[0]*X + V[4]*Y + V[8]*H, V[1]*X + V[5]*Y + V[9]*H, V[2]*X + V[6]*Y + V[10]*H + V[14], V[3]*X + V[7]*Y + V[11]*H]; };
   let cx, cy; { const o = clip(0, 0, 14); cw = o[3]; cx = o[0]/cw; cy = o[1]/cw; cz = o[2]/cw; if(q.gz > 0){ const d = Math.min(110, cw*0.5), A = V[2]*V[3] + V[6]*V[7] + V[10]*V[11]; cz = (o[2] - A*d)/(cw - d); } }   // (up on the bank its depth is a little nearer: the slope never cuts a wheel off a flat card)
+  /* BETWEEN PAINTINGS ITS PICTURE FOLLOWS IT (Sir, 2026-12-31: "when other carts are near me they get jerky movement"): it was only slid and sized about its middle, so one close by, seen in steep perspective, stood stiff for three frames and then
+     snapped up to 99 px to its new shape. Now eight points of it (KGV_FIT) are followed through the eye every frame and the picture is laid to fit them: moved, sized, turned and sheared as it is really seen; once that is out by more than 2 px it is painted again (kgvFits) */
+  const ca = Math.cos(a), sa = Math.sin(a), fit = KGV_FIT.map(([x, y, z]) => { const o = clip(x*ca - y*sa, x*sa + y*ca, z), w = Math.max(20, o[3]); return [o[0]/w, o[1]/w]; });
   /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
-  const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
-  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '')){ lay(); return; }
+  const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const F = B.A = kgvFit(B.fit, fit); gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
+    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [F[0], F[1], 0, 0, F[2], F[3], 0, 0, 0, 0, 1, 0, F[4], F[5], cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
+  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '') && (kgvFits(B.fit, fit, vh) || (KGV.exT === now ? KGV.ex : (KGV.exT = now, KGV.ex = 0)) >= 2 || (KGV.ex++, false))){ lay(); return; }   // (two such a frame at most: the frame's own time comes first)
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = function(g, Q, col, al){ if(this.drawClip){ Q = clipConvex(Q, this.drawClip); if(!Q) return; } g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };   // (honours drawClip, as the city's does: what is in his box seen only through its opening)
   /* ITS WHEELS TURN (Sir, 2026-12-28: "the wheels do[n]t seem like they are spinning"): at a race's speed a wheel goes most of a spoke round between two paintings and looks
@@ -292976,7 +292986,7 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   kglRideDraw(Z, g, now, a, Object.assign({}, o, { wheelPhase: B.wp })); if(R1 < 1e9) B.R = R1;
   const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
   kgvTris(L, pt);
-  B.n = A.length/10; B.a = a; B.cw = cw; B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
+  B.n = A.length/10; B.a = a; B.cw = cw; B.fit = fit.map(p => [p[0] - cx, p[1] - cy]); B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
 /* a build at the origin of Z (a scene of its own W) */
 function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin(a) };
   Z.drawNpcRobotBody(g, now, Object.assign({ x: 0, y: 0, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0 }, o)); }
