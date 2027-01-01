@@ -294,6 +294,8 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   'honeymoon-suite': {bestMax: 1, completeAt: 1},
   'dorm-drill': {bestMax: 1, completeAt: 1},
   'vet-school': {bestMax: 1, completeAt: 1},
+  'showtime': {bestMax: 1, completeAt: 1},
+  'loose-pony': {bestMax: 1, completeAt: 1},
   'adoption-day': {bestMax: 1, completeAt: 1},
   'the-getaway': {bestMax: 1, completeAt: 1},
   'kart-winner': {bestMax: 1, completeAt: 1},
