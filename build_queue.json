@@ -714,7 +714,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "2027-01-01 (BUILT; Sir: \"Do all the other carts pit? They should have to as well to make it fair\"): every rival pits once in every race. (BUILT; Sir: \"If not let's place one in the real city there\"): Sugar Hill's race bridge is a real overpass in the city, by the drive-in, and the race's matches it (the street over the avenue). On each other track's pass: is its bridge in the city? If not, OVERPASS.sites. Done: Picnic Park. To do, in order: the eleven of the Midnight Racing Club (club-sugar, club-oldtown, club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm), then the championship (cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism). Done with it (Sir, 2026-12-31: \"Let's do some work on the pit lane and its crew they seem idle waiting and it's off putting\"; \"There should not be these other carts in pit row either\"): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33). Then: hands empty while they wait, headsets on all of them, PIT LANE on the road. Each hood track also goes onto its real streets on its pass (Sir, 2027-01-01: \"Is this track the actual streets at times it's seems like it's not\"; RK35, tools/review/kart_route.js): Sugar Hill done, the other ten still cut across blocks in places. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
+"note": "Done: Picnic Park, Sugar Switchback, Cobble River (Old Town). The other nine of the Midnight Racing Club have their real streets, trestles, road, kerbs and a start line of their own (kart-real-streets); each still gets its own look-over, one by one with Sir, in order: club-scooter, club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm. Then the cup tracks: cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism. Done with it (Sir, 2026-12-31): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33); hands empty while they wait, headsets on all of them, PIT LANE on the road. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
 },
 {
 "id": "picnic-park-land",
@@ -7660,6 +7660,28 @@
 "deps": [],
 "status": "blocked",
 "note": "Waiting on Sir: a charge depot for lease stands on each block."
+},
+{
+"id": "kart-real-streets",
+"title": "Every Midnight Racing Club course on its real streets, with its overpass real in the city and no street run into a ramp",
+"spec": "Sir, 2027-01-01: \"Wee need to go through and add the real map fix and add overpass and fix any dead ends to every midnight club race\"; docs/kits/races.md RK34, RK35; docs/kits/streets.md SP17",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "done",
+"note": "BUILT 2027-01-01, all eleven: each course on the town's own streets with the town round it. Four cross on overpasses the city already had (Kickstand Cross, Freight Line, Cliffside Climb, Palm Flyover); seven have a new one in the city (Sugar Hill, Old Town, the University, Sunset, Meridian, the Market, the Harbor). Five side streets that met a ramp end round and kerbed (Sugar Hill, Old Town, Meridian, the Market, the Harbor).",
+"orig_group": "Robot races"
+},
+{
+"id": "kart-real-backgrounds",
+"title": "Race backgrounds: only what the city has",
+"spec": "Every club race and Picnic Park shows the real town round it, nothing made up (races kit RK36)",
+"group": "Season 1: to build -- Robot races",
+"deps": [
+"kart-real-streets"
+],
+"status": "done",
+"note": "Built 2027-01-01: made-up trees, lamps, shop rows and hills out; schools, Flats blocks, crossings, bike lanes, roundabout islands, each hood's own street trees in.",
+"orig_group": "Robot races"
 }
 ],
 "meta": {
