@@ -1345,12 +1345,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "The hillside part is built: Orchard Rise (HILL_ROADS orchardrise), 25 fieldstone and red-roofed houses up the north range round the corner, x 108800-127000. Still to build: the flat lawn below it, x 110260-113260, y -760-10600. Orchard Rise landscaped 2027-01-01: apple rows, meadow, fieldstone, split rail, kitchen gardens."
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): twelve houses, a lane, hillside gardens; THE EDGE HOMES section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=112350,6900&view=3&free=1"
 },
 {
 "id": "edge-orchard",

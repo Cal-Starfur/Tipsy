@@ -249855,7 +249855,7 @@ class WorldScene extends Phaser.Scene {
       vq.push({ depth: h.key, fn: g => this.bcDraw(this.propLayer(g, h.cx, h.cy), key, ux, uy, gg => planHomePainted(h.host || h.lib, h.hood, h.paint, h.host ? 0 : h.sc, () => {
         this.planHomePath(gg, h);
         const sh = LIB.get(h.lib), h0 = sh._host; sh._host = h.host; LIB.setLivery(0); LIB.setOpenLot(true);
-        try { LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear); } finally { sh._host = h0; LIB.setOpenLot(false); } })) });
+        try { edgeHomeLit(h, () => LIB.draw(h.lib, gg, G, null, this.K, null, flank, rear)); } finally { sh._host = h0; LIB.setOpenLot(false); } })) });
     }
     for(const h of yards) this.queuePlanYard(vq, h);
     this.queueParkPlants(vq, plants);
@@ -249869,7 +249869,7 @@ class WorldScene extends Phaser.Scene {
     for(const p of Y.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyr|" + tag + "|" + p.leg + (p.f && p.f.open ? "|open" : ""), p.x, p.y, gg =>
       LIB.planFence(gg, (a, b, z) => this.W(p.x + a, p.y + b, z), this.K, p.f || Y.f, c, (p.pts || Y.fence).map(q => [q[0] - p.x, q[1] - p.y]), [p.li === undefined ? p.leg : p.li], h.sc, zk)) });
     if(JOSIE_HOME.h === h) josiePonyQueue(this, vq);
-    for(const p of Y.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyp|" + tag + "|" + p.k + p.n + "|" + Math.round(p.ox) + "," + Math.round(p.oy), p.x, p.y, gg =>
+    for(const p of Y.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plyp|" + tag + "|" + p.k + p.n + "|" + Math.round(p.ox) + "," + Math.round(p.oy), p.x, p.y, gg => p.own ? p.own(this, gg) :
       LIB.yardKit(gg, (a, b, z) => this.W(p.ox + p.c*a - p.s*b, p.oy + p.s*a + p.c*b, z), this.K, p.draw)) });
   }
   /* the front path carried on from the lot's front to the walk, where the outline bows off it (planHomePathOf) */
@@ -295080,6 +295080,7 @@ function edgeEastLand(bays){
 /* its drives over the pavement: the plan's shape (plDrives), the kerb dropped and the street's lamps kept off them */
 function edgeEastDrives(){ if(edgeEastDrives.c) return edgeEastDrives.c; const L = []; if(STREETPLAN.on) for(const s of EDGE_EAST) for(const [a, b, o] of s.doors){ const m = (a + b)/2, trail = !!(o && o.trail); L.push({ x: EE.street, y: m, e: [0, 1], n: [-1, 0], w: trail ? FH_TRAIL.hw : (b - a)/2 - 20, trail, at: (u, v) => [EE.street - v, m + u] }); }
   if(STREETPLAN.on) L.push({ x: EE.street, y: 36100, e: [0, 1], n: [-1, 0], w: FH_TRAIL.hw, trail: true, at: (u, v) => [EE.street - v, 36100 + u] });   // (the solar farm's track, between the water works and the wind farm: EH_SITES)
+  if(STREETPLAN.on) for(const y of EDH.mouths) L.push({ x: EE.street, y, e: [0, 1], n: [-1, 0], w: EDH.hw, trail: false, at: (u, v) => [EE.street - v, y + u] });   // (the Edge Homes' lane)
   return (edgeEastDrives.c = L); }
 /* late in the ground pass (the rim's own strip of paving is down by then): each drive in from its dropped kerb to the lot's own ground, and the trails' mouths */
 function edgeEastLate(S, g){
@@ -297029,10 +297030,10 @@ const EH_SITES = [
     gx: ehSpan(EHB.x0, EHB.x1, 118), gy: ehSpan(EHB.y0, EHB.y1, 116) }
 ];
 const ehOn = () => WORLDGEN_COAST && STREETPLAN.on;
-function ehAt(x, y, m){ if(x < 115000 || x > 126000 || !ehOn()) return null; m = m || 0; for(const E of EH_SITES){ const B = E.box; if(x > B.x0 - m && x < B.x1 + m && y > B.y0 - m && y < B.y1 + m) return E; } return null; }
+function ehAt(x, y, m){ if(x < 106900 || x > 126000 || !ehOn()) return null; m = m || 0; for(const E of EH_SITES){ const B = E.box; if(x > B.x0 - m && x < B.x1 + m && y > B.y0 - m && y < B.y1 + m) return E; } return null; }
 function ehZ(x, y){ const E = ehAt(x, y); if(!E) return 0; const z = E.hill(x, y), R = ehKit(E).runs; return R ? z + ehRunZ(R, x, y) : z; }
 const ehClaims = (x, y, m) => !!ehAt(x, y, m);
-function ehFlat(x, y){ let f = 1; if(x < 115000 || x > 126000 || y < 22000 || y > 40000) return f; for(const { box: B } of EH_SITES){ const d = Math.hypot(Math.max(0, B.x0 - x, x - B.x1), Math.max(0, B.y0 - y, y - B.y1))/600; if(d < 1) f = Math.min(f, d*d*(3 - 2*d)); } return f; }
+function ehFlat(x, y){ let f = 1; if(x < 109700 || x > 126000 || y < -3000 || y > 40000) return f; for(const { box: B } of EH_SITES){ const d = Math.hypot(Math.max(0, B.x0 - x, x - B.x1), Math.max(0, B.y0 - y, y - B.y1))/600; if(d < 1) f = Math.min(f, d*d*(3 - 2*d)); } return f; }
 /* a site's kit, once: the edge lands' own, each piece stood at the hill's height where it is put */
 function ehKit(E){ if(E.kit) return E.kit; const k = E.kit = { items: [], sol: [], live: [], folk: [], paint: null, runs: null, E,
     put: (x, y, r, h, fn, d, z) => { k.items.push({ i: k.items.length, x, y, r, h, fn, d: d == null ? x + y : d, z: z == null ? ehZ(x, y) : z }); },
@@ -297050,9 +297051,9 @@ function ehMap(toScreen, ctx){ if(!ehOn()) return; for(const E of EH_SITES) for(
 /* the light on a face with this normal: from the south-west, high (the same for the hill, the runs, the banks) */
 const ehLit = (nx, ny, nz) => 0.5 + 0.56*Math.max(0, (-0.34*nx + 0.42*ny + 0.84*nz)/(Math.hypot(nx, ny, nz) || 1));
 function ehFace(P){ const a = P[0], b = P[1], c = P[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; if(n[2] < 0) n = n.map(w => -w); return ehLit(...n); }
-function ehTone(E, x, y){ const g = Math.max(0, Math.min(1, E.grass*(0.5 + 0.62*hillVN(x, y, 760, 821) + 0.24*hillVN(x, y, 240, 823)))), c = hillVN(x, y, 1100, 825) > 0.45 ? EH_TR[0] : EH_TR[2]; return _pmix(HILL_TURF.range, _pmix(c, EH_TR[1], 0.15 + 0.4*hillVN(x, y, 430, 827)), g); }
+function ehTone(E, x, y){ if(E.tone) return E.tone(x, y); const g = Math.max(0, Math.min(1, E.grass*(0.5 + 0.62*hillVN(x, y, 760, 821) + 0.24*hillVN(x, y, 240, 823)))), c = hillVN(x, y, 1100, 825) > 0.45 ? EH_TR[0] : EH_TR[2]; return _pmix(HILL_TURF.range, _pmix(c, EH_TR[1], 0.15 + 0.4*hillVN(x, y, 430, 827)), g); }
 /* the site's cells, worked out once: each corner's height, colour and how much of it is laid (easing in from the box's edge, so the land runs into it) */
-function ehMesh(E){ if(E.mesh) return E.mesh; const X = E.gx, Y = E.gy, n = X.length, m = Y.length, B = E.box, Z = new Float32Array(n*m), C = new Uint32Array(n*m), A = new Float32Array(n*m), h = E.hill;
+function ehMesh(E){ if(E.mesh) return E.mesh; const X = E.gx, Y = E.gy, n = X.length, m = Y.length, B = E.lay || E.box, Z = new Float32Array(n*m), C = new Uint32Array(n*m), A = new Float32Array(n*m), h = E.hill;
   for(let j = 0; j < m; j++) for(let i = 0; i < n; i++){ const x = X[i], y = Y[j], o = j*n + i; Z[o] = h(x, y); C[o] = ehTone(E, x, y); A[o] = ehSm(0, 330, Math.min(x - B.x0, B.x1 - x, y - B.y0, B.y1 - y)); }
   /* (each cell's light, then each of its corners: half its own, half the corner's four cells' -- a bank's edge keeps its crease, a round slope no facets) */
   const Q = new Float32Array(n*m), S = new Uint32Array(n*m*4); for(let j = 0; j < m - 1; j++) for(let i = 0; i < n - 1; i++){ const o = j*n + i, a = Z[o], b = Z[o + 1], c = Z[o + n], d = Z[o + n + 1]; Q[o] = ehLit(-((b - a) + (d - c))/2/(X[i + 1] - X[i])*(E.sh || 1), -((c - a) + (d - b))/2/(Y[j + 1] - Y[j])*(E.sh || 1), 1); }
@@ -297214,6 +297215,149 @@ function ehBike(k, E){ const B = EHB, H = E.hill, runs = EHB_RUN.map(r => ehRun(
   ehRiders(k, runs.map(r => ehLoop(r, lane)), ehRoute(pump.S.map(q => [q.x, q.y]), pump));
   const tr = (R, c) => [R.S.filter((_, i) => i % 4 === 0).map(q => [q.x, q.y]), c, R.hw*2]; k.map = [tr(lane, '#c9b48c'), ...runs.map((R, i) => tr(R, ['#3f9a5a', '#2f72b8', '#2b2f33'][i])), tr(pump, '#c08a50')]; }
 /* (end: the east hills) */
+/* ==================== THE EDGE HOMES (Sir, 2026-12-26: "Lets make this homes"; docs/city-plan.md) ====================
+   Scooter Row's north-east corner: a lane in off the edge street at two mouths, along the foot of the hill from the corner down to the orchard, a turning circle
+   at its south end, an arm along the north side, rounded off at both ends. Every house faces the city across it, its drive, its post box and its front path on the
+   lane; behind the east row each garden climbs a real hill (edhHill, ground he drives up: a record in EH_SITES) to its back fence, and a meadow bank goes down beyond.
+     THE HOUSES   are the kit's, set out by EDH_LOTS and handed to planHomes (edgeHomes), so they are painted, drawn, cached, sorted round him, solid and seen
+                  through as every plan house is. What stands on a lot (the car, the post box, the garden, the fence) is the house's own yard (h.yard: pieces with
+                  an `own` drawer), so planOrder keeps it in order with the house.
+     THE GARDENS  are dealt from EDH_GARDENS: a patio on the flat behind the house, stepping stones up from it, a feature at the top, and a slot a thing either side.
+                  All of it is laid on the hill's own height (edhG), so a fence or a bed follows the slope.
+     AT NIGHT     the kit's own window glass is lit, some of each house's windows, by the kit's tint (edgeHomeLit). */
+const EDH = { spine: 110850, hw: 130, north: -1000, mouths: [900, 7800], foot: 10250, circ: 230, west: 109340, east: 112880, front: 111330, nfront: -1430, back: 113050, y0: -480, gap: 320, wall: 110480, crest: 150 };
+const EDH_BOX = { x0: 107000, x1: 114000, y0: -2200, y1: 10880 };
+function edhHill(x, y){ if(x < 112360) return 0; const u = ehSm(112360, 113060, x)*(1 - ehSm(113140, 113960, x)), v = ehSm(-560, 380, y)*(1 - ehSm(9950, 10840, y)); return u*v <= 0 ? 0 : u*v*(EDH.crest + 26*(hillVN(x*0.3, y, 1500, 831) - 0.5)); }
+function edhTone(x, y){ const m = ehSm(113000, 113500, x); return _pmix(_pmix(0x519549, 0x5f9f52, hillVN(x, y, 620, 833)), _pmix(0x6fa35a, 0x8fae66, hillVN(x, y, 420, 835)), m*0.75); }
+/* the lots: [house, garage 0/1/2, paint]; the east row from the corner south, the north row along the lane, then the one west of Orchard Rise's road, straight on the top street
+   (house, garage, paint, its west end x; its front line and its kerb where they are not the lane's) */
+const EDH_LOTS = { east: [["Butterfly Modern", 1, 0], ["Pasadena Airplane Bungalow", 2, 1], ["Driftwood Craftsman", 1, 2], ["Mountain Modern Tower", 1, 3], ["Mountain Modern Terrace", 2, 4], ["Cranberry Saltbox", 1, 5], ["Oakpark Prairie", 2, 0], ["Elmhurst Foursquare", 1, 1]],
+  north: [["Gambrel Dutch Colonial", 1, 2, 109330], ["Harvest Farmhouse", 2, 3, 110450], ["Solstice Eco House", 1, 4, 112150], ["Watch Hill Shingle Cottage", 1, 0, 107120, -1010, -708]] };
+/* each east garden's slots, north half then south half, three up the slope a row (a double lot: two rows a half); its top feature, its fence */
+const EDH_GARDENS = [
+  { top: "bench", fence: { style: 'wall', h: 20, col: '#b3ada2' }, slots: ["tree", "tramp", "bed", "pool", "tree", "shed"] },
+  { top: "arbour", fence: { style: 'hedge', h: 22, col: '#5c8a4c' }, slots: ["hives", "fruit", "fruit", "bed", "fruit", "fruit", "compost", "fruit", "fruit", "tree", "shed", "fruit"] },
+  { top: "bench", fence: { style: 'picket', h: 30, col: '#f7f4ec' }, slots: ["veg", "veg", "shed", "compost", "veg", "tree"] },
+  { top: "arbour", fence: { style: 'rail', h: 30, col: '#8a6a48' }, slots: ["roses", "bed", "tree", "gnomes", "roses", "bed"] },
+  { top: "bench", fence: { style: 'wall', h: 20, col: '#a39a8a' }, slots: ["pool", "sun", "tree", "bed", "ramp", "tree", "tree", "bed", "fruit", "sun", "shed", "tree"] },
+  { top: "arbour", fence: { style: 'picket', h: 30, col: '#e6ddc8' }, slots: ["line", "well", "tree", "stumps", "roses", "shed"] },
+  { top: "bench", fence: { style: 'hedge', h: 22, col: '#4f7f46' }, slots: ["swing", "tramp", "tree", "bed", "veg", "fruit", "tree", "bed", "fruit", "line", "shed", "tree"] },
+  { top: "arbour", fence: { style: 'rail', h: 30, col: '#efe9da' }, slots: ["hops", "veg", "fruit", "tree", "bed", "shed"] }
+];
+const EDH_PAINT = { yard: [], one: [], two: [], keep: [], trim: "#fbf6ea",
+  paint: [ { wall: "#e8b04a", alt: "#f6e3b4", door: "#2f6f7a", roof: "#4a4f55" }, { wall: "#6fa39a", alt: "#e9dcc0", door: "#c2572f", roof: "#4b3f38" }, { wall: "#c8603f", alt: "#f0d2a8", door: "#2d4a58", roof: "#3f4348" },
+           { wall: "#7f9fc4", alt: "#f2e8d4", door: "#b8402f", roof: "#3c4654" }, { wall: "#a9b56b", alt: "#f3ead0", door: "#5a3a68", roof: "#45493f" }, { wall: "#d98a86", alt: "#fbe6d6", door: "#3f5f4a", roof: "#54424a" } ] };
+/* the houses, as planHomes' own records: every lot's house and garage side by side on its front line, the garage away from the front door */
+const edhW = lib => lib === 1 ? hoodShopW("Street Garage") : lib === 2 ? hoodShopW("Street Double Garage") : LIB.get(lib).ww*PLAN_HOMES.full;
+function edgeHomes(out, recs){ if(!ehOn()) return; PLAN_HOMES.hoods["Edge Homes"] = EDH_PAINT; const got = [], FL = PLAN_HOMES.full, B = { key: "edgehomes", type: "housing", poly: [[107000, -2250], [113200, -2250], [113200, 10500], [107000, 10500]], fr: [], cx: 111250, cy: 4100, area: 1, bb: [107000, -2250, 113200, 10500] };
+  const lot = (T, ox, oy, dv, rv, i, row, plot) => { const [lib, g, paint] = T, hw = edhW(lib), gw = g ? edhW(g) : 0, w = hw + gw, sh0 = LIB.get(lib), al = dv.x + dv.y <= 0 && sh0.mirror !== false ? sh0.ww - sh0.door[0] : sh0.door[0], left = al > sh0.ww/2, hs = gw && left ? gw : 0, gs = left ? 0 : hw;
+    const far = row ? (T[5] || EDH.north - EDH.hw - 4) - oy : EDH.front - EDH.spine - EDH.hw - 4, blk = { key: "edgehomes", type: "housing", poly: [[-5, -900], [w + 5, -900], [w + 5, far], [-5, far]].map(([a, b]) => [ox + dv.x*a + rv.x*b, oy + dv.y*a + rv.y*b]) };
+    const put = (name, start, w1, host) => { const sh = Object.assign({}, LIB.get(name), { sc: FL }), ux = ox + dv.x*start, uy = oy + dv.y*start, d = sh.dd*FL, h = { lib: name, host, hood: "Edge Homes", paint, sc: FL, sh, e: { ox, oy, dv, rv, len: w, plan: true }, u: { start, w: w1, shop: { lib: name, name }, house: !host, host }, ux, uy, blk, corner: false, kin: "edge", cx: ux + dv.x*w1/2 - rv.x*d/2, cy: uy + dv.y*w1/2 - rv.y*d/2, r: Math.hypot(w1/2, d/2) }; got.push(h); return h; };
+    const h = put(lib, hs, hw, null); h.edh = { i, row, plot, kerb: T[5] || EDH.north - EDH.hw - 4, street: !!T[5] }; if(gw) h.edh.gar = put(g === 1 ? "Street Garage" : "Street Double Garage", gs, gw, lib); return h; };
+  let y = EDH.y0; EDH_LOTS.east.forEach((T, i) => { const w = edhW(T[0]) + (T[1] ? edhW(T[1]) : 0); lot(T, EDH.front, y + w, { x: 0, y: -1 }, { x: -1, y: 0 }, i, 0, [y - EDH.gap/2, y + w + EDH.gap/2]); y += w + EDH.gap; });
+  EDH_LOTS.north.forEach((T, i) => { const w = edhW(T[0]) + (T[1] ? edhW(T[1]) : 0); lot(T, T[3] + w, T[4] || EDH.nfront, { x: -1, y: 0 }, { x: 0, y: 1 }, i, 1, [T[3], T[3] + w]); });
+  for(const h of got) if(h.edh) h.edh.drive = edhDrive(h);
+  out.push(...got); const rec = { b: B, hood: "Edge Homes", homes: got, plants: [], dress: () => { rec.dress = null; for(const h of got) if(h.edh) edhYard(h); planOrder(got, []); } }; edgeHomes.list = got.filter(h => h.edh); recs.push(rec); }
+/* a lot's drive: from the lane to its garage door, as wide as the door, with a bay beside it on the house's side for the car; q the two as world boxes */
+function edhDrive(h){ const G = h.edh.gar, two = G.lib !== "Street Garage", [a0, a1] = two ? [24, 276] : [26, 149], at = (a, b) => { const q = hoodShopWorld(G.e, G.u, G.sh, a, b); return [q.x, q.y]; }, p = at(a0, -66), q = at(a1, -66), c = (p[h.edh.row ? 0 : 1] + q[h.edh.row ? 0 : 1])/2, w = Math.abs(p[h.edh.row ? 0 : 1] - q[h.edh.row ? 0 : 1])/2 + 4;
+  const hc = h.edh.row ? h.cx : h.cy, sd = Math.sign(hc - c), E = EDH, B = h.edh.row ? [c - w, c + w, h.uy - 88, h.edh.kerb] : [E.spine + E.hw + 4, h.ux + 88, c - w, c + w], e0 = c + sd*w, e1 = e0 + sd*140, lo = Math.min(e0, e1), hi = Math.max(e0, e1);
+  const bay = two ? null : h.edh.row ? [lo, hi, h.uy + 26, h.edh.kerb] : [E.spine + E.hw + 4, h.ux - 26, lo, hi], m = two ? c + sd*w*0.5 : (lo + hi)/2;
+  return { c, w, sd, main: B, bay, car: h.edh.row ? [m, (h.uy + h.edh.kerb)/2 + 10] : [(h.ux + E.spine + E.hw)/2 - 8, m], box: h.edh.row ? [c - sd*(w + 34), h.edh.kerb - 28] : [E.spine + E.hw + 32, c - sd*(w + 34)] }; }
+/* (the one on the top street: its drive over the pavement, with the landmarks' own -- miradorDrives) */
+function edgeHomeDrives(){ if(!ehOn()) return []; if(!edgeHomes.list) edgeHomes([], []); return edgeHomes.list.filter(h => h.edh.street).map(h => { const D = h.edh.drive, L = [D.main, D.bay].filter(Boolean); return { x0: Math.min(...L.map(q => q[0])), x1: Math.max(...L.map(q => q[1])), y: -(ROAD_HALF + SIDEWALK_W), out: 1, lane: true, col: "#c4bfb3" }; }); }
+const edhG = (s, x, y, z) => s.W(x, y, z + edhHill(x, y));
+/* ---- what stands on a lot: pieces for the house's yard ---- */
+function edhYard(h){ const D = h.edh.drive, P = [], sol = [], Y = h.yard = { eL: 0, eR: 0, deep: 1300, runs: [], pieces: P, flats: [], trees: [], solids: sol }, E = EDH, R = mulberry32(0xed9e + h.edh.i*977 + h.edh.row*53);
+  const put = (k, x, y, q, hh, own) => { P.push({ k, n: 0, x, y, ox: x, oy: y, h: hh + edhHill(x, y), quad: [[x + q[0], y + q[2]], [x + q[1], y + q[2]], [x + q[1], y + q[3]], [x + q[0], y + q[3]]], own }); };
+  const box = (x0, x1, y0, y1) => { const w = x1 - x0, d = y1 - y0, r = Math.min(w, d)/2; sol.push(w > d ? [x0 + r, (y0 + y1)/2, x1 - r, (y0 + y1)/2, r] : [(x0 + x1)/2, y0 + r, (x0 + x1)/2, y1 - r, r]); }, rnd = (x, y, r) => sol.push([x, y, x, y, r]);
+  /* a piece of the street yard kit, its parts each keyed at their own place, its foot on the slope */
+  const kit = (k, x, y, o) => { const K = HOUSE_YARD_KIND[k], B = planYardBox(K); K.parts.forEach((p, n) => { const two = K.parts.length > 1, ns = two && p.key[0] === K.parts[n ? 0 : 1].key[0], q = !two ? B : ns ? [B[0], B[1], n ? 0 : B[2], n ? B[3] : 0] : [n ? 0 : B[0], n ? B[1] : 0, B[2], B[3]];
+      P.push({ k, n, x: x + p.key[0], y: y + p.key[1], ox: x, oy: y, h: (K.h || 100) + edhHill(x, y), quad: [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]]].map(v => [x + v[0], y + v[1]]), own: (s, g) => LIB.yardKit(g, (a, b, z) => edhG(s, x + a, y + b, z), s.K, V => p.draw(V, o || {})) }); });
+    for(const q of K.solid) q.length === 3 ? rnd(x + q[0], y + q[1], q[2]) : box(x + q[0], x + q[1], y + q[2], y + q[3]); };
+  const mine = (k, x, y, q, hh, draw, r) => { put(k, x, y, q, hh, (s, g) => LIB.yardKit(g, (a, b, z) => edhG(s, x + a, y + b, z), s.K, V => draw(V))); if(r) rnd(x, y, r); else box(x + q[0], x + q[1], y + q[2], y + q[3]); };
+  const tree = (x, y, hh, sp, col) => { const T = { x, y, k: 'tree', h: hh, col: col || [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sp: sp || null, seed: Math.round(x*3 + y*7) >>> 0 }; put("tree", x, y, [-16, 16, -16, 16], 380*hh, (s, g) => s.hillLift(edhHill(x, y), () => edPlant(s, g, T))); rnd(x, y, 18); };
+  const shrub = (x, y, r, bloom, col) => { const T = { x, y, k: 'shrub', h: r, col: col || 0x5a8f45, bloom, seed: Math.round(x*5 + y*3) >>> 0 }; put("shrub", x, y, [-r*0.8, r*0.8, -r*0.6, r*0.6], r*2.4, (s, g) => s.hillLift(edhHill(x, y), () => edPlant(s, g, T))); rnd(x, y, r*0.7); };
+  const bed = (x, y, a, b, seed) => { put("bed", x, y, [-a, a, -b, b], 60, (s, g) => edhBed(s, g, x, y, a, b, seed)); };
+  const table = (x, y) => { kit("ptable", x, y); kit("chair", x - 50, y, { th: 0 }); kit("chair", x + 50, y, { th: Math.PI }); };
+  /* the car on its bay, the post box at the lane, a shrub or two by the front line */
+  { const [x, y] = D.car, kind = ['hatch', 'wagon', 'suvsmall', 'car', 'evhatch', 'coupe', 'minivan', 'suv'][(h.edh.i*3 + h.edh.row*2) % 8], sd = 0xca50 + h.edh.i*31 + h.edh.row*7, rw = h.edh.row, f = rw ? 3 : 0;
+    put("car", x, y, rw ? [-46, 46, -104, 104] : [-104, 104, -46, 46], 130, (s, g) => { const sv = s._paintIdx; s._paintIdx = null; try { s.drawProp(g, kind, x, y, 0, f, 0, null, sd, null); } finally { s._paintIdx = sv; } }); rw ? box(x - 46, x + 46, y - 104, y + 104) : box(x - 104, x + 104, y - 46, y + 46); }
+  { const [x, y] = D.box; mine("post", x, y, [-9, 9, -9, 9], 70, V => edhPost(V, h.edh.row, h.edh.i + h.edh.row*3), 9); }
+  if(h.edh.row){ /* the north row: a garden either side of the house, seen from the lane */
+    const [x0, x1] = h.edh.plot, yf = h.uy; for(const [x, sd] of [[x0 - 74, 1], [x1 + 74, 2]]){ if(h.edh.i === 0 && sd === 1 || (sd === 2 && h.edh.i < 2)) continue; if(h.edh.i === 3 && sd === 2){ tree(x, yf - 200, 0.62); continue; } bed(x, yf - 130, 42, 90, 71 + h.edh.i*5 + sd); h.edh.i === 1 ? kit("pbench", x, yf - 330) : tree(x, yf - 350, 0.62, h.edh.i ? 'birch' : null); }
+    return; }
+  /* ---- the garden up the slope ---- */
+  const G = EDH_GARDENS[h.edh.i], [v0, v1] = h.edh.plot, xb = h.ux + h.sh.dd*h.sc, mid = h.cy, double = v1 - v0 > 1400, rows = double ? 2 : 1;
+  h.edh.patio = [xb + 34, xb + 300, mid - 130, mid + 130]; table(xb + 185, mid + 30); kit("grill", xb + 190, mid - 88);
+  const tx = 112930; h.edh.top = [tx, mid]; if(G.top === "arbour"){ kit("arbour", tx, mid); kit("hibiscus", tx - 20, mid + 92); kit("hibiscus", tx - 20, mid - 92); } else { kit("pbench", tx, mid); shrub(tx + 4, mid + 120, 30, 0xe8705a); shrub(tx + 4, mid - 120, 30, 0xf2d27a); }
+  const SL = { tree: (x, y) => tree(x, y, 0.72 + R()*0.22, [null, 'birch', null, 'conifer'][Math.floor(R()*4)]), fruit: (x, y) => edhFruit(put, rnd, x, y, Math.floor(R()*3)), bed: (x, y) => { bed(x - 66, y, 48, 112, x + y); bed(x + 66, y, 48, 112, x*3 + y); },
+    veg: (x, y) => { kit("vegbed", x, y - 62); kit("vegbed", x, y + 62); }, shed: (x, y) => { mine("shed", x, y, [-84, 84, -62, 62], 280, V => edhShed(V, h.edh.i)); kit("rainbarrel", x + 112, y + 30); }, tramp: (x, y) => mine("tramp", x, y, [-112, 112, -112, 112], 60, edhTramp, 112),
+    swing: (x, y) => mine("swing", x, y, [-110, 110, -32, 32], 180, edhSwing), pool: (x, y) => { mine("pool", x, y, [-66, 66, -60, 60], 40, edhPool, 64); }, sun: (x, y) => { kit("umbrella", x, y - 40); kit("beachchair", x - 66, y + 30); kit("beachchair", x + 66, y + 30); },
+    hives: (x, y) => { kit("hives", x, y); shrub(x - 20, y + 84, 24, 0xb07aff); shrub(x + 56, y + 82, 22, 0xf2d27a); }, compost: (x, y) => { kit("compost", x - 50, y); kit("rainbarrel", x + 60, y); }, gnomes: (x, y) => { kit("gnomes", x, y + 20); shrub(x + 50, y - 70, 28, 0xe8705a); shrub(x - 56, y - 60, 25, 0xf2d27a); },
+    roses: (x, y) => { kit("hollyhocks", x, y - 60); bed(x, y + 40, 90, 36, x - y); }, ramp: (x, y) => kit("quarterpipe", x, y), line: (x, y) => kit("clothesline", x, y), well: (x, y) => { kit("well", x, y); shrub(x - 80, y + 40, 24, 0xf0a0b8); }, stumps: (x, y) => { kit("stumps", x, y); kit("gnome", x + 60, y + 30, { coat: '#3e5a8a' }); }, hops: (x, y) => { kit("hops", x, y - 50); kit("hops", x, y + 50); } };
+  const U = [xb + 200, xb + 480, xb + 770]; G.slots.forEach((k, n) => { const half = n < rows*3 ? 0 : 1, m = n - half*rows*3, r = Math.floor(m/3), a = half ? mid + 190 : v0 + 40, b = half ? v1 - 40 : mid - 190, y = a + (b - a)*(r + 0.5)/rows; SL[k](U[m % 3] + (rows > 1 && r % 2 ? 24 : 0), y); });
+  /* its fence: the back line and the south side in one (a corner is one piece), the first lot's north side too; at the hill's own height all along, a run every 150 or so */
+  { const xf = EDH.front + 26, C = h.edh.i ? [[EDH.back, v0 + (EDH_GARDENS[h.edh.i - 1] ? 8 : 0)], [EDH.back, v1], [xf, v1]] : [[xf, v0], [EDH.back, v0], [EDH.back, v1], [xf, v1]], Q = []; for(let k = 0; k < C.length - 1; k++){ const p = C[k], q = C[k + 1], m = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1])/140)); for(let t = 0; t < m; t++) Q.push([p[0] + (q[0] - p[0])*t/m, p[1] + (q[1] - p[1])*t/m]); } Q.push(C[C.length - 1]);
+    for(let k = 0; k < Q.length - 1; k++){ const p = Q[k], q = Q[k + 1], x = (p[0] + q[0])/2, y = (p[1] + q[1])/2; put("fence" + k, x, y, [Math.min(p[0], q[0]) - x - 6, Math.max(p[0], q[0]) - x + 6, Math.min(p[1], q[1]) - y - 6, Math.max(p[1], q[1]) - y + 6], 80, (s, g) => LIB.planFence(g, (a, b, z) => edhG(s, x + a, y + b, z), s.K, G.fence, {}, Q.map(v => [v[0] - x, v[1] - y]), [k], h.sc, h.sc*1.5)); sol.push([p[0], p[1], q[0], q[1], 7]); } } }
+/* a flower bed: dug soil in a low timber edge, its flowers far to near */
+function edhBed(s, g, x, y, a, b, seed){ const R = mulberry32(seed >>> 0), W = (u, v, z) => edhG(s, x + u, y + v, z), K = s.K, q = (L, c) => s.quadOn(g, L, c); q([W(-a, -b, 1), W(a, -b, 1), W(a, b, 1), W(-a, b, 1)], 0x8a6a48); q([W(-a + 4, -b + 4, 1.5), W(a - 4, -b + 4, 1.5), W(a - 4, b - 4, 1.5), W(-a + 4, b - 4, 1.5)], 0x5b4330); q([W(-a, b, 0), W(a, b, 0), W(a, b, 7), W(-a, b, 7)], 0x8f6e4a); q([W(a, -b, 0), W(a, b, 0), W(a, b, 7), W(a, -b, 7)], 0x775a3c);
+  const P = [], C = [[0xe8705a, 0xf4b93e], [0xb07aff, 0xf4f0e6], [0xf27aa8, 0xffe08a], [0xf4f0e6, 0x5f8fe0]][Math.floor(R()*4)], n = Math.round(a*b/62); for(let i = 0; i < n; i++) P.push([-a + 12 + R()*(2*a - 24), -b + 12 + R()*(2*b - 24), 15 + R()*16, R()]); P.sort((p, r) => p[0] + p[1] - r[0] - r[1]);
+  for(const [u, v, h, c] of P){ const p = W(u, v, 1), t = W(u, v, h); g.fillStyle(c < 0.5 ? 0x4f8440 : 0x5f9a4a, 1); g.fillEllipse(p.x, p.y - h*0.34*K, 13*K, 11*K, 8); g.lineStyle(Math.max(0.8, 1.6*K), 0x3f7036, 1); g.lineBetween(p.x, p.y, t.x, t.y); g.fillStyle(C[c < 0.6 ? 0 : 1], 1); g.fillCircle(t.x, t.y, 4.6*K); g.fillStyle(0xfff3c0, 1); g.fillCircle(t.x, t.y, 1.6*K); } }
+/* a fruit tree: a small round crown on a short trunk, its fruit on the side the eye sees */
+function edhFruit(put, rnd, x, y, k){ const C = ['#d8402f', '#f0a030', '#e8d048'][k]; put("fruit", x, y, [-16, 16, -16, 16], 200, (s, g) => LIB.yardKit(g, (a, b, z) => edhG(s, x + a, y + b, z), s.K, Y => { Y.labTree(0, 0, { zt: 84, tr: 8, R: 36, zr: 120, br: 42, zc: 144, cr: 38, n: 6, leaf: ['#4f8a40', '#5a9446', '#477c3e'][k], bark: '#6b5038' }); for(const [a, b, z] of [[-26, 32, 112], [18, 38, 122], [40, 14, 108], [-38, 8, 130], [2, 46, 140], [30, 30, 150], [-14, 40, 154]]) Y.ball(a, b, z, 5.5, C); })); rnd(x, y, 16); }
+/* a post box on its post, its door to the lane (row: the lane is south of it), the flag up */
+function edhPost(Y, row, i){ const { box, poly, P, shade } = Y, C = ['#2e4d68', '#b8402f', '#3f6f4a', '#e0a530', '#5a3a68'][i % 5]; box(-3, 3, -3, 3, 0, 44, '#7a5c40', '#6b5038', '#58422e'); const [a, b] = row ? [7, 13] : [13, 7]; box(-a, a, -b, b, 44, 62, shade(C, 1.15), C, shade(C, .8)); if(row) poly([P(-5, b + 0.3, 47), P(5, b + 0.3, 47), P(5, b + 0.3, 59), P(-5, b + 0.3, 59)], shade(C, 1.25)); box(a, a + 1.5, -1, 1, 56, 70, '#e8402f', '#e8402f', '#c03020'); }
+/* a garden shed: boarded walls, its door true size on the south, a shingled gable over it */
+function edhShed(Y, i){ const { box, F, S, poly, P, shade } = Y, W = ['#8fb0a8', '#b0603f', '#c9a86a', '#6f8a5a', '#8a9aa6'][i % 5], T = '#f2ead8', RF = '#5a5550', H = 206; box(-80, 80, -58, 58, 0, H, W, W, shade(W, .82)); for(let a = -64; a < 80; a += 16) F(a - 0.7, a + 0.7, 0, H, shade(W, .8), null, 0, 58.3); for(let b = -42; b < 58; b += 16) S(80.3, b - 0.7, b + 0.7, 0, H, shade(W, .68));
+  F(-62, 38, 0, 190, T, null, 0, 58.6); F(-56, 32, 0, 184, shade(W, .62), null, 0, 58.9); for(const z of [30, 150]) F(-56, 32, z, z + 10, shade(W, .74), null, 0, 59.2); F(20, 26, 88, 96, '#2a2a2e', null, 0, 59.5); S(80.6, -26, 26, 100, 156, T); S(80.9, -21, 21, 105, 151, '#34424b'); S(81.1, -1.5, 1.5, 105, 151, T);
+  /* (the gable runs west to east: its north slope, then the south one and the east end) */
+  poly([P(-90, -68, H - 4), P(90, -68, H - 4), P(90, 0, H + 62), P(-90, 0, H + 62)], shade(RF, .9)); poly([P(80, -58, H), P(80, 58, H), P(80, 0, H + 58)], shade(W, .82)); poly([P(-90, 68, H - 4), P(90, 68, H - 4), P(90, 0, H + 62), P(-90, 0, H + 62)], shade(RF, 1.15), shade(RF, .7), 0.8);
+  for(let k = 1; k < 5; k++){ const t = k/5; poly([P(-90, 68 - 68*t, H - 4 + 66*t), P(90, 68 - 68*t, H - 4 + 66*t)], null, shade(RF, .82), 1); } poly([P(90, 68, H - 4), P(90, 0, H + 62), P(90, 0, H + 55), P(90, 68, H - 11)], T); poly([P(90, -68, H - 4), P(90, 0, H + 62), P(90, 0, H + 55), P(90, -68, H - 11)], T); }
+/* the round trampoline of the walk-ins' yards, a little smaller */
+function edhTramp(Y){ const { cyl, tube, plateCircle } = Y, leg = (t, c) => { const a = 100*Math.cos(t), b = 100*Math.sin(t); tube(a - 8*Math.sin(t), b + 8*Math.cos(t), 0, a, b, 34, 1.8, c); tube(a + 8*Math.sin(t), b - 8*Math.cos(t), 0, a, b, 34, 1.8, c); };
+  leg(Math.PI*1.25, '#5a5e64'); leg(Math.PI*1.75, '#5a5e64'); cyl(0, 0, 30, 36, 106, '#5a5e64', '#1e1e22'); plateCircle(0, 0, 36.2, 106, '#2f8f86', '#1e5a54', 1); plateCircle(0, 0, 36.4, 88, '#1e1e22', null, 0); plateCircle(0, 0, 36.5, 20, null, '#3a3a3e', 1); leg(Math.PI*0.25, '#6a6e74'); leg(Math.PI*0.75, '#6a6e74'); }
+/* a swing set of two seats: the far legs, the bar, the swings, the near legs */
+function edhSwing(Y){ const { tube, box } = Y; for(const a of [-100, 100]) tube(a, -28, 0, a, 0, 168, 1.8, '#b8402f'); tube(-104, 0, 168, 104, 0, 168, 2.2, '#c8503a'); for(const a of [-34, 34]){ for(const d of [-10, 10]) tube(a + d, 0, 166, a + d, 0, 40, 0.5, '#9aa0a6'); box(a - 12, a + 12, -6, 6, 36, 40, '#e8c040', '#d8b030', '#b89020'); } for(const a of [-100, 100]) tube(a, 28, 0, a, 0, 168, 1.8, '#d8604a'); }
+/* an inflatable wading pool: its far half, the water, its near half */
+function edhPool(Y){ const { ball, poly, P } = Y, ring = (near, z, col) => { for(let k = 0; k < 36; k++){ const t = k/36*Math.PI*2; if((Math.sin(t) + Math.cos(t) > 0) !== near) continue; ball(60*Math.cos(t), 54*Math.sin(t), z, 5.4, (k >> 1) % 2 ? '#f4f0e6' : col); } }, L = [[5, '#3a8ad8'], [13, '#e8c040'], [21, '#e86a8a']];
+  for(const [z, c] of L) ring(false, z, c); poly(Array.from({ length: 28 }, (_, k) => P(56*Math.cos(k/28*Math.PI*2), 50*Math.sin(k/28*Math.PI*2), 14)), 'rgba(90,180,220,.9)'); ball(18, -8, 20, 9, '#e83a2a', '#f8f6f0'); for(const [z, c] of L) ring(true, z, c); }
+/* ---- the lane, the drives, the patios and the steps: the ground pass ---- */
+const EDH_DRIVE = [0xc9c3b6, 0xb98a6c, 0xbcb6aa, 0xd2c6a8, 0xa9a59c, 0xc7a98a];
+function edhPaint(s, g){ const E = EDH, rect = (x0, x1, y0, y1, c, z) => { const nx = Math.max(1, Math.round((x1 - x0)/230)), ny = Math.max(1, Math.round((y1 - y0)/230)); for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++){ const a = x0 + (x1 - x0)*i/nx, b = x0 + (x1 - x0)*(i + 1)/nx, d = y0 + (y1 - y0)*j/ny, e = y0 + (y1 - y0)*(j + 1)/ny, Q = [edhG(s, a, d, z), edhG(s, b, d, z), edhG(s, b, e, z), edhG(s, a, e, z)]; if(s.ptsOnScreen(Q)) s.quadOn(g, Q, c); } };
+  const disc = (x, y, r, c, z) => { const Q = Array.from({ length: 44 }, (_, i) => s.W(x + Math.cos(i/44*Math.PI*2)*r, y + Math.sin(i/44*Math.PI*2)*r, z)); if(s.ptsOnScreen(Q)) s.quadOn(g, Q, c); };
+  /* (the fillet at an inside corner: (x, y) the corner, sx sy into the grass) */ const fil = (x, y, sx, sy, r, c, z) => { const Q = [[x - sx*3, y - sy*3]]; for(let i = 0; i <= 9; i++){ const t = Math.PI/2*i/9; Q.push([x + sx*r*(1 - Math.sin(t)), y + sy*r*(1 - Math.cos(t))]); } const W = Q.map(p => s.W(p[0], p[1], z)); if(s.ptsOnScreen(W)) s.quadOn(g, W, c); };
+  const X = E.spine, H = E.hw, N = E.north, mouth = EE.x0 - 6; for(const [e, c, z] of [[10, 0xc9c4b8, 0.5], [0, 0x67686c, 0.7]]){ rect(X - H - e, X + H + e, N, E.foot, c, z); rect(E.west, E.east, N - H - e, N + H + e, c, z); disc(X, E.foot, E.circ + e, c, z); disc(E.west, N, H + e, c, z); disc(E.east, N, H + e, c, z);
+    for(const y of E.mouths){ rect(mouth, X, y - H - e, y + H + e, c, z); for(const q of [-1, 1]) fil(X - H - e, y + q*(H + e), -1, q, 90, c, z); } for(const q of [-1, 1]) fil(X + q*(H + e), N + H + e, q, 1, 90, c, z); }
+  /* (the crown's worn middle, a seam here and there) */ for(let y = N + 300; y < E.foot - 300; y += 410) rect(X - H, X + H, y, y + 2.4, 0x5b5c60, 0.8); for(let x = E.west + 320; x < E.east - 200; x += 410) rect(x, x + 2.4, N - H, N + H, 0x5b5c60, 0.8);
+  for(const h of edgeHomes.list || []){ const D = h.edh.drive, row = h.edh.row, c = row ? 0xc4bfb3 : EDH_DRIVE[h.edh.i % 6]; if(!s.visWorldPt(h.cx, h.cy, 1700, 300)) continue;
+    for(const q of [D.main, D.bay]) if(q){ rect(q[0], q[1], q[2], q[3], _pdk(c, 0.84), 0.9); } const M = D.main, B = D.bay; rect(M[0] + (row ? 4 : 0), M[1] - (row ? 4 : 0), M[2] + (row ? 0 : 4), M[3] - (row ? 0 : 4), c, 1); if(B) rect(B[0] + (row ? 4 : 0), B[1] - (row ? 4 : 4), B[2] + 4, B[3] - (row ? 0 : 4), c, 1);
+    if(row){ for(let y = h.uy + 30; y < M[3] - 20; y += 78) rect(M[0] + 4, M[1] - 4, y, y + 2, _pdk(c, 0.86), 1.1); } else for(let x = M[0] + 60; x < h.ux; x += 78) rect(x, x + 2, M[2] + 4, M[3] - 4, _pdk(c, 0.86), 1.1);
+    if(row) continue; const xb = h.ux + h.sh.dd*h.sc, mid = h.cy, px0 = xb + 34, px1 = xb + 300, st = [0xc4b79c, 0xbfa58a, 0xb9b3a6][h.edh.i % 3]; rect(px0, px1, mid - 130, mid + 130, _pdk(st, 0.8), 0.9); for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++){ const w = (px1 - px0)/4, d = 65, a = px0 + i*w, b = mid - 130 + j*d; rect(a + 1.5, a + w - 1.5, b + 1.5, b + d - 1.5, _pdk(st, 0.95 + 0.1*fgH(i*5 + j*11 + h.edh.i)), 1); }
+    for(let x = px1 + 26, n = 0; x < 112860; x += 46, n++){ const y = mid + (n % 2 ? 9 : -9); rect(x - 15, x + 15, y - 22, y + 22, _pdk(st, 0.72), 0.9); rect(x - 14, x + 12, y - 21, y + 19, _pdk(st, 1.02), 1); } } }
+/* ---- the rest: the low wall on the city side, the lamps, the meadow bank, the circle's planting, who is about ---- */
+const EDH_LAMPS = [...[-150, 1500, 2800, 4100, 5400, 6700, 9000].map(y => [EDH.spine - EDH.hw - 34, y, 0]), [110340, EDH.north - EDH.hw - 34, 1], [112050, EDH.north - EDH.hw - 34, 1]];
+function edhBuild(k){ const E = EDH, gr = scn().route.grid; planHomes(gr);
+  { const W = { style: 'wall', h: 20, col: '#b9b2a4' }, seg = (y0, y1) => { const m = Math.round((y1 - y0)/150), P = Array.from({ length: m + 1 }, (_, i) => [0, y0 + (y1 - y0)*i/m]); for(let i = 0; i < m; i++){ const y = (P[i][1] + P[i + 1][1])/2; k.put(E.wall, y, 110, 70, (s, g) => LIB.planFence(g, (a, b, z) => s.W(E.wall + a, y + b, z), s.K, W, {}, P.map(p => [p[0], p[1] - y]), [i], 1.3, 1.95)); } k.box(E.wall - 7, E.wall + 7, y0, y1); };
+    const M = E.mouths, L = [[-560, M[0] - 190], [M[0] + 190, M[1] - 190], [M[1] + 190, 10300]]; for(const [a, b] of L){ const n = Math.max(1, Math.round((b - a)/1150)), w = (b - a + 170)/n; for(let i = 0; i < n; i++) seg(a + i*w, a + i*w + w - 170); } }
+  EDH_LAMPS.forEach(([x, y, n], i) => { const ld = { lampSeed: 0xed00 + i*977, armSign: -1, mal: false }; k.put(x, y, 150, 420, (s, g) => s.drawProp(g, "lamp", x, y, 0, n ? 0 : 1, 0, null, null, ld)); k.round(x, y, 14); });
+  k.live.push((s, vq) => { const nl = nightLevel(); if(nl < 0.05) return; for(const [x, y, n] of EDH_LAMPS) if(s.visWorldPt(x, y, 300, 420)) vq.push({ depth: x + y + 2, fn: () => s.glowInWorld((gg, fill) => s.landmarkLampGlow(gg, fill, n ? x : x + 93, n ? y - 93 : y, 296, 260, LANDMARK_LAMP_COL, nl)) }); });
+  /* (the circle's island) */ { const x = E.spine, y = E.foot; k.put(x, y, 110, 300, (s, g) => { const c = s.W(x, y, 0.8); g.fillStyle(0xc9c4b8, 1); g.fillEllipse(c.x, c.y, 1, 1, 4); s.quadOn(g, Array.from({ length: 30 }, (_, i) => s.W(x + Math.cos(i/30*6.2832)*78, y + Math.sin(i/30*6.2832)*78, 0.9)), 0xc9c4b8); s.quadOn(g, Array.from({ length: 30 }, (_, i) => s.W(x + Math.cos(i/30*6.2832)*69, y + Math.sin(i/30*6.2832)*69, 1)), 0x569048); edPlant(s, g, { x, y, k: 'tree', h: 0.7, col: 0x5a9446, sp: null, seed: 9127 });
+      for(const [a, r, b] of [[0.3, 46, 0xf2d27a], [1.2, 48, 0xe8705a], [2.2, 46, 0xb07aff]]) edPlant(s, g, { x: x + Math.cos(a)*r, y: y + Math.sin(a)*r, k: 'shrub', h: 17, col: 0x5a8f45, bloom: b, seed: 31 + Math.round(a*10) }); }); k.round(x, y, 88); }
+  /* (the meadow bank beyond the back fences, and the strip before the orchard) */
+  { const R = mulberry32(0xed6e), T = [], far = (x, y, m) => T.every(q => Math.hypot(q[0] - x, q[1] - y) > m); for(let i = 0; i < 900 && T.length < 46; i++){ const x = 113190 + R()*700, y = -300 + R()*10900; if(far(x, y, 330)) T.push([x, y]); } for(let i = 0; i < 60; i++){ const x = 111350 + R()*1600, y = 10470 + R()*300; if(far(x, y, 300)) T.push([x, y]); }
+    T.forEach(([x, y], i) => i % 4 === 3 ? (k.put(x, y, 60, 70, (s, g) => edPlant(s, g, { x, y, k: 'shrub', h: 26 + edhR(i)*12, col: 0x5f8f48, bloom: [0xf2d27a, null, 0xb07aff][i % 3], seed: i*71 })), k.round(x, y, 20)) : eeTree(k, x, y, 0.75 + edhR(i)*0.4, [null, 'conifer', 'birch', null][i % 4], [0x5a8f45, 0x4f8440, 0x6a9a4e][i % 3])); }
+  /* who is about by day: at a post box, two talking on the pavement side of the lane, someone in two of the gardens, one out for a walk along the lane and back */
+  const look = (n, o) => edLook(0xed70 + n*37, o), at = (i, u, v) => { const h = edgeHomes.list[i]; return [h.ux + h.sh.dd*h.sc + u, h.cy + v]; }, H = (i, u, v, th, n) => { const [x, y] = at(i, u, v); return { x, y, th, z: edhHill(x, y), look: look(n), pose: {} }; }, D0 = edgeHomes.list[8].edh.drive, W = { x: E.spine + 96, y: 3000, th: Math.PI/2, look: look(9), pose: {}, moving: true };
+  const L = [{ x: D0.box[0] - 30, y: D0.box[1] + 4, th: 0, look: look(1), pose: {} }, { x: 111180, y: E.north + E.hw + 62, th: 0, look: look(2), pose: {} }, { x: 111262, y: E.north + E.hw + 62, th: Math.PI, look: look(3), pose: {} }, H(2, 345, -250, 0.2, 4), H(5, 330, 30, Math.PI, 5), H(6, 330, 60, Math.PI, 6), W];
+  eePeople(k, L, 8, 19.5, [111300, 4800], 6400);
+  k.live.push(s => { const a = -500, b = 9700, t = s.time.now*0.055 % (2*(b - a)), up = t > b - a; W.y = up ? b - (t - (b - a)) : a + t; W.th = up ? -Math.PI/2 : Math.PI/2; W.x = E.spine + (up ? 1 : -1)*96; });
+  k.paint = edhPaint; k.bare = (x, y) => x < 111700 || (x < 113080 && y > -700 && y < 10400 && ((edgeHomes.list || []).some(h => !h.edh.row && Math.abs(y - h.cy) < 150 && x < 112880) || x < 112400)) || y < -700 || Math.abs(y - E.foot) < 260 && x < 111100;
+   k.map = [[[[E.spine, E.north], [E.spine, E.foot]], '#8b8b8d', 260], [[[E.west, E.north], [E.east, E.north]], '#8b8b8d', 260], ...E.mouths.map(y => [[[EE.street, y], [E.spine, y]], '#8b8b8d', 260]), ...edgeHomes.list.map(h => { const u = h.edh.row ? 280 : 340, v = h.edh.row ? 340 : 280; return [[[h.cx - u, h.cy - v], [h.cx + u, h.cy - v], [h.cx + u, h.cy + v], [h.cx - u, h.cy + v]], '#b9a58e']; })]; }
+const edhR = n => fgH(n*131 + 7);
+/* a kit house with some of its windows lit, after dark: the kit's own glass, warm, window by window off the house's seed (the night is in bcDraw's key already) */
+function edgeHomeLit(h, fn){ if(h.hood !== "Edge Homes" || !isNightNow()) return fn(); let n = Math.round(h.ux + h.uy*3), on = false; const was = LIB.setTint(c => c === 0x34424b || c === 0x2c3a42 ? ((on = fgH(n += 17) < 0.62) ? 0xffc64e : 0x24303a) : on && c === 0xaacddc ? 0xffe9a0 : c); try { return fn(); } finally { LIB.setTint(was); } }
+EH_SITES.push({ id: "edgehomes", name: "Edge Homes", icon: "\u{1F3E1}", box: EDH_BOX, lay: { x0: 111900, x1: 114000, y0: -760, y1: 10880 }, hmax: 180, hill: edhHill, tone: edhTone, build: edhBuild, grass: 1, sh: 1.5, pin: [110850, 4700], gx: ehLines(ehSpan(111900, 112360, 230), ehSpan(112360, 113960, 100), [114000]), gy: ehSpan(-760, 10880, 200) });
+/* (end: the edge homes) */
 const FAIR = { name: "Fairgrounds", icon: "\u{1F3A1}", at: [53250, 4700], num: 224, westX: 49080, H: 112, half: 13, inset: 20, post: 420, run: 84,
   drop: [[49214, 1518], [50593, 2170], [51863, 2592], [52895, 2854], [54303, 3119], [52075, 3309], [51894, 5373], [53896, 325], [53833, 1070], [53731, 2250], [54773, 5165], [51356, 7895]],
   gates: [{ id: "main", at: [53240, 6500], hw: 300, big: true }, { id: "north", at: [51450, 400], hw: 220, big: true }, { id: "east", at: [56680, 5030], hw: 200, big: true }, { id: "goods", at: [49400, 4950], hw: 150 }],
@@ -301030,7 +301174,7 @@ function planHomes(grid){
     for(const h of got) if(h.yard) mine.push(...h.yard.trees);
     planOrder(got, mine); };
   }
-  planShops(P, out, recs, { apart, parks, held: depots.concat(tests) }); pzShops(out, recs); hbShops(out, recs);   // (and Pier Plaza's)
+  planShops(P, out, recs, { apart, parks, held: depots.concat(tests) }); pzShops(out, recs); hbShops(out, recs); edgeHomes(out, recs);   // (and Pier Plaza's)
   const C = new Map(); for(const q of recs) for(let i = Math.floor((q.b.bb[0] - 60)/BLOCK); i <= Math.floor((q.b.bb[2] + 60)/BLOCK); i++) for(let j = Math.floor((q.b.bb[1] - 60)/BLOCK); j <= Math.floor((q.b.bb[3] + 60)/BLOCK); j++){
     const k = i + "," + j; if(!C.has(k)) C.set(k, []); C.get(k).push(q); }
   return (P._homes = { list: out, recs, C });
@@ -305184,7 +305328,7 @@ function mirQueueOn(S, vq, P){
 }
 /* the entrance off the north street: a dropped kerb the road's width, opposite column 32's street (hoodDrivewaysOf) */
 function miradorDrives(){
-  return WORLDGEN_COAST ? HILL_ROADS.map(M => ({ x0: M.xEntry - M.RH - M.SH, x1: M.xEntry + M.RH + M.SH, y: -(ROAD_HALF + SIDEWALK_W), out: 1, lane: true, col: M.look ? '#' + M.look.road.toString(16) : "#6a6c70" })) : [];
+  return WORLDGEN_COAST ? HILL_ROADS.map(M => ({ x0: M.xEntry - M.RH - M.SH, x1: M.xEntry + M.RH + M.SH, y: -(ROAD_HALF + SIDEWALK_W), out: 1, lane: true, col: M.look ? '#' + M.look.road.toString(16) : "#6a6c70" })).concat(edgeHomeDrives()) : [];
 }
 /* the minimap (eastMapTrail): the road, its circle and the drives in the road's colour, the houses */
 function miradorMap(grid, toScreen, ctx, roadCol){ for(const P of hillRoadPlans(grid)) mirMapOn(P, toScreen, ctx, roadCol); }
