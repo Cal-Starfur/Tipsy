@@ -1480,11 +1480,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=118290,36400&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): four terraces of panels, yard, Solar Farm Track; THE EAST HILLS section."
 },
 {
 "id": "edge-bike-park",
@@ -1492,11 +1493,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=121640,25200&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): three runs, pump track, skills ground, hire hut; THE EAST HILLS section. The race on it is not built yet."
 },
 {
 "id": "gas-diner",
@@ -1507,7 +1509,8 @@
 "ul-s4"
 ],
 "status": "blocked",
-"orig_group": "Edge lands"
+"orig_group": "Edge lands",
+"note": "Waiting on Sir: seven houses stand on the block he chose (now numbered 167) and the overpass crosses it."
 },
 {
 "id": "map-downtown",
@@ -7459,7 +7462,7 @@
 "group": "Critters in the world",
 "deps": [],
 "status": "pending",
-"note": "The solar farm and self-storage are not in the world yet; add their WILD_TOWN homes when they are."
+"note": "Both sites are in the world now (solar farm 118290,36400; self-storage 110980,82080): add their WILD_TOWN homes."
 },
 {
 "id": "josie-ring-animals",
@@ -7520,6 +7523,16 @@
 "deps": [],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=-5780,-2600&view=2&hour=12"
+},
+{
+"id": "bike-park-race",
+"title": "A race at the Mirador Bike Park (Sir, 2026-12-26: \"a race on it\")",
+"spec": "docs/kits/races.md",
+"group": "Season 4 -- Edge lands",
+"deps": [
+"edge-bike-park"
+],
+"status": "pending"
 }
 ],
 "meta": {

@@ -9771,6 +9771,7 @@ function owBuildWorld(route){
     { const cw = cwSolidAt(x, y, R); if(cw) return cw; }
     /* THE EDGE LANDS: each site's fence and gates (edgeSolidAt) */
     { const el = edgeSolidAt(x, y, R) || lmDressSolid(x, y, R); if(el) return el; }
+    { const eh = ehSolidAt(x, y, R); if(eh) return eh; }
     /* THE PLAN'S PARKS: their trunks, beds, benches, centrepieces and playgrounds (pkSolidAt) */
     { const pk = pkSolidAt(x, y, R); if(pk) return pk; }
     /* THE CIVIC LANDMARKS: their walls, steps, columns, beds, trees and parked cars (cvSolidAt) */
@@ -60557,7 +60558,7 @@ function fourthTick(scene, ow){
    one thing kept from boot is the city's solid-block list (where the park's
    volume tiles are laid out), so the derby's solids go on the next boot. */
 function coveZ(x, y){
-  { const z = civicZ(x, y) || scZ(x, y); if(z) return z; }   // (up a civic landmark's ramp, on its terrace)
+  { const z = civicZ(x, y) || scZ(x, y) || ehZ(x, y); if(z) return z; }   // (up a civic landmark's ramp, on its terrace)
   if(x > MALL_IN.x0 + MALL_IN.AX0 - 1000) return mallInZ(x, y);   // (inside Maritime Mall: its two floors and escalators, its anchors' too)
   { const dz = derbyZ(x, y); if(dz) return dz; }                  // (Tidewater Green: the soapbox ramp, DERBY)
   { const sz = skZ(x, y); if(sz) return sz; }                     // (DRIFTWOOD SKATE PARK: the bowl, the quarter pipes, the fun box)
@@ -241646,7 +241647,7 @@ class WorldScene extends Phaser.Scene {
     if(WORLDGEN_COAST){ miradorGround(this, g, onScreen); yield;   // MIRADOR HEIGHTS' road up the hills, its drives and pads (each a step of its own: together one tile's step held a frame 50 ms)
       fhGround(this, g, onScreen); yield;                          // THE FOOTHILL TRAILS
       hsGround(this, g); yield; }                                  // THE HILL AND REMOTE PLACES' yards, lanes and pads
-    edgeEastLate(this, g);                  // THE EAST EDGE's sites: their drives in over the pavement (EDGE_EAST)
+    edgeEastLate(this, g); yield* ehGround(this, g);                  // THE EAST EDGE's sites: their drives in over the pavement (EDGE_EAST)
     golfGround(this, g); yield;             // THE GOLF COURSE: its turf, sand, ponds and paths, over the rim's lots
     eastGroundLate(this, g, onScreen);      // THE EAST EDGE's trailhead: its walk in over the rim's lawn, its pad (eastGroundLate)
     yield;
@@ -256009,15 +256010,15 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const BBp = [0, bbF, bbU], RH = [0, rearF, hubU], FH = [0, frontF, hubU];
     /* the wheels turn as it goes (the scooter's wheelPhase, its little wheels: ours in step with the ground), the cranks a third as fast */
     const wAng = wheelPhase != null ? -(t || 0)*0.02*(RIDER.wheelR/R) : 0,   /* (off the clock, not the wheelPhase handed in: a street rider's is their distance along the loop, which runs down on half the lanes -- they pedalled backwards, Sir 2026-11-26) */
-      cAng = wheelPhase != null ? wAng*0.42 : Math.PI*0.08;
+      cAng = brand.coast != null ? brand.coast : wheelPhase != null ? wAng*0.42 : Math.PI*0.08;
     const wheel = cf => {
       for(let k = 0; k < 12; k++){ const a = wAng + k*Math.PI/6, p = Wp(0, cf + Math.cos(a)*(R - 2.4*s), hubU + Math.sin(a)*(R - 2.4*s)), q = Wp(0, cf, hubU);
         g.lineStyle(Math.max(0.6, 0.45*K*0.42), 0xb8bec6, 0.9); g.lineBetween(q.x, q.y, p.x, p.y); }
       ring(0, cf, hubU, R - 2.2*s, 1.2*s, RIM, 20);
-      ring(0, cf, hubU, R - 0.6*s, 3.2*s, TYRE, 24);
+      ring(0, cf, hubU, R - 0.6*s, (brand.mtb ? 4.6 : 3.2)*s, TYRE, 24);
       disc(0, cf, hubU, 1.8*s, METAL);
     };
-    const fender = cf => arc(0, cf, hubU, R + 2.4*s, cf === rearF ? Math.PI*0.35 : Math.PI*0.2, cf === rearF ? Math.PI*0.95 : Math.PI*0.7, 2.6*s, paintDk);
+    const fender = cf => brand.mtb ? 0 : arc(0, cf, hubU, R + 2.4*s, cf === rearF ? Math.PI*0.35 : Math.PI*0.2, cf === rearF ? Math.PI*0.95 : Math.PI*0.7, 2.6*s, paintDk);
     const crank = side => { const a = cAng + (side > 0 ? 0 : Math.PI), pf = bbF + Math.cos(a)*cr, pu = bbU + Math.sin(a)*cr;
       tube([side*3*s, bbF, bbU], [side*3*s, pf, pu], 1.8*s, DARK);
       const P4 = [Wp(side*3*s, pf - 3*s, pu), Wp(side*8.5*s, pf - 3*s, pu), Wp(side*8.5*s, pf + 3*s, pu), Wp(side*3*s, pf + 3*s, pu)];
@@ -256041,7 +256042,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const stemTop = [0, steerF(barU - 2*s), barU - 2*s]; tube(htTop, stemTop, 2*s, METAL);
       for(const sb of [-1, 1]){ tube(stemTop, [sb*hb*0.6, handF + 6*s, barU], 1.6*s, METAL); tube([sb*hb*0.6, handF + 6*s, barU], [sb*hb, handF + 1*s, barU], 1.6*s, METAL);
         tube([sb*hb, handF + 1.6*s, barU], [sb*hb, handF - 3*s, barU], 2.6*s, GRIP); }
-      const lamp = Wp(0, steerF(barU - 9*s) + 3*s, barU - 9*s); g.fillStyle(0xf4efe0, 1); g.fillCircle(lamp.x, lamp.y, 1.6*s*K*0.42*1.4); };
+      const lamp = Wp(0, steerF(barU - 9*s) + 3*s, barU - 9*s); if(!brand.mtb){ g.fillStyle(0xf4efe0, 1); g.fillCircle(lamp.x, lamp.y, 1.6*s*K*0.42*1.4); } };
     /* the frame's middle: the top and down tubes, the chain on its side, the cranks */
     const mid = stage => {
       if(stage === 'under'){ crank(-nearS); if(!frontNear && !noRider) saddle(); return; }
@@ -256050,7 +256051,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(nearS > 0) chain();
       crank(nearS); };
     /* its shadow, an oval along it */
-    { const o = []; for(let i = 0; i < 20; i++){ const w = i/20*Math.PI*2; o.push(Wp(Math.sin(w)*7*s, (rearF + frontF)/2 + Math.cos(w)*((frontF - rearF)/2 + R*0.8), 0)); }
+    if(!brand.air){ const o = []; for(let i = 0; i < 20; i++){ const w = i/20*Math.PI*2; o.push(Wp(Math.sin(w)*7*s, (rearF + frontF)/2 + Math.cos(w)*((frontF - rearF)/2 + R*0.8), 0)); }
       g.fillStyle(0x000000, 0.16); g.fillPoints(o, true); }
     const far = frontNear ? () => rearGroup(false) : frontGroup, near = frontNear ? frontGroup : () => rearGroup(!noRider);
     far();
@@ -285401,7 +285402,7 @@ function driftFxTick(scene, ow){
 /* THE GROUND THE MARKS LIE ON (Sir, 2026-12-03: "same issue we had with the headlight we have with the tire marks"): off a trail or road
    the hillside is nobody's ground to sierraZ (0), so a mark, a puff or a fleck past a trail's edge lay on the plain hundreds below and
    the mark ran down to it; there the hill's own height (miradorGroundZ) is the ground -- as the headlights' pool (gzAt) */
-function fxGZ(x, y){ const sz = csZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0) || (WORLDGEN_COAST && x < -2100 && typeof bdShown === "function" && (bdShown() || rkShown()) ? bdGroundZ(x, y) : 0); }   // (and the dunes' sand, in a race on them)
+function fxGZ(x, y){ const sz = csZ(x, y) || ehZ(x, y); return sz || (WORLDGEN_COAST && y < -1500 && typeof miradorGroundZ === "function" ? miradorGroundZ(x, y) : 0) || (WORLDGEN_COAST && x < -2100 && typeof bdShown === "function" && (bdShown() || rkShown()) ? bdGroundZ(x, y) : 0); }   // (and the dunes' sand, in a race on them)
 function driftFxQueue(scene, vq){
   const F = DRIFT_FX, D = FH_DIRT;
   /* the smoke: soft grey puffs, rising and spreading as they fade (on the trails, tan dust, lower and broader) */
@@ -296880,7 +296881,7 @@ const EDGE_EAST = [
 function edgeEastAt(x, y, m){ m = m || 0; if(x < EE.x0 - 2000 || !STREETPLAN.on) return null; return EDGE_EAST.find(s => x > s.x0 - m && x < s.x1 + m && y > s.y0 - m && y < s.y1 + m) || null; }
 /* how much of the foothills' shading is left at (x, y): none in a lot, all of it `ease` past one */
 function edgeEastFlat(x, y){
-  if(x < EE.x0 || !STREETPLAN.on) return 1; let f = 1;
+  if(x < EE.x0 || !STREETPLAN.on) return 1; let f = ehFlat(x, y);
   for(const s of EDGE_EAST){ const dx = Math.max(0, x - s.x1), dy = Math.max(0, s.y0 - y, y - s.y1); if(dx >= EE.ease || dy >= EE.ease) continue; const d = Math.min(1, Math.hypot(dx, dy)/EE.ease); f = Math.min(f, d*d*(3 - 2*d)); }
   return f; }
 /* the east sites laid out, for edgeLand: each one's fence, open at its doors (`bays` its own: edgeLand's) */
@@ -296891,6 +296892,7 @@ function edgeEastLand(bays){
     return bays(E, runs); }); }
 /* its drives over the pavement: the plan's shape (plDrives), the kerb dropped and the street's lamps kept off them */
 function edgeEastDrives(){ if(edgeEastDrives.c) return edgeEastDrives.c; const L = []; if(STREETPLAN.on) for(const s of EDGE_EAST) for(const [a, b, o] of s.doors){ const m = (a + b)/2, trail = !!(o && o.trail); L.push({ x: EE.street, y: m, e: [0, 1], n: [-1, 0], w: trail ? FH_TRAIL.hw : (b - a)/2 - 20, trail, at: (u, v) => [EE.street - v, m + u] }); }
+  if(STREETPLAN.on) L.push({ x: EE.street, y: 36100, e: [0, 1], n: [-1, 0], w: FH_TRAIL.hw, trail: true, at: (u, v) => [EE.street - v, 36100 + u] });   // (the solar farm's track, between the water works and the wind farm: EH_SITES)
   return (edgeEastDrives.c = L); }
 /* late in the ground pass (the rim's own strip of paving is down by then): each drive in from its dropped kerb to the lot's own ground, and the trails' mouths */
 function edgeEastLate(S, g){
@@ -298811,6 +298813,219 @@ ED_BUILD.storage = (k, E) => {
   const CP = 0xa9a79f; k.paint = (s, g) => { if(!s.visWorldPt(110990, 82100, 1500, 60)) return; edRect(s, g, U0 - 52, 81236, 111520, 82980, _pdk(CP, 0.82), 0.3); edRect(s, g, U0 - 46, 81242, 111514, 82974, CP, 0.4); edRect(s, g, X0 - 8, 81460, U0 - 44, 81740, CP, 0.42); for(let x = U0 + 166; x < 111510; x += 212) edRect(s, g, x, 81242, x + 2.4, 82974, _pdk(CP, 0.86), 0.5); for(let y = 81450; y < 82970; y += 212) edRect(s, g, U0 - 46, y, 111514, y + 2.4, _pdk(CP, 0.86), 0.5); for(const [x, y, d] of [[111440, 82500, 0], [110980, 81600, 1]]){ const q = (Q, c) => s.quadOn(g, Q.map(p => s.W(x + p[0], y + p[1], 0.8)), c, 0.85); d ? (q([[-60, -7], [30, -7], [30, 7], [-60, 7]], 0xf4f1e6), q([[30, -24], [70, 0], [30, 24]], 0xf4f1e6)) : (q([[-7, 60], [7, 60], [7, -30], [-7, -30]], 0xf4f1e6), q([[-24, -30], [0, -70], [24, -30]], 0xf4f1e6)); } for(const y of [81228, 81354, 81486, 81762, 81886]) edRect(s, g, 110960, y, 111400, y + 5, 0xf2efe6, 0.7); edRect(s, g, GX - 3, 81484, GX + 3, 81716, 0xf2c62e, 0.8); };
 };
 /* (end: the east edge sites, palm gardens) */
+/* ==================== THE EAST HILLS (Sir, 2027-01-01: "go ahead and start building all the landmarks and parks in the city map") ====================
+   The two places up in the hills behind the east edge (docs/city-plan.md, the edge lands): the solar farm behind the water works and the wind farm, the
+   mountain bike park below Mirador Lake. The land out there is flat to drive on (its hills are shading alone: eastLandGeo), so each of these brings a hill
+   of its own, real ground he drives up (ehZ, on coveZ's list). EH_SITES is the record: its box, its hill (`hill(x, y)`, 0 along the box's edge), the
+   lines its ground is laid on (`gx`, `gy`), its colour (`tone`) and its builder, which fills the edge lands' own kit once (k.put, k.box, k.round, k.live,
+   k.people, k.paint: every ed*, ee* and eb* helper works on it); what is put is stood on the hill where it stands.
+     THE GROUND   is laid in the ground pass (cached), each cell at its own height, shaded by its lie (ehLit: the light from the south-west); nothing on it is
+                  steep enough to stand in front of what is behind it (a slope up toward the eye is under 1 in 1), so it never needs sorting.
+     A RUN        (ehRun) is a dirt line with a shape of its own over the hill: rollers and tabletops along it, a berm round the outside of each bend, or a
+                  plank deck. ehRunZ is that shape: what is drawn, what he drives on and what the riders ride are one.
+     THE WAY IN   each has a trail of its own in mtTrails (Solar Farm Track, Bike Park Trail).
+   The scattered planting and the relief's shading are kept out of both (ehClaims, ehFlat). */
+const EH_TR = [0x8c9560, 0xb0a174, 0x7f8c55], EH_DIRT = 0xb8946a;
+const EHS = { x0: 116300, x1: 123000, y0: 32000, y1: 38900, lane: 117850, rise: 110, n: 4, T: 37750, R: 150, D: 1150, gate: [38090, 38430] };   // the solar farm: n terraces up from T, each D deep behind a bank R wide
+const EHB = { x0: 119000, x1: 124900, y0: 22950, y1: 28750, H: 480, top: [24050, 24560], gate: [27640, 27960] };   // the bike park: its hill's top between these, the foot of it at y 27150
+const ehSm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a)/(b - a))); return t*t*(3 - 2*t); };
+function ehStep(y){ const S = EHS; if(y >= S.T + S.R) return 0; for(let i = 1; i <= S.n; i++){ const b = S.T - (i - 1)*S.D; if(y > b) return S.rise*(i - 1) + S.rise*(b + S.R - y)/S.R; if(y > b - S.D + S.R || i === S.n) return S.rise*i; } return S.rise*S.n; }
+function ehSolarHill(x, y){ const S = EHS, lin = S.rise*S.n*Math.max(0, Math.min(1, (S.T + 200 - y)/4250)), m = Math.max(0, Math.min(1, (x - 118000)/200)); return (lin + (ehStep(y) - lin)*m)*ehSm(32100, 33200, y)*ehSm(116500, 117700, x)*(1 - ehSm(122000, 122760, x)); }
+function ehBikeHill(x, y){ const B = EHB, v = ehSm(B.y0 + 60, B.top[0], y)*(1 - ehSm(B.top[1], 27150, y)), u = ehSm(B.x0 + 80, 120550, x)*(1 - ehSm(123350, B.x1 - 60, x)); if(u*v <= 0) return 0; return u*v*(B.H + 34*(hillVN(x, y, 620, 811) - 0.5) + 20*(hillVN(x, y, 330, 813) - 0.5)); }
+const ehSpan = (a, b, st) => { const n = Math.max(1, Math.round((b - a)/st)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a)*i/n); }, ehLines = (...L) => { const o = []; for(const l of L) for(const v of l) if(!o.length || v > o[o.length - 1] + 1) o.push(v); return o; };
+const EH_SITES = [
+  { id: "solarfarm", name: "Solar Farm", icon: "\u{2600}", box: EHS, hmax: 450, hill: ehSolarHill, build: ehSolar, grass: 1, pin: [119600, 38240],
+    gx: ehLines(ehSpan(116300, 117700, 140), ehSpan(117700, 118200, 100), ehSpan(118200, 122000, 240), ehSpan(122000, 122800, 100), [123000]),
+    gy: ehLines(ehSpan(32000, 33200, 120), ehSpan(33200, 34300, 220), ...[4, 3, 2, 1].map(i => { const b = EHS.T - (i - 1)*EHS.D; return ehLines(ehSpan(b, b + EHS.R, 75), ehSpan(b + EHS.R, i > 1 ? b + EHS.D : b + EHS.R, 250)); }), ehSpan(37900, 38900, 200)) },
+  { id: "bikepark", name: "Mirador Bike Park", icon: "\u{1F6B5}", box: EHB, hmax: 560, hill: ehBikeHill, build: ehBike, grass: 0.94, sh: 1.8, pin: [120100, 27600],
+    gx: ehSpan(EHB.x0, EHB.x1, 118), gy: ehSpan(EHB.y0, EHB.y1, 116) }
+];
+const ehOn = () => WORLDGEN_COAST && STREETPLAN.on;
+function ehAt(x, y, m){ if(x < 115000 || x > 126000 || !ehOn()) return null; m = m || 0; for(const E of EH_SITES){ const B = E.box; if(x > B.x0 - m && x < B.x1 + m && y > B.y0 - m && y < B.y1 + m) return E; } return null; }
+function ehZ(x, y){ const E = ehAt(x, y); if(!E) return 0; const z = E.hill(x, y), R = ehKit(E).runs; return R ? z + ehRunZ(R, x, y) : z; }
+const ehClaims = (x, y, m) => !!ehAt(x, y, m);
+function ehFlat(x, y){ let f = 1; if(x < 115000 || x > 126000 || y < 22000 || y > 40000) return f; for(const { box: B } of EH_SITES){ const d = Math.hypot(Math.max(0, B.x0 - x, x - B.x1), Math.max(0, B.y0 - y, y - B.y1))/600; if(d < 1) f = Math.min(f, d*d*(3 - 2*d)); } return f; }
+/* a site's kit, once: the edge lands' own, each piece stood at the hill's height where it is put */
+function ehKit(E){ if(E.kit) return E.kit; const k = E.kit = { items: [], sol: [], live: [], folk: [], paint: null, runs: null, E,
+    put: (x, y, r, h, fn, d, z) => { k.items.push({ i: k.items.length, x, y, r, h, fn, d: d == null ? x + y : d, z: z == null ? ehZ(x, y) : z }); },
+    box: (x0, x1, y0, y1) => k.sol.push([x0, x1, y0, y1]), round: (x, y, r) => k.sol.push([x - r*0.8, x + r*0.8, y - r*0.8, y + r*0.8]) };
+  E.build(k, E); return k; }
+const ehNear = (s, E, m) => { const B = E.box; return s.botX > B.x0 - m && s.botX < B.x1 + m && s.botY > B.y0 - m && s.botY < B.y1 + m; };
+function ehQueue(s, vq){ if(s._inside || !ehOn()) return; for(const E of EH_SITES){ if(!ehNear(s, E, 5200)) continue; const k = ehKit(E);
+    for(const q of k.items) if(s.visWorldPt(q.x, q.y, q.r, q.h + q.z)) vq.push({ depth: q.d, fn: g => s.bcDraw(g, "eh|" + E.id + "|" + q.i, q.x, q.y, gb => s.hillLift(q.z, () => q.fn(s, gb))) });
+    for(const f of k.live) f(s, vq); } }
+SEASON_HOOKS.queue.push(ehQueue);
+SEASON_HOOKS.people.push((s, t, queuePerson, keyQueue, layerFor) => { if(s._inside || !ehOn()) return; for(const E of EH_SITES) if(ehNear(s, E, 3600)){ const k = ehKit(E); if(k.people) k.people(s, t, keyQueue, layerFor); } });
+function ehSolidAt(x, y, R){ const E = ehAt(x, y, R + 20); if(!E) return null; const k = ehKit(E); for(const q of k.sol) if(x > q[0] - R && x < q[1] + R && y > q[2] - R && y < q[3] + R) return FU_BLK; return k.hit && k.hit(x, y, R) ? FU_BLK : null; }
+function ehMap(toScreen, ctx){ if(!ehOn()) return; for(const E of EH_SITES) for(const [Q, c, w] of ehKit(E).map || []){ ctx.beginPath(); Q.forEach((p, i) => { const q = toScreen({ x: p[0], y: p[1] }); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); if(w){ const a = toScreen({ x: 0, y: 0 }), b = toScreen({ x: w, y: 0 }); ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)); ctx.stroke(); } else { ctx.closePath(); ctx.fillStyle = c; ctx.fill(); } } }
+/* ---- the ground ---- */
+/* the light on a face with this normal: from the south-west, high (the same for the hill, the runs, the banks) */
+const ehLit = (nx, ny, nz) => 0.5 + 0.56*Math.max(0, (-0.34*nx + 0.42*ny + 0.84*nz)/(Math.hypot(nx, ny, nz) || 1));
+function ehFace(P){ const a = P[0], b = P[1], c = P[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; if(n[2] < 0) n = n.map(w => -w); return ehLit(...n); }
+function ehTone(E, x, y){ const g = Math.max(0, Math.min(1, E.grass*(0.5 + 0.62*hillVN(x, y, 760, 821) + 0.24*hillVN(x, y, 240, 823)))), c = hillVN(x, y, 1100, 825) > 0.45 ? EH_TR[0] : EH_TR[2]; return _pmix(HILL_TURF.range, _pmix(c, EH_TR[1], 0.15 + 0.4*hillVN(x, y, 430, 827)), g); }
+/* the site's cells, worked out once: each corner's height, colour and how much of it is laid (easing in from the box's edge, so the land runs into it) */
+function ehMesh(E){ if(E.mesh) return E.mesh; const X = E.gx, Y = E.gy, n = X.length, m = Y.length, B = E.box, Z = new Float32Array(n*m), C = new Uint32Array(n*m), A = new Float32Array(n*m), h = E.hill;
+  for(let j = 0; j < m; j++) for(let i = 0; i < n; i++){ const x = X[i], y = Y[j], o = j*n + i; Z[o] = h(x, y); C[o] = ehTone(E, x, y); A[o] = ehSm(0, 330, Math.min(x - B.x0, B.x1 - x, y - B.y0, B.y1 - y)); }
+  /* (each cell's light, then each of its corners: half its own, half the corner's four cells' -- a bank's edge keeps its crease, a round slope no facets) */
+  const Q = new Float32Array(n*m), S = new Uint32Array(n*m*4); for(let j = 0; j < m - 1; j++) for(let i = 0; i < n - 1; i++){ const o = j*n + i, a = Z[o], b = Z[o + 1], c = Z[o + n], d = Z[o + n + 1]; Q[o] = ehLit(-((b - a) + (d - c))/2/(X[i + 1] - X[i])*(E.sh || 1), -((c - a) + (d - b))/2/(Y[j + 1] - Y[j])*(E.sh || 1), 1); }
+  const V = (i, j) => { let t = 0; for(const e of [-1, 0]) for(const f of [-1, 0]) t += Q[Math.max(0, Math.min(m - 2, j + f))*n + Math.max(0, Math.min(n - 2, i + e))]/4; return t; }; for(let j = 0; j < m - 1; j++) for(let i = 0; i < n - 1; i++){ const o = j*n + i; [0, 1, 2, 3].forEach(q => { S[o*4 + q] = shadeN(C[o + (q & 1) + (q >> 1)*n], 0.5*Q[o] + 0.5*V(i + (q & 1), j + (q >> 1))); }); }
+  return (E.mesh = { X, Y, n, m, Z, S, A }); }
+function* ehGround(s, g){ if(!ehOn()) return; const sp = flatSpanOf(s.cx, s.cy, s.vpW(), s.vpH(), s.K, s.camZ) + 1200; for(const E of EH_SITES){ const B = E.box; if(s.camX < B.x0 - sp || s.camX > B.x1 + sp || s.camY < B.y0 - sp || s.camY > B.y1 + sp) continue;
+    const k = ehKit(E), { X, Y, n, m, Z, S, A } = ehMesh(E), vw = s.vpW(), vh = s.vpH(), row = j => { const o = new Array(n); for(let i = 0; i < n; i++) o[i] = s.W(X[i], Y[j], Z[j*n + i]); return o; }; let P = row(0);
+    for(let j = 0; j < m - 1; j++){ const Q = row(j + 1); for(let i = 0; i < n - 1; i++){ const a = P[i], b = P[i + 1], c = Q[i], d = Q[i + 1]; if(Math.max(a.x, b.x, c.x, d.x) < 0 || Math.min(a.x, b.x, c.x, d.x) > vw || Math.max(a.y, b.y, c.y, d.y) < 0 || Math.min(a.y, b.y, c.y, d.y) > vh) continue; const o = j*n + i, q = o*4;
+        g.fillGradientStyle(S[q], S[q + 1], S[q + 2], S[q + 2], A[o], A[o + 1], A[o + n], A[o + n]); g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y); g.fillGradientStyle(S[q + 3], S[q + 2], S[q + 1], S[q + 1], A[o + n + 1], A[o + n], A[o + 1], A[o + 1]); g.fillTriangle(d.x, d.y, c.x, c.y, b.x, b.y); } P = Q; }
+    yield; if(k.paint) k.paint(s, g); yield; ehTufts(s, g, E, k); yield; } }
+/* grass standing in it: tufts, a few flowers, clear of what has been laid (k.bare(x, y)) */
+function ehTufts(s, g, E, k){ if(!k.tufts){ const B = E.box, rr = mulberry32(0xe451), T = k.tufts = []; for(let i = 0; i < 2600; i++){ const x = B.x0 + 60 + rr()*(B.x1 - B.x0 - 120), y = B.y0 + 60 + rr()*(B.y1 - B.y0 - 120), h = 9 + rr()*11, c = Math.floor(rr()*4), f = rr() < 0.07 ? 1 + Math.floor(rr()*3) : 0; if(k.bare && k.bare(x, y)) continue; T.push([x, y, ehZ(x, y), h, [0x6f7f45, 0x82914f, 0xa39b60, 0x93905a][c], f]); } }
+  const K = s.K, vw = s.vpW() + 20, vh = s.vpH() + 30; for(const [x, y, z, h, c, f] of k.tufts){ const p = s.W(x, y, z); if(p.x < -20 || p.y < -20 || p.x > vw || p.y > vh) continue; g.lineStyle(Math.max(0.9, 2*K), c, 1); for(const d of [-0.5, 0.05, 0.55]) g.lineBetween(p.x + d*4*K, p.y, p.x + d*13*K, p.y - h*(1 - Math.abs(d)*0.3)*K); if(f){ g.fillStyle([0xf0c35a, 0xf4f0e6, 0xb58ad0][f - 1], 1); g.fillCircle(p.x, p.y - h*K, 2.4*K); } } }
+/* a strip of ground laid along points at the hill's own height, `w` wide: a track, an aisle (its rim a shade darker) */
+function ehTrack(s, g, L, col, dz){ for(const [e, c] of [[9, _pdk(col, 0.84)], [0, col]]) for(const [Q, w] of L) for(let i = 1; i < Q.length; i++){ const a = Q[i - 1], b = Q[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, h = w/2 + e, nx = -(b[1] - a[1])/l*h, ny = (b[0] - a[0])/l*h, n = Math.max(1, Math.round(l/110)), P = (x, y) => [x, y, ehZ(x, y) + (dz || 0) + (e ? 0.3 : 0.6)];
+      for(let j = 0; j < n; j++){ const q = t => [a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], u = q((j - (e && !j ? e/l*n : 0))/n), v = q((j + 1 + (e && j === n - 1 ? e/l*n : 0))/n), F = [P(u[0] + nx, u[1] + ny), P(v[0] + nx, v[1] + ny), P(v[0] - nx, v[1] - ny), P(u[0] - nx, u[1] - ny)], W = F.map(p => s.W(p[0], p[1], p[2])); if(s.ptsOnScreen(W)) s.quadOn(g, W, shadeN(c, ehFace(F))); }
+      if(i < Q.length - 1){ const F = Array.from({ length: 14 }, (_, j) => P(b[0] + Math.cos(j/14*6.2832)*h, b[1] + Math.sin(j/14*6.2832)*h)), W = F.map(p => s.W(p[0], p[1], p[2])); if(s.ptsOnScreen(W)) s.quadOn(g, W, shadeN(c, ehFace([F[0], F[4], F[9]]))); } } }
+/* ---- A RUN ---- */
+/* a smooth line through pts, sampled: { L, P: [x, y] every st, closed } */
+function ehLine(pts, st, closed){ const n = pts.length, g = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))], F = []; for(let i = 0; i < (closed ? n : n - 1); i++){ const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], m = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1])/12)); for(let j = 0; j < m; j++){ const t = j/m; F.push([0, 1].map(q => 0.5*(2*b[q] + (c[q] - a[q])*t + (2*a[q] - 5*b[q] + 4*c[q] - d[q])*t*t + (3*b[q] - a[q] - 3*c[q] + d[q])*t*t*t))); } } F.push(closed ? F[0].slice() : g(n - 1).slice());
+  const D = [0]; for(let i = 1; i < F.length; i++) D.push(D[i - 1] + Math.hypot(F[i][0] - F[i - 1][0], F[i][1] - F[i - 1][1])); const L = D[D.length - 1], N = Math.max(2, Math.round(L/st)), P = []; let q = 0; for(let i = 0; i <= N; i++){ const s = L*i/N; while(q < D.length - 2 && D[q + 1] < s) q++; const u = (s - D[q])/(D[q + 1] - D[q] || 1); P.push([F[q][0] + (F[q + 1][0] - F[q][0])*u, F[q][1] + (F[q + 1][1] - F[q][1])*u]); } return { L, P, st: L/N, closed }; }
+/* o { hw its half width, col, feats: [[s, length, height, 'table' | 'roll' | 'deck']], berm: a bend's bank, rough, closed }. Each sample: [x, y], its normal, its rise dz, its bank bk (+ to its left) */
+function ehRun(pts, o){ const A = ehLine(pts, 24, o.closed), N = A.P.length, P = A.P, at = i => o.closed ? P[(i + N - 1) % (N - 1)] : P[Math.max(0, Math.min(N - 1, i))], S = [];
+  for(let i = 0; i < N; i++){ const a = at(i - 2), b = P[i], c = at(i + 2), dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, t0 = Math.atan2(b[1] - a[1], b[0] - a[0]), t1 = Math.atan2(c[1] - b[1], c[0] - b[0]); S.push({ x: b[0], y: b[1], tx: dx/l, ty: dy/l, nx: -dy/l, ny: dx/l, k: Math.atan2(Math.sin(t1 - t0), Math.cos(t1 - t0))/(A.st*2), s: i*A.st, dz: 0, bk: 0, m: 0 }); }
+  const kk = S.map((_, i) => { let t = 0, w = 0; for(let j = -4; j <= 4; j++){ const q = o.closed ? (i + j + N - 1) % (N - 1) : i + j; if(q < 0 || q >= N) continue; t += S[q].k; w++; } return t/w; });
+  S.forEach((q, i) => { q.bk = (o.berm || 0)*-Math.sign(kk[i])*ehSm(0.0009, 0.0028, Math.abs(kk[i])); q.end = o.closed ? 1 : ehSm(0, 240, q.s)*ehSm(60, 300, A.L - q.s); q.bk *= q.end;
+    for(const [a, l, h, kd] of o.feats || []){ const u = (q.s - a)/l; if(u <= 0 || u >= 1) continue; q.dz = Math.max(q.dz, kd === 'roll' ? h*Math.pow(Math.sin(u*Math.PI), 2) : h*Math.min(1, Math.pow(Math.min(1, u/0.34), 1.25), Math.pow(Math.min(1, (1 - u)/0.36), 1.25))); if(kd === 'deck') q.m = 1; if(kd === 'table' && u > 0.3 && u < 0.68) q.m = 2; } });
+  { const bk = S.map(q => q.bk); S.forEach((q, i) => { let t = 0, w = 0; for(let j = -6; j <= 6; j++){ const u = o.closed ? (i + j + N - 1) % (N - 1) : i + j; if(u < 0 || u >= N) continue; t += bk[u]; w++; } q.bk = t/w; }); }   // (a bank rises out of the straight and back into it)
+  const R = { S, L: A.L, st: A.st, hw: o.hw, sk: o.sk || 42, col: o.col || EH_DIRT, closed: o.closed, o, hash: new Map() }, C = 160, w = R.hw + R.sk + 20; S.forEach((q, i) => { for(let a = Math.floor((q.x - w)/C); a <= Math.floor((q.x + w)/C); a++) for(let b = Math.floor((q.y - w)/C); b <= Math.floor((q.y + w)/C); b++){ const key = a + ',' + b; if(!R.hash.has(key)) R.hash.set(key, []); R.hash.get(key).push(i); } }); return R; }
+/* its height over the hill d off its middle (+ to its left) at sample q: the bed, then its shoulder down to the grass (a deck's sides drop straight) */
+function ehProf(R, q, d){ const a = Math.abs(d), f = a <= R.hw ? 1 : q.m === 1 ? 0 : 1 - ehSm(0, 1, (a - R.hw)/R.sk), b = q.bk ? Math.abs(q.bk)*Math.pow(Math.max(0, Math.min(1, (d*Math.sign(q.bk)/R.hw + 0.25)/1.25)), 1.6) : 0; return (q.dz + b)*f; }
+function ehNearest(R, x, y){ const L = R.hash.get(Math.floor(x/160) + ',' + Math.floor(y/160)); if(!L) return null; let b = null, bd = 1e9; for(const i of L){ const q = R.S[i], d = (q.x - x)*(q.x - x) + (q.y - y)*(q.y - y); if(d < bd){ bd = d; b = q; } } const t = (x - b.x)*b.tx + (y - b.y)*b.ty; return Math.abs(t) > R.st*1.5 ? null : { q: b, d: (x - b.x)*b.nx + (y - b.y)*b.ny }; }
+function ehRunZ(Rs, x, y){ let z = 0; for(const R of Rs){ const n = ehNearest(R, x, y); if(n) z = Math.max(z, ehProf(R, n.q, n.d)); } return z; }
+const ehRunNear = (Rs, x, y, m) => Rs.some(R => R.S.some(q => Math.abs(q.x - x) < R.hw + m && Math.abs(q.y - y) < R.hw + m && Math.hypot(q.x - x, q.y - y) < R.hw + m));
+/* laid down: its shoulders, then its bed in three strips, each facet lit by its lie; a table's lip and landing marked, a deck's boards */
+function ehRunPaint(s, g, R, H){ if(!R.geo){ const w = R.hw, k = R.sk, O = [-w - k, -w - k*0.45, -w, -w*0.42, w*0.42, w, w + k*0.45, w + k]; R.geo = R.S.map(q => O.map(d => { const x = q.x + q.nx*d, y = q.y + q.ny*d; return [x, y, H(x, y) + ehProf(R, q, d) + 0.5]; })); R.ok = R.S.slice(1).map((q, i) => i); R.ok.sort((a, b) => R.S[a].x + R.S[a].y - R.S[b].x - R.S[b].y); }
+  const q4 = (a, b, c, d, col, f) => { const W = [a, b, c, d].map(p => s.W(p[0], p[1], p[2])); if(s.ptsOnScreen(W)) s.quadOn(g, W, shadeN(col, f == null ? ehFace([a, b, d]) : f)); }, G = R.geo, bed = R.col, soil = _pmix(R.col, 0x6f6a44, 0.5);
+  for(const pass of [0, 1]) for(const i of R.ok){ const A = G[i], B = G[i + 1], q = R.S[i], p = s.W(q.x, q.y, A[3][2]), wd = q.m === 1 || R.S[i + 1].m === 1; if(p.x < -400 || p.y < -400 || p.x > s.vpW() + 400 || p.y > s.vpH() + 400) continue;
+      if(!pass){ if(wd) continue; for(const j of [0, 1, 5, 6]) q4(A[j], A[j + 1], B[j + 1], B[j], j === 0 || j === 6 ? _pmix(soil, ehTone(EH_SITES[1], q.x, q.y), 0.55) : soil); continue; }
+      if(wd){ const WD = 0xa9855a, dn = t => [t[0], t[1], H(t[0], t[1])]; for(const j of [2, 5]) q4(dn(A[j]), dn(B[j]), B[j], A[j], 0x6f5436, j === 2 ? 0.8 : 0.94); for(let t = 0; t < 2; t++){ const m = (a, b, u) => a.map((v, r) => v + (b[r] - v)*u), a0 = m(A[2], B[2], t/2), b0 = m(A[5], B[5], t/2), a1 = m(A[2], B[2], (t + 0.88)/2), b1 = m(A[5], B[5], (t + 0.88)/2); q4(a0, b0, m(A[5], B[5], (t + 1)/2), m(A[2], B[2], (t + 1)/2), 0x6f5436, 0.95); q4(a0, b0, b1, a1, fgH(i*7 + t) > 0.5 ? WD : 0xb8946a, 1); } continue; }
+      for(const j of [2, 3, 4]) q4(A[j], A[j + 1], B[j + 1], B[j], j === 3 ? _pmix(bed, 0xe8d2ac, 0.22) : bed);
+      if(q.m === 2 && R.S[Math.max(0, i - 1)].m !== 2 || R.S[i + 1].m === 2 && R.S[Math.min(R.S.length - 1, i + 2)].m !== 2){ const u = R.S[i + 1].m === 2 && q.m === 2 && R.S[Math.max(0, i - 1)].m === 2 ? 0.7 : 0.1, m = (a, b, v) => a.map((w, r) => w + (b[r] - w)*v); q4(m(A[2], B[2], u), m(A[5], B[5], u), m(A[5], B[5], u + 0.28), m(A[2], B[2], u + 0.28), 0xf6f1e2, 1); } }
+  /* (stones and loose dirt along it, the tyres' dark line down its middle) */
+  const K = s.K; for(let i = 1; i < R.S.length; i++){ const q = R.S[i]; if(q.m === 1) continue; for(let t = 0; t < 2; t++){ const d = (fgH(i*17 + t*5 + R.L) - 0.5)*2*R.hw*0.92, x = q.x + q.nx*d, y = q.y + q.ny*d, p = s.W(x, y, H(x, y) + ehProf(R, q, d) + 0.6); if(p.x < 0 || p.y < 0 || p.x > s.vpW() || p.y > s.vpH()) continue; const r = (1.6 + 2.2*fgH(i*3 + t))*K; g.fillStyle(t ? _pdk(R.col, 0.78) : 0xd9c8a4, 1); g.fillEllipse(p.x, p.y, r*2, r*1.2, 6); } } }
+/* ==== THE SOLAR FARM: eleven rows of tilted tables up four grass terraces, each terrace behind a bank; the service lane climbs beside them, an aisle before and behind every row,
+   a way through their middle; the yard at the foot with the inverter house, the transformers, the batteries, the site hut; sheep keep the grass down ==== */
+const EHS_ROWS = [].concat(...[1, 2, 3, 4].map(t => [130, 480, 830].slice(0, t === 4 ? 2 : 3).map(d => [EHS.T - (t - 1)*EHS.D - d, t]))), EHS_TB = { w: 405, p: 415, x: 118380, n: 4, gap: 165, d: 78 };
+const ehTabX = i => EHS_TB.x + i*EHS_TB.p + (i >= EHS_TB.n ? EHS_TB.gap : 0);
+/* one table: two modules up its slope, nine along, in a silver frame on posts, tipped to the south; z 42 at its foot, 138 at its head; in three parts, each keyed
+   at its own stretch, so who walks before or behind either end of it sorts right */
+function ehTable(s, g, x0, y, seed, part){ const T = EHS_TB, w = T.w/3, d = T.d, z0 = 42, z1 = 138, n = 3, x = x0 + part*w, at = (u, v) => [x + u, y + d - 2*d*v, z0 + (z1 - z0)*v];
+  edQ(s, g, [[x, y - d + 30, .4], [x + w, y - d + 30, .4], [x + w, y + d + 12, .4], [x, y + d + 12, .4]], 0x3f4a2c, 0.34);
+  { const u = w*(part*0.2 + 0.3); edBx(s, g, x + u - 4, x + u + 4, y - 44, y - 36, 0, 110, 0x8b9499); edLn(s, g, [x + u, y - 40, 40], [x + u, y + d - 12, z0 + 2], 4, 0x9aa3a8); edBx(s, g, x + u - 4, x + u + 4, y + 36, y + 44, 0, 62, 0xa3acb1); }
+  if(part === 2) edQ(s, g, [at(w, 0), at(w, 1), [x + w, y - d, z1 - 7], [x + w, y + d, z0 - 7]], 0x7e878c); edQ(s, g, [[x, y + d, z0 - 7], [x + w, y + d, z0 - 7], at(w, 0), at(0, 0)], 0xaab2b6); edQ(s, g, [at(0, 0), at(w, 0), at(w, 1), at(0, 1)], 0xc3cbcf);
+  const cw = w/n; for(let j = 0; j < 2; j++) for(let i = 0; i < n; i++){ const a = i*cw + 2, b = a + cw - 4, c = 0.02 + j*0.485, e = c + 0.47, h = fgH(seed + part*9 + i*3 + j*41); edQ(s, g, [at(a, c), at(b, c), at(b, e), at(a, e)], _pmix(0x1c3566, 0x2f5c96, 0.15 + 0.5*h));
+      for(const t of [0.333, 0.667]) edLn(s, g, at(a + (b - a)*t, c + .005), at(a + (b - a)*t, e - .005), 0.8, 0x7f9cc4, 0.55); for(const t of [0.25, 0.5, 0.75]) edLn(s, g, at(a, c + (e - c)*t), at(b, c + (e - c)*t), 0.7, 0x7f9cc4, 0.4); }
+  /* (the sky in the glass) */ if(part === Math.floor(fgH(seed*5)*3)) for(const [u, v, o] of [[4, 44, 0.2], [56, 68, 0.16]]) edQ(s, g, [at(u, 0.02), at(v, 0.02), at(v + 60, 0.975), at(u + 60, 0.975)].map(p => [Math.min(p[0], x + w), p[1], p[2]]), 0xd6ecf8, o); }
+/* a pad transformer: its green case, the cooling fins on its end, a bolt on its door */
+function ehTrafo(k, x, y){ k.put(x, y, 80, 130, (s, g) => { const C = 0x4f7a5c; edBx(s, g, x - 58, x + 58, y - 44, y + 44, 0, 9, 0xb9b5a9); edBx(s, g, x - 46, x + 40, y - 34, y + 34, 9, 96, C); for(let v = -28; v < 30; v += 9) edBx(s, g, x + 40, x + 54, y + v, y + v + 4, 18, 84, _pdk(C, 1.06)); edQ(s, g, [[x - 4, y + 34.4, 12], [x - 2, y + 34.4, 12], [x - 2, y + 34.4, 93], [x - 4, y + 34.4, 93]], _pdk(C, 0.7)); edQ(s, g, [[x - 34, y + 34.5, 52], [x - 14, y + 34.5, 52], [x - 24, y + 34.5, 72]], 0xf2c62e); edQ(s, g, [[x - 25.5, y + 34.8, 55], [x - 22.5, y + 34.8, 55], [x - 22.5, y + 34.8, 66], [x - 25.5, y + 34.8, 66]], 0x23282c); edBx(s, g, x - 50, x + 58, y - 38, y + 38, 96, 101, _pdk(C, 0.86)); }); k.box(x - 58, x + 58, y - 44, y + 44); }
+/* a battery container: ribbed white steel, its doors, the fan grilles, a green stripe */
+function ehBattery(k, x0, x1, y0, y1, seed){ k.put((x0 + x1)/2, (y0 + y1)/2, (x1 - x0)/2 + 60, 190, (s, g) => { const C = 0xeceae2; edBx(s, g, x0 - 6, x1 + 6, y0 - 6, y1 + 6, 0, 8, 0xb0ada2); edBx(s, g, x0, x1, y0, y1, 8, 132, C); const f = (a, b, c, d, col, o) => edQ(s, g, [[a, y1 + (o || .4), c], [b, y1 + (o || .4), c], [b, y1 + (o || .4), d], [a, y1 + (o || .4), d]], col), n = 4, w = (x1 - x0)/n;
+      f(x0, x1, 112, 122, 0x3f9a6a); for(let i = 0; i < n; i++){ const a = x0 + i*w; f(a + 5, a + w - 5, 16, 106, 0xd9d8d0, .6); f(a + w/2 - 1, a + w/2 + 1, 16, 106, 0x9ea3a2, .8); f(a + w/2 + 5, a + w/2 + 8, 52, 70, 0x59626a, 1); for(let z = 26; z < 48; z += 6) f(a + 12, a + w/2 - 7, z, z + 3, 0x8e9698, 1); } edQ(s, g, [[x1 + .4, y0 + 10, 24], [x1 + .4, y1 - 10, 24], [x1 + .4, y1 - 10, 104], [x1 + .4, y0 + 10, 104]], 0x9aa2a4); for(let z = 30; z < 100; z += 9) edQ(s, g, [[x1 + .7, y0 + 13, z], [x1 + .7, y1 - 13, z], [x1 + .7, y1 - 13, z + 4], [x1 + .7, y0 + 13, z + 4]], 0x59626a); edBx(s, g, x0 + 30, x0 + 74, y0 + 14, y1 - 14, 132, 146, 0xc9ccc8); }); k.box(x0 - 6, x1 + 6, y0 - 6, y1 + 6); }
+/* chain link round a box, in bays of about 150: openings [side, a, b] */
+function ehMeshFence(k, B, open){ const run = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l/150)); for(let i = 0; i < n; i++){ const at = u => [a[0] + (b[0] - a[0])*u/n, a[1] + (b[1] - a[1])*u/n], p = at(i), q = at(i + 1); k.put((p[0] + q[0])/2, (p[1] + q[1])/2, 100, 150, (s, g) => ebMesh(s, g, { a: p, b: q })); } k.box(Math.min(a[0], b[0]) - 4, Math.max(a[0], b[0]) + 4, Math.min(a[1], b[1]) - 4, Math.max(a[1], b[1]) + 4); };
+  const side = (nm, a, b, at) => { let c = a; for(const [, p, q] of open.filter(o => o[0] === nm).concat([[nm, b, b]])){ if(p > c) run(at(c), at(p)); c = q; } }; side('W', B.y0, B.y1, v => [B.x0, v]); side('E', B.y0, B.y1, v => [B.x1, v]); side('N', B.x0, B.x1, v => [v, B.y0]); side('S', B.x0, B.x1, v => [v, B.y1]); }
+function ehSolar(k, E){ const S = EHS, T = EHS_TB, [ga, gb] = S.gate, F = { x0: S.x0 + 120, x1: S.x1 - 120, y0: S.y0 + 120, y1: S.y1 - 100 };
+  EHS_ROWS.forEach(([y, t], r) => { for(let i = 0; i < T.n*2; i++){ const x = ehTabX(i), z = S.rise*t; for(let j = 0; j < 3; j++) k.put(x + (j + 0.5)*T.w/3, y, T.w/6 + 60, 160, (s, g) => ehTable(s, g, x, y, r*97 + i*13, j), null, z); k.box(x, x + T.w, y - T.d, y + T.d); } });
+  /* (the banks: too steep to drive) */
+  for(let i = 0; i < S.n; i++){ const b = S.T - i*S.D; k.box(118230, 122000, b + 14, b + S.R - 14); } k.box(122040, 122700, 33300, S.T - 60);
+  ehMeshFence(k, F, [['W', ga, gb]]); ebSlideGate(k, F.x0 + 16, ga - 360, ga - 20, 0x5f8f5a);
+  for(const y of [ga - 8, gb + 8]){ k.put(F.x0, y, 30, 170, (s, g) => { edBx(s, g, F.x0 - 8, F.x0 + 8, y - 8, y + 8, 0, 142, 0x5f8f5a); edBx(s, g, F.x0 - 10, F.x0 + 10, y - 10, y + 10, 142, 148, 0xe8e4d4); }); k.round(F.x0, y, 11); }
+  /* ---- the yard: the inverter house and its transformers under the first bank, the batteries, the site hut, the truck ---- */
+  ebHut(k, { x0: 118660, x1: 119180, y0: 37985, y1: 38150, H: 126, col: 0xdfe2dc, trim: 0x4f7a5c, skin: 'v', S: [[0, 'w'], [90, 'louv'], [70, 'door'], [90, 'louv'], [90, 'louv'], [0, 'w']], E: [[0, 'w'], [90, 'louv'], [0, 'w']], roof: { k: 'flat', h: 18, col: 0xa9b0ae }, door: 0x4f7a5c, sign: { a0: 118770, a1: 119070, z0: 102, z1: 138, txt: "INVERTERS", col: 0x2f6f4a, ink: 0xf4f6ec } });
+  ehTrafo(k, 119330, 38070); ehTrafo(k, 119520, 38070); for(let i = 0; i < 3; i++) ehBattery(k, 119700 + i*330, 119980 + i*330, 38010, 38130, i*7);
+  ebHut(k, { x0: 117020, x1: 117380, y0: 38500, y1: 38690, H: 128, col: 0xf0ead8, trim: 0xffffff, skin: 'h', S: [[0, 'w'], [90, 'win'], [30, 'w'], [72, 'door'], [30, 'w'], [90, 'win'], [0, 'w']], E: [[0, 'w'], [84, 'win'], [0, 'w']], roof: { k: 'gable', h: 66, col: 0x4f7a5c, e: 22 }, door: 0xe8a23a, sign: { a0: 117100, a1: 117300, z0: 106, z1: 138, txt: "SOLAR FARM", col: 0xf4c33a, ink: 0x2b3a2a } });
+  edPickupAt(k, 117560, 38560, 1, 0x7511); edPickupAt(k, 117720, 38560, 1, 0x7537);
+  /* (the board inside the gate; the weather mast up on the top terrace, the bench beside it looking out over the rows) */
+  ebSign(k, 116850, 38060, 400, 40, 160, 0x2f6f4a, [["PALMA SUN", 104, 150, 0xffe08a], ["88 TABLES 4 MW", 52, 88, 0xf4f6ec]]);
+  { const x = 118420, y = 33420; k.put(x, y, 40, 260, (s, g) => { edBx(s, g, x - 12, x + 12, y - 12, y + 12, 0, 7, 0xb3aea2); edCyl(s, g, x, y, 3.6, 2.6, 7, 210, 0xc9d0d3, null, 8); edLn(s, g, [x - 30, y, 196], [x + 30, y, 196], 3, 0xc9d0d3); for(const u of [-30, 30]) edCyl(s, g, x + u, y, 2, 2, 196, 208, 0x8e979c, null, 6); for(const a of [0, 2.1, 4.2]){ const q = s.W(x - 30 + Math.cos(a)*9, y + Math.sin(a)*9, 209); g.fillStyle(0x2f3336, 1); g.fillCircle(q.x, q.y, 3.4*s.K); } edQ(s, g, [[x + 30, y, 205], [x + 48, y, 214], [x + 48, y, 203]], 0xd8402f); edBx(s, g, x - 9, x + 9, y + 3, y + 12, 84, 112, 0xeceae2); edQ(s, g, [[x - 14, y + 20, 128], [x + 14, y + 20, 128], [x + 14, y, 146], [x - 14, y, 146]], 0x24457a); }); k.round(x, y, 14); }
+  eeBench(k, 119150, 33430, 0);
+  ebLamp(k, 118520, 38400); ebLamp(k, 120880, 38260); ebLamp(k, 117040, 38400); ebLamp(k, 119660, 38400);
+  for(const [x, y, h, sp] of [[116640, 32330, 1.0, 'conifer'], [117000, 32260, 1.15, 'conifer'], [118000, 32290, 0.95, 'conifer'], [119300, 32250, 1.1, 'conifer'], [120500, 32300, 1.0, null], [121700, 32260, 1.15, 'conifer'], [122600, 32400, 0.95, 'conifer'], [116620, 34300, 0.9, null], [116600, 36100, 0.95, 'birch'], [116640, 37300, 0.8, 'conifer'], [122770, 38620, 0.8, 'birch'], [116560, 38700, 0.75, null], [121900, 38650, 0.7, null]]) eeTree(k, x, y, h, sp, sp === 'conifer' ? 0x3f7a4a : sp === 'birch' ? 0x86b05a : 0x5c9446);
+  for(const [x, y, r] of [[116680, 33400, 40], [122740, 37500, 46], [122720, 33000, 36], [121400, 38680, 34]]) eeRock(k, x, y, r);
+  /* ---- who is there: two at a table's end with the board, one washing down the glass, one by the transformers; the flock in the meadow ---- */
+  const W1 = ebHiVis(0xe501, { type: 'woman', sex: 'f' }), W2 = ebHiVis(0xe513, { type: 'man', sex: 'm' }, 0xf2c53a), W3 = ebHiVis(0xe527, { type: 'man', sex: 'm' }, 0x3f8fc0), W4 = ebHiVis(0xe539, { type: 'woman', sex: 'f' });
+  const wash = Object.assign({}, eeHands(W3, 8, 20, 70, true), { clasp: true, headTilt: -0.15, hold: (g, p, K, at) => { if(at) heldKit(g, p, K, at, { big: 1 }).rod([0, -16, -22], [0, 74, 1], 1.3, 0xe6e9ec, { flat: true }).box(-15, 15, 72, 78, -2, 4, 0x3f6fb0); } });
+  const P = (x, y, th, look, pose) => ({ x, y, th, look, pose: pose || {}, z: ehZ(x, y) }); eePeople(k, [P(120178, 37300, 2.6, W1, ebClip), P(120076, 37345, -0.4, W2, { headTilt: 0.1 }), P(119480, 37045, -Math.PI/2, W3, wash), P(119420, 38165, -Math.PI/2, W4, ebClip)], 7, 18.5, [119600, 36900], 3400);
+  eeHerd(k, [[118200, 119600], [118700, 120400], [119700, 121200], [120200, 121250], [119000, 121000]].map(([a, b], i) => ({ kind: 'sheep', coat: i, box: [a, b, 38520, 38720] })), [119900, 38620], 2200);
+  /* ---- the ground: gravel from the gate to the yard and up the lane, a pad for the plant, worn grass down the aisles ---- */
+  const GR = 0xc3b694, up = Array.from({ length: 19 }, (_, i) => [S.lane, 38260 - i*262]), aisle = []; for(let t = 1; t <= S.n; t++){ const y = S.T + 200 - t*1062, b = S.T - (t - 1)*S.D; aisle.push([[[S.lane + 50, y], [118290, y], [118290, b - 60]], 84]); }
+  k.bare = (x, y) => (y > 37950 && y < 38430 && x < 120800) || Math.abs(x - S.lane) < 110 || (x > 118220 && x < 122000 && EHS_ROWS.some(r => Math.abs(r[0] - y) < 95)) || (x > 116950 && x < 117830 && y > 38400 && y < 38780);
+  k.paint = (s, g) => { for(let t = 1; t <= S.n; t++){ const b = S.T - (t - 1)*S.D, z = S.rise*t; for(let x = 118230; x < 122000; x += 188.5) for(const [u0, u1, c, al] of [[-8, 4, 0xb9bb82, 0.95], [4, 44, 0x8d7a50, 0.9], [44, 88, 0x86754e, 0.9], [88, 128, 0x7c7048, 0.85], [128, 150, 0x6a6a42, 0.8]]){ const q = u => z - S.rise*Math.max(0, u)/S.R + 0.5; edQ(s, g, [[x, b + u0, q(u0)], [x + 189, b + u0, q(u0)], [x + 189, b + u1, q(u1)], [x, b + u1, q(u1)]], _pmix(c, 0x9a8c5e, 0.3*fgH(x*3 + u0 + t)), al); } for(let i = 0; i < 150; i++){ const x = 118240 + fgH(i*7 + t)*3740, u = fgH(i*13 + t*5), y = b + 10 + u*(S.R - 20), zz = z - S.rise*(y - b)/S.R; edLn(s, g, [x, y, zz], [x + 3, y, zz + 15], 3, i % 3 ? 0x5f7040 : 0x9aa562); } edRect(s, g, 118230, b + S.R, 122010, b + S.R + 26, 0x3f4a2c, z - S.rise + 0.5, 0.2); }
+    ehTrack(s, g, [[[[S.x0 - 40, 38260], [117000, 38260], [S.lane, 38260], [118400, 38260], [119600, 38260], [120700, 38260]], 150], [[[S.x0 - 30, 38260], [116540, 38260]], 220], [up, 150], ...aisle], GR); edGravel(s, g, 118600, 37960, 120760, 38350, GR); edGravel(s, g, 116980, 38470, 117830, 38750, GR);
+    for(const d of [-34, 34]) for(let i = 1; i < up.length; i++){ const a = up[i - 1], b = up[i]; edQ(s, g, [[a[0] + d - 9, a[1], ehZ(...a) + 1], [a[0] + d + 9, a[1], ehZ(...a) + 1], [b[0] + d + 9, b[1], ehZ(...b) + 1], [b[0] + d - 9, b[1], ehZ(...b) + 1]], _pdk(GR, 0.9), 0.7); } };
+  k.map = [[[[F.x0, F.y0], [F.x1, F.y0], [F.x1, F.y1], [F.x0, F.y1]], 'rgba(140,150,100,0.45)'], ...EHS_ROWS.map(([y]) => [[[T.x, y - 70], [121900, y - 70], [121900, y + 70], [T.x, y + 70]], '#2c4f86'])]; }
+/* ==== MIRADOR BIKE PARK: three runs down the hill's south face from a timber gate each -- FLOW (bermed bends and rollers), JUMPS (four tabletops, straight), ROCKS (stones, a plank
+   bridge, two drops) -- the climb back up its east side, the finish lane along the foot; the pump track, the skills ground, and the hire hut by the way in ==== */
+const EHB_RUN = [
+  { id: 'FLOW', col: 0x3f9a5a, hw: 44, pts: [[121250, 24520], [121230, 24780], [120780, 25020], [120330, 25190], [120300, 25470], [120760, 25620], [121090, 25790], [121060, 26060], [120580, 26210], [120240, 26400], [120300, 26680], [120760, 26820], [121040, 27010], [121000, 27300], [120930, 27610]], o: { berm: 40, feats: [[330, 130, 15, 'roll'], [470, 130, 15, 'roll'], [1180, 130, 16, 'roll'], [1310, 130, 16, 'roll'], [2060, 130, 17, 'roll'], [2190, 130, 17, 'roll'], [2940, 130, 16, 'roll']] } },
+  { id: 'JUMPS', col: 0x2f72b8, hw: 62, pts: [[121900, 24520], [121900, 25300], [121900, 26200], [121900, 27100], [121900, 27610]], o: { sk: 50, feats: [[330, 330, 44, 'table'], [960, 350, 54, 'table'], [1600, 370, 62, 'table'], [2260, 350, 54, 'table']] } },
+  { id: 'ROCKS', col: 0x2b2f33, hw: 40, pts: [[122560, 24520], [122640, 24800], [122480, 25080], [122560, 25360], [122940, 25560], [123000, 25840], [122640, 26040], [122460, 26280], [122600, 26560], [122960, 26720], [122980, 27000], [122780, 27240], [122740, 27610]], o: { berm: 16, feats: [[1010, 380, 30, 'deck'], [2060, 170, 26, 'table'], [2560, 170, 26, 'table']] } }
+];
+const EHB_LANE = [[120560, 27660], [121200, 27660], [122000, 27660], [122900, 27660], [123280, 27620], [123440, 27420], [123470, 27000], [123400, 26300], [123480, 25600], [123420, 24900], [123330, 24440], [123050, 24290], [122500, 24270], [121800, 24270], [121150, 24270], [120980, 24300]], EHB_PUMP = [[119420, 28140], [119560, 27990], [119760, 27990], [119930, 28120], [120130, 28190], [120330, 28110], [120520, 27990], [120780, 27990], [120930, 28140], [120900, 28350], [120700, 28460], [120460, 28430], [120240, 28330], [120020, 28370], [119800, 28470], [119560, 28450], [119420, 28320]];
+/* a rider's round: a run, the lane, the climb, the top, and a wait at the run's gate. Each sample's place, heading, height, pitch, pace; through the air over a table: an arc from its lip to its landing */
+function ehLoop(run, lane){ const cut = (P, f) => P.filter(f), a = run.S.map(q => [q.x, q.y]), j = lane.S.findIndex(q => q.x >= a[a.length - 1][0] + 70), x0 = a[0][0], e = lane.S.reduce((m, q, i) => i > lane.S.length/2 && q.y < 24400 && Math.abs(q.x - x0 - 60) < Math.abs(lane.S[m].x - x0 - 60) ? i : m, lane.S.length - 1), b = lane.S.slice(j, e).map(q => [q.x, q.y]);
+  return ehRoute(ehLine([...cut(a, (_, i) => i % 3 === 0), ...cut(b, (_, i) => i % 3 === 0)], 24, true).P, run); }
+function ehRoute(P, run){ const n = P.length - 1, S = P.slice(0, n).map(p => ({ x: p[0], y: p[1], z: ehZ(p[0], p[1]), air: 0 })), at = i => S[(i % n + n) % n];
+  if(run && !run.closed) for(const [a, l, h, kd] of run.o.feats || []) if(kd === 'table'){ const q = u => run.S[Math.min(run.S.length - 1, Math.round((a + l*u)/run.st))], near = p => { let b = 0, d = 1e9; S.forEach((s, i) => { const e = Math.hypot(s.x - p.x, s.y - p.y); if(e < d){ d = e; b = i; } }); return b; }, i0 = near(q(0.3)), i1 = near(q(0.84)), z0 = S[i0].z, z1 = S[i1].z, m = i1 - i0; for(let i = i0 + 1; i < i1; i++){ const u = (i - i0)/m, z = z0 + (z1 - z0)*u + Math.min(26 + h*0.9, m*4.6)*4*u*(1 - u); if(z > S[i].z + 2){ S[i].z = z; S[i].air = 1; } } }
+  const st = Math.hypot(S[1].x - S[0].x, S[1].y - S[0].y); S.forEach((q, i) => { const a = at(i - 1), b = at(i + 1); q.th = Math.atan2(b.y - a.y, b.x - a.x); q.p = Math.max(-0.6, Math.min(0.6, Math.atan2(b.z - a.z, st*2))); }); S.forEach((q, i) => { let g = 0, t = 0; for(let j = -5; j <= 5; j++) g += at(i + j).p/11; for(const j of [-2, 2]) t += Math.atan2(Math.sin(at(i + j).th - q.th), Math.cos(at(i + j).th - q.th))*Math.sign(j); q.v = run && run.closed ? 0.15 : g < -0.05 ? 0.28 : g > 0.05 ? 0.13 : 0.2; q.k = t/(st*4); });
+  S.forEach((q, i) => { q.V = 0; for(let j = -6; j <= 6; j++) q.V += at(i + j).v/13; q.lean = Math.max(-0.42, Math.min(0.42, q.k*q.V*900)); }); return { S, n, st, at: d => { const u = ((d/st) % n + n) % n, i = Math.floor(u), f = u - i, a = S[i], b = S[(i + 1) % n], m = (p, q) => p + (q - p)*f; return { x: m(a.x, b.x), y: m(a.y, b.y), z: m(a.z, b.z), th: a.th + Math.atan2(Math.sin(b.th - a.th), Math.cos(b.th - a.th))*f, p: m(a.p, b.p), V: m(a.V, b.V), lean: m(a.lean, b.lean), air: a.air && b.air }; }, L: n*st }; }
+/* a bike and its rider tipped: p up at the front, lean into the bend, about where its wheels stand */
+function ehBikeDraw(s, g, q, L, br, d, riderless){ const th = q.th, fc = Math.cos(th), fs = Math.sin(th), cp = Math.cos(q.p), sp = Math.sin(q.p), cl = Math.cos(q.lean || 0), sl = Math.sin(q.lean || 0), w = Object.create(s); w.W = (x, y, z) => { const dx = x - q.x, dy = y - q.y, u0 = (z || 0) - q.z, f0 = dx*fc + dy*fs, c0 = -dx*fs + dy*fc, c = c0*cl + u0*sl, u1 = u0*cl - c0*sl, f = f0*cp - u1*sp, u = f0*sp + u1*cp; return s.W(q.x + f*fc - c*fs, q.y + f*fs + c*fc, q.z + u); };
+  s.drawBikeRider.call(w, g, q.x, q.y, q.z, th - Math.PI/2, L && L.build, L && L.skin, L && L.shirt, L && L.pants, L && L.hair, L && L.shoe, br, (d || 0)/(0.02*RIDER.wheelR), 0, 0, !!riderless, L && L.uniform); }
+const ehMtb = (i, o) => Object.assign({}, BIKE_BRANDS[i % BIKE_BRANDS.length], { bike: true, mtb: true }, o);
+const ehKneed = (n, o) => { const L = streetLook(n, Object.assign({ type: 'cyclist', aid: 'none' }, o)); return L; };
+/* the riders' state: each goes round his loop, slows for who is in front of him (Tipsey too), and waits his turn at his gate. Stepped only when this is near him */
+function ehRiders(k, loops, pump){ const R = [[0, 0.02, 0xb101, 'm'], [0, 0.55, 0xb113, 'f'], [1, 0.06, 0xb127, 'm'], [1, 0.4, 0xb139, 'f'], [1, 0.75, 0xb151, 'm'], [2, 0.12, 0xb163, 'f'], [2, 0.62, 0xb177, 'm'], [0, 0.28, 0xb1ab, 'm'], [2, 0.36, 0xb1bd, 'm'], [3, 0.1, 0xb189, 'f'], [3, 0.6, 0xb19b, 'm']].map(([l, u, n, sex], i) => { const Q = l === 3 ? pump : loops[l]; return { Q, l, d: u*Q.L, v: 0.1, wait: 0, hold: 0, L: ehKneed(n, { sex, adult: l !== 3 }), br: ehMtb(i*2 + 1), q: Q.at(u*Q.L), ph: 0 }; }); let last = 0;
+  const h0 = k.hit, p0 = k.people; k.riders = R; k.hit = (x, y, r) => (k.open() && R.some(o => !o.q.air && Math.hypot(o.q.x - x, o.q.y - y) < r + 24)) || !!(h0 && h0(x, y, r));
+  const ahead = (o, x, y, m) => { const dx = x - o.q.x, dy = y - o.q.y, f = dx*Math.cos(o.q.th) + dy*Math.sin(o.q.th), c = Math.abs(-dx*Math.sin(o.q.th) + dy*Math.cos(o.q.th)); return f > 0 && f < m && c < 44; };
+  k.people = (s, t, keyQueue, layerFor) => { if(p0) p0(s, t, keyQueue, layerFor); if(!k.open()) return; const now = s.time.now, dt = Math.min(60, Math.max(0, now - last)); last = now;
+    for(const o of R){ const bot = !o.q.air && ahead(o, s.botX, s.botY, 230), other = R.some(r => r !== o && ahead(o, r.q.x, r.q.y, 130)); o.hold = other && !bot ? o.hold + dt : 0; if(o.wait > 0) o.wait -= dt; const stop = bot || o.wait > 0 || other && o.hold < 2600, vt = stop ? 0 : o.q.V; o.v += (vt - o.v)*Math.min(1, dt*(stop ? 0.009 : 0.003)); if(stop && o.v < 0.012) o.v = 0; if(o.q.air) o.v = Math.max(o.v, 0.2);
+      const d0 = o.d; o.d += o.v*dt; if(o.d >= o.Q.L){ o.d -= o.Q.L; if(o.l < 3 && d0 < o.Q.L){ o.wait = 2500 + 2500*fgH(Math.floor(now/900) + o.l); } } o.q = o.Q.at(o.d); const pedal = o.v > 0.004 && (o.q.p > -0.03 && !o.q.air); o.ph += pedal ? o.v*dt*0.7 : 0;
+      if(!s.visWorldPt(o.q.x, o.q.y, 90, 160 + o.q.z)) continue; const q = o.q, rest = o.v < 0.01; keyQueue(q.x, q.y, () => { const g = layerFor(q.x, q.y); if(q.air){ const gz = ehZ(q.x, q.y) + 1, c = s.W(q.x, q.y, gz); g.fillStyle(0x000000, 0.16); g.fillEllipse(c.x, c.y, 62*s.K, 30*s.K, 16); } ehBikeDraw(s, g, rest ? Object.assign({}, q, { lean: 0 }) : q, o.L, Object.assign(o.br, { coast: pedal ? -o.ph*0.05 : rest ? 0.3 : 0.05, air: q.air }), o.d); }); } }; }
+/* a run's timber gate: two posts clear of it, a board across in its colour, its name to the slope below */
+function ehRunGate(k, R, B){ const q = R.S[1], w = R.hw + 60, y = q.y + 20, x = q.x, z = ehZ(x, y); for(const d of [-1, 1]){ k.put(x + d*w, y, 30, 240, (s, g) => { edBx(s, g, x + d*w - 8, x + d*w + 8, y - 8, y + 8, 0, 212, 0x7d5836); edBx(s, g, x + d*w - 11, x + d*w + 11, y - 11, y + 11, 0, 12, 0x9c968a); }, null, z); k.round(x + d*w, y, 12); }
+  k.put(x, y, w + 30, 240, (s, g) => { edBx(s, g, x - w - 10, x + w + 10, y + 8, y + 15, 160, 210, B.col); kwbWord(s, g, [x - w, y + 15.4], [1, 0], [0, 1], 10, w*2 - 10, 169, 201, B.id, 0xf6f3ea, [0, w*2]); edBx(s, g, x - w - 16, x + w + 16, y - 10, y + 17, 210, 217, 0x6d4c30); }, x + y + w + 30, z); }
+/* stones set in a run or the skills ground */
+function ehStones(s, g, L, H){ for(const [x, y, r, c] of L){ const z = H(x, y), P = (a, q, h) => s.W(x + Math.cos(a)*r*q, y + Math.sin(a)*r*q*0.9, z + h); if(!s.visWorldPt(x, y, 60, z + 60)) continue; const base = Array.from({ length: 9 }, (_, i) => P(i*0.698 + c, 1, 0)), top = Array.from({ length: 7 }, (_, i) => P(i*0.898 + c, 0.62, r*0.5)), C = [0x9a958a, 0x8a8378, 0xa8a092][Math.floor(c*3) % 3]; s.quadOn(g, convexHull(base.concat(top)), _pdk(C, 0.8)); s.quadOn(g, top, _pdk(C, 1.06)); } }
+function ehBike(k, E){ const B = EHB, H = E.hill, runs = EHB_RUN.map(r => ehRun(r.pts, Object.assign({ hw: r.hw, sk: 40 }, r.o))), lane = ehRun(EHB_LANE, { hw: 40, sk: 30, col: 0xa98a64 });
+  const pl = ehLine(EHB_PUMP, 24, true).L, pump = ehRun(EHB_PUMP, { hw: 34, sk: 34, closed: true, berm: 30, feats: Array.from({ length: Math.floor(pl/190) }, (_, i) => [i*190 + 20, 130, 17, 'roll']), col: 0xbe9a70 }); k.runs = [...runs, lane, pump];
+  const Z = (x, y) => ehZ(x, y); EHB_RUN.forEach((r, i) => ehRunGate(k, runs[i], r));
+  /* ---- the ground: lane first, then the runs over it ---- */
+  const at = (R, s, d) => { const q = R.S[Math.min(R.S.length - 1, Math.round(s/R.st))]; return [q.x + q.nx*d, q.y + q.ny*d]; }, ST = []; for(let i = 0; i < 30; i++){ const [x, y] = at(runs[2], 420 + i*17, (fgH(i*7) - 0.5)*64); ST.push([x, y, 7 + 7*fgH(i*3), fgH(i*11)]); } for(let i = 0; i < 20; i++){ const [x, y] = at(runs[2], 1640 + i*17, (fgH(i*7 + 2) - 0.5)*64); ST.push([x, y, 7 + 6*fgH(i*3 + 1), fgH(i*11 + 1)]); } ST.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+  const YD = [119170, 27500, 120460, 27850], SK = [121700, 27960, 123400, 28500], GR = 0xc2ae88;
+  k.bare = (x, y) => k.runs.some(R => { const n = ehNearest(R, x, y); return n && Math.abs(n.d) < R.hw + 14; }) || [YD, SK].some(r => x > r[0] - 20 && x < r[2] + 20 && y > r[1] - 20 && y < r[3] + 20) || (x > 119280 && x < 119760 && y > 27240 && y < 27500);
+  k.paint = (s, g) => { ehTrack(s, g, [[[[B.x0 - 30, 27680], [119300, 27680]], 220]], GR); edGravel(s, g, ...YD, GR); edGravel(s, g, ...SK, 0xb99a72); ehRunPaint(s, g, lane, H); for(const R of [...runs, pump]) ehRunPaint(s, g, R, H); ehStones(s, g, ST, Z); };
+  /* ---- the foot: the hire hut and its racks, the repair stand, the map, tables ---- */
+  ebHut(k, { x0: 119300, x1: 119740, y0: 27270, y1: 27450, H: 130, col: 0xb98a58, trim: 0xf2ead6, skin: 'h', S: [[0, 'w'], [84, 'win'], [30, 'w'], [72, 'door'], [30, 'w'], [84, 'win'], [30, 'w'], [84, 'win'], [0, 'w']], E: [[0, 'w'], [84, 'win'], [0, 'w']], roof: { k: 'gable', h: 74, col: 0x3f6f7a, e: 24 }, door: 0xd9743a, sign: { a0: 119370, a1: 119670, z0: 108, z1: 142, txt: "BIKE HIRE", col: 0x2f5f6a, ink: 0xf9f2dc } });
+  const rack = (x0, y, n, sd) => { for(let i = 0; i < n; i++){ const x = x0 + i*46; k.put(x, y, 70, 90, (s, g) => { edLn(s, g, [x - 16, y - 30, 0], [x - 16, y - 30, 42], 4, 0x6f787d); edLn(s, g, [x - 16, y - 30, 42], [x - 16, y + 26, 42], 4, 0x6f787d); edLn(s, g, [x - 16, y + 26, 42], [x - 16, y + 26, 0], 4, 0x6f787d); ehBikeDraw(s, g, { x, y, z: 0, th: -Math.PI/2, p: 0, lean: 0 }, null, ehMtb(i*3 + sd), 0, true); }, null, 0); } k.box(x0 - 26, x0 + (n - 1)*46 + 18, y - 50, y + 50); };
+  rack(119860, 27400, 7, 1); rack(120240, 28640, 5, 2);
+  eeBoard(k, 120300, 27460, "BIKE PARK", (q, ln, dot) => { q([[-78, 52], [78, 52], [78, 136], [-78, 136]], 0xa9b87c); q([[-60, 62], [66, 62], [44, 126], [-40, 126]], 0xc8ab78); ln([[-26, 122], [-44, 112], [-18, 104], [-44, 94], [-18, 84], [-30, 66]], 3, EHB_RUN[0].col); ln([[2, 122], [2, 66]], 3, EHB_RUN[1].col); ln([[26, 122], [34, 108], [20, 96], [38, 84], [28, 66]], 3, EHB_RUN[2].col); ln([[-30, 62], [56, 62], [54, 122], [-24, 126]], 2, 0xf6f0dc); dot(-62, 60, 5, 0xd8402f); });
+  ebSign(k, 119180, 27905, 286, 44, 92, 0x2f5f6a, [["MIRADOR BIKE PARK", 54, 82, 0xf9f2dc]]); eeTable(k, 120330, 27770); eeTable(k, 121460, 27260); eeBench(k, 121470, 26780, 0); ebLamp(k, 119220, 27465); ebLamp(k, 120500, 27480); ebLamp(k, 121600, 27860); ebLamp(k, 123300, 27860); ebLamp(k, 121140, 28600);
+  const SX = 119620, SY = 27580; k.put(SX, SY, 80, 150, (s, g) => { for(const [u, v] of [[-26, -10], [26, -10], [0, 22]]) edLn(s, g, [SX, SY, 14], [SX + u, SY + v, 0], 4, 0x3a4046); edLn(s, g, [SX, SY, 12], [SX, SY, 92], 5, 0x59626a); edLn(s, g, [SX, SY, 90], [SX, SY + 12, 90], 5, 0xd9743a); ehBikeDraw(s, g, { x: SX + 8, y: SY + 12, z: 34, th: 0, p: 0, lean: 0 }, null, ehMtb(4), 0, true); }); k.box(SX - 40, SX + 46, SY - 10, SY + 26);
+  /* ---- the skills ground: a plank to ride, a see-saw, a log pile, a stone bed, two boxes to drop off ---- */
+  const WD = 0xb08a5c, plank = (x0, x1, y, w, z0, z1) => { const n = Math.max(1, Math.round((x1 - x0)/110)); for(let i = 0; i < n; i++){ const a = x0 + (x1 - x0)*i/n, b = x0 + (x1 - x0)*(i + 1)/n, zz = u => z0 + (z1 - z0)*(u - x0)/(x1 - x0); k.put((a + b)/2, y, 80, 80, (s, g) => { if(zz(a) > 12) edBx(s, g, a + 4, a + 14, y - w + 3, y + w - 3, 0, zz(a) - 6, 0x6f5436); if(zz(b) > 12) edBx(s, g, b - 14, b - 4, y - w + 3, y + w - 3, 0, zz(b) - 6, 0x7d5f3e); edQ(s, g, [[a, y + w, zz(a) - 6], [b, y + w, zz(b) - 6], [b, y + w, zz(b)], [a, y + w, zz(a)]], _pdk(WD, 0.8)); if(i === n - 1) edQ(s, g, [[b, y - w, zz(b) - 6], [b, y + w, zz(b) - 6], [b, y + w, zz(b)], [b, y - w, zz(b)]], _pdk(WD, 0.68)); edQ(s, g, [[a, y - w, zz(a)], [b, y - w, zz(b)], [b, y + w, zz(b)], [a, y + w, zz(a)]], WD); for(let u = a + 13; u < b; u += 13) edLn(s, g, [u, y - w, zz(u) + .2], [u, y + w, zz(u) + .2], 1, 0x7d5f3e, 0.7); }); } k.box(x0, x1, y - w, y + w); };
+  plank(121780, 121900, 28080, 17, 2, 26); plank(121900, 122240, 28080, 17, 26, 26); plank(122240, 122360, 28080, 17, 26, 2);
+  { const x = 122640, y = 28080; k.put(x, y, 130, 90, (s, g) => { edBx(s, g, x - 7, x + 7, y - 18, y + 18, 0, 22, 0x6f5436); const a = [x - 110, 4], b = [x + 110, 44]; edQ(s, g, [[a[0], y + 16, a[1] - 5], [b[0], y + 16, b[1] - 5], [b[0], y + 16, b[1]], [a[0], y + 16, a[1]]], _pdk(WD, 0.8)); edQ(s, g, [[b[0], y - 16, b[1] - 5], [b[0], y + 16, b[1] - 5], [b[0], y + 16, b[1]], [b[0], y - 16, b[1]]], _pdk(WD, 0.68)); edQ(s, g, [[a[0], y - 16, a[1]], [b[0], y - 16, b[1]], [b[0], y + 16, b[1]], [a[0], y + 16, a[1]]], WD); for(let i = 1; i < 17; i++){ const u = i/17, X = a[0] + 220*u, z = a[1] + 40*u + .2; edLn(s, g, [X, y - 16, z], [X, y + 16, z], 1, 0x7d5f3e, 0.7); } }); k.box(x - 110, x + 110, y - 18, y + 18); }
+  for(const [x0, x1, z] of [[123000, 123130, 30], [123190, 123290, 48]]){ k.put((x0 + x1)/2, 28080, 90, 90, (s, g) => { edBx(s, g, x0, x1, 28035, 28125, 0, z, WD); for(let u = x0 + 16; u < x1; u += 16) edLn(s, g, [u, 28035, z + .2], [u, 28125, z + .2], 1, 0x7d5f3e, 0.7); for(let u = 10; u < z; u += 12) edLn(s, g, [x0, 28125.3, u], [x1, 28125.3, u], 1, 0x7d5f3e, 0.7); }); k.box(x0, x1, 28035, 28125); }
+  { const x = 121980, y = 28360; k.put(x, y, 120, 70, (s, g) => { const log = (v, z) => ebTube(s, g, 'x', x - 80, x + 80, y + v, z, 13, 0x8a6240, 0xd9b584); log(-28, 13); log(0, 13); log(28, 13); log(-14, 36); log(14, 36); }); k.box(x - 80, x + 80, y - 42, y + 42); }
+  { const L = []; for(let i = 0; i < 46; i++) L.push([122420 + fgH(i*5)*420, 28310 + fgH(i*9 + 1)*110, 8 + 9*fgH(i*3), fgH(i*13)]); L.sort((a, b) => a[0] + a[1] - b[0] - b[1]); const pp = k.paint; k.paint = (s, g) => { pp(s, g); edRect(s, g, 122390, 28280, 122870, 28450, 0xa58c68, 0.6, 0.9); ehStones(s, g, L, Z); }; }
+  /* ---- trees and rocks on the hill, clear of every line ---- */
+  { const rr = mulberry32(0xb1ce), T = []; for(let i = 0; i < 1600 && T.length < 60; i++){ const x = B.x0 + 90 + rr()*(B.x1 - B.x0 - 180), y = B.y0 + 80 + rr()*(B.y1 - B.y0 - 160), c = rr(), south = y > 24600 && x > 120000 && x < 123700, big = !south && rr() < 0.72; if(south && T.filter(t => t[3]).length > 15) continue; if(ehRunNear(k.runs, x, y, big ? 130 : 100) || (y > 27180 && y < 27960 && x < 121700) || (y > 27880 && x > 121600 && x < 123500) || (x < 119400 && y > 27500 && y < 27900) || T.some(t => Math.hypot(t[0] - x, t[1] - y) < (big ? 250 : 200)) || Math.hypot(x - 121460, y - 26900) < 480 || (south && x > 121000 && x < 121800)) continue; T.push([x, y, c, south]); if(!south && c < 0.72) eeTree(k, x, y, 0.8 + rr()*0.45, c < 0.5 ? 'conifer' : null, c < 0.5 ? 0x3f7a4a : 0x5c9446); else if(c > 0.4) eeRock(k, x, y, 20 + rr()*24); else eeTree(k, x, y, 0.42 + rr()*0.14, 'birch', 0x86b05a); } }
+  for(const [x, y, h, sp] of [[119080, 28640, 0.9, 'conifer'], [121500, 28640, 0.7, 'birch'], [123800, 28300, 0.95, null], [124300, 28500, 1.05, 'conifer'], [124560, 27700, 0.9, 'conifer'], [119100, 27240, 0.85, null]]) eeTree(k, x, y, h, sp, sp === 'conifer' ? 0x3f7a4a : sp === 'birch' ? 0x86b05a : 0x5c9446);
+  /* ---- who is there: the mechanic at the stand, one at the map with a bike, two watching the jumps, the coach on the skills ground ---- */
+  const look = (n, o) => streetLook(n, Object.assign({ adult: true, aid: 'none' }, o)), ME = look(0xb201, { type: 'man', sex: 'm' }), CO = ebLook(0xb213, { type: 'woman', sex: 'f' }), W1 = look(0xb227, { type: 'tourist', sex: 'f' }), W2 = look(0xb239, { type: 'man', sex: 'm' }), M1 = ehKneed(0xb251, { sex: 'f', adult: true }), K1 = ehKneed(0xb263, { sex: 'm' });
+  const mend = Object.assign({}, eeHands(ME, 7, 26, 78, true), { clasp: true, headTilt: 0.3, hold: (g, p, K, a) => { if(a) heldKit(g, p, K, a, { big: 1 }).rod([0, -4, 0], [0, 12, 0], 1.2, 0xb9c0c6, { flat: true }); } });
+  const P = (x, y, th, L, pose) => ({ x, y, th, z: Z(x, y), look: L, pose: pose || {} }); eePeople(k, [P(SX + 8, SY + 58, -Math.PI/2, ME, mend), P(120330, 27530, -1.7, M1), P(121560, 26920, -0.5, W1, { headTilt: 0.05 }), P(121500, 26980, -0.6, W2, {}), P(122160, 28190, -1.3, CO, ebClip), P(122040, 28200, -0.6, K1, {})], 7, 19.5, [121300, 27700], 2400);
+  for(const [x, y, th, i] of [[120250, 27560, 0.3, 5], [121880, 28230, 0.2, 3]]){ k.put(x, y, 80, 100, (s, g) => ehBikeDraw(s, g, { x, y, z: 0, th, p: 0, lean: 0 }, null, ehMtb(i), 0, true), null, 0); k.box(x - 48, x + 48, y - 16, y + 16); }
+  ehRiders(k, runs.map(r => ehLoop(r, lane)), ehRoute(pump.S.map(q => [q.x, q.y]), pump));
+  const tr = (R, c) => [R.S.filter((_, i) => i % 4 === 0).map(q => [q.x, q.y]), c, R.hw*2]; k.map = [tr(lane, '#c9b48c'), ...runs.map((R, i) => tr(R, ['#3f9a5a', '#2f72b8', '#2b2f33'][i])), tr(pump, '#c08a50')]; }
+/* (end: the east hills) */
 const FAIR = { name: "Fairgrounds", icon: "\u{1F3A1}", at: [53250, 4700], num: 224, westX: 49080, H: 112, half: 13, inset: 20, post: 420, run: 84,
   drop: [[49214, 1518], [50593, 2170], [51863, 2592], [52895, 2854], [54303, 3119], [52075, 3309], [51894, 5373], [53896, 325], [53833, 1070], [53731, 2250], [54773, 5165], [51356, 7895]],
   gates: [{ id: "main", at: [53240, 6500], hw: 300, big: true }, { id: "north", at: [51450, 400], hw: 220, big: true }, { id: "east", at: [56680, 5030], hw: 200, big: true }, { id: "goods", at: [49400, 4950], hw: 150 }],
@@ -305943,7 +306158,7 @@ function eastPlantBlocked(G, x, y, m){
   if(x < H.x1 + 120 + m && y > H.y0 - 120 - m && y < H.y1 + 120 + m) return true;
   if(Math.hypot(x - L.x, y - L.y) < L.r + 120 + m) return true;
   if(eastTrailDist(G, x, y, 400) < E.trailW + 60 + m) return true;
-  if(edgeEastAt(x, y, 60 + m)) return true;                       // (the east edge's lots: EDGE_EAST)
+  if(edgeEastAt(x, y, 60 + m) || ehClaims(x, y, 20 + m)) return true;                       // (the east edge's lots: EDGE_EAST)
   return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(d => fhTrailSurface(x + d[0]*(m + 40), y + d[1]*(m + 40)));   // (the mountain trails crossing the band: Mirador Lake Loop, Range Lakes)
 }
 /* THE PLANTING: one cell's clumps, built once and kept (a slot every `step`, a fixed count of rolls per slot); each clump cut
@@ -306095,7 +306310,7 @@ function eastMapTrail(grid, toScreen, ctx, roadCol){
   const G = eastGeo(grid), T = G.tr;
   miradorMap(grid, toScreen, ctx, roadCol);
   fhMap(toScreen, ctx);                                           // THE FOOTHILL TRAILS
-  hsMap(toScreen, ctx);                                           // THE HILL AND REMOTE PLACES
+  hsMap(toScreen, ctx); ehMap(toScreen, ctx);                                           // THE HILL AND REMOTE PLACES
   ctx.save(); ctx.strokeStyle = "#bfa676"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
   for(let i = 0; i < T.x.length; i += 4){ const p = toScreen({ x: T.x[i], y: T.y[i] }); if(i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
   ctx.stroke();
@@ -308948,7 +309163,9 @@ function mtTrails(){
     out.push({ name: 'Mirador Watch Track', pts: [on(RR, 101000, -14260), [101500, -13300], [102600, -12350], [106500, -12250], [109000, -12900], [110000, -12900], [110000, -10400], [110600, -9450]] });
     out.push({ name: 'Fold Farm Track', pts: [on('Ferris Climb', 47700, -12700), [48600, -12900], [49850, -13000]] });
     out.push({ name: 'Seam Town Road', pts: [on(LT, 67200, -8450), [67000, -9300], [67150, -10000], [67750, -10250]] });
-    out.push({ name: 'Monastery Track', pts: [on('Mirador Watch Track', 110000, -11600), [112200, -11500], [114000, -10450], [115350, -10140]] }); }
+    out.push({ name: 'Monastery Track', pts: [on('Mirador Watch Track', 110000, -11600), [112200, -11500], [114000, -10450], [115350, -10140]] });
+    /* (the east hills' two, EH_SITES: the solar farm's track in from the edge street, the bike park's off the lake loop) */
+    if(STREETPLAN.on){ out.push({ name: 'Solar Farm Track', pts: [[110225, 36100], [111400, 36090], [112800, 36250], [113900, 36850], [114900, 37800], [115700, 38220], [116290, 38260]], head: { x: 110560, y: 36000 } }); out.push({ name: 'Bike Park Trail', pts: [on('Mirador Lake Loop', 118700, 19320), [118560, 20200], [118380, 21700], [118480, 23400], [118360, 25200], [118400, 26500], [118620, 27400], [119010, 27680]] }); } }
   for(const m of out) m.pts = mtSquareCrossings(m.pts, m.sqAt);              // (every stream crossed straight across: Sir, 2026-12-23)
   for(const m of out) for(const e of [m.head, m.foot, m.look]) if(e && e.z === undefined) e.z = miradorGroundZ(e.x, e.y);
   return (_mtTrails = out);
@@ -312163,7 +312380,7 @@ function worldgenLandmarks(grid){
     { name:"Sierra Vista Estates", x: X0 + B*1.7, y: Y0 - W2.FOOTW*B*0.7, kind:"estates" },
     { name:"Mirador Heights",      x: (MIRADOR_HILL.xW + MIRADOR_HILL.xEnd)/2, y: mirRunY(2, (MIRADOR_HILL.xW + MIRADOR_HILL.xEnd)/2), kind:"estates" },
     ...HILL_ROADS.slice(1).map(M => ({ name: M.name, x: (Math.min(M.xW, M.xE) + Math.max(M.xW, M.xEnd))/2, y: mirRunY(2, (M.xW + M.xE)/2), kind: "estates" })),
-    ...HS_SITES.map(E => ({ name: E.name, x: E.x, y: E.y, kind: "park" })),
+    ...HS_SITES.map(E => ({ name: E.name, x: E.x, y: E.y, kind: "park" })), ...EH_SITES.map(E => ({ name: E.name, x: E.pin[0], y: E.pin[1], kind: "park" })),
   ];
 }
 /* MIRADOR HEIGHTS' LAND, for the region index (WORLD_REGIONS): up in the north-east hills (MIRADOR_HILL, miradorPlan) --
