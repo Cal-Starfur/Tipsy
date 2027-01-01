@@ -1310,11 +1310,11 @@
 "title": "The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 3 -- City map: planned landmarks (by season)",
-"deps": [
-"ul-s3"
-],
-"status": "blocked",
-"orig_group": "City map: planned landmarks (by season)"
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=23500,83300&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): the whole south shore in four looks by hood, THE SOUTH COAST section."
 },
 {
 "id": "ul-s4",
@@ -1595,11 +1595,11 @@
 "title": "The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16)",
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 5 -- City map: planned landmarks (by season)",
-"deps": [
-"ul-s5"
-],
-"status": "blocked",
-"orig_group": "City map: planned landmarks (by season)"
+"deps": [],
+"status": "built",
+"orig_group": "City map: planned landmarks (by season)",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=61000,84000&view=3&free=1",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): basin, quays, Harbour Road and swing bridge, docks, boathouses, fish market, three chandlers, breakwaters. The inner basin further up the canal is its own entry (harbour-inner-basin)."
 },
 {
 "id": "s1",
@@ -7397,6 +7397,33 @@
 "mt-mine"
 ],
 "status": "done"
+},
+{
+"id": "harbour-inner-basin",
+"title": "Little Harbor: the inner basin further up the canal, as the map shows",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 5 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "blocked",
+"note": "Waiting on Sir: it would take homes and streets that stand there now."
+},
+{
+"id": "map-downtown-depot-tower",
+"title": "Scooter Row downtown: the tower planned on block plb93138,3520",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "blocked",
+"note": "Waiting on Sir: the Scooter Row Charging 2 depot stands on the block."
+},
+{
+"id": "map-oldtown-midrise",
+"title": "Old Town: the mid-rise planned on block plb78296,21686 (free)",
+"spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "pending",
+"note": "The block is free."
 }
 ],
 "meta": {

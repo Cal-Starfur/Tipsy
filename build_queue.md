@@ -108,7 +108,6 @@ graph LR
   ul-s2 --> ul-s3
   ul-s3 --> sunset-hill-homes
   ul-s3 --> driftwood-school
-  ul-s3 --> map-south-boardwalk
   ul-s3 --> ul-s4
   edge-ground --> edge-golf-course
   ul-s4 --> edge-golf-course
@@ -144,7 +143,6 @@ graph LR
   ul-s5 --> edge-storage
   edge-ground --> edge-radio-mast
   ul-s5 --> edge-radio-mast
-  ul-s5 --> map-river-harbour
   bb-night --> bb-m2
   edge-ground --> edge-works-yard
   pt1 --> pt2
@@ -560,7 +558,7 @@ graph LR
 - [!] `driftwood-school` Driftwood Elementary on the plan: the School (LIB 'School', 'Driftwood Elementary') built on Market Dist.'s school block (city plan map, ~37434,70583), square to its own streets -- lost to the plan at old block 10,18 (Sir, 2026-12-23: sited on the map, not to be built yet) [docs/kits/streets.md (Lost to the plan)]
 
 ## Season 3 -- City map: planned landmarks (by season)
-- [!] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [?] `map-south-boardwalk` The south coast boardwalk along the city's south street, the sand and sea below it (the game's mapCoastBands, as by the Flats), built hood by hood as Meridian Hts., Market Dist. (Season 3), Little Harbor and Palm Gardens (Season 5) open (Built ahead of its season, outside only (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"): the whole south shore in four looks by hood, THE SOUTH COAST section.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=23500,83300&view=3&free=1) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Season 4 -- Unlock: Season 4
 - [!] `ul-s4` Season 4: Scooter Row (downtown) and The Bluffs -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
@@ -586,6 +584,8 @@ graph LR
 
 ## Season 4 -- City map: planned landmarks (by season)
 - [!] `map-downtown` Scooter Row's downtown (Season 4): the towers and tallest towers, mid-rises, apartments and parking garages as the city plan map shows [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `map-downtown-depot-tower` Scooter Row downtown: the tower planned on block plb93138,3520 (Waiting on Sir: the Scooter Row Charging 2 depot stands on the block.) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [ ] `map-oldtown-midrise` Old Town: the mid-rise planned on block plb78296,21686 (free) (The block is free.) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Season 5 -- Unlock: Season 5
 - [!] `ul-s5` Season 5: Little Harbor and Palm Gardens -- their slices and follow-ups planned, then blocks, junctions, civic blocks, landmarks and walk-ins, stories and races, in unlock order -- everything the city plan map shows in its hoods: houses and shops, school, fire, police, post, market hall, apartments, mid-rises, parking garages, parks (and the planned landmarks group) (waits for the season before it) [docs/unlock-plan.md]
@@ -598,7 +598,8 @@ graph LR
 - [!] `edge-radio-mast` Radio mast (east edge, Palm Gardens, Season 5; plan block 616 + lawn x 110260-112060, y 73645-77050): KTDE's transmitter mast and relay hut (moved from the north-east corner, now homes) [docs/city-plan.md (The edge lands), docs/kits/library.md]
 
 ## Season 5 -- City map: planned landmarks (by season)
-- [!] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [?] `map-river-harbour` The harbour at the river mouth, Little Harbor (Season 5): the basin dug from the quay, two breakwaters, boathouses, chandlers and the fish market, the swing bridge and harbour road over its mouth; the canal up to the lift bridge and the inner basin (bridges kit B1-B16) (Built ahead of its season, outside only (Sir, 2027-01-01: "start building all the land marks and parks up in the city map"): basin, quays, Harbour Road and swing bridge, docks, boathouses, fish market, three chandlers, breakwaters. The inner basin further up the canal is its own entry (harbour-inner-basin).) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=61000,84000&view=3&free=1) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
+- [!] `harbour-inner-basin` Little Harbor: the inner basin further up the canal, as the map shows (Waiting on Sir: it would take homes and streets that stand there now.) [docs/city-plan.md, docs/city-plan/render.js (the city plan map)]
 
 ## Waiting on your decision -- Specs (waiting on decisions)
 - [!] `s1` Onboarding level 'Learn the Ropes' (needs hazard choice, menu label) [docs/onboarding-spec.md]

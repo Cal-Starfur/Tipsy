@@ -49,6 +49,13 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   lookout), a ramp or steps down to the sand every 1,564, rinse showers, and on the sand parasols, towels, volleyball, lifeguard towers,
   boards, castles and cabanas. Each hood has its own look (`SC_HOODS`): Meridian Hts. glass and steel, Market Dist. teal pipe and strings of
   bulbs, Little Harbor rope and driftwood with lookouts on the marsh, Palm Gardens white balusters, tile and palms. People by day.
+- **The harbour at the river's mouth, Little Harbor**: built 2027-01-01 (`HB`, in THE SOUTH COAST, x 57900 to 65500, y 83518 to 92000), below the
+  boardwalk. The basin (59300..62146, 84480..86400) is open to the channel, its water sunk to the river's own level; stone quays round it with
+  Harbour Road along the north one, down from the south street by two lanes that cross the boardwalk (x 58210, 65210) and over the channel on the
+  swing bridge (its deck still: it does not turn). Floating docks with nine boats, three boathouses on their slips (west), a derrick (south),
+  the fish market's two sheds (east), three chandlers on the dune, two breakwaters he can drive to their lights, and lifting towers on the
+  south street's canal bridge (they do not lift). The sand, the marsh's shallows and the lagoon round it are kept.
+  Not built, for Sir to decide: the inner basin further up the canal, which would take homes and streets that stand there.
 - **High-end shops**: the block behind Pier Plaza on University's side. Its fronts are one continuous row of boutiques with gold
   awnings, and a courtyard sits in the middle.
   Built: the 33 boutiques are `PLAN_SHOPS.luxe`; Goldleaf Row (2027-01-01, `pzRowBuild`, `pzAwning`) gave every front without one a gold awning,
