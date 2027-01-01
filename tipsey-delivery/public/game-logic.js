@@ -302683,6 +302683,7 @@ function mnChunk(T, c){
   for(let s = s0 + 20; s < s1; s += 90){ const a = mnAt(T, s, 0); if(a.cave < 0.5 || rr() > 0.6) continue; const v = (rr()*2 - 1)*mnHalf(T, s)*0.7, o = { x: a.x - Math.sin(a.th)*v, y: a.y + Math.cos(a.th)*v, z: a.z + M.caveH*(0.92 - Math.abs(v)/mnHalf(T, s)*0.3), yaw: 0 }; G.cyl(o, 0, 0, 0, -60 - rr()*110, 22 + rr()*14, 0, 6, M.rock[Math.floor(rr()*4)]); }
   /* the bend's yellow boards: a speed you must hold it under */
   for(const Lm of T.lims) for(let s = Lm.s0 - 300; s < Lm.s0 + 400; s += 140) if(s >= s0 && s < s1){ const a = mnAt(T, s, 0), W = mnHalf(T, s) - 30, sd = (MINE_COURSE[mnAt(T, Lm.s0 + 100, 0).pi].turn || 1) > 0 ? -1 : 1, o = { x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + 70, yaw: a.th };
+    if(sd > 0 && mnSideZ(s)) continue;   // (none on the near wall where the eye is out to his right: they'd float in front of him -- Sir, 2027-01-01)
     G.box(o, -3, 3, -36, 36, 0, 46, 0xe8b41e); const P = G.at(o), d = -sd; for(const v0 of [-22, 4]){ const t = v => v0 + (d > 0 ? v : 18 - v); G.quad(P(-3.5, t(0), 38), P(-3.5, t(7), 38), P(-3.5, t(18), 23), P(-3.5, t(11), 23), 0x1c1c1c); G.quad(P(-3.5, t(11), 23), P(-3.5, t(18), 23), P(-3.5, t(7), 8), P(-3.5, t(0), 8), 0x1c1c1c); } }
   return { b: kgvBuf(G), glow: Gl.a.length ? kgvBuf(Gl) : null, wat: Wt.a.length ? kgvBuf(Wt) : null, mist: Mi.a.length ? kgvBuf(Mi) : null }; }
 /* a pit where the floor has fallen in: its sides going down into the dark */
