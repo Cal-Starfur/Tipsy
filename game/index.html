@@ -9770,7 +9770,7 @@ function owBuildWorld(route){
     /* THE CAR WASH: its tunnel's walls, posts, barrier and cars (the tunnel open through: cwSolidAt) */
     { const cw = cwSolidAt(x, y, R); if(cw) return cw; }
     /* THE EDGE LANDS: each site's fence and gates (edgeSolidAt) */
-    { const el = edgeSolidAt(x, y, R); if(el) return el; }
+    { const el = edgeSolidAt(x, y, R) || lmDressSolid(x, y, R); if(el) return el; }
     /* THE PLAN'S PARKS: their trunks, beds, benches, centrepieces and playgrounds (pkSolidAt) */
     { const pk = pkSolidAt(x, y, R); if(pk) return pk; }
     /* THE CIVIC LANDMARKS: their walls, steps, columns, beds, trees and parked cars (cvSolidAt) */
@@ -60778,16 +60778,16 @@ const AIR = (() => {
                  links: [[23050, 23160], [28150, 28260], [33140, 33250]] };
   const apron = [23540, 25900, 20110, 20900];                  // the heart's apron: the hangar's doors to the terminal's west wall
   const hangar = { x0: 22720, x1: 23540, y0: 20180, y1: 21000, wall: 150, rise: 90, door: [20260, 20920], label: 'HANGAR 1' };
-  const terminal = { x0: 25980, x1: 27300, y0: 20420, y1: 21160, top: 120, door: [26420, 26620], dH: 88, dpl: -1.0 };   // (dH, dpl: the kit door's opening height and its plane off the face, lab b)
+  const terminal = { x0: 25980, x1: 27300, y0: 20420, y1: 21160, top: 200, door: [26420, 26620], dH: 112, dpl: -1.0 };   // (dH, dpl: the kit door's opening height and its plane off the face, lab b)
   /* THE WALK-IN (wk10, TERM_IN): the terminal's one hall. The room is the shell's footprint less the walls' 30 on every side (W22: x 26010..27270,
      y 20450..21130 -- 1260 x 680); its door is the shell's own (200 across, x 26420..26620, in the front face at y 21160) */
   const termIn = { x0: 26010, x1: 27270, y0: 20450, y1: 21130, door: 26520, half: 100 };   // its front on the pavement line (Sir: "on the sidewalk line not in from it")
-  const tower = { x0: 26960, x1: 27160, y0: 20470, y1: 20670, cab: 300, cabTop: 360 };
+  const tower = { x0: 26960, x1: 27160, y0: 20470, y1: 20670, cab: 420, cabTop: 490 };
   /* the east end and the south arm */
   const cargo = [28950, 30480, 20110, 21000];
   const spur = [29560, 29680, 21000, 25900];                   // the taxiway south, down the arm's middle
   const hangar2 = { x0: 28960, x1: 29480, y0: 22700, y1: 23900, wall: 140, rise: 80, door: [22780, 23820], label: 'HANGAR 2' };
-  const tiedown = [29680, 30480, 22700, 24220];
+  const tiedown = [29680, 30480, 22700, 24220], eastPad = [30700, 33000, 20110, 20980];
   const south = [27500, 30480, 25900, 27300];
   const fuelPad = [25850, 27330, 25850, 27330];
   /* the tanks in a row east of the fleet's heavy hall (FLEET_HALL_DEFS F4, x 25860..26700, fence to fence),
@@ -60798,7 +60798,7 @@ const AIR = (() => {
   /* (out on the apron between the stands, clear of the grass strip by the fuel pad -- 27330..27500, where it stood half over it, its
      cab at a 172's tail -- and of every plane's wing: the stands' columns at x 28000 and 28900, the empty one at 28900, 26250) */
   const fuelTruck = [28600, 26300];
-  const fire = { x0: 32150, x1: 33200, y0: 18150, y1: 18900, top: 130, bays: 3 };
+  const fire = { x0: 32150, x1: 33200, y0: 18150, y1: 18900, top: 206, bays: 3 };
   const fireApron = [32100, 33250, 18100, 19560];               // its concrete, under it and out to the runway
   const radarPad = [32700, 33000, 17050, 17350];
   const radar = [32850, 17200];
@@ -60838,7 +60838,8 @@ const AIR = (() => {
                   { x: 29700, y: 20560, kind: 'jet', seed: 0 },
                   { x: 30080, y: 23000, kind: 'cessna', seed: 2 }, { x: 30080, y: 23880, kind: 'cessna', seed: 3 },
                   { x: 28000, y: 26250, kind: 'cessna', seed: 4 }, { x: 28000, y: 26950, kind: 'cessna', seed: 0 },
-                  { x: 28900, y: 26950, kind: 'cessna', seed: 5 }, { x: 29900, y: 26650, kind: 'jet', seed: 1 }];
+                  { x: 28900, y: 26950, kind: 'cessna', seed: 5 }, { x: 29900, y: 26650, kind: 'jet', seed: 1 },
+                  { x: 31050, y: 20600, kind: 'cessna', seed: 1 }, { x: 31850, y: 20600, kind: 'cessna', seed: 5 }, { x: 32650, y: 20600, kind: 'cessna', seed: 3 }];   // (the club's, on the east pad)
   const heartPlane = planes[0];
   /* THE BAGGAGE TRAINS (2026-10-12): a tug and its three carts by each
      jet, east of its nose, nose south (drawPlant's "bagtug", 460 long) */
@@ -60889,7 +60890,7 @@ const AIR = (() => {
     if(FLEET_BAYS_BUILT) out.push([fleet.wallX, fleet.hall.y1, fleet.wallX, gapY - 8]);
     return out;
   })();
-  return { cells, site, runway, taxi, apron, hangar, terminal, termIn, tower, cargo, spur, hangar2, tiedown, south, fuelPad, tanks, TANK_R, TANK_H, fleet,
+  return { cells, site, runway, taxi, apron, hangar, terminal, termIn, tower, cargo, spur, hangar2, tiedown, eastPad, south, fuelPad, tanks, TANK_R, TANK_H, fleet,
            fuelTruck, fire, fireApron, radarPad, radar, drives, FH, sign, planes, heartPlane, tugs, forklift, crates, windsocks, walls, fenceY: drives[0].y - 4 };
 })();
 /* ==================== SUN DECK AIRFIELD, THE TERMINAL, WALK-IN (wk10; the room: the LIB entry 'Sun Deck Airfield Terminal Interior') ====================
@@ -60905,9 +60906,9 @@ const TERM_IN = walkinDefine({ name: 'Sun Deck Airfield Terminal Interior', from
   /* (its way to and from the street, THE ROOM'S DAY: out of the door, across the pavement and along it either way) */
   street: { to: [0, 210], routes: [[[-1100, 210]], [[1100, 210]]] },
   /* (seen through, W11: the doorway, and the glass over the bulkhead either side of it -- the shell's z in the entry's units) */
-  openings: [{ lab: [[AIR.termIn.door - 25024 - AIR.termIn.half, 18768 - 21160], [AIR.termIn.door - 25024 + AIR.termIn.half, 18768 - 21160]], z: [0, 88] },
-             { lab: [[AIR.terminal.x0 + 40 - 25024, 18768 - 21160], [AIR.termIn.door - 25024 - AIR.termIn.half - 6, 18768 - 21160]], z: [46, 88], glass: true },
-             { lab: [[AIR.termIn.door - 25024 + AIR.termIn.half + 6, 18768 - 21160], [AIR.terminal.x1 - 40 - 25024, 18768 - 21160]], z: [46, 88], glass: true }],
+  openings: [{ lab: [[AIR.termIn.door - 25024 - AIR.termIn.half, 18768 - 21160], [AIR.termIn.door - 25024 + AIR.termIn.half, 18768 - 21160]], z: [0, 112] },
+             { lab: [[AIR.terminal.x0 + 40 - 25024, 18768 - 21160], [AIR.termIn.door - 25024 - AIR.termIn.half - 6, 18768 - 21160]], z: [46, 112], glass: true },
+             { lab: [[AIR.termIn.door - 25024 + AIR.termIn.half + 6, 18768 - 21160], [AIR.terminal.x1 - 40 - 25024, 18768 - 21160]], z: [46, 112], glass: true }],
   night: P => walkinNightBoxes(P.W, P.D, P.H, 66, P.door) });   // (kf-night: the kit's, doorway included -- the extra box over the near wall lit its outer face)
 const TERM_AGENT = { shirt: { c:0x2e5f9e, dk:0x244a7c }, pants: { c:0x2b2f35, dk:0x1e2126 }, shoe: { c:0x1a1a1a, dk:0x101010 },
   vest: { c:0xf4f1ea, dk:0xd4d1ca }, shoeKind: 'dress' };                         // a blue shirt under a white waistcoat
@@ -84963,6 +84964,49 @@ function roofPavers(a0, a1, b0, b1, z, col, o){
     if(ca < Wn[0] + 16 || ca > Wn[1] - 16 || cb < Wn[2] + 16 || cb > Wn[3] - 16) continue;
     T(ca - 14, ca + 14, cb - 10, cb + 10, z, shade(col, .66)); for(let x = ca - 10; x < ca + 10; x += 5) T(x, x + 2, cb - 7, cb + 7, z, '#3a3b3d'); }
 }
+/* WHAT STANDS ON A BIG FLAT ROOF (the landmarks' second pass, 2027-01-01: no blank roofs): one piece at (a, b) on a deck at z, in whatever frame
+   the building is drawn in -- o.x, o.y its size along a and b, heights in true units (ZSCALE taken out). Drawn inside the deck's own tile, its
+   footprint kept inside it: roofBits(list, a, b, win, z) lays the list's pieces whose middles the tile holds, far to near.
+   ac a fan unit, ahu a long air handler, sky a glazed rooflight, vent a pair of cowls, stair the roof's door, pv a row of panels, tank, terrace
+   (pavers, troughs and two benches: where the staff take their break) */
+function roofBit(k, a, b, z, o){
+  const X = o.x/2, Y = o.y/2, h = v => z + v/ZSCALE, sb = P(0, 1, 0).y > P(0, 0, 0).y ? 1 : -1, sa = P(1, 0, 0).y > P(0, 0, 0).y ? 1 : -1, N = b + sb*Y, E = a + sa*X;
+  const bx = (x0, x1, y0, y1, z0, z1, c) => box(Math.min(a + x0, a + x1), Math.max(a + x0, a + x1), Math.min(b + y0, b + y1), Math.max(b + y0, b + y1), h(z0), h(z1), shade(c, 1.06), c, shade(c, .84));
+  const fr = (x0, x1, z0, z1, c, d) => F(a + x0, a + x1, h(z0), h(z1), c, null, 0, N + sb*(d || .4)), sd = (y0, y1, z0, z1, c, d) => S(E + sa*(d || .4), b + y0, b + y1, h(z0), h(z1), c);
+  const fan = (x, y, q, zz) => { plateCircle(a + x, b + y, h(zz), q, '#4a5157', null, 0); plateCircle(a + x, b + y, h(zz) + .2, q*.84, '#2e3439', null, 0); for(const t of [0.4, 2.5, 4.6]) poly([P(a + x, b + y, h(zz) + .3), P(a + x + Math.cos(t)*q*.8, b + y + Math.sin(t)*q*.8, h(zz) + .3), P(a + x + Math.cos(t + .6)*q*.8, b + y + Math.sin(t + .6)*q*.8, h(zz) + .3)], '#69727a'); plateCircle(a + x, b + y, h(zz) + .5, q*.2, '#8d969d', null, 0); };
+  if(k !== 'sky' && k !== 'terrace' && k !== 'vent') T(a - X - 5, a + X + 9, Math.min(b - Y, b + Y) - 5, Math.max(b - Y, b + Y) + 5, z + .3, 'rgba(40,44,48,.16)');
+  if(k === 'ac' || k === 'ahu'){ const H = k === 'ac' ? 74 : 92, c = k === 'ac' ? '#c3c9cc' : '#d3d6d4', n = Math.max(1, Math.round(o.x/(o.y*1.05)));
+    bx(-X + 6, X - 6, -Y + 8, Y - 8, 0, 10, '#6f777d'); bx(-X, X, -Y, Y, 10, H, c);
+    for(let i = 0; i < n; i++){ const u0 = -X + o.x*i/n, u1 = -X + o.x*(i + 1)/n; fr(u0 + 8, u1 - 8, 20, H - 10, shade(c, .8)); for(let q = 26; q < H - 14; q += 9) fr(u0 + 12, u1 - 12, q, q + 4, shade(c, .58), .8); fan((u0 + u1)/2, 0, Math.min((u1 - u0), o.y)*.38, H); }
+    sd(-Y + 10, Y - 10, 22, H - 14, shade(c, .7)); return; }
+  if(k === 'sky'){ const zc = 14, zr = 14 + o.y*.34, c = '#dfe4e4'; bx(-X, X, -Y, Y, 0, zc, c);
+    const q = (x0, x1, y0, z0, y1, z1, col) => poly([P(a + x0, b + y0, h(z0)), P(a + x1, b + y0, h(z0)), P(a + x1, b + y1, h(z1)), P(a + x0, b + y1, h(z1))], col), m = Math.max(2, Math.round(o.x/56)), I = 7;
+    q(-X + I, X - I, -sb*(Y - I), zc, 0, zr, '#7fa9b8'); q(-X + I, X - I, sb*(Y - I), zc, 0, zr, '#a6cbd6');
+    poly([P(E - sa*I, b - (Y - I), h(zc)), P(E - sa*I, b + (Y - I), h(zc)), P(E - sa*I, b, h(zr))], '#6c97a7');
+    for(let i = 0; i <= m; i++){ const x = -X + I + (o.x - I*2)*i/m; q(x - 2, x + 2, sb*(Y - I), zc + .5, 0, zr + .5, c); if(i < m && i % 2 === 0) q(x + 8, x + 20, sb*(Y - I)*.8, zc + (zr - zc)*.2 + .4, sb*(Y - I)*.2, zc + (zr - zc)*.8 + .4, 'rgba(255,255,255,.4)'); } return; }
+  if(k === 'vent'){ for(const [u, H, r0] of [[-X*.5, 52, 13], [X*.5, 38, 10]]){ cyl(a + u, b, z, h(H), r0, '#b9c0c4', '#8d969d'); cyl(a + u, b, h(H + 5), h(H + 12), r0 + 6, '#9aa3aa', '#c9ced1'); } return; }
+  if(k === 'stair'){ const c = o.c || '#e4e2da'; bx(-X, X, -Y, Y, 0, 214, c); bx(-X - 7, X + 7, -Y - 7, Y + 7, 214, 224, '#b9bdbb'); fr(-48, 48, 0, 190, '#8d959c'); fr(-42, 42, 0, 184, o.d || '#4a6472', .8); fr(24, 32, 84, 96, '#e3e6e7', 1.1); fr(-26, 12, 110, 164, '#9fc3cf', 1.1);
+    sd(-Y + 24, Y - 24, 130, 182, '#8d959c'); for(let q = 136; q < 178; q += 10) sd(-Y + 28, Y - 28, q, q + 5, '#5d666d', .8); return; }
+  if(k === 'pv'){ const n = Math.max(1, Math.round(o.x/78)), z0 = 12, z1 = 12 + o.y*.5, L = (u, v, d) => P(a + u, b + sb*(Y - v*o.y), h(z0 + (z1 - z0)*v) + (d || 0));
+    for(let i = 0; i <= n; i++){ const u = -X + o.x*i/n; tube(a + u, b - sb*Y*.8, z, a + u, b - sb*Y*.8, h(z1 - 4), 2, '#8d959c'); }
+    poly([L(-X, 0), L(X, 0), L(X, 1), L(-X, 1)], '#c9d0d4'); fr(-X, X, 8, 12.5, '#9aa3aa');
+    for(let i = 0; i < n; i++){ const u0 = -X + o.x*i/n + 3, u1 = -X + o.x*(i + 1)/n - 3; poly([L(u0, .05, .3), L(u1, .05, .3), L(u1, .95, .3), L(u0, .95, .3)], i % 3 === 1 ? '#27456b' : '#223d60'); for(const v of [.35, .65]) poly([L(u0, v, .5), L(u1, v, .5), L(u1, v + .02, .5), L(u0, v + .02, .5)], '#4d6f98'); poly([L((u0 + u1)/2 - 1, .05, .5), L((u0 + u1)/2 + 1, .05, .5), L((u0 + u1)/2 + 1, .95, .5), L((u0 + u1)/2 - 1, .95, .5)], '#4d6f98'); } return; }
+  if(k === 'tank'){ const q = Math.min(X, Y); bx(-q*.8, q*.8, -q*.8, q*.8, 0, 16, '#8d959c'); cyl(a, b, h(16), h(130), q, '#dfe3e3', '#eef0ef'); cyl(a, b, h(130), h(140), q*.5, '#b9c0c4', '#cfd5d8'); return; }
+  if(k === 'terrace'){ T(a - X, a + X, b - Y, b + Y, z + .4, '#b79f7d'); for(let u = -X; u < X - 1; u += 22) T(a + u + 1, a + Math.min(X, u + 21), b - Y + 2, b + Y - 2, z + .6, (Math.round(u/22) & 1) ? '#c9b18d' : '#c2a983');
+    const pl = (x0, x1, y0, y1, pt) => kitPlanter(a + x0, a + x1, Math.min(b + y0, b + y1), Math.max(b + y0, b + y1), z + .6, 34/ZSCALE, { kind: 'box', mat: 'timber', plant: pt, group: 'roof terrace', plantH: 30/ZSCALE });
+    pl(-X + 6, X - 6, -sb*(Y - 6), -sb*(Y - 46), 'grass'); pl(-X + 6, -X + 46, -sb*(Y - 60), sb*(Y - 70), 'flower');
+    for(const u of [-X*.3, X*.42]){ bx(u - 48, u - 40, -9, 9, 0, 26, '#4a4f54'); bx(u + 40, u + 48, -9, 9, 0, 26, '#4a4f54'); bx(u - 58, u + 58, -12, 12, 26, 32, '#9a7048'); }
+    pl(-X + 6, X - 6, sb*(Y - 46), sb*(Y - 6), 'flower'); }
+}
+function roofBits(list, A, B, win, z){ const L = list.filter(q => q[1] >= win[0] && q[1] < win[1] && q[2] >= win[2] && q[2] < win[3]).sort((p, q) => p[1] + p[2] - q[1] - q[2]); for(const [k, x, y, w, d, o] of L) roofBit(k, A(x), B(y), z, Object.assign({ x: w, y: d }, o)); }
+/* Marina General's (the podium's, its tower's), the airfield's terminal and fire station: [kind, x, y, along x, along y], in the world */
+const HOSP_ROOF = [['ahu', 15520, 4120, 300, 110], ['ac', 16080, 4110, 110, 90], ['vent', 16240, 4110, 70, 40], ['sky', 15560, 4880, 220, 110], ['sky', 16080, 4880, 220, 110], ['terrace', 15525, 5250, 440, 380], ['terrace', 16075, 5250, 440, 380],
+  ['sky', 16620, 5380, 240, 100], ['vent', 16840, 5380, 70, 40], ['sky', 17170, 5380, 240, 100], ['ac', 17390, 5380, 90, 84], ['sky', 18830, 5380, 240, 100], ['vent', 19040, 5380, 70, 40], ['sky', 19370, 5380, 240, 100], ['ac', 19590, 5380, 90, 84], ['sky', 19930, 5380, 240, 100],
+  ['ahu', 20560, 4130, 300, 110], ['stair', 21040, 4110, 150, 130], ['ac', 20920, 4300, 110, 90], ['ac', 21100, 4300, 110, 90], ['sky', 21010, 4560, 300, 120], ['sky', 21010, 4800, 300, 120], ['pv', 20470, 5130, 420, 76], ['pv', 20470, 5270, 420, 76], ['pv', 20470, 5410, 420, 76], ['pv', 21020, 5130, 420, 76], ['pv', 21020, 5270, 420, 76], ['pv', 21020, 5410, 420, 76]];
+const HOSP_TOWER_ROOF = [['stair', 16630, 4560, 150, 130], ['tank', 16560, 4800, 110, 110], ['tank', 16720, 4800, 110, 110], ['ac', 16640, 4290, 110, 90], ['vent', 17300, 5090, 70, 40], ['ac', 17540, 5090, 110, 90], ['ac', 17760, 5090, 110, 90]]
+  .concat(...[18280, 18820].map(x => [4250, 4350, 4500, 4610, 4720, 4830, 5040].map(y => ['pv', x, y, 460, 74])), [['ahu', 19360, 4250, 240, 100], ['vent', 20080, 4250, 70, 40], ['ac', 20090, 5080, 110, 90]]);
+const AIR_ROOF = [['ahu', 26140, 20520, 250, 100], ['ac', 26460, 20530, 110, 90], ['ac', 26610, 20530, 110, 90], ['stair', 26210, 20690, 150, 120, { d: '#2e5f9e' }], ['vent', 26560, 20710, 70, 40], ['sky', 26145, 20950, 250, 120], ['sky', 26475, 20950, 250, 120], ['sky', 26805, 20950, 250, 120], ['sky', 27135, 20950, 250, 120], ['vent', 26780, 20560, 70, 40]];
+const FIRE_ROOF = [['ahu', 32330, 18270, 250, 100], ['vent', 32690, 18270, 70, 40], ['stair', 33010, 18280, 150, 120, { d: '#a52b24' }], ['sky', 32325, 18700, 250, 130], ['sky', 32675, 18700, 250, 130], ['sky', 33025, 18700, 250, 130]];
 /* A FLAT ROOF'S DECK (the roof pass): the plate body() and rearBody() lay, as a roof -- seeded, a pale membrane in
    sheets with its seams or a gravel ballast with its speckle and a paver walk (an entry's own colour kept), aged; a coping line round its edge
    and a dark drain in a corner either way. Seeded off its size and height (one shop, one deck, every frame alike). */
@@ -89212,8 +89256,8 @@ function houseCanopy(fn){
                 for(const [y0, y1] of C.er.eDoors){ const d0 = B(y1), d1 = B(y0);
                   fq(pE, d0 - 10, d0, 0, 124, '#2b3540', 1.2); fq(pE, d1, d1 + 10, 0, 124, '#2b3540', 1.2);
                   fq(pE, d0 - 10, d1 + 10, 112, 124, red, 1.6); }
-                fq(pE, B(5000), B(4300), PD.top + 2, PD.top + 56, red, 1.0);
-                fword(pE, 'EMERGENCY', B(5000) + 30, B(4300) - 30, PD.top + 8, PD.top + 50, '#ffffff', 1.2);
+                fq(pE, B(5000), B(4300), PD.top + 20, PD.top + 74, red, 1.0);   // (clear over the canopy's roof)
+                fword(pE, 'EMERGENCY', B(5000) + 30, B(4300) - 30, PD.top + 26, PD.top + 68, '#ffffff', 1.2);
               }
               CLIPA = CLIPB = null;
               const ringF = () => { if(r !== m - 1) return;
@@ -89234,6 +89278,7 @@ function houseCanopy(fn){
                  stretch of it; then the name on the front's) */
               rectRingRun(A(PD.x0) + 4, A(PD.x1) - 4, B(PD.y1) + 4, B(PD.y0) - 4, A(tx0), A(tx1), B(ty1), B(ty0),
                           r === m - 1, r === 0, c === 0, c === n - 1, 4, PD.top, PD.top + 14, wallL, wall, wallD);
+              roofBits(HOSP_ROOF, A, B, [tx0, tx1, ty0, ty1], PD.top);
               ringF();
               /* the tower, where it stands over this tile */
               const ax0 = Math.max(tx0, TW.x0), ax1 = Math.min(tx1, TW.x1), ay0 = Math.max(ty0, TW.y0), ay1 = Math.min(ty1, TW.y1);
@@ -89257,11 +89302,8 @@ function houseCanopy(fn){
                 /* (one run round its corners: the corner rule, pathRun) */
                 rectRingRun(A(TW.x0) + 4, A(TW.x1) - 4, B(TW.y1) + 4, B(TW.y0) - 4, A(ax0), A(ax1), B(ay1), B(ay0),
                             ay1 === TW.y1, ay0 === TW.y0, ax0 === TW.x0, ax1 === TW.x1, 4, TOP, CROWN, wallL, wall, wallD);
+                roofBits(HOSP_TOWER_ROOF, A, B, [ax0, ax1, ay0, ay1], TOP);
                 /* the crown's name, the red cross, the helipad, the plant */
-                if(ay1 === TW.y1 && ax0 <= 18275 && 18275 < ax1){
-                  F(A(17300), A(19250), TOP + 6, CROWN + 70, blue, null, 0, B(TW.y1) - 1);
-                  fword(tS, 'MARINA GENERAL', A(17350), A(19200), TOP + 14, CROWN + 62, '#ffffff', 1.4);
-                }
                 if(ax0 <= TW.x0 + 300 && TW.x0 + 300 < ax1 && ay1 === TW.y1){
                   const cx = A(TW.x0 + 300), cb = B(TW.y1) - 2;
                   F(cx - 80, cx + 80, TOP - 40, CROWN + 80, '#ffffff', null, 0, cb);
@@ -89290,6 +89332,11 @@ function houseCanopy(fn){
             box(A(pxa) - 300, A(pxa) + 300, B(hy) - 200, B(hy) + 200, TOP, TOP + 70, '#cfc9bb', '#bdb6a8', '#a69f91');
           }});
         }
+        /* (the crown's name, a piece of its own past the tower's last tile: laid in the tile at its middle, the next tiles' roof painted its end away) */
+        if(mine(18275, TW.y1 - 10)){ const TOP = PD.top + TW.floors*TW.FH, CROWN = TOP + 40; items.push({ a: A(TW.x1), b: B(TW.y1), z: 2, shell: true, draw: () => {
+          if(!inView(A(17300), A(19250), B(TW.y1) - 2, B(TW.y1), TOP, CROWN + 72)) return;
+          F(A(17300), A(19250), TOP + 6, CROWN + 70, blue, null, 0, B(TW.y1) - 1);
+          fword({ pl:'F', at: B(TW.y1), out: -1 }, 'MARINA GENERAL', A(17350), A(19200), TOP + 14, CROWN + 62, '#ffffff', 1.4); }}); }
         /* ---- the ambulance bay: its ambulances, its canopy over them ---- */
         { const cn = C.er.canopy, cx = (cn[0] + cn[1])/2, cy = (cn[2] + cn[3])/2;
           if(mine(cx, cy)) items.push({ a: A(cn[1]), b: B(cn[2]), z: 0, draw: () => {
@@ -89312,6 +89359,7 @@ function houseCanopy(fn){
             if(!inView(A(cn[0]), A(cn[1]), B(cn[3]), B(cn[2]), 0, 260)) return;
             /* high enough that the ambulances under it show (a 100 roof on a 92 box hid all but their wheels) */
             T(A(cn[0]), A(cn[1]), B(cn[3]), B(cn[2]), 210, '#d6d9d8');
+            for(const y of [4130, 4410, 4690, 4970, 5250]) for(const x of [21560, 22020]) roofBit('sky', A(x), B(y), 210, { x: 300, y: 130 });   // (rooflights down both bays)
             F(A(cn[0]), A(cn[1]), 172, 210, red, null, 0, B(cn[3]));
             S(A(cn[1]), B(cn[3]), B(cn[2]), 172, 210, red);
             fword({ pl:'S', at: A(cn[1]), out: 1 }, 'EMERGENCY', B(cn[3]) + 30, B(cn[2]) - 30, 176, 206, '#ffffff', 0.4);
@@ -90018,7 +90066,8 @@ function houseCanopy(fn){
           G_(C.spur, 0.45, taxiC);
           { const xc = (C.spur[0] + C.spur[1])/2; yline(xc - 3, xc + 3, C.spur[2] - 300, C.spur[3] + 200); }
           /* the aprons */
-          slabs(C.apron); slabs(C.cargo); slabs(C.tiedown); slabs(C.south); slabs(C.fuelPad); slabs(C.fireApron); slabs(C.radarPad);
+          slabs([TM.door[0] - 10, TM.door[1] + 10, TM.y1 - 40, TM.y1]);   // (under the doorway: the lot's grass showed between the step and the room's floor)
+          slabs(C.apron); slabs(C.cargo); slabs(C.tiedown); slabs(C.eastPad); slabs(C.south); slabs(C.fuelPad); slabs(C.fireApron); slabs(C.radarPad);
           slabs([C.hangar2.x1, C.spur[0], C.hangar2.y0, C.hangar2.y1]);
           G_([D.x0, D.x1, C.apron[3] - 4, D.y + 4], 0.45, conc);                  // the gate's drive
           /* ...poured as the street's apron is, in the airfield's concrete (its drive's col), the wheels' wear down each way in
@@ -90166,9 +90215,9 @@ function houseCanopy(fn){
                 /* (the bulkhead and its glass either side of the doorway, never across it: D4) */
                 for(const [g0, g1] of [[A(TM.x0) + 40, A(TM.door[0]) - 6], [A(TM.door[1]) + 6, A(TM.x1) - 40]]){
                   fq(tS, g0, g1, 14, 46, shade(blue, .7), 0.3);
-                  if(SEE) hq(g0, g1, 46, 88, 0.3);
-                  fq(tS, g0, g1, 46, 88, SEE ? 'rgba(95,143,163,.40)' : glass, 0.3); }
-                for(let x = TM.x0 + 40 + 80; x < TM.x1 - 40; x += 80){ if(x > TM.door[0] - 8 && x < TM.door[1] + 8) continue; fq(tS, A(x) - 3, A(x) + 3, 14, 88, mull, 0.5); }
+                  if(SEE) hq(g0, g1, 46, 112, 0.3);
+                  fq(tS, g0, g1, 46, 112, SEE ? 'rgba(95,143,163,.40)' : glass, 0.3); }
+                for(let x = TM.x0 + 40 + 80; x < TM.x1 - 40; x += 80){ if(x > TM.door[0] - 8 && x < TM.door[1] + 8) continue; fq(tS, A(x) - 3, A(x) + 3, 14, 112, mull, 0.5); }
                 const dm = (TM.door[0] + TM.door[1])/2;
                 /* THE DOORWAY, THE KIT'S DOOR (Sir, 2026-11-26: "It should be using our door kit not being hand drawn"): shopDoor's glazed
                    pair as a walk-in's (SEE, just for it), on its plane TM.dpl: its surround round the opening 200 across, the opening a hole
@@ -90178,19 +90227,20 @@ function houseCanopy(fn){
                   /* (not recorded, DOOR_REC: its leaves are its slideDoors' alone, D5 -- as the museum's) */
                   const b0 = BOFF, s0 = SEE, r0 = DOOR_REC; BOFF = b0 + B(TM.y1) + TM.dpl; SEE = true; DOOR_REC = null;
                   try { shopDoor(A(dm), '#2f3a46', '#2b3540', null, 1e9, 0, { w: TM.door[1] - TM.door[0], h: TM.dH, pair: true, transom: false }); } finally { BOFF = b0; SEE = s0; DOOR_REC = r0; } }
-                fq(tS, A(TM.x0), A(TM.x1), 94, TOP, blue, 0.6);
-                fword(tS, 'SUN DECK AIR', A(TM.x0) + 120, A(TM.x1) - 120, 97, TOP - 3, '#ffffff', 0.9);
+                fq(tS, A(TM.x0), A(TM.x1), 140, TOP, blue, 0.6);
+                fword(tS, 'SUN DECK AIR', A(TM.x0) + 120, A(TM.x1) - 120, 147, TOP - 8, '#ffffff', 0.9);
               }
               if(c === nx - 1){
                 fq(tE, B(TM.y1), B(TM.y0), 0, TOP, wallD, 0);
-                fq(tE, B(TM.y1) + 40, B(TM.y0) - 40, 14, 88, glassD, 0.3);
-                for(let y = TM.y0 + 40 + 80; y < TM.y1 - 40; y += 80) fq(tE, B(y) - 3, B(y) + 3, 14, 88, mull, 0.5);
-                fq(tE, B(TM.y1), B(TM.y0), 94, TOP, shade(blue, .85), 0.6);
+                fq(tE, B(TM.y1) + 40, B(TM.y0) - 40, 14, 112, glassD, 0.3);
+                for(let y = TM.y0 + 40 + 80; y < TM.y1 - 40; y += 80) fq(tE, B(y) - 3, B(y) + 3, 14, 112, mull, 0.5);
+                fq(tE, B(TM.y1), B(TM.y0), 140, TOP, shade(blue, .85), 0.6);
               }
               CLIPA = CLIPB = null;
               /* its parapet, front and east: one run round the corner (the corner rule, pathRun) */
               rectRingRun(A(TM.x0) + 4, A(TM.x1) - 4, B(TM.y1) + 4, B(TM.y0) - 4, A(tx0), A(tx1), B(ty1), B(ty0),
-                          r === ny - 1, false, false, c === nx - 1, 4, TOP, TOP + 10, wallL, wall, wallD);
+                          r === ny - 1, r === 0, c === 0, c === nx - 1, 4, TOP, TOP + 10, wallL, wall, wallD);
+              roofBits(AIR_ROOF, A, B, [tx0, tx1, ty0, ty1], TOP);
             }});
           }
           /* ---- the control tower on its roof: a white shaft, the glass cab,
@@ -90227,15 +90277,17 @@ function houseCanopy(fn){
                 fq(fS, A(FS.x0), A(FS.x1), 0, TOP, '#e9e4da', 0);
                 const bw = (FS.x1 - FS.x0 - 160)/FS.bays;
                 for(let q = 0; q < FS.bays; q++){ const b0 = FS.x0 + 80 + q*bw + 20, b1 = b0 + bw - 40;
-                  fq(fS, A(b0), A(b1), 0, 92, red, 0.4);
-                  for(let z = 12; z < 92; z += 12) fq(fS, A(b0), A(b1), z - 1, z + 1, shade(red, .78), 0.6);
-                  fq(fS, A(b0) + 20, A(b1) - 20, 60, 74, 'rgba(170,206,220,.8)', 0.7); }
-                fq(fS, A(FS.x0), A(FS.x1), 98, TOP, red, 0.6);
-                fword(fS, 'FIRE RESCUE', A(FS.x0) + 120, A(FS.x1) - 120, 101, TOP - 4, '#ffffff', 0.9);
+                  fq(fS, A(b0), A(b1), 0, 152, red, 0.4);
+                  for(let z = 12; z < 152; z += 12) fq(fS, A(b0), A(b1), z - 1, z + 1, shade(red, .78), 0.6);
+                  fq(fS, A(b0) + 20, A(b1) - 20, 98, 122, 'rgba(170,206,220,.8)', 0.7); }
+                fq(fS, A(FS.x0), A(FS.x1), 160, TOP, red, 0.6);
+                fword(fS, 'FIRE RESCUE', A(FS.x0) + 120, A(FS.x1) - 120, 165, TOP - 7, '#ffffff', 0.9);
               }
-              if(c === nx - 1){ fq(fE, B(FS.y1), B(FS.y0), 0, TOP, '#d6d0c4', 0); fq(fE, B(FS.y1), B(FS.y0), 98, TOP, shade(red, .85), 0.6);
-                fq(fE, B(FS.y1) + 60, B(FS.y0) - 60, 30, 80, glassD, 0.3); }
+              if(c === nx - 1){ fq(fE, B(FS.y1), B(FS.y0), 0, TOP, '#d6d0c4', 0); fq(fE, B(FS.y1), B(FS.y0), 160, TOP, shade(red, .85), 0.6);
+                fq(fE, B(FS.y1) + 60, B(FS.y0) - 60, 56, 126, glassD, 0.3); }
               CLIPA = CLIPB = null;
+              rectRingRun(A(FS.x0) + 4, A(FS.x1) - 4, B(FS.y1) + 4, B(FS.y0) - 4, A(tx0), A(tx1), B(ty1), B(ty0), r === ny - 1, r === 0, c === 0, c === nx - 1, 4, TOP, TOP + 10, '#f2ede3', '#e9e4da', '#d6d0c4');
+              roofBits(FIRE_ROOF, A, B, [tx0, tx1, ty0, ty1], TOP);
             }});
           }
           /* its fire engine out on the apron, nose south, on the game's own truck art (drawWorkTruck) */
@@ -192962,8 +193014,10 @@ marinaParkingInteriorEntry(),
        shape as the hall's own nave, in timber and canvas instead of iron
        and glass. */
     const YA0 = 470, YA1 = 2380, YB0 = -2380, YB1 = -10;
-    T(YA0, YA1, YB0, YB1, 0.5, '#a89b86');
-    for(let k=0;k<9;k++) T(YA0, YA1, YB1 - 40 - k*292, YB1 - 26 - k*292, 0.9, shade('#a89b86',.9));
+    /* (paved, 2027-01-01: big setts in two tones with brick bands between the rows, out to the lot's own line) */
+    T(YA0, YA1 + 12, YB0 - 12, YB1 + 18, 0.5, '#b3a78f');
+    for(let i=0;i<16;i++) for(let k=0;k<20;k++) T(YA0 + i*120 + 3, Math.min(YA1 + 12, YA0 + i*120 + 117), YB1 - 3 - (k + 1)*118.5 + 3, YB1 - 3 - k*118.5 - 3, 0.7, ['#cfc4ac','#c8bca3','#d4cab4'][(i*7 + k*5 + ((i*k) % 3)) % 3]);
+    for(const ba of [YA0, 1130, 1960]) for(let k=0;k<48;k++) T(ba + 4, ba + 46, YB1 - 4 - (k + 1)*49, YB1 - 4 - k*49 - 4, 0.9, k % 2 ? '#a8654a' : '#b57356');
     /* (the rows, the rail and the gate, the stalls: each a piece of its own, placed in the lot's frame) */
     for(const ra of [700, 1560]) items.push(Object.assign(K(ra, -1200), { z: 0, fadeUnder: FU, draw: M(() => {   // two covered rows
       /* (Sir, 2026-12-30: eight stalls a row, far to near -- each a striped canopy on its four posts, sloped to its front, and before it the
@@ -194520,7 +194574,8 @@ marinaParkingInteriorEntry(),
       T(A0 + 8, A1 - 8, BB + 8, FB - 8, H + 0.4, roofc);                        // the flat roof, inside its parapet
       slab(A0, A1, H, H + 16, FB, FB - 10, trim, trimD); slab(A0, A1, H, H + 16, BB + 10, BB, trim, trimD);
       box(A0, A0 + 10, BB, FB, H, H + 16, trim, trim, trimD); box(A1 - 10, A1, BB, FB, H, H + 16, trim, trim, trimD);
-      box(GM - 120, GM - 40, -1300, -1220, H, H + 34, '#9aa1a8', '#8a9198', '#7a8188');   // a rooftop unit
+      for(const [k, a, b, x, y] of [['ahu', A0 + 170, BB + 110, 240, 100], ['ac', A0 + 400, BB + 110, 110, 90], ['vent', A0 + 540, BB + 110, 70, 40], ['stair', A1 - 130, BB + 130, 150, 120], ['sky', A0 + 180, -1080, 220, 120], ['sky', GM, -1080, 220, 120], ['sky', A1 - 180, -1080, 220, 120],
+        ['pv', A0 + 250, -880, 380, 70], ['pv', A1 - 250, -880, 380, 70]]) roofBit(k, a, b, H, { x, y });   // (what stands on it, far to near: the roofs' kit)
       F(A0, A1, 0, 14, shade(wall, .8), null, 0, FB + 0.4);                      // the plinth
       /* the windows either side of the door: a reveal, the glass, a bar, a cill */
       for(const c of SHELTER_WIN){
@@ -290323,7 +290378,7 @@ function mapLandmarkFootprints(){
     const r = AIR.runway, tx = AIR.taxi;
     out.push([r[0], r[1], r[2], r[3], 2], [tx.x0, tx.x1, tx.y0, tx.y1, 2], [AIR.spur[0], AIR.spur[1], AIR.spur[2], AIR.spur[3], 2]);
     for(const [l0, l1] of tx.links) out.push([l0, l1, r[3], tx.y0, 2]);
-    for(const a of [AIR.apron, AIR.cargo, AIR.tiedown, AIR.south, AIR.fuelPad, AIR.fireApron]) out.push([a[0], a[1], a[2], a[3], 0]);
+    for(const a of [AIR.apron, AIR.cargo, AIR.tiedown, AIR.eastPad, AIR.south, AIR.fuelPad, AIR.fireApron]) out.push([a[0], a[1], a[2], a[3], 0]);
     for(const b of [AIR.hangar, AIR.hangar2, AIR.terminal, AIR.fire]) out.push([b.x0, b.x1, b.y0, b.y1, 1]);
     for(const [x, y] of AIR.tanks) out.push([x - AIR.TANK_R, x + AIR.TANK_R, y - AIR.TANK_R, y + AIR.TANK_R, 1]);
     out.push([AIR.tower.x0, AIR.tower.x1, AIR.tower.y0, AIR.tower.y1, 2]);
@@ -296998,7 +297053,7 @@ function edStalls(k, x0, n, y0, y1, up, seed, take){ const rr = mulberry32(seed)
 const edLook = (seed, o) => streetLook(seed, Object.assign({ adult: true, aid: 'none' }, o));
 /* THE WATER TOWER AND RESERVOIR */
 ED_BUILD.tower = (k, E) => {
-  const Y1 = EDGE.y1, T = { x: 38860, y: -1900, r: 210 }, R = { x0: 40330, x1: 41230, y0: -3130, y1: -1330 }, BL = 0x3f7fae, ST = 0x8d959c, PH = { x0: 39620, x1: 39980, y0: -2700, y1: -2440, H: 150 };
+  const Y1 = EDGE.y1, T = { x: 38860, y: -1900, r: 210 }, R = { x0: 40330, x1: 41230, y0: -3130, y1: -1330 }, BL = 0x3f7fae, ST = 0x8d959c, PH = { x0: 39620, x1: 39980, y0: -2700, y1: -2440, H: 224 };
   k.put(T.x, T.y, 330, 960, (s, g) => { const L = Array.from({ length: 6 }, (_, i) => (i + 0.5)/6*Math.PI*2).sort((a, b) => Math.cos(a) + Math.sin(a) - Math.cos(b) - Math.sin(b)), at = (a, z) => { const q = 236 - z*0.1; return [T.x + Math.cos(a)*q, T.y + Math.sin(a)*q, z]; };
     const leg = a => { edBx(s, g, at(a, 0)[0] - 22, at(a, 0)[0] + 22, at(a, 0)[1] - 22, at(a, 0)[1] + 22, 0, 12, 0xb3aea2); edLn(s, g, at(a, 10), at(a, 560), 15, _pdk(ST, 0.8)); edLn(s, g, at(a, 10), at(a, 560), 8, ST); };
     const brace = far => { for(let i = 0; i < 6; i++){ const a = (i + 0.5)/6*Math.PI*2, b = a + Math.PI/3, m = (a + b)/2, f = Math.cos(m) + Math.sin(m) < 0; if(f !== far) continue; for(const z of [190, 380]) edLn(s, g, at(a, z), at(b, z), 5, _pdk(ST, 0.9)); for(const [z0, z1] of [[12, 190], [190, 380], [380, 556]]){ edLn(s, g, at(a, z0), at(b, z1), 2, _pdk(ST, 0.75)); edLn(s, g, at(b, z0), at(a, z1), 2, _pdk(ST, 0.75)); } } };
@@ -297012,12 +297067,14 @@ ED_BUILD.tower = (k, E) => {
   /* the reservoir's fence, in panels; its valve house; the two mains from the pump house */
   const fr = []; const run = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(l/200); for(let i = 0; i < n; i++) fr.push({ a: [a[0] + (b[0] - a[0])*i/n, a[1] + (b[1] - a[1])*i/n], b: [a[0] + (b[0] - a[0])*(i + 1)/n, a[1] + (b[1] - a[1])*(i + 1)/n] }); }, m = 90, A = [R.x0 - m, R.y0 - m], B = [R.x1 + m, R.y0 - m], C = [R.x1 + m, R.y1 + m], D = [R.x0 - m, R.y1 + m]; run(A, B); run(B, C); run(D, C); run(A, D);
   for(const f of fr) k.put((f.a[0] + f.b[0])/2, (f.a[1] + f.b[1])/2, 160, 130, (s, g) => kgFence(s, g, f)); k.box(A[0] - 6, B[0] + 6, A[1] - 6, C[1] + 6);
-  k.put(PH.x0 + 180, PH.y1, 260, 220, (s, g) => { edBx(s, g, PH.x0 - 12, PH.x1 + 12, PH.y0 - 12, PH.y1 + 12, 0, 6, 0xb3aea2); edBx(s, g, PH.x0, PH.x1, PH.y0, PH.y1, 6, PH.H, 0xa8583f);
+  k.put(PH.x0 + 180, PH.y1, 260, 300, (s, g) => { edBx(s, g, PH.x0 - 12, PH.x1 + 12, PH.y0 - 12, PH.y1 + 12, 0, 6, 0xb3aea2); edBx(s, g, PH.x0, PH.x1, PH.y0, PH.y1, 6, PH.H, 0xa8583f);
     for(let z = 18; z < PH.H - 4; z += 12){ edLn(s, g, [PH.x0, PH.y1 + 0.4, z], [PH.x1, PH.y1 + 0.4, z], 0.8, 0x8a4532, 0.7); edLn(s, g, [PH.x1 + 0.4, PH.y0, z], [PH.x1 + 0.4, PH.y1, z], 0.8, 0x74392a, 0.7); }
     edBx(s, g, PH.x0 - 10, PH.x1 + 10, PH.y0 - 10, PH.y1 + 10, PH.H, PH.H + 14, 0xd9d2c3); edBx(s, g, PH.x0 + 60, PH.x0 + 130, PH.y0 + 90, PH.y0 + 160, PH.H + 14, PH.H + 44, 0x9aa3aa);
-    const y = PH.y1 + 0.8, q = (a, b, z0, z1, c) => edQ(s, g, [[a, y, z0], [b, y, z0], [b, y, z1], [a, y, z1]], c); q(PH.x0 + 40, PH.x0 + 150, 6, 116, 0xd9d2c3); q(PH.x0 + 46, PH.x0 + 94, 6, 110, BL); q(PH.x0 + 96, PH.x0 + 144, 6, 110, BL); q(PH.x0 + 88, PH.x0 + 92, 50, 62, 0xf2efe6); q(PH.x0 + 98, PH.x0 + 102, 50, 62, 0xf2efe6);
-    q(PH.x0 + 200, PH.x0 + 310, 56, 110, 0x4a5056); for(let z = 60; z < 108; z += 8) q(PH.x0 + 204, PH.x0 + 306, z, z + 4, 0x8d959c); }); k.box(PH.x0, PH.x1, PH.y0, PH.y1);
+    const y = PH.y1 + 0.8, q = (a, b, z0, z1, c) => edQ(s, g, [[a, y, z0], [b, y, z0], [b, y, z1], [a, y, z1]], c); q(PH.x0 + 40, PH.x0 + 150, 6, 196, 0xd9d2c3); q(PH.x0 + 46, PH.x0 + 94, 6, 190, BL); q(PH.x0 + 96, PH.x0 + 144, 6, 190, BL); q(PH.x0 + 88, PH.x0 + 92, 84, 98, 0xf2efe6); q(PH.x0 + 98, PH.x0 + 102, 84, 98, 0xf2efe6);
+    q(PH.x0 + 200, PH.x0 + 310, 100, 182, 0x4a5056); for(let z = 105; z < 178; z += 9) q(PH.x0 + 204, PH.x0 + 306, z, z + 4, 0x8d959c); }); k.box(PH.x0, PH.x1, PH.y0, PH.y1);
   for(const y of [-2640, -2560]){ const x1 = R.x0 - m - 8, n = 3, st = (x1 - PH.x1)/n; for(let i = 0; i < n; i++){ const a = PH.x1 + i*st, b = a + st; k.put((a + b)/2, y, 90, 80, (s, g) => { if(i) edBx(s, g, a - 8, a + 8, y - 14, y + 14, 0, 22, 0xb3aea2); edBx(s, g, a, b, y - 11, y + 11, 22, 44, BL); edBx(s, g, b - 12, b, y - 15, y + 15, 18, 48, _pdk(BL, 0.8)); if(i === 1){ edBx(s, g, a + 44, a + 52, y - 4, y + 4, 44, 72, 0x5f676e); const c = s.W(a + 48, y, 76); g.lineStyle(Math.max(1.4, 4*s.K), 0xd8402f, 1); g.strokeEllipse(c.x, c.y, 34*s.K, 17*s.K); } }); } } k.box(PH.x1, R.x0 - m, -2656, -2544);
+  eoLamps(k, [[39560, -1300], [39560, -2240], [38560, -1500]]); eoTrees(k, [[38420, -2760, 'conifer', 1], [38620, -3060, 'conifer', 1.1], [38940, -2950, 'conifer', 0.95], [39300, -3100, null, 1], [38380, -2380, null, 0.9], [38420, -1200, 'olive', 0.9], [38760, -1120, null, 0.9], [39200, -1180, 'olive', 0.85], [39180, -2450, null, 0.9], [41280, -1080, 'conifer', 0.9]], 0x7207);
+  eeBench(k, 39240, -1480, 1); for(const [x, y, c] of [[39560, -2560, 0xe8527a], [39560, -2640, 0xf4f1ea], [39470, -2600, 0xf4c63a]]) k.put(x, y, 40, 60, (s, g) => s.drawParkShrub(g, { x, y, r: 26, col: 0x5f9a48, bloom: c }, mulberry32(x + y)));
   edPickupAt(k, 40060, -1700, 1, 0x9101);
   k.paint = (s, g) => { edRect(s, g, 39630, -2430, 39970, Y1 + 26, 0x9a978f, 0.4); edRect(s, g, 39970, -1850, 40200, -1420, 0x9a978f, 0.4); edGravel(s, g, T.x - 330, T.y - 330, T.x + 330, T.y + 330, 0xc2bcab); edRect(s, g, T.x + 330, T.y - 45, 39630, T.y + 45, 0xc2bcab, 0.4);
     /* the basin: its coping, the two far walls going down to the water, the water (drawn where the eye meets it) */
@@ -297448,7 +297505,7 @@ ED_BUILD.amphitheatre = (k, E) => {
   /* the banks, a way down the middle and round both ends; whoever is sat on them */
   const seats = []; A.rows.forEach((R, r) => { const h = 28 + r*6, am = Math.asin(330/R), a0 = 64/R; for(const sd of [-1, 1]){ const n = Math.max(2, Math.round((am - a0)*R/88)); for(let i = 0; i < n; i++){ let u = a0 + (am - a0)*i/n, v = a0 + (am - a0)*(i + 1)/n; if(sd < 0) [u, v] = [-v, -u]; const m = (u + v)/2, x = A.cx + Math.cos(m)*(R + A.W/2), y = cy + Math.sin(m)*(R + A.W/2); k.put(x, y, 75, h + 30, (s, g) => eoBank(s, g, R, h, u, v, sd < 0 ? i === 0 : i === n - 1)); for(const e of [-0.25, 0.25]){ const a = m + (v - u)*e, q = R + 13; seats.push({ x: A.cx + Math.cos(a)*q, y: cy + Math.sin(a)*q, th: a + Math.PI, h, d: A.cx + cy + (Math.cos(a) + Math.sin(a))*(R + 50) + 30, r1: rr(), r2: rr(), s: Math.floor(rr()*1e6) }); } } } });
   const segs = A.rows.map(R => [R, Math.asin(330/R), 64/R]), hit0 = k.hit; k.hit = (x, y, R) => { if(hit0(x, y, R)) return true; const d = Math.hypot(x - A.cx, y - cy), a = Math.abs(Math.atan2(y - cy, x - A.cx)); if(d > 1200 || a > 0.9) return false; return segs.some(q => d > q[0] - R - 6 && d < q[0] + A.W + R && a < q[1] + R/d && a > q[2] - R/d); };
-  seats.forEach((q, i) => { q.i = i; q.night = q.r1 < 0.7; q.day = q.r1 < 0.05; if(!q.night) return; q.L = q.r2 < 0.14 ? streetLook(q.s, { type: 'kid' }) : edLook(q.s, { type: ['man', 'woman', 'tourist', 'hipster', 'woman'][i % 5] }); q.live = i % 5 === 2; const B = q.L.build, a = armsPut(B, B.torsoW*0.3, 22, -B.torsoH*0.6, 0); q.P = { sit: q.h, lift: [a[0], a[0]], bend: [a[1], a[1]], armOut: [a[2], a[2]], at: 'lap', noShadow: true }; });
+  seats.forEach((q, i) => { q.i = i; q.night = q.r1 < 0.7; q.day = q.r1 < 0.2; if(!q.night) return; q.L = q.r2 < 0.14 ? streetLook(q.s, { type: 'kid' }) : edLook(q.s, { type: ['man', 'woman', 'tourist', 'hipster', 'woman'][i % 5] }); q.live = i % 5 === 2; const B = q.L.build, a = armsPut(B, B.torsoW*0.3, 22, -B.torsoH*0.6, 0); q.P = { sit: q.h, lift: [a[0], a[0]], bend: [a[1], a[1]], armOut: [a[2], a[2]], at: 'lap', noShadow: true }; });
   k.live.push((s, vq) => { const on = gig(); if(!on && !reh()) return; const t = now(); for(const q of seats){ if(!(on ? q.night : q.day) || !s.visWorldPt(q.x, q.y, 40, 150)) continue; if(on && q.live && (t + q.s) % 9000 < 4200){ const B = q.L.build, c = armsPut(B, 1.4 + 3.4*Math.abs(Math.sin(t/120 + q.i)), 15.5, 2, 0), P = Object.assign({}, q.P, { lift: [c[0], c[0]], bend: [c[1], c[1]], armOut: [c[2], c[2]], at: null, gest: true }); vq.push({ depth: q.d, fn: g => frDraw(s, g || s.g, q.L, q.x, q.y, 0, q.th, false, P) }); } else vq.push({ depth: q.d, fn: g => s.bcDraw(g || s.g, 'eo|aud|' + q.i, q.x, q.y, gb => frDraw(s, gb, q.L, q.x, q.y, 0, q.th, false, q.P)) }); } });
   /* the light masts at the front of the banks, and two more at the back */
   const MS = [[65300, -1715], [65300, -975], [65960, -1715], [65960, -975]]; MS.forEach(([x, y]) => { k.put(x, y, 50, 420, (s, g) => { edBx(s, g, x - 14, x + 14, y - 14, y + 14, 0, 10, 0x9b968c); edBx(s, g, x - 5, x + 5, y - 5, y + 5, 10, 352, 0x4a4f55); edBx(s, g, x - 5, x + 5, y - 42, y + 42, 352, 360, 0x3b3f44); for(const v of [-32, -11, 10, 31]){ edBx(s, g, x - 13, x + 7, y + v - 8, y + v + 8, 334, 352, 0x26292d); edBx(s, g, x - 15, x - 12, y + v - 7, y + v + 7, 335, 351, 0xf4e6b0); } }); k.round(x, y, 16); });
@@ -297717,6 +297774,58 @@ function goClubhouse(k, E, flags){
    dropped at them, and its own paths. Two car parks across the streets, east (`lotE`) and west (`lotW`: a street out, two bits of ground one lot).
    The other blocks keep the kind, the parks and the numbers they were dealt (b.num: docs/city-plan.md), and every other kerb its street furniture
    (K.li): the merge is made after the deal. What stands is run by the edge sites' kit (fairLand, ED_BUILD.fair). The rides come one at a time. */
+/* ==================== THE FLATS' LANDMARKS, DRESSED (the second pass, 2027-01-01) ====================
+   What stands in a landmark's open ground -- trees, tables, lamps, whoever is there -- on the edge sites' kit: a builder fills `k` once (ED_BUILD),
+   in world units; `z` lifts a place up on its podium. The landmark's own entry keeps its building, its doors and its ways through. */
+const LM_DRESS = [{ id: 'lm-market', bb: [10400, 11800, 25740, 27440] }, { id: 'lm-cove', bb: [2214, 5520, 24112, 27416], z: COVE.H }, { id: 'lm-shelter', bb: [6900, 8700, 7800, 8700] }, { id: 'lm-air', bb: [25900, 33300, 18100, 21200] }, { id: 'lm-hosp', bb: [15250, 21300, 3864, 5540] }];
+function lmDressAt(s, z){ if(!z) return s; const q = Object.create(s); q.W = (x, y, h) => s.W(x, y, (h || 0) + z); q.glowInWorld = f => s.glowInWorld(f); return q; }
+function lmDressQueue(scene, vq){ if(scene._inside) return;
+  for(const E of LM_DRESS){ const B = E.bb; if(!scene.visWorldPt((B[0] + B[1])/2, (B[2] + B[3])/2, (B[1] - B[0] + B[3] - B[2])/2, 500)) continue; const k = edgeSite(E); if(!k) continue; const S = lmDressAt(scene, E.z);
+    for(const q of k.items) if(scene.visWorldPt(q.x, q.y, q.r, q.h)) vq.push({ depth: q.d, fn: g => scene.bcDraw(g, "ed|" + E.id + "|" + q.i, q.x, q.y, gb => q.fn(S, gb)) });
+    for(const f of k.live) f(S, vq); } }
+SEASON_HOOKS.queue.push(lmDressQueue);
+SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; for(const E of LM_DRESS){ const B = E.bb; if(scene.botX < B[0] - 2500 || scene.botX > B[1] + 2500 || scene.botY < B[2] - 2500 || scene.botY > B[3] + 2500) continue; const k = edgeSite(E); if(k && k.people) k.people(scene, t, keyQueue, layerFor); } });
+function lmDressSolid(x, y, R){ for(const E of LM_DRESS){ const B = E.bb; if(x < B[0] || x > B[1] || y < B[2] || y > B[3]) continue; const q = edgeKitSolid(E, x, y, R); if(q) return q; } return null; }
+/* someone stood talking, looking or carrying their shopping */
+const lmFolk = (seed, x, y, th, o) => { const L = edLook(seed, o || { type: seed & 1 ? 'woman' : 'man' }), ph = seed % 97; return { x, y, th, z: 0, look: L, act: t => ({ headTurn: 0.3*Math.sin(t/2300 + ph), waist: 0.02*Math.sin(t/900 + ph) }) }; };
+/* Lagoon Market: shoppers between the stalls, tables and trees down the street side, its rail carried round that side too, lights strung over the aisle */
+ED_BUILD['lm-market'] = (k, E) => { const X = 11770, TL = 0x2f7f86, rail = (x0, y0, x1, y1) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0)/216); for(let i = 0; i < n; i++){ const at = u => [x0 + (x1 - x0)*(i + u)/n, y0 + (y1 - y0)*(i + u)/n], a = at(0), b = at(1); k.put((a[0] + b[0])/2, (a[1] + b[1])/2, 130, 100, (s, g) => { for(const z of [40, 104]) edLn(s, g, [a[0], a[1], z*0.69], [b[0], b[1], z*0.69], 4, TL); for(let j = 0; j < 4; j++){ const p = at(j/4); edLn(s, g, [p[0], p[1], 0], [p[0], p[1], 78], 4.6, TL); const c = s.W(p[0], p[1], 80); g.fillStyle(_pmix(TL, 0xffffff, 0.15), 1); g.fillCircle(c.x, c.y, 4*s.K); } }); } k.box(Math.min(x0, x1) - 5, Math.max(x0, x1) + 5, Math.min(y0, y1), Math.max(y0, y1)); };
+  rail(X, 25780, X, 26480); rail(X, 26760, X, 27400);
+  eoTrees(k, [[11670, 25890, null, 0.85], [11670, 26400, 'olive', 0.85], [11670, 26850, null, 0.85], [11670, 27290, 'olive', 0.85]], 0x3a11);
+  fdTable(k, 11600, 26110, 0); fdTable(k, 11450, 26330, 1); fdTable(k, 11600, 27060, 2);
+  eoLamps(k, [[11460, 25830], [11700, 26540], [11700, 26700], [10960, 25830]]);
+  /* the aisle's lights: a pair of posts at each end of a wire, its bulbs */
+  for(let i = 0; i < 4; i++){ const y = 25960 + i*400, a = 10800, b = 11060; for(const x of [a, b]){ k.put(x, y, 20, 250, (s, g) => edBx(s, g, x - 4, x + 4, y - 4, y + 4, 0, 236, 0x5a4a38)); k.round(x, y, 8); }
+    const P = u => [a + (b - a)*u, y, 232 - 34*4*u*(1 - u)]; k.put((a + b)/2, y, 150, 250, (s, g) => { for(let j = 0; j < 10; j++) edLn(s, g, P(j/10), P((j + 1)/10), 1.6, 0x3b3f44); for(let j = 1; j < 10; j++){ const c = s.W(...P(j/10)); g.fillStyle(0xfff0c0, 1); g.fillCircle(c.x, c.y + 4*s.K, 4.6*s.K); } }, b + y + 2);
+    k.live.push((s, vq) => { const nl = nightLevel(); if(nl < 0.03 || !s.visWorldPt(a, y, 200, 260)) return; vq.push({ depth: b + y + 3, fn: () => s.glowInWorld((gg, fill) => { for(let j = 1; j < 10; j++){ const c = s.W(...P(j/10)); fill(gg, 0xffd890, 0.26*nl); gg.fillCircle(c.x, c.y + 4*s.K, 15*s.K); fill(gg, 0xfff2c8, 0.9*nl); gg.fillCircle(c.x, c.y + 4*s.K, 4.6*s.K); } const e = s.W((a + b)/2, y, 1); fill(gg, 0xffd890, 0.1*nl); gg.fillEllipse(e.x, e.y, 420*s.K, 210*s.K); }) }); }); }
+  /* crates and a sack barrow by the gate */
+  k.put(11470, 27290, 90, 110, (s, g) => { for(const [u, v, z, c] of [[-44, -30, 0, 0xc49a62], [6, -30, 0, 0xb5894f], [-44, 14, 0, 0xb5894f], [-44, -30, 30, 0xb5894f], [6, 14, 0, 0xc49a62]]){ edBx(s, g, 11470 + u, 11512 + u, 27290 + v, 27328 + v, z, z + 28, c); edQ(s, g, [[11474 + u, 27294 + v, z + 28.4], [11508 + u, 27294 + v, z + 28.4], [11508 + u, 27324 + v, z + 28.4], [11474 + u, 27324 + v, z + 28.4]], _pdk(c, 0.55)); } }); k.box(11424, 11520, 27258, 27334);
+  const F = [[10850, 26060, 2.9], [10870, 26330, 3.3], [10840, 26800, 2.8], [10905, 26770, 2.9], [11010, 26200, 0.2], [11020, 26590, -0.2], [11015, 27060, 0.1], [10850, 27190, 3.1], [11420, 25990, 2.9], [11400, 26620, 3.2], [11425, 26940, 2.9]]; eePeople(k, F.map(([x, y, th], i) => lmFolk(0x3b01 + i*13, x, y, th, { type: ['woman', 'man', 'tourist', 'woman', 'hipster'][i % 5] })), 8, 19, [11000, 26600], 1500); };
+/* Cove Grove's podium: shade trees in their grates, benches facing the paths, tables outside both towers' shops */
+ED_BUILD['lm-cove'] = (k, E) => { const grate = (x, y) => k.put(x, y, 60, 10, (s, g) => { edBx(s, g, x - 40, x + 40, y - 40, y + 40, 0, 0.6, 0x6a6258); edRect(s, g, x - 36, y - 36, x + 36, y + 36, 0x8a8073, 0.8); edRect(s, g, x - 15, y - 15, x + 15, y + 15, 0x5a4332, 1); }, x + y - 60);
+  const TR = [[3560, 27020, null, 0.95], [3960, 27180, 'jacaranda', 0.9], [4220, 26900, null, 0.95], [3330, 26700, 'jacaranda', 0.9], [4980, 27240, 'jacaranda', 0.9], [5360, 26920, null, 0.95], [5000, 25950, null, 0.95], [5330, 25700, 'jacaranda', 0.9], [5300, 25130, null, 0.95], [4900, 24700, 'jacaranda', 0.9], [4450, 25200, null, 0.9], [2540, 27180, 'jacaranda', 0.9], [3560, 25950, null, 0.9]];
+  for(const [x, y] of TR) grate(x, y); eoTrees(k, TR, 0x3c21);
+  for(const [x, y, d] of [[3760, 27050, 1], [5180, 25830, 1], [4680, 24900, 1]]) eeBench(k, x, y, d);
+  fdTable(k, 2480, 26560, 3); fdTable(k, 2700, 26820, 0); fdTable(k, 4260, 24360, 1); fdTable(k, 4620, 24420, 2);
+  eoLamps(k, [[3420, 26900], [4300, 27100], [5100, 26080], [4600, 25300], [5400, 24400], [2560, 26960]]);
+  const F = [[3840, 26960, 1.2], [3900, 26990, -2.1], [5080, 26080 - 130, 0.6], [4880, 25780, 2.4], [4520, 24620, 1.1], [2860, 26700, -0.4], [2900, 26740, 2.6], [5240, 27000, -1.9], [4760, 25120, 0.2]]; eePeople(k, F.map(([x, y, th], i) => Object.assign(lmFolk(0x3d05 + i*17, x, y, th, { type: ['tourist', 'woman', 'man', 'hipster', 'woman'][i % 5] }), { z: E.z })), 8, 22, [4200, 26200], 2500); };
+/* the Animal Shelter's runs: each with its dogs' things -- a paddling pool, a ramp, tyres -- and two dogs a run, by day */
+ED_BUILD['lm-shelter'] = (k, E) => { const R = [[7036, 7356], [8284, 8604]];
+  R.forEach(([x0, x1], i) => { const m = (x0 + x1)/2;
+    k.put(m - 84, 8420, 60, 20, (s, g) => edCyl(s, g, m - 84, 8420, 44, 46, 0, 13, 0x2f86c9, 0x8fd0ea, 22));
+    k.put(m + 90, 8290, 90, 60, (s, g) => { const x = m + 90, y = 8290, c = [0xe8a52a, 0xd8402f][i]; edQ(s, g, [[x - 22, y - 70, 0], [x + 22, y - 70, 0], [x + 22, y, 44], [x - 22, y, 44]], _pdk(c, 0.9)); edQ(s, g, [[x + 22, y - 70, 0], [x + 22, y, 44], [x + 22, y + 70, 0]], _pdk(c, 0.62)); edQ(s, g, [[x - 22, y, 44], [x + 22, y, 44], [x + 22, y + 70, 0], [x - 22, y + 70, 0]], c); for(let j = 1; j < 5; j++) edQ(s, g, [[x - 22, y + j*14, 44 - j*8.8 + .4], [x + 22, y + j*14, 44 - j*8.8 + .4], [x + 22, y + j*14 + 3, 42 - j*8.8 + .4], [x - 22, y + j*14 + 3, 42 - j*8.8 + .4]], 0xf4ead2); });
+    const D = [0, 1].map(j => ({ x: m + (j ? 40 : -10), y: 8186 + j*350, look: dogLookOf((0x51a7 + i*97 + j*31) >>> 0), sit: (i + j) % 2 === 0, ph: i*3 + j*5 }));
+    k.live.push((s, vq) => { if(isNightNow()) return; const t = s.time.now; for(const d of D){ const u = t/4200 + d.ph, w = d.sit ? 0 : 1, x = d.x + (w ? Math.cos(u)*34 : 0), y = d.y + (w ? Math.sin(u)*48 : 0), th = w ? Math.atan2(Math.cos(u)*48, -Math.sin(u)*34) : 1.2 + 0.2*Math.sin(t/1900); if(s.visWorldPt(x, y, 60, 80)) vq.push({ depth: x + y, fn: g => s.drawDogHull(g || s.g, x, y, 0, th, d.look, { t: t + d.ph*99, walkPhase: t*0.008, walkAmt: w*0.6, sit: d.sit, noCollar: false, tr: 0, tailCurl: DOG.tailCurl, startle: 0 }) }); } }); }); };
+/* lit at night: a row of windows along a face (south 'y', east 'x'), some of them, in warm and cool, keyed along the face in stretches; `own` the
+   building, dark to him while he is in it (its rooms have their own light) */
+function lmWindows(k, own, rows){ const NC = [0xffdca0, 0xfff0c8, 0xcfe6ff], G = new Map(); let n = 0;
+  for(const [ax, at, u0, u1, z0, z1, st, share] of rows) for(let u = u0; u + st <= u1 + 1; u += st){ n++; if(natHash((n*2654435761) >>> 0) > share) continue; const a = u + 4, b = u + st - 4, Q = ax === 'y' ? [[a, at, z0], [b, at, z0], [b, at, z1], [a, at, z1]] : [[at, a, z0], [at, b, z0], [at, b, z1], [at, a, z1]], i = ax + at + '|' + Math.floor((u - u0)/560), g = G.get(i) || G.set(i, { x: 0, y: 0, d: -1e9, z: 0, L: [] }).get(i); g.x = ax === 'y' ? u : at; g.y = ax === 'y' ? at : u; g.d = Math.max(g.d, g.x + g.y + st + 2); g.z = Math.max(g.z, z1); g.L.push([Q, NC[n*7 % 3]]); }
+  k.live.push((s, vq) => { const nl = nightLevel(); if(nl < 0.03 || (s.botX > own[0] && s.botX < own[1] && s.botY > own[2] && s.botY < own[3])) return; for(const g of G.values()) if(s.visWorldPt(g.x, g.y, 700, g.z + 40)) vq.push({ depth: g.d, fn: () => s.glowInWorld((gg, fill) => { for(const [Q, c] of g.L){ fill(gg, c, 0.5*nl); gg.fillPoints(Q.map(p => s.W(p[0], p[1], p[2])), true); } }) }); }); }
+ED_BUILD['lm-air'] = k => { const T = AIR.terminal, W = AIR.tower, F = AIR.fire; lmWindows(k, [T.x0, T.x1, T.y0, T.y1], [['y', T.y1 + 1, T.x0 + 40, T.door[0] - 6, 69, 168, 80, 0.8], ['y', T.y1 + 1, T.door[1] + 14, T.x1 - 40, 69, 168, 80, 0.8], ['x', T.x1 + 1, T.y0 + 40, T.y1 - 40, 69, 168, 80, 0.7]]);
+  lmWindows(k, [T.x0, T.x1, T.y0, T.y1], [['y', W.y1 + 23, W.x0 - 22, W.x1 + 22, W.cab*1.5 + 4, W.cabTop*1.5 - 4, 48.8, 1], ['x', W.x1 + 23, W.y0 - 22, W.y1 + 22, W.cab*1.5 + 4, W.cabTop*1.5 - 4, 48.8, 1]]); lmWindows(k, [0, 0, 0, 0], [['x', F.x1 + 1, F.y0 + 60, F.y1 - 60, 84, 189, 105, 0.7]]); };
+ED_BUILD['lm-hosp'] = k => { const P = HOSP.podium, T = HOSP.tower, R = [], e = HOSP.entrance; for(let f = 0; f < T.floors; f++){ const z = P.top + f*T.FH; R.push(['y', T.y1 + 1, T.x0 + 30, T.x1 - 30, (z + 25)*1.5, (z + 65)*1.5, 70, 0.42], ['x', T.x1 + 1, T.y0 + 30, T.y1 - 30, (z + 25)*1.5, (z + 65)*1.5, 70, 0.42]); }
+  R.push(['y', P.y1 + 1, P.x0 + 40, e[0] - 200, 192, 255, 70, 0.5], ['y', P.y1 + 1, e[1] + 200, P.x1 - 40, 192, 255, 70, 0.5]); lmWindows(k, [P.x0, P.x1, P.y0, P.y1], R); };
+/* (end: the Flats' landmarks, dressed) */
 /* ==================== THE EAST EDGE SITES (EDGE_EAST's builders) ==================== */
 /* what they share. eePeople: the people of a place, out between its hours; who is about changes only while none of it is on the screen, so nobody comes
    or goes in sight. Each { x, y, th, z, look, pose (or act(t) giving one), draw(g, s) something of theirs drawn over them } */
