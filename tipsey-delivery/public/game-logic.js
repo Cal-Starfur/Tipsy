@@ -308231,7 +308231,7 @@ function daStep(scene, dt, now){
   while(S.wave < DA_WAVES.length && S.t/1000 >= DA_WAVES[S.wave][0]){ const [, k, id] = DA_WAVES[S.wave++]; let T = daT(id); if(S.down[id]){ const alt = DA_T.filter(q => !S.down[q.id] && q.air === (k === 'drone')); if(!alt.length) continue; T = alt[S.wave % alt.length]; }
     const V = DA.van; S.bots.push({ k, T: T.id, x: V.x - 120, y: V.y, z: k === 'drone' ? 60 : 0, yaw: Math.PI, path: k === 'drone' ? null : DA_WAY[T.id].slice(), st: 'go', ph: 0, t1: now, n: S.wave }); if(typeof sfxThump === "function") sfxThump(0.06); }
   /* him, out in the yard */
-  const me = S.me; if(S.mode === 'roll' && !S.fadeTo){ const st = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0), want = kgpHas('gas') && !kgpHas('brake') ? DA.me.v : kgpHas('brake') ? DA.me.back : 0;
+  const me = S.me; if(S.mode === 'roll' && !S.fadeTo){ const st = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0), want = (kgpHas('gas') || KGP.u) && !kgpHas('brake') ? DA.me.v : kgpHas('brake') ? DA.me.back : 0;   // (the standard 3D pad: the d-pad across steers, up drives, down backs up; Gas held, Brake, Hop, Look back)
     me.v += Math.max(-0.0012*dt, Math.min(0.0012*dt, want - me.v)); me.yaw += st*DA.me.turn*h*Math.min(1, 0.35 + Math.abs(me.v)/0.2)*(me.v < -0.02 ? -1 : 1);
     const nx = me.x + Math.cos(me.yaw)*me.v*dt, ny = me.y + Math.sin(me.yaw)*me.v*dt; if(!daBlocked(nx, ny, DA.me.r)){ me.x = nx; me.y = ny; } else if(!daBlocked(nx, me.y, DA.me.r)) me.x = nx; else if(!daBlocked(me.x, ny, DA.me.r)) me.y = ny; else me.v *= 0.3;
     me.wp += me.v*dt/8; if(kgpHas('hop') && me.z <= 0 && !me.hopHeld){ me.vz = DA.me.hop; me.hopHeld = true; if(typeof sfxThump === "function") sfxThump(0.12); } if(!kgpHas('hop')) me.hopHeld = false;
