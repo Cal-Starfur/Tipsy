@@ -1429,11 +1429,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111700,27900&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-water-works",
@@ -1441,11 +1442,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111215,33530&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-wind-farm",
@@ -1453,11 +1455,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111400,39100&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-range-lakes-trailhead",
@@ -1477,11 +1480,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "built",
+"orig_group": "Edge lands",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=111500,47200&view=3&free=1",
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"), on its lawn only (EDGE_EAST); no plan block taken."
 },
 {
 "id": "edge-solar-farm",
