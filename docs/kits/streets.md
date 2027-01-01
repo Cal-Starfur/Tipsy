@@ -323,6 +323,14 @@ Every junction of the plan, in every hood (walkers only in Sugar Hill and Univer
   and only where its next box is and whether it may take it (`_plJnGo`) are asked differently. Never a second traffic system.
 - **Cars cross** (`plJnDeal`): driven round its blocks every loop only ever turned right, so nothing met. At a share of the junctions the
   ways through are dealt again (straight on, or left at a T), one lane in to one lane out, no loop over `PLJ.loopMax` blocks.
+- **No car is left standing in a box, and nobody waits for good** (from a sim of 42 junctions; a new rule here is run through one the same way):
+  - a loop that is nearly all one junction's box (`plJnPent`) gets no cars: they would have the box for good;
+  - boxes with no room for the car to stand between (`plLink`, by its own length) are taken together or not at all, and a link asks whose turn it is as
+    the first does (`due`); a turn holds back only those whose way crosses it (`plJnCross`), and passes on when its car cannot go;
+  - it goes in only with its whole length clear past the box, and room before the next line behind all who are bound there;
+  - a way that comes round over itself is entered only once the one ahead is past the last place it does (`plJnSelf`; where it comes back out over its own way
+    in, two at most: `fit`); a loop through one junction twice is two ways (`plJnSame`);
+  - what a car had is dropped once it has been away from Tipsey (`jnSeen`): far cars drive ungated.
 - **Walkers** (`plJnFolk`, `PLJ_FOLK`): up one pavement, over the zebra on the same clock (`pedPlan`), along the other side and back. Where
   there is no light the cars wait for them, as at an all-way stop.
 - A plan street that ends on the Flats' border joins that junction: its light, or its all-way stop, with the post its other approaches have.

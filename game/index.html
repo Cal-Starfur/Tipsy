@@ -17984,10 +17984,26 @@ function plJnSpans(grid, walk){
     cur = { s0: s, s1: s + ST, key: b.key, J: b.J, axis: am ? am.ax || 0 : la, f: am ? am.f : b.J ? 9 : la ? (dy > 0 ? 1 : 3) : (dx > 0 ? 0 : 2), main: !!(am && am.main) }; S.push(cur); }
   { const a = S[0], b = S[S.length - 1]; if(a && a !== b && b.J && a.key === b.key && a.s0 + L - b.s1 < PLJ.room + 200){ b.s1 = a.s1 + L; S.shift(); } }   // (and over the loop's join)
   for(const q of S){ q.pts = []; for(let s = q.s0; s < q.s1 + 160; s += 40){ const p = at(s); q.pts.push({ x: p.x, y: p.y, s }); }
-    /* (a way through that comes round over itself: how far round, so no more go in than fit on it, or they ring each other in) */
-    q.self = 0; for(let i = 0; i < q.pts.length; i++) for(let k = i + 14; k < q.pts.length && (!q.self || (k - i)*40 < q.self); k++) if(Math.hypot(q.pts[k].x - q.pts[i].x, q.pts[k].y - q.pts[i].y) < PLJ.clear){ q.self = (k - i)*40; break; } }
+    /* (a way through that comes round over itself: the last place along it that does. Nobody follows another in till that one is past it: plJnSelf) */
+    q.self = q.fit = 0; for(let k = q.pts.length - 1; k >= 14 && !q.self; k--) for(let i = 0; i <= k - 14; i++) if(Math.hypot(q.pts[k].x - q.pts[i].x, q.pts[k].y - q.pts[i].y) < PLJ.clear){ q.self = q.pts[k].s - q.s0; break; }
+    /* (but where it comes back out over its own way in, whoever waited at the line would stand on the way out of the one it waits for: in they go, one behind the other, two at most: of two one always has the right of way, three ring each other in) */
+    if(q.self) for(let u = q.s0 - STOP_LINE_D - 560; u < q.s0 && q.self; u += 60){ const a = at(u); for(let s = Math.max(q.s0, u + 560); s < q.s1 + 900; s += 60){ const b = at(s); if(Math.hypot(a.x - b.x, a.y - b.y) < PLJ.clear){ q.self = 0; q.fit = 2; break; } } } }
+  /* (the next box after this one, and how far on: with no room for a car to stand between, plLink, the two are taken together or neither) */
+  S.forEach((q, i) => { const n = S[(i + 1) % S.length]; q.nx = n !== q ? n : null; q.gap = ((n.s0 - q.s1) % L + L) % L; });
   walk._jnOf = JN; return (walk._jn = S);
 }
+/* does o (an entry in who has a box) go the way of c, through span q: in by the same arm, and on one loop on the same pass of it (a loop may come through twice) */
+function plJnSame(q, f, c, o){ return o.f === f && !(q && o.c.tr.walk === c.tr.walk && o.c.tr.jnQ && o.c.tr.jnQ.key === q.key && o.c.tr.jnQ !== q); }
+/* is o, on c's own loop and in by the same way, still to come round across c's way through span q? */
+function plJnSelf(q, c, o){ if(!q.self || o === c || o.tr.walk !== c.tr.walk) return false; const L = o.tr.walk.totalLen, a = plJnOff(q, o.trS, L)[0]; return a < plJnOff(q, c.trS, L)[0] && -a - o.half < q.self; }
+/* do two ways through one box come together anywhere? (kept on the span: a turn held for one car holds back only those in its way) */
+function plJnCross(a, b){ if(!a || !b) return true; const M = a.cx || (a.cx = new Map()); let r = M.get(b);
+  if(r === undefined){ const R2 = PLJ.clear*PLJ.clear; r = a.pts.some(p => b.pts.some(q => { const dx = p.x - q.x, dy = p.y - q.y; return dx*dx + dy*dy < R2; })); M.set(b, r); }
+  return r; }
+/* a loop most of which is one junction's box, or a run of them with no room to stand between (round a block no bigger than the junction): its cars would have the box for good and nobody else a turn */
+const plLink = (q, half) => q.nx && q.gap < Math.max(PLJ.room, STOP_LINE_D + SIGNAL.stopBand + 2*half + 30) ? q.nx : null;
+function plJnPent(grid, walk){ const S = plJnSpans(grid, walk), L = walk.totalLen; if(!S) return false;
+  return S.some(q => { if(!q.J) return false; let n = q.s1 - q.s0; for(let a = q, k = 1; k < S.length && plLink(a, CARC.len/2); k++){ n += a.gap + a.nx.s1 - a.nx.s0; a = a.nx; } return n > L*0.6; }); }
 /* where a span starts ahead of s (behind it: less than nothing), the loop's join minded: [start, end] */
 function plJnOff(q, s, L){ let a = q.s0 - s; const b = q.s1 - q.s0; a = ((a % L) + L) % L; if(a + b > L + 0.01) a -= L; else if(a > L/2 && a - L + b > 0) a -= L; return [a, a + b]; }
 function plJnNext(S, s, L){ let best = null, bd = Infinity, off = null; for(const q of S){ const o = plJnOff(q, s, L); if(o[1] > 0 && o[0] < bd){ bd = o[0]; best = q; off = o; } } return best ? { q: best, d: Math.max(0, off[0]), e: off[1] } : null; }
@@ -77754,7 +77770,7 @@ function buildCityTraffic(grid){
     stats.push({ d, streets: targets.length, bare: bare().length });
   }
   for(const walk of buildOuterTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);
-  for(const walk of spTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
+  for(const walk of spTrafficWalks(grid)) if(!plJnPent(grid, walk)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
   for(const tr of cars) rollTrafficKind(tr);
   /* STREET RIDERS (Sir, 2026-10-11: riders "both" on the street edge and
      the pavements). A few e-scooter riders on each two-way loop, in a lane
@@ -275466,7 +275482,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      from its TAIL on, so a car stops blocking a crossing the moment its
      back bumper is past it. */
   _trafBoxPath(c, key, boxOf){
-    if(c.sp){ const q = [c.tsp, c.sp].find(q => q && q.key === key); return q ? plJnWay(q, c.trS, c.tr.walk.totalLen, c.half) : []; }   // (a plan loop's: PLJ)
+    if(c.sp){ const q = [c.tsp, c.sp].concat(c.tr.jnL || []).find(q => q && q.key === key); return q ? plJnWay(q, c.trS, c.tr.walk.totalLen, c.half) : []; }   // (a plan loop's: PLJ)
     if(c.path) return c.path;
     const HALF = (c.tr.len || CARC.len)/2, out = [];
     let seen = false, past = 0;
@@ -275525,7 +275541,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(J.mode !== "light" && STOP_XINGS.has(J.key) && this._stopWalkerAhead(c)) return false;
     const P = plJnWay(c.sp, c.trS, c.tr.walk.totalLen, -c.half);           // (from its nose on: who leaves past it, or comes up behind it, is not in its way)
     if(J.ring){
-      for(const o of occ.get(J.key) || []) if(o.c !== c && o.f !== c.f && !plJnGap(c, P, o.c, this._trafBoxPath(o.c, J.key), true)) return false;
+      for(const o of occ.get(J.key) || []) if(o.c !== c && !plJnSame(c.sp, c.f, c, o) && !plJnGap(c, P, o.c, this._trafBoxPath(o.c, J.key), true)) return false;
       return true; }
     if(J.mode === "light" || c.sp.main || due) return true;
     for(const o of cars){ if(o === c || o.tr.claim === J.key) continue;          // (one that has the box: the crossing test's)
@@ -275534,6 +275550,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(!o.ahead){ o.ahead = []; for(let a = -o.half; a < PLJ.ahead + J.r; a += 70){ const p = this._trafPathPt(o.tr, o.trS, a); o.ahead.push({ x: p.x, y: p.y, a }); } }
       if(!plJnGap(c, P, o, o.ahead)) return false; }
     return true;
+  }
+  /* ...and the one right behind it (plJnSpans' lk), clear for c the whole way too: nobody in its way there, its light green, the street running through it empty */
+  _plLinkGo(c, q, t, cars, occ, due){
+    const L = c.tr.walk.totalLen, P = plJnWay(q, c.trS, L, -c.half), n = q.key.split(",").map(Number), R2 = PLJ.clear*PLJ.clear;
+    for(const o of occ.get(q.key) || []){ if(o.f === q.f && plJnSelf(q, c, o.c)) return false; if(o.c === c || plJnSame(q, q.f, c, o)) continue;
+      const Q = this._trafBoxPath(o.c, q.key, this._trafBoxOf); for(const a of P) for(const b of Q){ const dx = a.x - b.x, dy = a.y - b.y; if(dx*dx + dy*dy < R2) return false; } }
+    if(!STOP_NODES.has(q.key) && !(q.J && q.J.mode !== "light")){ const ph = signalPhaseAt({ i: n[0], j: n[1] }, t); return !SIGNAL.aware || (ph.axis === q.axis && ph.state === "green"); }
+    return !q.J || this._plJnGo(Object.assign({}, c, { sp: q, key: q.key, d: plJnOff(q, c.trS, L)[0] }), q.J, cars, occ, due);
   }
   updateSignalHolds(t){
     const CLAIM_GRACE = 8000;
@@ -275553,6 +275577,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate) return null; }
       return i + "," + j;
     };
+    this._trafBoxOf = boxOf;
     const JN = plJunctions(grid);                // (the street plan's junctions: PLJ)
     const cars = [];
     /* box key -> who is in it or has it: { c, axis, f }. f is the approach
@@ -275567,7 +275592,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const c = { tr, wp, trS, key: null, d: 0, axis: 0, f: 0, path: null, half: HALF };
       /* (a plan loop's boxes are laid out along it already: the next ahead of it, and the one its tail is in -- PLJ) */
       const SJ = tr.walk.plan ? plJnSpans(grid, tr.walk) : null, LT = tr.walk.totalLen;
-      if(SJ){ const n = plJnNext(SJ, trS, LT); c.tsp = plJnIn(SJ, trS - HALF, LT); c.sp = n ? n.q : c.tsp;
+      if(SJ){ if(!(Math.abs(t - tr.jnSeen) < 1000)){ tr.claim = tr.jnL = tr.jnQ = tr.jnKey = null; tr.jnW = 0; tr.jnFull = -1e9; } tr.jnSeen = t;   // (away from him a while, driving ungated: whatever it had then is not its now)
+        const n = plJnNext(SJ, trS, LT); c.tsp = plJnIn(SJ, trS - HALF, LT); c.sp = n ? n.q : c.tsp;
         if(n && n.d <= PLJ.ahead) c.far = n;
         if(n && n.d <= LOOK){ c.key = n.q.key; c.d = n.d; c.end = n.e; c.axis = n.q.axis; c.f = n.q.f; } }
       /* the next box on this car's own path, and how far its centre is from it */
@@ -275598,9 +275624,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         occupy(bodyKey, c, tr.jnAxis, tr.jnF);
       }
       /* a claim lasts until the car is through that box */
-      if(tr.claim && tr.claim !== c.key && tr.claim !== bodyKey) tr.claim = null;
+      if(tr.claim && tr.claim !== c.key && tr.claim !== bodyKey && !(SJ && tr.jnQ === c.sp)) tr.claim = null;
       if(SJ && tr.claim && tr.jnQ && c.sp !== tr.jnQ && c.tsp !== tr.jnQ) tr.claim = null;   // (through it, and coming up to the same one again: asked again)
-      if(tr.claim && tr.claim !== bodyKey) occupy(tr.claim, c, c.axis, c.f);
+      if(SJ){
+        if(tailKey && tailKey !== bodyKey) occupy(tailKey, c, c.tsp.axis, c.tsp.f);            // (its back still in the last one)
+        if(tr.jnL){ const k = tr.jnL.indexOf(c.sp); if(k >= 0){ tr.claim = c.sp.key; tr.jnQ = c.sp; tr.jnL = tr.jnL.slice(k + 1); }   // (on to the next it took with the last)
+          else if(!tr.claim || c.sp !== tr.jnQ && c.tsp !== tr.jnQ) tr.jnL = [];          // (the turn it came with gone: these with it)
+          for(const q of tr.jnL) occupy(q.key, c, q.axis, q.f); if(!tr.jnL.length) tr.jnL = null; } }
+      if(tr.claim && tr.claim !== bodyKey) occupy(tr.claim, c, SJ ? c.sp.axis : c.axis, SJ ? c.sp.f : c.f);
       cars.push(c);
     }
     /* IN AN ALL-WAY STOP AND OVER ITS FAR ZEBRA (STOP_SIGN): a walker stepping off in front of it -- they never look -- and it brakes
@@ -275624,7 +275655,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
                                   && (c.d - c.half >= LINE || ((STOP_NODES.has(c.key) || c.sp) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
                      .sort((a, b) => a.d - b.d);
     /* (a side street's car that has stood at a plan junction past PLJ.patience: its turn next, and the street running through lets it in) */
-    const due = new Map(); for(const c of gate) if(c.sp && c.sp.J && c.sp.J.mode !== "light" && c.tr.claim !== c.key && (c.tr.jnW || 0) % (PLJ.patience + PLJ.turn) > PLJ.patience && !(t - c.tr.jnFull < 1500)){ const o = due.get(c.key); if(!o || c.tr.jnW > o.tr.jnW) due.set(c.key, c); }
+    const due = new Map(), dueQ = new Map(); for(const c of gate){ const J = c.sp && c.sp.J, W = c.tr.jnW || 0; if(!J || c.tr.claim === c.key || W <= PLJ.patience || (W - PLJ.patience) % (PLJ.turn + 4000) > PLJ.turn || t - c.tr.jnFull < 1500) continue;
+      if(J.mode === "light"){ const ph = signalPhaseAt(J.node, t); if(ph.axis !== c.axis || ph.state !== "green") continue; }
+      for(let q = c.sp, k = 0; q && k < 4; q = plLink(q, c.half), k++){ const o = due.get(q.key); if(!o || W > o.tr.jnW) { due.set(q.key, c); dueQ.set(q.key, q); } } }   // (and the ones right behind it, which it takes with it)
     const fdt = this._shT !== undefined ? Math.min(400, Math.max(0, t - this._shT)) : 16; this._shT = t;
     for(const c of gate){
       const tr = c.tr;
@@ -275633,7 +275666,10 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const ph = signalPhaseAt({ i, j }, t), stopN = STOP_NODES.has(c.key);
       const PJ = JN && JN.byKey.get(c.key), lit = !stopN && !(PJ && PJ.mode !== "light");
       let go = (!lit && !!c.sp) || !(SIGNAL.aware && (ph.axis !== c.axis || ph.state !== "green"));
-      if(PJ && tr.claim !== c.key){ const D = due.get(c.key); tr.jnW = (tr.jnW || 0) + fdt; go = go && !(D && D !== c && D.f !== c.f) && this._plJnGo(c, PJ, cars, occ, D === c); }              // (whose turn it is at a yield or a ring, and the walkers)
+      if(PJ && tr.claim !== c.key){ const D = due.get(c.key); tr.jnW = (tr.jnW || 0) + fdt;
+        /* (one close behind it on its own loop has the box already, taken with the last one: that one waits for it, so on it goes) */
+        const led = D && D !== c && c.sp && (occ.get(c.key) || []).some(o => o.c !== c && o.c.tr.walk === tr.walk && o.f === c.f && ((c.trS - o.c.trS) % tr.walk.totalLen + tr.walk.totalLen) % tr.walk.totalLen < PLJ.ahead);
+        go = go && !(D && D !== c && !led && D.f !== c.f && plJnCross(c.sp, dueQ.get(c.key))) && this._plJnGo(c, PJ, cars, occ, D === c); }              // (whose turn it is at a yield or a ring, and the walkers)
       /* AN ALL-WAY STOP (STOP_SIGN): roll up to the line, brake to a stand there, wait `dwell`, then the box goes to whoever stopped first
          and has a clear way (the crossing test below). Braking starts 44 short (TRAF_BRAKE_MS at the fastest car's speed is ~32), so it
          stands just behind the line, never past it -- past it a car would leave the gate without having stopped */
@@ -275655,24 +275691,35 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         let same = 0;
         for(const o of occ.get(c.key) || []){
           const CLEAR_SQ = PJ ? PLJ.clear*PLJ.clear : CLEAR_SQ0;
-          if(PJ && o.c !== c && o.f === c.f && c.sp && c.sp.self && (same += 450) + 450 > Math.max(900, c.sp.self)){ go = false; break; }
-          if(o.c === c || o.f === c.f) continue;       // same approach: that's following, not crossing
+          if(PJ && c.sp && o.f === c.f && plJnSelf(c.sp, c, o.c)){ go = false; tr.jnFull = t; break; }   // (its turn goes to someone who can take it)
+          if(PJ && c.sp && c.sp.fit && o.c !== c && o.f === c.f && ++same >= c.sp.fit){ go = false; break; }
+          if(o.c === c || plJnSame(c.sp, c.f, c, o)) continue;       // same approach: that's following, not crossing
           const P = PJ && c.sp ? plJnWay(c.sp, c.trS, tr.walk.totalLen, -c.half) : this._trafBoxPath(c, c.key, boxOf), Q = this._trafBoxPath(o.c, c.key, boxOf);
           let hit = false;
           for(const p of P){ for(const q of Q){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy < CLEAR_SQ){ hit = true; break; } } if(hit) break; }
           if(hit){ go = false; break; }
         }
       }
+      const links = []; if(c.sp && tr.claim !== c.key) for(let q = plLink(c.sp, c.half); q && links.length < 3 && q !== c.sp; q = plLink(q, c.half)) links.push(q);
+      if(go && links.length) go = links.every(q => { const D = due.get(q.key); return !(D && D !== c && D.f !== q.f && plJnCross(q, dueQ.get(q.key))) && this._plLinkGo(c, q, t, cars, occ, due.get(c.key) === c); });
       if(go){
         /* room on the far side: walk on through the box, then one car on */
         let a = c.d;
-        if(c.sp) a = c.end;
+        if(c.sp) a = links.length ? plJnOff(links[links.length - 1], c.trS, tr.walk.totalLen)[1] : c.end;
         else while(a < c.d + 3*ROAD_HALF && boxOf(this._trafPathPt(tr, c.trS, a)) === c.key) a += STEP;
         /* and time: no entering a box this car can't be out of within
            CLAIM_GRACE of the cross street's green, or the tail of one
            green eats the next one */
         if(SIGNAL.aware && lit && tr.claim !== c.key && (a + c.half) / tr.speed > ph.left + CLAIM_GRACE) go = false;
-        if(go){
+        /* (on the plan: its whole length of lane past the box clear of anyone standing) */
+        if(go && c.sp && tr.claim !== c.key){ const W = []; for(let u = a; u <= a + 2*c.half + 130; u += 60) W.push(this._trafPathPt(tr, c.trS, u));
+          for(const o of cars) if(o !== c && o.tr.v !== undefined && o.tr.v < 0.5 && W.some(p => Math.abs(p.x - o.wp.x) < 90 && Math.abs(p.y - o.wp.y) < 90)){ go = false; tr.jnFull = t; break; } }
+        /* (and room for it to stand before the next line behind all who are bound there, moving or not, or it would be left standing in the box) */
+        if(go && c.sp && tr.claim !== c.key){ const last = links[links.length - 1] || c.sp, L = tr.walk.totalLen; let room = last.gap - LINE - SIGNAL.stopBand - 2*c.half;
+          if(last.nx && !plLink(last, c.half) && room < 2600){ const to = plJnOff(last.nx, c.trS, L)[0];
+            for(const o of cars) if(o !== c && o.tr.walk === tr.walk && o.tr.claim !== last.nx.key && ((o.trS - c.trS) % L + L) % L < to) room -= 2*o.half*1.15 + TRAF_BRAKE_D;
+            if(room < 0){ go = false; tr.jnFull = t; } } }
+        if(go && !(c.sp && tr.claim === c.key)){                  // (a plan car that has it was asked all this when it took it)
           const E = this._trafPathPt(tr, c.trS, a + c.half + 20);
           const R2 = (CARC.len*0.7)*(CARC.len*0.7);
           for(const o of cars){
@@ -275683,11 +275730,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         }
       }
       if(go){
-        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); tr.stopKey = null; tr.jnW = 0; tr.jnQ = c.sp; }   // (its stop used up: the next time round it stops again)
+        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); tr.stopKey = null; tr.jnW = 0; tr.jnQ = c.sp; if(links.length){ tr.jnL = links; for(const q of links) occupy(q.key, c, q.axis, q.f); } }   // (its stop used up: the next time round it stops again)
         continue;
       }
       if(tr.claim === c.key){
-        tr.claim = null;
+        tr.claim = null; tr.jnL = null;
         const o = occ.get(c.key); if(o){ const k = o.findIndex(e => e.c === c); if(k >= 0) o.splice(k, 1); }
       }
       tr.stopAt = t;
@@ -278028,6 +278075,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         /* (the plan's streets meet at any angle, so two of its cars can each be in the other's cone, or one in the other's cone while it
            gives way to it across: then both waited for good. The one in front goes; both in front, the one in the box, then by index) */
         const inHis = a.pl && b.pl && -(rx*b.dx + ry*b.dy)/d >= 0.7;
+        /* (two on one loop: who is in front is told along it, round a corner too, where the one in front is out of the cone) */
+        if(a.pl && b.pl && a.tr.walk === b.tr.walk){ const L = a.tr.walk.totalLen, f = ((b.trS - a.trS) % L + L) % L, gp = gapOf(a.len, b.len);
+          if(f < gp){ blocked = true; hard = true; continue; } if(L - f < gp) continue; }
         if(a.pl && b.pl && (b.tr.v || 0) < 0.05 && b.tr.v !== undefined && a.dx*b.dx + a.dy*b.dy < 0.7 && !this._plOnWay(a, b, d)) continue;   // (one standing at its own line, off to the side of its way round)
         if(ahead >= 0.7){
           if(inHis && a.dx*b.dx + a.dy*b.dy > -0.9 && (a.inBox !== b.inBox ? a.inBox : i < j)) continue;
@@ -278054,6 +278104,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         let yieldTo = false;
         if(a.inBox !== b.inBox){ if(b.inBox) yieldTo = true; }
         else if(j < i) yieldTo = true;
+        if(yieldTo && a.pl && b.pl && b.tr.v < 0.05 && !this._plOnWay(a, b, d)) continue;   // (one standing clear of its way: to wait for it is how three wait in a ring)
         if(yieldTo){ blocked = true; if(d < CARC.len) hard = true; }
       }
       for(const q of wmRoadPts){
