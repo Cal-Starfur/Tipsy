@@ -222191,13 +222191,15 @@ const SHIFT_GANGS = (() => {
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
         wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { face: { k: 'hockey', c: 0xe8e4dc, c2: 0x1a1a1e }, hood: hood(0x5a1e22) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
       critters: [['raccoon', true]] },
-    hackers: { shift: 'nw-hackers', name: 'The hackers (drivers of the raid bots)', crew: [
-      { who: 'Ringleader', base: 'man', sex: 'm', takes: 'the bots\' route', how: 'drives the lead bot from the van, a headset on',
-        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e, hat: hat('headphones', 0x2a2c30) }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
+    /* (the look, Sir, 2027-01-01: "Let's base the hackers on the matrix characters" -- the look of that kind of film only, no one from it: long black
+       coats to the shins, small black shades, all black, hair slicked back; masked still, a black gaiter under the shades or a black knit mask) */
+    hackers: { shift: 'nw-hackers', name: 'The hackers (drivers of the raid bots)', coats: true, crew: [
+      { who: 'Ringleader', base: 'man', sex: 'm', takes: 'the bots\' route', how: 'drives the lead bot from the van',
+        wear: { shirt: Object.assign(C(0x141416), { long: true }), pants: C(0x101012), uniform: { mask: 0x101012, gaiter: true, glasses: 0x0c0c0e, lens: 0x060607 }, shoe: [0x0c0c0e, 'boot'], hair: 'slick' } },
       { who: 'Coder', base: 'woman', sex: 'f', takes: 'the gate\'s keypad', how: 'cracks it from a laptop on her knees',
-        wear: { shirt: C(0x2a2e36), pants: C(0x23304a), uniform: { hood: hood(0x2a2e36), mask: 0x1a1a1e, gaiter: true, glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'boot'], hair: 'long' } },
-      { who: 'Signal runner', base: 'teen', sex: 'm', takes: 'the bots\' signal', how: 'holds the antenna up on the van\'s roof',
-        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { rubber: 'bala3', rubC: 0x2a2e24, beanie: C(0x1e2024) }, shoe: [0x1a1a1e, 'boot'], hair: 'crop' } } ],
+        wear: { shirt: Object.assign(C(0x18181c), { long: true }), pants: C(0x101012), uniform: { rubber: 'bala', rubC: 0x101012, glasses: 0x0c0c0e, lens: 0x060607 }, shoe: [0x0c0c0e, 'boot'], hair: 'slick' } },
+      { who: 'Signal runner', base: 'man', sex: 'm', takes: 'the bots\' signal', how: 'holds the antenna up on the van\'s roof',
+        wear: { shirt: Object.assign(C(0x1c1c20), { long: true }), pants: C(0x141416), uniform: { rubber: 'bala3', rubC: 0x141416, glasses: 0x0c0c0e, lens: 0x060607 }, shoe: [0x0c0c0e, 'boot'], hair: 'slick' } } ],
       bots: true, critters: [] },
     sunset: { shift: 'nw-sunset-terrace', name: 'Doorstep pirates', crew: [
       { who: 'Parcel grabber', base: 'man', sex: 'm', takes: 'a holiday parcel', how: 'runs up the path and off with it',
@@ -222268,7 +222270,7 @@ function shiftGangMenu(gid){
   for(const m of G.crew){ const W = m.wear, U = W.uniform || {};
     add(M.masks, pickKeys(U, ['face', 'rubber', 'rubC', 'rubC2', 'mask', 'gaiter']));
     add(M.heads, pickKeys(U, ['cap', 'beanie', 'hat', 'hood', 'band']));
-    add(M.extras, pickKeys(U, ['vest', 'hivis', 'chain', 'glasses']));
+    add(M.extras, pickKeys(U, ['vest', 'hivis', 'chain', 'glasses', 'lens']));
     add(M.shirts, W.shirt); add(M.pants, W.pants); add(M.shoes, W.shoe); add(M.bodies, { base: m.base, sex: m.sex, hair: W.hair || null }); }
   return (C[gid] = M);
 }
@@ -222295,7 +222297,11 @@ function shiftGangLook(gid, seed){
   const L = B.base === 'kid' ? Object.assign({}, partyLook(h, 'kid')) : streetLook(h, { adult: B.base !== 'teen', aid: 'none', type: B.base, sex: B.sex });
   const U = Object.assign({}, head || {}, extra || {}, mask || {});
   if(U.rubber) delete U.band;   // (no headband round a pull-over mask)
+  const G0 = SHIFT_GANGS[gid];
+  if(G0.coats){ U.glasses = 0x0c0c0e; U.lens = 0x060607; }   // (the hackers: every one in the small black shades)
   const out = Object.assign({}, L, { shirt: shade(pick(M.shirts)), pants: shade(pick(M.pants)), dress: null, uniform: U });
+  /* (a long coat: the hull's dress over the trousers, to the knees (its long one is a gown to the floor), in near-black -- the hackers, SHIFT_GANGS[].coats) */
+  if(G0.coats){ const cc = [0x0e0e10, 0x141416, 0x18161a][Math.floor(rnd()*3) % 3]; out.dress = { c: cc, dk: _pdk(cc, 0.7) }; out.shirt = Object.assign({}, out.shirt, { long: true }); }
   const sh = pick(M.shoes); if(sh) out.shoe = Object.assign(_pcol(sh[0]), { kind: 'boot' });   // (boots on all of them: a sneaker takes a bright shop colour of its own, the folk drawer's palette)
   { const mc = o => o && o.c != null ? Object.assign({}, o, { c: shiftGangMute(o.c), dk: _pdk(shiftGangMute(o.c), 0.78) }) : o;
     out.shirt = mc(out.shirt); delete out.shirt.tank; out.pants = mc(out.pants); delete out.pants.shorts; if(out.shoe) out.shoe = mc(out.shoe);
