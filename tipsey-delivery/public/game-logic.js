@@ -318545,6 +318545,7 @@ const TP_SIDE_MISSIONS = [
     card:"the sea bluffs above the Flats, top to bottom",
     par:"Beat Tavi Lund's 8,500 points",
     status:"playable", trophyId:"saltline", icon:"weathervane", place:"The top of the bluffs, the Flats",
+    note:"G1D30N waits with his bike at the foot of the start tower: drive up to him. Going about as G1D30N, ride up onto the tower's deck." },
   { id:"knife-edge", name:"KNIFE EDGE",
     desc:"The bare slate ridge over The Bluffs, tower to lake road, ridden by G1D30N, for a better score than the hill champion's. Judged on air, tricks, landings and the clock.",
     card:"the slate ridge's run, top to bottom",

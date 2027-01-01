@@ -7860,13 +7860,14 @@
 {
 "id": "bike-run-bluffs",
 "title": "KNIFE EDGE, The Bluffs: A bare rock ridge with a drop on both sides, straight down the spine of the east range to the middle lake. The shortest and the fastest. Three ridge gaps in a row with no flat between them. Champion Ottoline Crane",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 65 s, Ottoline Crane 9,600, the snapped bike chain.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=130460,32080&view=3&free=1"
 },
 {
 "id": "bike-runs-away",
