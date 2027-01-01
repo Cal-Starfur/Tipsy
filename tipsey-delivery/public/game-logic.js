@@ -276586,6 +276586,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        par, and hjSim/the slalom API are written against botS advancing
        under throttle. Free steering does not make them better, it makes
        them meaningless. */
+    /* ONE CLOCK A FRAME (Sir, 2027-01-01: "carts near me are still jerky"): the races' ticks run with him, in owStep, and read _frameDt; set only before the draw it was still the
+       LAST frame's, so on every uneven frame the others moved by one length of time and he by another, and whoever was beside him jumped back and forth */
+    this._frameDt = dt;
     if(OW_ARMED && !this.ow && this.route && this.state === "play"
        && (this.mode === "freeroam" || this.mode === "delivery")) owInstall(this);
     if(this.ow && this.ow.on){
@@ -307628,10 +307631,10 @@ function crHoopMesh(r, fire){ return crMesh('hoop' + r + (fire ? 'f' : ''), (M, 
 const CR_FVS = "attribute vec3 p;uniform mat4 V;uniform vec3 O;uniform vec3 X;uniform vec3 Y;uniform vec4 B;varying vec2 q;void main(){q=p.xy*B.xy+vec2(0.0,B.z);gl_Position=V*vec4(O+X*q.x+Y*q.y,1.0);}";
 const CR_FFS = "precision highp float;varying vec2 q;uniform vec4 K;uniform vec4 Q;float h1(vec2 p){p=fract(p*vec2(0.1031,0.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h1(i),h1(i+vec2(1.0,0.0)),f.x),mix(h1(i+vec2(0.0,1.0)),h1(i+vec2(1.0,1.0)),f.x),f.y);}"
   + "void main(){float R=K.x,f=K.y,t=K.z,sd=K.w;if(Q.z>0.5){float d=length(q);float g=max(0.0,1.0-d);gl_FragColor=vec4(vec3(1.0,0.46,0.12)*g*g*(0.16+0.3*f)*(0.9+0.1*sin(t*11.0+sd)),0.0);return;}"
-  + "float l=length(q),H=mix(50.0,182.0,f),hy=max(0.0,l-R+6.0)+max(0.0,q.y+sqrt(max(0.0,R*R-q.x*q.x)))*smoothstep(R+2.0,R-14.0,l),wv=(ns(vec2(q.x*0.018+sd,q.y*0.016-t*1.5))-0.5)*min(hy,H)*0.5+(ns(vec2(q.x*0.05-sd,q.y*0.034-t*3.1))-0.5)*min(hy,60.0)*0.36,x=q.x+wv;"
+  + "float l=length(q),H=mix(74.0,182.0,f),hy=max(0.0,l-R+6.0)+max(0.0,q.y+sqrt(max(0.0,R*R-q.x*q.x)))*smoothstep(R+2.0,R-14.0,l),wv=(ns(vec2(q.x*0.018+sd,q.y*0.016-t*1.5))-0.5)*min(hy,H)*0.5+(ns(vec2(q.x*0.05-sd,q.y*0.034-t*3.1))-0.5)*min(hy,60.0)*0.36,x=q.x+wv;"
   /* how high the fire stands over the rim below it, in tongues: one drift of wide ones, one of thin */
   + "float cx=min(abs(x),R*0.998),yr=sqrt(R*R-cx*cx),out_=max(0.0,abs(x)-R),tg=ns(vec2(x*0.036+sd*2.0,t*0.9)),th=ns(vec2(x*0.083-sd,t*1.7)),h=H*(0.2+0.72*tg*tg+0.5*th*th*(0.4+tg));"
-  + "float gd=dot(q/max(l,1.0),Q.xy),gr=smoothstep(0.999,0.985,gd);h*=mix(0.16,1.0,smoothstep(0.995,0.86,gd));float ut=(q.y-yr+3.0)/h,ub=(q.y+yr+3.0)/(h*mix(0.8,1.4,f)),n=ns(vec2(x*0.06+sd,q.y*0.021-t*2.9))*0.6+ns(vec2(x*0.13,q.y*0.045-t*4.8))*0.4;"
+  + "float gd=dot(q/max(l,1.0),Q.xy),gr=smoothstep(0.999,0.985,gd);h*=mix(0.16,1.0,smoothstep(0.995,0.86,gd));float ut=(q.y-yr+3.0)/h,ub=(q.y+yr+3.0)/(h*mix(0.95,1.4,f)),n=ns(vec2(x*0.06+sd,q.y*0.021-t*2.9))*0.6+ns(vec2(x*0.13,q.y*0.045-t*4.8))*0.4;"
   + "float e=-1.0;if(ut>=0.0)e=(1.0-ut)*smoothstep(R-10.0,R-3.0,l);if(ub>=0.0)e=max(e,(1.0-ub)*smoothstep(R+4.0,R-2.0,l));e-=out_/(9.0+8.0*f);e=e*gr-(0.04+0.5*n)*(1.12-e*0.55);"
   + "float rb=1.0-smoothstep(0.0,11.0+7.0*f,abs(l-R));e=max(e,rb*(0.5+0.2*f)*gr-0.46*n);"
   + "float al=smoothstep(0.0,0.035,e)*(0.9+0.1*smoothstep(0.1,0.3,e));vec3 k=mix(vec3(0.85,0.15,0.04),vec3(0.98,0.38,0.05),smoothstep(0.06,0.11,e));k=mix(k,vec3(1.0,0.66,0.13),smoothstep(0.24,0.3,e));k=mix(k,vec3(1.0,0.88,0.4),smoothstep(0.43,0.49,e));k=mix(k,vec3(1.0,0.97,0.78),smoothstep(0.64,0.72,e));"

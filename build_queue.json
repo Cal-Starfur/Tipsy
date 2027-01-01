@@ -7707,6 +7707,16 @@
 ],
 "status": "pending",
 "note": "Sir, 2027-01-01: \"you didn't use the standard buttons for our 3d games and there was no depad. With the d pad we can pull off more tricks. I think keep the look back\"; the intro is the champion's highlights, \"not a race but a score challenge\"."
+},
+{
+"id": "kart-one-clock",
+"title": "Karts near him move smoothly, every race",
+"spec": "Sir, 2027-01-01: \"carts near me are still jerky. Maybe we only fixed it in one race?\" The others moved by the last frame's time, he by this one's.",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "done",
+"note": "One clock a frame (races.md RK38): measured on uneven frames in all 17 kart races; the street rivals have it too.",
+"orig_group": "Robot races"
 }
 ],
 "meta": {
