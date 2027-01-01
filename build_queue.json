@@ -7696,6 +7696,17 @@
 "deps": [],
 "status": "blocked",
 "note": "Waiting on Sir: the frontages the map gives them are homes' yards, alleys or too shallow; each needs a site of its own or a shop's place."
+},
+{
+"id": "bike-run-champion",
+"title": "THUNDERHEAD: the standard 3D pad, more tricks with the d-pad, and a park champion to beat on score",
+"spec": "docs/kits/races.md RK37",
+"group": "Season 4 -- Edge lands",
+"deps": [
+"bike-park-race"
+],
+"status": "pending",
+"note": "Sir, 2027-01-01: \"you didn't use the standard buttons for our 3d games and there was no depad. With the d pad we can pull off more tricks. I think keep the look back\"; the intro is the champion's highlights, \"not a race but a score challenge\"."
 }
 ],
 "meta": {
