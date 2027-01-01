@@ -165,7 +165,7 @@
 "ul-s1-houses"
 ],
 "status": "pending",
-"note": "found 2026-12-31 while laying out the later hoods, whose stations' ground is already held",
+"note": "found 2026-12-31 while laying out the later hoods, whose stations' ground is already held | 2027-01-01: University Police (plb11098,45061) and Sugar Hill Fire Station (plb37283,13582) are built on their blocks; no house stood there.",
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
@@ -7432,8 +7432,9 @@
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
-"status": "pending",
-"note": "The block is free."
+"status": "built",
+"note": "Saddlers Yard. Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=78821,22803&view=3&free=1"
 },
 {
 "id": "josie-ring-art",
@@ -7544,6 +7545,121 @@
 "mt-mine"
 ],
 "status": "done"
+},
+{
+"id": "civ-tollgate-market",
+"title": "Tollgate Market, market hall (plb40343,70612)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=40265,72071&view=3&free=1"
+},
+{
+"id": "civ-bellwether-college",
+"title": "Bellwether College quad and bell tower, University (plb14032,41719)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=13785,42320&view=3&free=1"
+},
+{
+"id": "civ-hawthorn-library",
+"title": "Hawthorn Library, science building and student union, University (plb13927,37858)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=14211,38249&view=3&free=1"
+},
+{
+"id": "civ-cablehouse-court",
+"title": "Cablehouse Court, Meridian apartments (plb16003,68699)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=16034,69530&view=3&free=1"
+},
+{
+"id": "civ-sugar-fire",
+"title": "Sugar Hill Fire Station (plb37283,13582)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=37105,13125&view=3&free=1"
+},
+{
+"id": "civ-uni-police",
+"title": "University Police Station (plb11098,45061)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=11314,45190&view=3&free=1"
+},
+{
+"id": "civ-meridian-post",
+"title": "Meridian Post Office (plot in plb12173,66780)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "built",
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"); THE CIVIC BLOCKS section.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=12297,67265&view=3&free=1"
+},
+{
+"id": "civ-campus-rest",
+"title": "University: the other campus blocks (plb9104,41458; plb11376,42478; plb13802,44448; plb16939,42371) and dorms (plb8322,37217; plb16315,45041; plb16902,39316)",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "pending",
+"note": "Free on the ground; being built next."
+},
+{
+"id": "civ-midrises-rest",
+"title": "Mid-rises: plb55852,38047; plb74997,44292; plb34946,70620; plb64633,59966; plb76835,68608; plb56861,18602; plb25204,46251; plb10946,30095; plb3460,64268; plb7321,71255; look first: plb50583,67952; plb96658,70372; plb92088,35376; plb97221,35004",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "pending",
+"note": "Free on the ground; being built next."
+},
+{
+"id": "civ-meridian-apartments",
+"title": "Meridian Hts. apartments: plb12056,72021; plb22154,66822; plb15675,64979; plb18555,74717; plb4989,60404; plb18730,78598; plb6390,63818",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "pending",
+"note": "Free on the ground; being built next."
+},
+{
+"id": "civ-police-rest",
+"title": "Little Harbor police (plb67332,62056), Meridian police (plb15536,71611), and the other hoods' fire, police and post offices on empty frontages",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "pending",
+"note": "Free on the ground; being built next."
+},
+{
+"id": "civ-depot-blocks",
+"title": "Market hall plb28972,67823 and mid-rise plb93648,68628",
+"spec": "docs/city-plan.md",
+"group": "City map: planned landmarks (by season)",
+"deps": [],
+"status": "blocked",
+"note": "Waiting on Sir: a charge depot for lease stands on each block."
 }
 ],
 "meta": {

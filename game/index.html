@@ -301979,7 +301979,7 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
     paint: [ { wall: "#9d8fe6", alt: "#f6d9ff", door: "#5a2f8a", roof: "#4b4468" }, { wall: "#7fb8f2", alt: "#fff0a8", door: "#c2387f", roof: "#3c4f74" },
              { wall: "#e79be8", alt: "#b9e3ff", door: "#3b4fb0", roof: "#5b3f63" }, { wall: "#b7e07a", alt: "#fff3c4", door: "#7a3fa8", roof: "#3f5a4c" },
              { wall: "#ff9f6b", alt: "#ffe2b8", door: "#7a2f6a", roof: "#5e4152" }, { wall: "#b04f9e", alt: "#ffd0ea", door: "#2f7fc4", roof: "#46395a" } ],
-    keep: ["plb46510,9062", "plb37283,13582"] },
+    keep: ["plb46510,9062"] },
   "University": {
     yard: ["grill", "table", "quarterpipe", "compost", "vegbed", "clothesline", "rainbarrel", "pbench", "hops"],
     kin: [ { n: "New England", one: ["Nantucket Cape", "Cranberry Saltbox", "Gambrel Dutch Colonial"], two: ["Beacon Hill Georgian"] },
@@ -301989,7 +301989,7 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
     paint: [ { wall: "#6b1f35", alt: "#c9a55a", door: "#d9a72e", roof: "#33363c" }, { wall: "#1f6b3a", alt: "#d8c48a", door: "#e0b03a", roof: "#3b332f" },
              { wall: "#b8791f", alt: "#6b1f35", door: "#5a1830", roof: "#3c3a35" }, { wall: "#4b3566", alt: "#cbb56e", door: "#d9a72e", roof: "#2f3440" },
              { wall: "#7f8f2f", alt: "#e0d08e", door: "#4b2a5c", roof: "#40392f" }, { wall: "#16707f", alt: "#dcc98c", door: "#c9572a", roof: "#30383a" } ],
-    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316", "plb11098,45061"] },
+    keep: ["plb20353,38325", "plb13927,37858", "plb9104,41458", "plb11376,42478", "plb14032,41719", "plb13802,44448", "plb8322,37217", "plb16315,45041", "plb16902,39316"] },
   "Warehouse Dist.": {   // (rust, gunmetal, safety yellow and oxidised green: works made over into homes)
     gap: [40, 120], yard: ["grill", "binsM", "stumps", "tank", "rainbarrel", "table", "quarterpipe", "pbench", "compost"],
     kin: [ { n: "works", one: ["Sawtooth Loft", "Silo House"], two: ["Foundry House"] },
@@ -303198,7 +303198,7 @@ function planHomes(grid){
     const jo = b.key === JOSIE_HOME.key && got.find(h => h.lib === JOSIE_HOME.lib); if(jo){ josieYard(jo, got.find(h => h.host === JOSIE_HOME.lib)); for(const r of jo.yard.pieces) takenAll.push(r.quad); for(const q of jo.yard.solids) takenAll.push([[q[0] - 12, q[1] - 12], [q[2] + 12, q[1] - 12], [q[2] + 12, q[3] + 12], [q[0] - 12, q[3] + 12]].map(v => v.slice())); for(const q of JOSIE_HOME.pony.at) takenAll.push([[q[0] - 70, q[1] - 70], [q[0] + 70, q[1] - 70], [q[0] + 70, q[1] + 70], [q[0] - 70, q[1] + 70]]); }
     /* the shared garden: plants where nothing stands, clear of the outline, every lot and each other */
     const R = mulberry32(seed ^ 0x6a4d), GA = HM.garden, mine = rec.plants, lots = takenAll, box = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]];
-    for(let t = b.strand ? 0 : Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
+    for(let t = b.strand || cvSiteOf(b) ? 0 : Math.min(900, Math.round(b.area/9000)); t > 0; t--){ const x = b.bb[0] + R()*(b.bb[2] - b.bb[0]), y = b.bb[1] + R()*(b.bb[3] - b.bb[1]), tree = R() < 0.55, r = tree ? GA.r : 60, sz = R(), B = box(x, y, r);
       if(mine.some(q => Math.hypot(q.x - x, q.y - y) < (tree && q.kind === "tree" ? GA.gap : 120)) || lots.some(Q => !apart(Q, B)) || !box(x, y, tree ? GA.edge : 70).every(q => inB(q[0], q[1]))) continue;
       const col = [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)];
       mine.push(tree ? { kind: "tree", x, y, h: 0.8 + R()*0.35, col, sz: sz < 0.25 ? "young" : "mature", R: 20 } : { kind: "shrub", x, y, r: 24 + R()*12, col, bloom: [0xf2d27a, 0xe8705a, 0xb07aff, null][Math.floor(R()*4)], R: 24 }); }

@@ -124,7 +124,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     union on `plb13927,37858`.
   - **Saddlers Yard** `plb78296,21686` (mid-rise, Old Town): flats over shops, an iron arch, the garden court, the workshops behind.
     **Cablehouse Court** `plb16003,68699` (apartments, Meridian): white balconied flats round a pool court.
-  - **Sugar Hill Fire Station** `plb37283,13582`, **University Police Station** `plb11098,45061` (both whole blocks: the houses' `keep` holds their gardens off),
+  - **Sugar Hill Fire Station** `plb37283,13582`, **University Police Station** `plb11098,45061` (both whole blocks, no housing garden planted on a civic site's block),
     **Meridian Post Office**, a plot (12289,67226) among `plb12173,66780`'s shops.
   - **Still to build, free**: campus `plb9104,41458`, `plb11376,42478`, `plb13802,44448`, `plb16939,42371`; dorms `plb8322,37217`, `plb16315,45041`, `plb16902,39316`;
     apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`, `plb6390,63818`; mid-rises
