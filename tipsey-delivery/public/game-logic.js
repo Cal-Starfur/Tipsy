@@ -308090,7 +308090,8 @@ SEASON_HOOKS.tick.push(crTick); SEASON_HOOKS.people.push(crQueue); SEASON_HOOKS.
 const DA = { mast: { x: 111440, y: 74780, H: 1060 }, hut: { x0: 111180, x1: 111640, y0: 75560, y1: 75800, H: 138 }, door: { x: 111342, y: 75852, th: Math.PI/2 },
   start: { x: 111470, y: 76230 }, near: 150, again: 420, lot: { x0: 110450, x1: 112030, y0: 73680, y1: 77020 }, way: [76360, 76640], van: { x: 110600, y: 76500 },
   shift: 150000, hack: 12000, lose: 3, v: { bot: 0.075, hum: 0.062, drone: 0.11 }, me: { v: 0.42, back: -0.16, turn: 2.5, r: 30, hop: 0.62, g: 0.0021 },
-  knock: 64, zap: 90, lights: { cd: 5000, on: 2200 }, fade: 380, k: 1 };   // (k: the night's pace, 1 in the game; a test may run it faster)
+  knock: 64, zap: 90, lights: { cd: 5000, on: 2200 }, fade: 380, k: 1,
+  sec: { docks: [[111226, 75640, 152], [111226, 75730, 152]], v: 0.24, over: 70, charge: 8000 } };   // (the station's own security drones, on their docks on the hut's roof: sent from the desk, they fly to a raid bot and zap it, then home to charge -- Sir, 2027-01-01: "We need security drones to go after the bots")   // (k: the night's pace, 1 in the game; a test may run it faster)
 const DA_T = [
   { id: 'feed', name: 'Feed', x: 111600, y: 75020, z: 22, at: [111568, 74990, 18], air: false, cam: 0 },
   { id: 'gate', name: 'Keypad', x: 111480, y: 75010, z: 52, at: [111470, 74975, 56], air: false, cam: 0 },
@@ -308205,12 +308206,15 @@ function daDrone(){ return daMesh('drone', (M, o) => { M.ball(o, 0, 0, 0, 16, DA
   M.box(o, 14, 16, -3, 3, -4, 2, 0x0c1410); }); }
 function daDroneGlow(){ return daMesh('droneG', (M, o) => { M.ball(o, 16.5, 0, -1, 2.6, DA_LED, 2.6, 6); M.ball(o, -14, -12, 0, 2, 0xff3b2a, 2, 5); M.ball(o, -14, 12, 0, 2, 0x44ff66, 2, 5); }); }
 function daRotor(){ return daMesh('rotor', (M, o) => { for(let i = 0; i < 16; i++){ const a = i/16*6.2832, b = (i + 1)/16*6.2832; M.tri([0, 0, 0], [Math.cos(a)*13, Math.sin(a)*13, 0], [Math.cos(b)*13, Math.sin(b)*13, 0], [0, 0, 1], 0xc8d0d4, 0.28); } kgvBar(M, [-13, 0, 0.5], [13, 0, 0.5], 2, 0x2a2e33); }); }
+/* THE SECURITY DRONE: the station's white with a blue light bar, the same four rotors */
+function daSecMesh(){ return daMesh('sec', (M, o) => { M.ball(o, 0, 0, 0, 17, 0xe9edf0, 9, 10); M.box(o, -12, 12, -9, 9, -11, -5, 0x2f8ad0); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, x = Math.cos(a)*34, y = Math.sin(a)*34; kgvBar(M, [0, 0, 2], [x, y, 4], 4, 0xcfd6da); M.cyl(o, x, y, 0, 8, 6, 6, 8, 0xe9edf0); M.cyl(o, x, y, 8, 10, 14, 14, 12, 0x5a6268); } M.box(o, -4, 4, -14, 14, 8, 11, 0x24282d); }); }
+function daSecGlow(){ return daMesh('secG', (M, o) => { M.box(o, -3, 3, -13, -1, 11, 13, 0x3a8cff); M.box(o, -3, 3, 1, 13, 11, 13, 0xff3b3b); M.ball(o, 17.5, 0, -1, 2.6, 0x9ad0ff, 2.6, 6); }); }
 /* a flat ring (the hack's, filling), a unit disc to scale (the floodlight's pool, the shadow), a spark */
 function daRing(n){ return daMesh('ring' + n, M => { for(let i = 0; i < n; i++){ const a = i/32*6.2832 - Math.PI/2, b = (i + 1)/32*6.2832 - Math.PI/2; M.quad([Math.cos(a)*0.8, Math.sin(a)*0.8, 0], [Math.cos(b)*0.8, Math.sin(b)*0.8, 0], [Math.cos(b), Math.sin(b), 0], [Math.cos(a), Math.sin(a), 0], 0xffffff); } }); }
 function daDisc(){ return daMesh('disc', M => { for(let i = 0; i < 24; i++){ const a = i/24*6.2832, b = (i + 1)/24*6.2832; M.tri([0, 0, 0], [Math.cos(a), Math.sin(a), 0], [Math.cos(b), Math.sin(b), 0], [0, 0, 1], 0xffffff); } }); }
 function daSpark(){ return daMesh('spark', (M, o) => M.ball(o, 0, 0, 0, 1, 0xffffff, 1, 6)); }
 /* THE NIGHT, step by step */
-function daReset(S, now){ Object.assign(S, { t0: now, t: 0, cam: 0, mode: 'watch', fadeT: now - 1000, fadeTo: null, bots: [], wave: 0, down: {}, prog: {}, lights: -1e9, held: 0, me: { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0, wp: 0 }, stage: 'in', t1: now, card: false, van: 0 }); for(const T of DA_T) S.prog[T.id] = 0; }
+function daReset(S, now){ Object.assign(S, { t0: now, t: 0, cam: 0, mode: 'watch', fadeT: now - 1000, fadeTo: null, bots: [], wave: 0, down: {}, prog: {}, lights: -1e9, held: 0, me: { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0, wp: 0 }, stage: 'in', t1: now, card: false, van: 0, sec: DA.sec.docks.map(d => ({ st: 'home', x: d[0], y: d[1], z: d[2], d, yaw: Math.PI/2, tgt: null, t1: 0 })) }); for(const T of DA_T) S.prog[T.id] = 0; }
 function daStart(){ const sc = scn(); if(!sc || !sc.ow || !daInit()) return false; DAS.on = true; DAS.st = {}; daReset(DAS.st, sc.time.now);
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); daHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
 function daRideHold(scene, ow){ if(!DAS.on) return false; ow.vel = 0; return true; }
@@ -308247,6 +308251,12 @@ function daStep(scene, dt, now){
     if(S.mode === 'roll' && (B.st === 'go' || B.st === 'hack' || B.st === 'leave')){ const d = Math.hypot(B.x - me.x, B.y - me.y);
       if(B.k !== 'drone' && d < DA.knock && Math.abs(me.v) > 0.06){ B.st = 'down'; B.t1 = now; B.fall = Math.atan2(B.y - me.y, B.x - me.x); S.held++; me.v *= 0.4; daZap(B, now); }
       else if(B.k === 'drone' && d < DA.zap && B.z < 200 && me.z > 30){ B.st = 'down'; B.t1 = now; B.fall = 0; S.held++; daZap(B, now); } } }
+  /* the security drones: to their bot and zap it, home again, charge */
+  for(const D of S.sec){ const fly = (x, y, z, v) => { const dx = x - D.x, dy = y - D.y, dz = z - D.z, d = Math.hypot(dx, dy, dz); if(d < 10) return true; const k = Math.min(1, v*dt/d); D.x += dx*k; D.y += dy*k; D.z += dz*k; if(Math.hypot(dx, dy) > 4) D.yaw = Math.atan2(dy, dx); return false; };
+    if(D.st === 'go'){ let B = D.tgt; if(!B || B.gone || B.st === 'down' || B.st === 'scared'){ B = D.tgt = daSecPick(S, D.cam); if(!B){ D.st = 'back'; continue; } }
+      if(fly(B.x, B.y, (B.k === 'drone' ? B.z : 0) + DA.sec.over, DA.sec.v) || Math.hypot(B.x - D.x, B.y - D.y) < 16){ B.st = 'down'; B.t1 = now; B.fall = D.yaw; S.held++; daZap(B, now); D.zap = { t: now, x: B.x, y: B.y, z: B.k === 'drone' ? B.z : 30 }; D.st = 'back'; D.tgt = null; } }
+    else if(D.st === 'back'){ if(fly(D.d[0], D.d[1], D.d[2], DA.sec.v)){ D.st = 'charge'; D.t1 = now; D.yaw = Math.PI/2; } }
+    else if(D.st === 'charge' && now - D.t1 > DA.sec.charge) D.st = 'home'; }
   S.bots = S.bots.filter(B => !B.gone);
   /* the parts: filling while one is at it, easing back when none is; full, it is down */
   for(const T of DA_T){ if(S.down[T.id]) continue; const n = S.bots.filter(B => B.st === 'hack' && B.T === T.id).length; S.prog[T.id] = Math.max(0, Math.min(1, S.prog[T.id] + (n ? n*dt/DA.hack : -dt/(DA.hack*3))));
@@ -308256,6 +308266,10 @@ function daZap(B, now){ B.sparks = now; if(typeof sfxThump === "function") sfxTh
 /* THE FLOODLIGHT: the drones in the camera's view fly off; the bots on the ground only laugh */
 function daLights(){ const S = DAS.st, sc = scn(); if(!S || S.mode !== 'watch' || S.stage !== 'run' || !sc) return; const now = sc.time.now; if(now - S.lights < DA.lights.cd) return; S.lights = now;
   for(const B of S.bots){ if(B.k !== 'drone' || B.st === 'down' || B.st === 'scared') continue; const T = daT(B.T); if(T.cam === S.cam && Math.hypot(B.x - T.x, B.y - T.y) < 700) B.st = 'scared'; } daHud(true); }
+/* SEND DRONE: a security drone off its dock to the raid bot the camera shows doing the most harm (the one furthest into a hack, else the nearest on its way) */
+function daSecPick(S, cam){ const L = S.bots.filter(B => B.st !== 'down' && B.st !== 'scared' && !B.gone && daT(B.T).cam === cam && (B.st === 'hack' || Math.hypot(B.x - daT(B.T).x, B.y - daT(B.T).y) < 900) && !S.sec.some(D => D.tgt === B));
+  L.sort((a, b) => (b.st === 'hack' ? 1 + S.prog[b.T] : 0) - (a.st === 'hack' ? 1 + S.prog[a.T] : 0) || Math.hypot(a.x - daT(a.T).x, a.y - daT(a.T).y) - Math.hypot(b.x - daT(b.T).x, b.y - daT(b.T).y)); return L[0] || null; }
+function daSend(){ const S = DAS.st; if(!S || S.mode !== 'watch' || S.stage !== 'run') return; const D = S.sec.find(D => D.st === 'home'), B = D && daSecPick(S, S.cam); if(!B) return; D.st = 'go'; D.tgt = B; D.cam = S.cam; if(typeof sfxThump === "function") sfxThump(0.1); daHud(true); }
 function daGo(mode){ const S = DAS.st, sc = scn(); if(!S || S.stage !== 'run' || S.fadeTo || S.mode === mode || !sc) return; S.fadeTo = mode; S.fadeT = sc.time.now; }
 function daCam(i){ const S = DAS.st; if(!S || S.mode !== 'watch') return; S.cam = (i + DA_CAMS.length) % DA_CAMS.length; daHud(true); }
 /* THE HUD: the clock and the station's ON AIR (dim with each part down); the cameras (red while one of theirs is being hacked); Lights, Roll out, Cams -- #scootBtn's pill */
@@ -308267,13 +308281,14 @@ function daHud(on){ let e = document.getElementById('daHud'); if(!on){ if(e) e.r
   e.innerHTML = (watch ? '<div id="daScan" style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,rgba(0,0,0,0) 2px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)"></div>' : '')
     + '<div style="position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center"><span id="daOnAir" style="padding:6px 10px;border-radius:6px;letter-spacing:.06em"></span><span id="daClock" style="text-shadow:0 1px 3px #000"></span>' + (watch ? '<span id="daCamN" style="opacity:.85;text-shadow:0 1px 3px #000">' + DA_CAMS[S.cam].n + '</span>' : '') + '</div>'
     + (watch ? '<div style="pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px">' + DA_CAMS.map((c, i) => `<button class="daCamB" data-i="${i}" style="width:54px;height:44px;border-radius:10px;border:2px solid ${i === S.cam ? '#fff' : 'rgba(255,255,255,.35)'};background:rgba(20,26,24,.75);color:#fff;font:800 15px/1 system-ui;touch-action:none">${i + 1}</button>`).join('') + '</div>'
-      + pill('daLightsB', 'Lights', cd ? '#7a7a60' : '#d2a21e', 228) + pill('daRollB', 'Roll out', '#1f8aa0', 160) : pill('daCamsB', 'Cams', '#3a4a52', 160).replace(/bottom:calc\(160px \+ env\(safe-area-inset-bottom\)\)/, 'top:calc(64px + env(safe-area-inset-top))'));
+      + pill('daSendB', 'Send drone', '#3b6fd4', 296) + pill('daLightsB', 'Lights', cd ? '#7a7a60' : '#d2a21e', 228) + pill('daRollB', 'Roll out', '#1f8aa0', 160) : pill('daCamsB', 'Cams', '#3a4a52', 160).replace(/bottom:calc\(160px \+ env\(safe-area-inset-bottom\)\)/, 'top:calc(64px + env(safe-area-inset-top))'));
   const tap = (id, f) => { const b = document.getElementById(id); if(b) b.addEventListener('pointerdown', ev => { ev.stopPropagation(); b.style.transform = 'scale(0.96)'; setTimeout(() => b.style.transform = '', 120); f(); }); };
-  tap('daLightsB', daLights); tap('daRollB', () => daGo('roll')); tap('daCamsB', () => daGo('watch')); for(const b of e.querySelectorAll('.daCamB')) b.addEventListener('pointerdown', ev => { ev.stopPropagation(); daCam(+b.dataset.i); });
+  tap('daLightsB', daLights); tap('daSendB', daSend); tap('daRollB', () => daGo('roll')); tap('daCamsB', () => daGo('watch')); for(const b of e.querySelectorAll('.daCamB')) b.addEventListener('pointerdown', ev => { ev.stopPropagation(); daCam(+b.dataset.i); });
   daHudTick(scn() ? scn().time.now : 0); }
 function daHudTick(now){ const S = DAS.st, e = document.getElementById('daHud'); if(!S || !e) return; const c = document.getElementById('daClock'); if(c) c.textContent = daClock(S);
   const a = document.getElementById('daOnAir'), n = Object.keys(S.down).length; if(a){ a.textContent = 'ON AIR'; a.style.background = ['#e0302a', '#b0402e', '#7a3a30', '#3a3030'][n]; a.style.opacity = n ? (Math.sin(now/90) > 0 || n < 2 ? 1 : 0.6) : 1; }
   for(const b of e.querySelectorAll('.daCamB')){ const i = +b.dataset.i, hot = S.bots.some(B => B.st === 'hack' && daT(B.T).cam === i); b.style.background = hot && Math.sin(now/160) > 0 ? 'rgba(210,40,30,.85)' : 'rgba(20,26,24,.75)'; }
+  const Sd = document.getElementById('daSendB'); if(Sd){ const n = S.sec.filter(D => D.st === 'home').length; Sd.textContent = 'Send drone' + (S.sec.length > 1 ? ' (' + n + ')' : ''); Sd.style.background = n ? '#3b6fd4' : '#5a6070'; }
   const L = document.getElementById('daLightsB'); if(L){ const cd = now - S.lights < DA.lights.cd; L.style.background = cd ? '#7a7a60' : '#d2a21e'; } }
 /* THE PICTURE */
 function daDraw(scene, dt, now){
@@ -308322,6 +308337,11 @@ function daDraw(scene, dt, now){
     if(B.sparks && now - B.sparks < 500){ gl.enable(gl.BLEND); gl.depthMask(false); const t = (now - B.sparks)/500; for(let i = 0; i < 10; i++){ const a = i*0.63, rr2 = 8 + 60*t; put(lamp, mat(B.x + Math.cos(a)*rr2, B.y + Math.sin(a)*rr2, (B.k === 'drone' ? B.z : 30) + 40*t*(1 - t)*4*(i % 3)/2, 0, 3*(1 - t) + 1), 1, [0.6, 0.9, 1, 1 - t]); } gl.depthMask(true); gl.disable(gl.BLEND); } }
   /* the hackers' van: parked, or at six backing out onto the street and away north */
   { const Q = daHVanAt(vo), hv = daHVan(), mm = mat(Q.x, Q.y, 0, Q.yaw); put(hv.b, mm); put(hv.glow, mm, 1); }
+  /* THE SECURITY DRONES: on their docks (a pad on the roof), out on a job, the zap's blue arc */
+  for(const D of S.sec){ const mm = mat(D.x, D.y, D.z + 12, D.yaw, 1.4), lb = (now/180 | 0) % 2; put(daSecMesh(), mm); put(daSecGlow(), mm, 1, D.st === 'charge' ? [0.35, 0.35, 0.4, 1] : lb ? [1, 0.6, 0.6, 1] : [0.6, 0.7, 1, 1]); put(daDisc(), mat(D.d[0], D.d[1], D.d[2] - 4, 0, 34), 0, [0.32, 0.36, 0.4, 1]);
+    gl.enable(gl.BLEND); gl.depthMask(false); const c = Math.cos(D.yaw), s2 = Math.sin(D.yaw); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rm = mat(0, 0, 0, D.st === 'home' || D.st === 'charge' ? i : now/18 + i), x = Math.cos(a)*34*1.4, y = Math.sin(a)*34*1.4; for(const j of [0, 1, 4, 5, 10]) rm[j] *= 1.4; rm[12] = D.x + c*x - s2*y; rm[13] = D.y + s2*x + c*y; rm[14] = D.z + 12 + 11*1.4; put(daRotor(), rm); }
+    if(D.zap && now - D.zap.t < 350){ const t = (now - D.zap.t)/350; for(let i = 0; i <= 8; i++){ const u = i/8, j = (i % 2 ? 1 : -1)*6*(1 - t); put(lamp, mat(D.x + (D.zap.x - D.x)*u + j, D.y + (D.zap.y - D.y)*u - j, D.z + 4 + (D.zap.z - D.z - 4)*u, 0, 2.2), 1, [0.5, 0.75, 1, 1 - t]); } }
+    gl.depthMask(true); gl.disable(gl.BLEND); if(D.st !== 'home' && D.st !== 'charge' && !(S.mode === 'roll')) {} }
   /* HIM, his own build, out in the yard */
   if(S.mode === 'roll' && S.stage !== 'fin'){ gl.useProgram(KGV.prog); gl.uniform3f(KGV.u.F, ...sky); gl.uniform4f(KGV.u.N, 0.66 + 0.34*dawn, 0.66 + 0.32*dawn, 0.78 + 0.2*dawn, 1); gl.enable(gl.BLEND); gl.depthRange(0, 0.998);
     kgvBuild(scene, { x: me.x, y: me.y, z: me.z + 1, yaw: me.yaw, s: sz, key: 'mast', me: true, gr: 0, live: { loadout: SKIN, roll: 0, pitch: 0, steer: ((kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0))*0.4, wheelPhase: me.wp, moving: Math.abs(me.v) > 0.02, lidAng: 0 } }, E, V, innerWidth, innerHeight, k, now, I); gl.depthRange(0, 1); gl.useProgram(DAS.pr); }
@@ -308334,7 +308354,7 @@ function daFailCard(scene){
   document.body.appendChild(card); cardRetryDock(card); document.body.classList.add('slFailUp'); let gone = false;
   const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(!sc || !DAS.on) return; if(again){ daReset(DAS.st, sc.time.now); daHud(true); } else daOut(sc, false); };
   card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'mnAgain')) close(false); }); document.getElementById('mnAgain').onclick = () => close(true); }
-FAIL_SAY['dead-air'] = [["The station's off the air.", "The parts with a red ring are the ones to get to first."], ["Static on every radio in town.", "Lights for the drones, a bump for the bots."]];
+FAIL_SAY['dead-air'] = [["The station's off the air.", "The parts with a red ring are the ones to get to first."], ["Static on every radio in town.", "Send a drone, or roll out and bump them."]];
 function daOut(scene, won){ DAS.on = false; kgpShow(false); daHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!DAS.on && !CRS.on && !MN.on && !KGV.on) cv.style.display = 'none'; }, 480); } if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
   const ow = scene.ow; ow.vel = 0; DAS.stage = won ? 'thanks' : 'bye'; const now = scene.time.now, M = DAS.M; if(!M) return; if(won){ M.card = false; M.leave = null; M.t0 = now - M.walkMs - 400; } else { cineBars(false); M.leave = now; DAS.armed = false; } }
 /* ==================== DEAD AIR: OUT AT THE HUT ==================== */
