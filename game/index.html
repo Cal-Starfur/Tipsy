@@ -306544,7 +306544,7 @@ SEASON_HOOKS.tick.push(crTick); SEASON_HOOKS.people.push(crQueue); SEASON_HOOKS.
    and the course's own layout (MINE_COURSE): never random per frame */
 const MINE = { v: { cruise: 0.95, gas: 1.32, brake: 0.42, ease: 0.0011, slope: 0.0021 }, hop: { vz: 0.6, g: 0.0017 }, gauge: 32, fork: 230,
   W: 175, H: 250, caveW: 760, caveH: 820, step: 20, ring: 60, set: 300, lamp: 600, crash: 2100, fall: 1300, lever: 140, chunk: 1600, ahead: 5200, behind: 900,
-  cam: { back: 360, up: 165, look: 340, lookZ: 40, fov: 64, side: 70 }, tip: 1.14, rockR: 44, rockZ: 36,
+  cam: { back: 380, up: 240, look: 460, lookZ: -10, fov: 64, side: 70 },   // (up over him, looking down the line: the track just ahead shows past him, not behind him -- MN_HAZ) tip: 1.14, rockR: 44, rockZ: 36,
   rock: [0x5a4a3c, 0x4f4134, 0x63533f, 0x574536], floor: 0x40372f, tie: 0x6b4f33, rail: 0x8e949a, railTop: 0xc8ccd0, post: 0x75573a, cap: 0x86663f,
   glass: 0xffd27a, crystal: [0x7fd8ff, 0xb48cff, 0x8fffd0], water: 0x16324a, gold: 0xf2c14e, goldDk: 0xc7932c };
 /* THE COURSE: its pieces in order -- len, turn (radians over it), dz (rise over it), cave (a cavern round it), bridge (on a trestle, nothing
@@ -306606,6 +306606,7 @@ function mnTrack(){
   { const a0 = mnAt(T, 0, 0), a1 = mnAt(T, s, 0); T.lights.push({ x: a0.x - Math.cos(a0.th)*60, y: a0.y - Math.sin(a0.th)*60, z: a0.z + 170, s: 0, day: 1 }, { x: a1.x + Math.cos(a1.th)*40, y: a1.y + Math.sin(a1.th)*40, z: a1.z + 170, s, day: 1 }); }
   /* a lantern hung from the roof swinging over the line before each low beam: the warning (drawn live: mnDraw) */
   for(const b of beams){ const q = b.s - 300, a = mnAt(T, q, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.62, s: q, warn: 1 }); }
+  for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]){ const a = mnAt(T, q - 40, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.5, s: q - 40, warn: 1 }); }   // (the hazard itself lit: MN_HAZ)
   T.lights.sort((a, b) => a.s - b.s);
   return (MN.T = T); }
 /* THE LOW BEAMS (Sir, 2026-12-31: "down is duck into tipsy for low hanging objects"): a beam's underside, over the rail, between his closed lid
@@ -306677,7 +306678,8 @@ function mnChunk(T, c){
       if(A.a.cave > 0.5 && rr() < 0.55){ const v = rr()*1.6 - 0.8, h = 30 + rr()*90, z = wz(A) + h, L = 180 + rr()*200, Wd = 90 + rr()*110, P = fl(A, v, z), ca = Math.cos(A.a.th), sa = Math.sin(A.a.th);
         Mi.quad([P[0] - ca*L + sa*Wd, P[1] - sa*L - ca*Wd, z], [P[0] + ca*L + sa*Wd, P[1] + sa*L - ca*Wd, z], [P[0] + ca*L - sa*Wd, P[1] + sa*L + ca*Wd, z], [P[0] - ca*L - sa*Wd, P[1] - sa*L + ca*Wd, z], 0xffffff); } } }
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && !mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr);
-  mnCavernBack(T, G, Gl, s0, s1);   // (a pit's lips and foot, built with the chunk its start is in)
+  mnCavernBack(T, G, Gl, s0, s1);
+  for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1) mnPitLip(T, Gl, g);   // (a pit's lips and foot, built with the chunk its start is in)
   /* the track: ties a little out of true and of their own wood, two rails a lane, none over a gap; the ballast's stones round them */
   const lanes = s => mnAt(T, s, 0).w > 0.02 ? [1, -1] : [0];
   for(let s = Math.ceil(s0/40)*40; s < s1; s += 40) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln)) continue; const a = mnAt(T, s, ln), q = Math.floor(s/40), j = i => paveRoll(q, ln + 3 + i*5, 83), dl = (j(2) - 0.5)*10;
@@ -306766,6 +306768,11 @@ function mnCavernBack(T, G, Gl, s0, s1){ const M = MINE;
     if(q % 9 === 4){ const v = -(0.2 + 0.5*paveRoll(q, 1, 89))*W, zt = M.caveH*0.9, zb = zt - 220 - 160*paveRoll(q, 2, 89);   // (a chain off the roof, a hook at its end)
       for(let z = zb; z < zt; z += 14) G.box(o, -2.5, 2.5, v - 1.2, v + 1.2, z, z + 10, 0x4a4640);
       G.box(o, -7, 7, v - 2, v + 2, zb - 14, zb, 0x5a5650); } } }
+/* a pit's near lip: a caution band across its lane(s) just short of the edge, yellow and black, lit (the glow mesh), and a thinner one at the far lip */
+function mnPitLip(T, Gl, g){ const M = MINE, lns = g.ln === 0 ? [0] : [g.ln];
+  for(const ln of lns) for(const [sE, d, w] of [[g.s0, -1, 44], [g.s1, 1, 14]]){ const a = mnAt(T, sE + d*(w/2 + 2), ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th), hw = M.gauge + 30;
+    const P = (u, v) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + 1];
+    for(let v = -hw, i = 0; v < hw; v += 12, i++) Gl.quad(P(-w/2, v), P(w/2, v), P(w/2, Math.min(hw, v + 12)), P(-w/2, Math.min(hw, v + 12)), i % 2 ? 0x1c1c1c : 0xffc21e); } }
 /* A PIT'S SIDES (Sir, 2027-01-01: "the pitfalls need some help, they just look like black"): its walls in the rock's own bands, lit at the lip and
    going dark down, the rubble floor far below (mnPitEnds: its lips, broken rails, end walls and the crystals' glow at its foot) */
 const MN_PIT = { d: 420, bands: [[-14, -24, 0x8a7358], [-24, -70, 0x5a4a3a], [-70, -150, 0x46392d], [-150, -270, 0x342a22], [-270, -420, 0x241d18]] };
@@ -306791,7 +306798,11 @@ function mnPitEnds(T, G, Gl, g, rr){ const M = MINE, lv = g.ln === 0 ? [-1, 1] :
 /* the moving parts, built once each */
 function mnMesh(k, f){ return MN.meshes[k] || (MN.meshes[k] = (() => { const M = kgvMesh(); f(M, { x: 0, y: 0, z: 0, yaw: 0 }); return kgvBuf(M); })()); }
 /* the run's lights: the lanterns' glass and glow, its lamp */
-function mnRockMesh(M, o){ const rr = mulberry32(0x7c0c); for(let i = 0; i < 5; i++) M.ball(o, (rr() - 0.5)*44, (rr() - 0.5)*70, 12 + rr()*14, 18 + rr()*12, MINE.rock[i % 4] + 0x0a0a0a, 14 + rr()*10, 7); }
+function mnRockMesh(M, o){ const rr = mulberry32(0x7c0c); for(let i = 0; i < 5; i++) M.ball(o, (rr() - 0.5)*44, (rr() - 0.5)*70, 12 + rr()*14, 18 + rr()*12, MN_HAZ.rock[i % 4], 14 + rr()*10, 7); }
+/* THE HAZARDS SEEN COMING (Sir, 2027-01-01: "the rocks in the tracks and the pitfalls are almost impossible to see coming from the behind view"):
+   a rockfall in pale fresh-broken stone, a red lantern swinging over the line before every rock and pit (mnWarnDraw), their light on the ground
+   round them, and a pit's near lip in a glowing caution band across the rails (mnPitLip) */
+const MN_HAZ = { rock: [0xc9bca4, 0xb5a78e, 0xd6cab2, 0xa8997f], red: 0xff5a36, lead: 360 };
 /* THE RUN'S SOFT LIGHT AND MOVING BITS: meshes with an alpha at each corner (a glow fading to its rim, the lamp's beam fading out, the
    daylight's shafts fading in), drawn after everything solid, blended (mnFxDraw) */
 function mnVtx(M, p, c, al){ M.a.push(p[0], p[1], p[2], 1, 0, 0, (c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, al); }
@@ -306830,6 +306841,8 @@ function mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day){
   for(const q of P) if(q.k === 1){ const a = (now - q.t0)/q.life, r = q.r*(1 + a*2.4); put(ball, sc(q.x, q.y, q.z, r, r, r*0.7), 1, [0.36, 0.31, 0.26, 0.3*(1 - a)]); }
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   /* the lanterns' glow round their glass */
+  for(const q of T.rocks) if(q.s > S.s + 60 && q.s < S.s + 2600){ const a = mnAt(T, q.s, q.ln), f = 1 - (q.s - S.s)/2600; put(halo, mnFace(E, a.x, a.y, a.z + 30, 120), 2, [1, 0.42, 0.25, 0.26*f]); }
+  for(const g of T.gaps) if(g.s0 > S.s + 40 && g.s0 < S.s + 2600){ const a = mnAt(T, g.s0, g.ln), f = 1 - (g.s0 - S.s)/2600; put(halo, mnFace(E, a.x, a.y, a.z - 4, 70), 2, [1, 0.78, 0.2, 0.3*f]); }
   for(const [i, q] of Ls.entries()){ if(q.cool || q.day || q.warn) continue; const d = Math.hypot(q.x - E[0], q.y - E[1], q.z - E[2]), f = Math.max(0, 1 - d/3200); if(f <= 0) continue; put(halo, mnFace(E, q.x, q.y, q.z, 100), 2, [1, 0.72, 0.38, (0.42 + 0.04*Math.sin(now/90 + i*1.7))*f]); }
   /* the daylight at each mouth: its glow, its shafts in along the walls */
   { const a1 = mnAt(T, T.len, 0), a0 = mnAt(T, 0, 0), sh = mnMesh('shaft', mnShaftMesh);
@@ -306854,10 +306867,11 @@ function mnLowBeamMesh(T, i){ return mnMesh('lowbeam' + i, (G, o) => { const M =
 function mnWarnDraw(T, S, now, put, mat){ const gb = mnMesh('glass', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MINE.glass)), ch = mnMesh('chain', (Mm, o) => Mm.box(o, -1.2, 1.2, -1.2, 1.2, 0, 1, 0x2e2a26)), fr = mnMesh('warnFrame2', (Mm, o) => { const K = 0x2e2a26; Mm.box(o, -11, 11, -11, 11, 20, 25, K); Mm.box(o, -11, 11, -11, 11, -24, -18, K); Mm.cyl(o, 0, 0, 24, 34, 14, 3, 4, K);
     for(const u of [-9.5, 9.5]) for(const v of [-9.5, 9.5]) Mm.box(o, u - 1.3, u + 1.3, v - 1.3, v + 1.3, -18, 20, K);   // (its four corner posts, as the wall lanterns have: Sir, 2026-12-31, "this lantern has lost detail as it gets close")
     for(const z of [-2, 4]) for(const sd of [-1, 1]){ Mm.box(o, -9.5, 9.5, sd*9.5 - 0.8, sd*9.5 + 0.8, z - 0.8, z + 0.8, K); Mm.box(o, sd*9.5 - 0.8, sd*9.5 + 0.8, -9.5, 9.5, z - 0.8, z + 0.8, K); } });   // (and its bands round the glass)
-  T.beams.forEach((B, i) => { const q = B.s - 300; if(q < S.s - 500 || q > S.s + 3000) return; const a = mnAt(T, q, 0), top = a.z + MINE.H*0.95, L = MINE.H*0.2, sw = 0.4*Math.sin(now/340 + i), ux = -Math.sin(a.th), uy = Math.cos(a.th), off = -mnHalf(T, q)*0.5;   // (hung high and off to one side of the line: the eye never goes through it)
+  const gR = mnMesh('glassR', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MN_HAZ.red)), HZ = T.hz || (T.hz = [...T.beams.map(B => ({ s: B.s, r: 0 })), ...T.rocks.map(r => ({ s: r.s, r: 1 })), ...T.gaps.filter((g, i, A) => A.findIndex(h => h.s0 === g.s0) === i).map(g => ({ s: g.s0, r: 1 }))]);
+  HZ.forEach((B, i) => { const q = B.s - (B.r ? MN_HAZ.lead : 300); if(q < S.s - 500 || q > S.s + 3000) return; const a = mnAt(T, q, 0), top = a.z + MINE.H*0.95, L = MINE.H*0.2, sw = 0.4*Math.sin(now/340 + i), ux = -Math.sin(a.th), uy = Math.cos(a.th), off = -mnHalf(T, q)*0.5;   // (hung high and off to one side of the line: the eye never goes through it)
     const x = a.x + ux*(off + Math.sin(sw)*L), y = a.y + uy*(off + Math.sin(sw)*L), z = top - Math.cos(sw)*L;
     put(ch, [1, 0, 0, 0, 0, 1, 0, 0, ux*Math.sin(sw)*L*-1, uy*Math.sin(sw)*L*-1, Math.cos(sw)*L, 0, x, y, z + 34, 1].map((v, k) => k >= 8 && k < 11 ? v*(L - 34)/L : v), 0);
-    put(fr, mat(x, y, z, a.th, sw), 0); put(gb, mat(x, y, z, a.th, sw), 1); }); }
+    put(fr, mat(x, y, z, a.th, sw), 0); put(B.r ? gR : gb, mat(x, y, z, a.th, sw), 1); }); }
 /* THE MINER (Sir, 2026-12-31: "i want the miner to be a robot miner he has a cart that broke down so thats attached to tipsey as well"; "he ducks
    down and closes the lid when needed"): a little mine-yellow robot riding in Tipsey's hollow, his hands on its rim, a battery pack on his back,
    a steel head under a yellow helmet with its lamp. Drawn in Tipsey's own frame from inside his cavity (drawBotBody's hollow, which hands in its
