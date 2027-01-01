@@ -221591,10 +221591,29 @@ Object.assign(SEC_CAST_DRAW, {
     for(const [d, c] of [[-0.03, P[1]], [0.02, P[0]]]){ secBlob(x, [T(0.1 + d, 0.44), T(0.06 + d, 0.74), T(0.11 + d, 0.76), T(0.16 + d, 0.46)], c); secBlob(x, [T(0.11 + d, 0.5), T(0.09 + d, 0.7), T(0.12 + d, 0.7), T(0.14 + d, 0.5)], P[4]); secBlob(x, [T(0.06 + d, 0.72), T(0.11 + d, 0.77), T(0.09 + d, 0.7)], P[5]); }   // the tall ears up, black tipped
     secEll(x, ...T(0.22, 0.38), s*0.03, s*0.025, P[2]); secEll(x, ...T(0.24, 0.39), s*0.01, s*0.008, P[4]); secEye1(x, ...T(0.18, 0.42), s*0.015, o, '#2a1a10'); }
 });
+/* (the lakes' mallard, Sir, 2027-01-01: "I know when we made lakes we put ducks in them so maybe they deserve a flying pass too": sat on the water, or
+   'run' on the wing -- neck out, the wings beating, the blue speculum; o.male the drake's green head and white collar, else the hen's brown; the
+   lakes' own colours (mtDrawDuck's)) */
+Object.assign(SEC_CAST_SIZE, { duck: 0.5 });
+SEC_CAST_DRAW.duck = function(x, cx, cy, s, o){ const m = !!o.male, P = secPal(o, m ? ['#b9b4aa', '#9c968c', '#6e4a34', '#2f6b3e', '#e0a030', '#f4f2ea', '#3a5aa8', '#e8842a'] : ['#8a6a48', '#705638', '#7a5c3e', '#7e6044', '#d8902a', '#a88a68', '#3a5aa8', '#e8842a']), f = o.f || 1, T = secT(cx, cy, s, f);
+  if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*2.2), y = 0.4;
+    secBlob(x, [T(-0.08, y + 0.02), T(0.0, y + 0.03 + fl*0.32), T(0.12, y + 0.02 + fl*0.36), T(0.06, y)], P[1]);           // the far wing
+    secBlob(x, [T(-0.26, y), T(-0.16, y + 0.05), T(0.1, y + 0.05), T(0.18, y + 0.01), T(0.1, y - 0.05), T(-0.18, y - 0.03)], P[0]);   // the body
+    secBlob(x, [T(0.04, y - 0.01), T(0.16, y + 0.0), T(0.12, y - 0.05), T(0.0, y - 0.05)], P[2]);                            // the breast
+    secBlob(x, [T(-0.3, y + 0.01), T(-0.22, y + 0.04), T(-0.22, y - 0.02)], P[1]); secEll(x, ...T(-0.2, y - 0.04), s*0.02, s*0.012, P[7]);   // the tail; the feet tucked
+    secBlob(x, [T(0.14, y + 0.02), T(0.22, y + 0.06), T(0.26, y + 0.04), T(0.18, y - 0.01)], P[3]); secEll(x, ...T(0.27, y + 0.05), s*0.042, s*0.036, P[3]);   // the neck out, the head
+    if(m) secBlob(x, [T(0.17, y + 0.0), T(0.2, y + 0.045), T(0.22, y + 0.035), T(0.19, y - 0.01)], P[5]);                    // the drake's collar
+    secBlob(x, [T(0.3, y + 0.055), T(0.37, y + 0.045), T(0.37, y + 0.035), T(0.3, y + 0.03)], P[4]); secEye1(x, ...T(0.28, y + 0.065), s*0.009, o, '#1a1414');
+    secBlob(x, [T(-0.06, y + 0.02), T(0.0, y + 0.02 - fl*0.32), T(0.12, y + 0.01 - fl*0.36), T(0.06, y + 0.01)], P[1]);     // the near wing
+    secBlob(x, [T(0.0, y + 0.02 - fl*0.1), T(0.02, y + 0.02 - fl*0.2), T(0.08, y + 0.015 - fl*0.2), T(0.06, y + 0.015 - fl*0.1)], P[6]); return; }   // its blue speculum
+  secBlob(x, [T(-0.26, 0.06), T(-0.32, 0.14), T(-0.2, 0.12), T(0.06, 0.16), T(0.18, 0.1), T(0.14, 0.02), T(-0.2, 0.02)], P[0]);   // on the water: the hull
+  secBlob(x, [T(-0.2, 0.08), T(0.0, 0.13), T(0.1, 0.1), T(-0.1, 0.06)], P[1]); secBlob(x, [T(0.06, 0.04), T(0.18, 0.08), T(0.16, 0.02)], P[2]);
+  secBlob(x, [T(0.1, 0.1), T(0.14, 0.24), T(0.2, 0.24), T(0.18, 0.1)], P[3]); secEll(x, ...T(0.18, 0.27), s*0.045, s*0.04, P[3]); if(m) secBlob(x, [T(0.11, 0.14), T(0.19, 0.15), T(0.19, 0.13), T(0.11, 0.12)], P[5]);
+  secBlob(x, [T(0.21, 0.275), T(0.29, 0.265), T(0.29, 0.25), T(0.21, 0.255)], P[4]); secEye1(x, ...T(0.19, 0.285), s*0.009, o, '#1a1414'); };
 Object.assign(SEC_CAST_SIZE, { gull: 0.62, sealion: 1.3, otter: 0.85, crab: 0.42, gopher: 0.5, goose: 0.85, owl: 0.62 });
 Object.assign(SEC_CAST_DRAW, {
   gull(x, cx, cy, s, o){ const P = secPal(o, ['#f7f6f2', '#b9c2c8', '#33383d', '#e8b13c', '#d04a3a', '#dba98c', '#cfd4d8'])   /* (the town's gull, drawSeagull's RH_D colours) */, f = o.f || 1, T = secT(cx, cy, s, f);
-    if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*1.6), y = 0.55 + Math.sin(ph*1.6 + 1)*0.03;
+    if(o.pose === 'run'){ const ph = o.ph || 0, fl = o.glide != null ? o.glide : Math.sin(ph*1.6), y = 0.55 + (o.glide != null ? 0 : Math.sin(ph*1.6 + 1)*0.03);   // (o.glide: the wings held out, this far up -- soaring)
       secBlob(x, [T(-0.16, y + 0.02), T(-0.02, y + 0.02 + fl*0.34), T(0.14, y + 0.03 + fl*0.42), T(0.08, y + 0.03)], P[1]);   // the far wing
       secBlob(x, [T(-0.3, y + 0.02), T(-0.22, y + 0.06), T(0.1, y + 0.07), T(0.22, y + 0.04), T(0.2, y - 0.03), T(-0.06, y - 0.05), T(-0.28, y - 0.02)], P[0]);   // the body
       secBlob(x, [T(-0.34, y + 0.02), T(-0.26, y + 0.05), T(-0.24, y - 0.02)], P[0]);                                    // the tail
@@ -221692,7 +221711,7 @@ Object.assign(SEC_CAST_DRAW, {
     secEyes(x, ...T(0, 0.55), s*0.05, s*0.026, o, '#f2c02a');
     if(o.lit) for(const sd of [-1, 1]) secEll(x, ...T(sd*0.05, 0.55), s*0.012, s*0.012, '#111'); }
 });
-for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl', 'rat', 'pigeon', 'squirrel', 'skunk', 'jackrabbit']){ const f0 = SEC_CAST_DRAW[k];
+for(const k of ['raccoon', 'possum', 'coyote', 'cat', 'deer', 'gull', 'sealion', 'otter', 'crab', 'gopher', 'goose', 'owl', 'rat', 'pigeon', 'squirrel', 'skunk', 'jackrabbit', 'duck']){ const f0 = SEC_CAST_DRAW[k];
   SEC_CAST_DRAW[k] = (x, cx, cy, s, o) => { const was = SEC_SHADE.on, mn = SEC_SHADE.min, bg = SEC_SHADE.big; SEC_SHADE.on = !o.dark; SEC_SHADE.min = Math.max(3, s*0.07); SEC_SHADE.big = s*0.16;
     try { f0(x, cx, cy, s, o); } finally { SEC_SHADE.on = was; SEC_SHADE.min = mn; SEC_SHADE.big = bg; } }; }
 function secGaitOff(off){ if(SEC_GAIT.mode === 'gallop') return off; const q = Math.round((((off % 1) + 1) % 1)*4) % 4; return q === 1 || q === 2 ? 0.5 : 0; }
@@ -239308,6 +239327,8 @@ class WorldScene extends Phaser.Scene {
         }
       }
     }
+    /* gulls soaring over the harbour's water (GULLS ON THE WING) */
+    { const F = hg.fingers, mx = F.reduce((q, f) => q + f.x0, 0)/F.length, my = F.reduce((q, f) => q + f.y1, 0)/F.length + 260; if(near(mx, my, 900)) gullsSoaring(this, vq, mx, my, 4, 700, 300, 17); }
     /* gulls on a few of the outer piles */
     for(const f of hg.fingers){
       if(f.k % 3) continue;
@@ -242469,6 +242490,7 @@ class WorldScene extends Phaser.Scene {
             const x = Bh.x, y = Bh.y, fc = Bh.facing;
             Q(x + y, (g) => this.bcDraw(g, "pier|bench|" + Math.round(x) + "," + Math.round(y) + "|" + fc, x, y, gg => drawPierBench(this, gg, Wr, x, y, 0, { facing:fc })));
           }
+          if(Math.abs(A.cx - this.camX) + Math.abs(A.cy - this.camY) < 4200) gullsSoaring(this, blockVQ, A.cx, A.cy, 3, 520, 280, 29);   // (GULLS ON THE WING: over the pier's head)
           for(const G of _pf.gulls){
             const x = G.x, y = G.y;
             Q(x + y + 2 + (y > A.pierY ? RH_D.railPost + 2 : 0), (g, t2) => drawSeagull(this, g, Wr, x, y, RH_D.railH + 10, t2, {}));   // (on the near rail: after its span, keyed at its near end)
@@ -308052,11 +308074,32 @@ function mtDrawHeron(S, g, h, t){
   g.lineStyle(1.3*K, 0x2a2e33, 1); g.lineBetween(hd.x - 3*K, hd.y - 1*K, hd.x - 8*K, hd.y - 4*K);   // (its black plume)
   const bk = P(30 + 14*dip, 74 - 52*dip); g.lineStyle(2*K, 0xd8b24a, 1); g.lineBetween(hd.x, hd.y, bk.x, bk.y);
 }
+/* DUCKS ON THE WING (Sir, 2027-01-01: "I know when we made lakes we put ducks in them so maybe they deserve a flying pass too"): a lake's group goes
+   up together -- now and then of itself (MT_DUCK_FLY.every, each group its own time), or at once when Tipsey comes to the shore within near of one of
+   them -- and flies one lap round over the water, wider than its swim and up (H), the wings beating (SEC_CAST_DRAW.duck 'run' through secWorld),
+   then drops back onto its own swim line where it would have been: an extra lap (its angle on by one turn over the flight), so it lands in
+   place. S._duckUp: each group's take-off time */
+const MT_DUCK_FLY = { every: 75000, dur: 7000, near: 240, H: 110, wide: 0.6 };
+function mtDuckGroupUp(S, b, t){
+  const key = b.cx + ',' + b.cy, M = S._duckUp || (S._duckUp = new Map()), per = MT_DUCK_FLY.every, off = (Math.abs(Math.round(b.cx*7 + b.cy*13)) % per);
+  let t0 = M.get(key); if(t0 != null && t - t0 > MT_DUCK_FLY.dur) { M.delete(key); t0 = null; }
+  if(t0 == null){ const q = mtDuckAt(b, t); if(Math.hypot((S.botX || 0) - q.x, (S.botY || 0) - q.y) < MT_DUCK_FLY.near){ t0 = t; M.set(key, t0); } }
+  if(t0 == null){ const c = (t + off) % per; if(c < MT_DUCK_FLY.dur) t0 = t - c; }
+  return t0 == null ? null : (t - t0)/MT_DUCK_FLY.dur;
+}
+function mtDuckFlyAt(d, t, u){ const e = u - Math.sin(u*Math.PI*2)/(Math.PI*2), sc = 1 + MT_DUCK_FLY.wide*Math.sin(Math.PI*u), a = d.ph + d.dir*MT_WILD.duckV*t/Math.max(d.rx, d.ry) + d.dir*e*Math.PI*2, c = Math.cos(d.rot), s = Math.sin(d.rot);
+  const ex = Math.cos(a)*d.rx*sc + d.jx, ey = Math.sin(a)*d.ry*sc + d.jy; return { x: d.cx + ex*c - ey*s, y: d.cy + ex*s + ey*c, z: MT_DUCK_FLY.H*Math.sin(Math.PI*u) }; }
 function mtBirdQueue(S, vq){
   const t = S.time.now, B = S.camBox();
   for(const b of mtBirds()){
     const q = b.k === 'duck' ? mtDuckAt(b, t) : b;
     if(q.x < B.x0 - 200 || q.x > B.x1 + 200 || q.y < B.y0 - 200 || q.y > B.y1 + 200) continue;
+    const u = b.k === 'duck' ? mtDuckGroupUp(S, b, t) : null;
+    if(u != null){ const p = mtDuckFlyAt(b, t, u), p2 = mtDuckFlyAt(b, t + 80, Math.min(1, u + 80/MT_DUCK_FLY.dur));
+      vq.push({ depth: p.x + p.y + p.z*2, fn: (g) => { const P = S.W(p.x, p.y, p.z), P2 = S.W(p2.x, p2.y, p2.z);
+        if(p.z < 40) S.quadOn(g, Array.from({ length: 12 }, (_, i) => { const a = i/12*Math.PI*2; return S.W(p.x + Math.cos(a)*18, p.y + Math.sin(a)*12, 0.3); }), 0xffffff, 0.4*(1 - p.z/40));   // (the splash going up and coming down)
+        secWorld(S, g, 'duck', P, 44*S.K, P2.x - P.x >= 0 ? 1 : -1, { pose: 'run', ph: t*0.02 + b.ph*5, male: b.male }); } });
+      continue; }
     if(b.k === 'duck') vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawDuck(S, g, q.x, q.y, q.th, b.male, t) });
     else vq.push({ depth: q.x + q.y, fn: (g, tt) => mtDrawHeron(S, g, b, t) });
   }
@@ -310118,6 +310161,19 @@ function drawPierBench(scn, g, W, cx, cy, face, o) {
    way and they do not all bob in unison.
    ======================================================================= */
 
+/* GULLS ON THE WING (Sir, 2027-01-01: "Let's get the sea gulls flying too"): a perched gull goes up as Tipsey comes by (drawSeagull; near: how
+   close, loop: ms round, R: the loop's radius, H: how high it climbs), and a few soar over the harbour and the pier all day (gullsSoaring: each
+   its own circle at its own height and pace, the wings held out, now and then a few beats; side on the way it flies). High over the water:
+   queued by their ground point raised by their height */
+const GULL_FLY = { near: 170, loop: 9000, R: 260, H: 240 };
+function gullsSoaring(scn, vq, cx, cy, n, R0, z0, seed){
+  for(let i = 0; i < n; i++){ const r = mulberry32((seed*31 + i*977) >>> 0), R = R0*(0.55 + r()*0.6), w = (0.00012 + r()*0.00008)*(r() < 0.5 ? -1 : 1), a0 = r()*Math.PI*2, z = z0 + r()*160, ph = r()*9, ox = (r() - 0.5)*R0, oy = (r() - 0.5)*R0;
+    const at = t => { const a = a0 + t*w; return [cx + ox + Math.cos(a)*R, cy + oy + Math.sin(a)*R, z + Math.sin(t*0.0007 + ph)*18]; };
+    const [x, y] = at(scn.time.now);
+    vq.push({ depth: x + y + z*2, fn: (g, t2) => { const tt = t2 || scn.time.now, q = at(tt), q2 = at(tt + 60), P = scn.W(q[0], q[1], q[2]), P2 = scn.W(q2[0], q2[1], q2[2]);
+      const beat = Math.sin(tt*0.0004 + ph) > 0.82;   // (now and then a few beats, then the glide again)
+      secWorld(scn, g, 'gull', P, RH_D.gullSize*1.5*scn.K, P2.x - P.x >= 0 ? 1 : -1, beat ? { pose: 'run', ph: tt*0.012 + ph } : { pose: 'run', glide: 0.16 + Math.sin(tt*0.0015 + ph)*0.08 }); } }); }
+}
 function drawSeagull(scn, g, W, cx, cy, z, t, o) {
   const d = Object.assign({}, RH_D, o || {});
   const K = scn.K, S = d.gullSize;
@@ -310128,6 +310184,19 @@ function drawSeagull(scn, g, W, cx, cy, z, t, o) {
   /* slow head turn, plus the smallest body bob -- alive, not animated */
   const turn = Math.sin(t * 0.0006 + phase) * 0.5;
   const bob = Math.sin(t * 0.0011 + phase) * S * 0.03;
+  /* UP OFF ITS PERCH (Sir, 2027-01-01: "Let's get the sea gulls flying too"): Tipsey rolling within GULL_FLY.near of it puts it up -- a climb
+     on beating wings round one wide loop out over the water and back down to the same post; while he is still by, round again. The loop starts
+     and ends at the perch (its middle set back from it), so it lands where it left. scn._gullUp: each perch's take-off time, by where it is */
+  const up = scn._gullUp || (scn._gullUp = new Map()), pk = Math.round(cx) + ',' + Math.round(cy), near = Math.hypot((scn.botX || 0) - cx, (scn.botY || 0) - cy) < GULL_FLY.near;
+  let t0 = up.get(pk);
+  if(t0 == null && near){ t0 = t; up.set(pk, t0); }
+  if(t0 != null){ const L = GULL_FLY.loop, k = (t - t0)/L;
+    if(k >= 1){ if(near){ t0 += L*Math.floor(k); up.set(pk, t0); } else { up.delete(pk); t0 = null; } } }
+  if(t0 != null){ const L = GULL_FLY.loop, u = ((t - t0) % L)/L, R = GULL_FLY.R, a0 = rng()*Math.PI*2, ccx = cx - Math.cos(a0)*R, ccy = cy - Math.sin(a0)*R, a = a0 + u*Math.PI*2;
+    const x = ccx + Math.cos(a)*R, y = ccy + Math.sin(a)*R, h = z + GULL_FLY.H*Math.sin(Math.PI*u), v = W(x - Math.sin(a)*10, y + Math.cos(a)*10, h), p = W(x, y, h);
+    const climb = u < 0.22 || u > 0.9;   // (beating up off the post and into the landing; gliding round between)
+    secWorld(scn, g, 'gull', p, S * 1.5 * K, v.x - p.x >= 0 ? 1 : -1, climb ? { pose: 'run', ph: t*0.012 + phase } : { pose: 'run', glide: 0.18 + Math.sin(t*0.002 + phase)*0.06 });
+    return; }
   /* (the feeds' gull, SEC_CAST_DRAW.gull, in the town through secWorld -- Sir, 2027-01-01: "Let's make the towns pigeons and gulls built like
      these": its rounded parts, the grey mantle and black tips, the yellow bill's red spot; side on, the way it was facing; the body's bob) */
   secWorld(scn, g, 'gull', W(cx, cy, z + bob), S * 1.5 * K, dir, {});
