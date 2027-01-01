@@ -192807,13 +192807,20 @@ marinaParkingInteriorEntry(),
   /* ITS COLLISION (wk7: it was an undeclared block, solid whole): world units, in the lot's own frame (a along the street, b 0 on the
      pavement and negative into the lot), NOT mirrored -- the hall is drawn mirrored (a -> 2392 - a, its a 0 the lot's far end), so
      its 460 x 2392 stands at a 1337.4..1656 here. The hall is solid with a doorway notch 30 deep (the room's own front wall,
-     HALL_IN: he drives up to the glass where the room takes him); the market yard is solid to its edge, as it was (the fleet's
-     F5 bay in its corner answers first, fleetBaySolidAt) */
+     HALL_IN: he drives up to the glass where the room takes him); the market yard is open, its stalls and rail solid (the fleet's
+     F5 bay in its corner, when it is built, answers first, fleetBaySolidAt) */
   vol: (() => {
     const SC = 0.6923, MW = 2392, R = volRect;
     const hA0 = HALL_BODY[0]*SC, hA1 = HALL_BODY[1]*SC, hB0 = 0, hB1 = HALL_BODY[2]*SC, DM = (MW - 230)*SC, DHW = 55*SC, DN = -30;
     return { foot: [[hA0,hB0],[DM-DHW,hB0],[DM-DHW,DN],[DM+DHW,DN],[DM+DHW,hB0],[hA1,hB0],[hA1,hB1],[hA0,hB1]], h: 300,                       // (heights are in the entry's units, x its zs 1.5: the hall 360 + its vault)
-      solids: [{ poly: R(470*SC, 2380*SC, -2380*SC, -10*SC), h: 150 }] };   // (to what stands on it as drawn)
+      /* THE YARD IS OPEN (Sir, 2027-01-01: "Why is tipsy xray here?"): it was one mass, 150 tall and not turned over with the hall, so he
+         was x-rayed anywhere in it. What stands in it is solid, each where it is drawn (`at`: the drawing's a, turned over, and its heights at the drawing's scale): the two rows'
+         stalls (the canopy on its posts, the table before it), the front rail either side of its gate, the gate's posts. The side and back rails are LM_DRESS's */
+      solids: (() => { const at = (name, u0, u1, b0, b1, h, prop) => ({ name, h: h*SC, prop, poly: R((MW - u1)*SC, (MW - u0)*SC, b0*SC, b1*SC) }), L = [];
+        for(const ra of [700, 1560]) for(let k = 0; k < 8; k++){ const rb = -180 - k*270; L.push(at('stall canopy', ra - 132, ra + 132, rb - 74, rb + 6, 137), at('stall table', ra - 120, ra + 120, rb + 6, rb + 88, 84)); }
+        for(const [u0, u1] of [[470, 980], [1220, 2380]]) L.push(Object.assign(at('yard rail', u0, u1, 1, 11, 112, true), { thru: true }));
+        for(const u of [980, 1220]) L.push(at('gate post', u - 30, u + 30, -24, 36, 190, true));
+        return L; })() };
   })(),
   /* THE HALL IS A WALK-IN (wk7, HALL_IN): its great door, 110 across on the gable's middle, a live sliding pair set 8 back of the
      front (a, b in the lot's frame, world units -- the live pair is drawn unmirrored, the hl queue's frame; z in the entry's);
@@ -297791,8 +297798,9 @@ function lmDressSolid(x, y, R){ for(const E of LM_DRESS){ const B = E.bb; if(x <
 /* someone stood talking, looking or carrying their shopping */
 const lmFolk = (seed, x, y, th, o) => { const L = edLook(seed, o || { type: seed & 1 ? 'woman' : 'man' }), ph = seed % 97; return { x, y, th, z: 0, look: L, act: t => ({ headTurn: 0.3*Math.sin(t/2300 + ph), waist: 0.02*Math.sin(t/900 + ph) }) }; };
 /* Lagoon Market: shoppers between the stalls, tables and trees down the street side, its rail carried round that side too, lights strung over the aisle */
-ED_BUILD['lm-market'] = (k, E) => { const X = 11770, TL = 0x2f7f86, rail = (x0, y0, x1, y1) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0)/216); for(let i = 0; i < n; i++){ const at = u => [x0 + (x1 - x0)*(i + u)/n, y0 + (y1 - y0)*(i + u)/n], a = at(0), b = at(1); k.put((a[0] + b[0])/2, (a[1] + b[1])/2, 130, 100, (s, g) => { for(const z of [40, 104]) edLn(s, g, [a[0], a[1], z*0.69], [b[0], b[1], z*0.69], 4, TL); for(let j = 0; j < 4; j++){ const p = at(j/4); edLn(s, g, [p[0], p[1], 0], [p[0], p[1], 78], 4.6, TL); const c = s.W(p[0], p[1], 80); g.fillStyle(_pmix(TL, 0xffffff, 0.15), 1); g.fillCircle(c.x, c.y, 4*s.K); } }); } k.box(Math.min(x0, x1) - 5, Math.max(x0, x1) + 5, Math.min(y0, y1), Math.max(y0, y1)); };
-  rail(X, 25780, X, 26480); rail(X, 26760, X, 27400);
+ED_BUILD['lm-market'] = (k, E) => { const X = 11770, TL = 0x2f7f86, rail = (x0, y0, x1, y1) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0)/216); for(let i = 0; i < n; i++){ const at = u => [x0 + (x1 - x0)*(i + u)/n, y0 + (y1 - y0)*(i + u)/n], a = at(0), b = at(1); k.put((a[0] + b[0])/2, (a[1] + b[1])/2, 130, 100, (s, g) => { for(const z of [40, 104]) edLn(s, g, [a[0], a[1], z*1.04], [b[0], b[1], z*1.04], 4, TL); for(let j = 0; j < 4; j++){ const p = at(j/4); edLn(s, g, [p[0], p[1], 0], [p[0], p[1], 116], 4.6, TL); const c = s.W(p[0], p[1], 120); g.fillStyle(_pmix(TL, 0xffffff, 0.15), 1); g.fillCircle(c.x, c.y, 4*s.K); } }); } k.box(Math.min(x0, x1) - 5, Math.max(x0, x1) + 5, Math.min(y0, y1), Math.max(y0, y1)); };
+  rail(10452, 25776, X, 25776);   // (the back, from the hall's corner to the street side's: Sir, 2027-01-01, "Missing the fence in the back?")
+  rail(X, 25776, X, 26480); rail(X, 26760, X, 27400);
   eoTrees(k, [[11670, 25890, null, 0.85], [11670, 26400, 'olive', 0.85], [11670, 26850, null, 0.85], [11670, 27290, 'olive', 0.85]], 0x3a11);
   fdTable(k, 11600, 26110, 0); fdTable(k, 11450, 26330, 1); fdTable(k, 11600, 27060, 2);
   eoLamps(k, [[11460, 25830], [11700, 26540], [11700, 26700], [10960, 25830]]);
