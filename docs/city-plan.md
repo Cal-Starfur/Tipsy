@@ -150,7 +150,10 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Fire, police and post still without a place** (looked at on the ground, 2027-01-01): what is free on the other planned frontages is a home's front yard, a side away
     from the eye, or a shop's alley. Fire: Little Harbor, Market, Meridian, Old Town, Palm Gardens, Scooter Row, Sunset, the Bluffs, University, Warehouse. Police: Market,
     Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs. Post: all but Meridian. They want a site of their own or a shop's place given up.
-  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
+  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill: the Plant Nursery), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
+  - **Sugar Hill's mid-rise, no block free** (looked at 2027-01-01, counting the houses then being fitted to odd lots): block 225 went to the fairgrounds, and every other
+    Sugar Hill block has homes, shops, a park, a race or an edge site on it. The only bare one, `plb46510,9062`, is held for the school. It waits on where the school goes, or on
+    one house given up: `plb45388,13434` (a Bridgetown Chattel House and its garage) is the roomiest of the one-house blocks.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
