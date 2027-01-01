@@ -116,6 +116,22 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     **Bramley Garage** `plb79972,10964` (417, parking garage): brick, over a row of shops.
   - **Copperline Lofts** `plb104474,5018` (mid-rise), with Cinnabar House behind it. **Harrier Terrace** `plb105411,12814` (mid-rise), with Ashlar House beside it.
   - **Not built: the fifth tallest**, block `plb93138,3520` (652): a charge depot for lease (Scooter Row Charging 2) stands on its south-east corner.
+- **The civic blocks, built** (2027-01-01, the section THE CIVIC BLOCKS, straight below DOWNTOWN: `CB_SITES`, added to `CV_SITES`; outside only, doors shut, the rooms
+  seen through the glass, people about by day, windows and lamps lit at night): the first of what the map still had planned on ordinary blocks.
+  - **Tollgate Market** `plb40343,70612` (market hall, Market): a brick arcade with a trader behind each arch, a glazed clerestory under a zinc roof, the clock over the
+    way in, a square of stalls and a fountain before it.
+  - **Bellwether College** (campus, University): the quad and its bell tower on `plb14032,41719`; **Hawthorn Library**, the Linnet Science Centre and the students'
+    union on `plb13927,37858`.
+  - **Saddlers Yard** `plb78296,21686` (mid-rise, Old Town): flats over shops, an iron arch, the garden court, the workshops behind.
+    **Cablehouse Court** `plb16003,68699` (apartments, Meridian): white balconied flats round a pool court.
+  - **Sugar Hill Fire Station** `plb37283,13582`, **University Police Station** `plb11098,45061` (both whole blocks: the houses' `keep` holds their gardens off),
+    **Meridian Post Office**, a plot (12289,67226) among `plb12173,66780`'s shops.
+  - **Still to build, free**: campus `plb9104,41458`, `plb11376,42478`, `plb13802,44448`, `plb16939,42371`; dorms `plb8322,37217`, `plb16315,45041`, `plb16902,39316`;
+    apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`, `plb6390,63818`; mid-rises
+    `plb55852,38047`, `plb74997,44292`, `plb34946,70620`, `plb64633,59966`, `plb76835,68608`, `plb56861,18602`, `plb25204,46251`, `plb10946,30095`,
+    `plb3460,64268`, `plb7321,71255`; the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`). To look at on the ground first (something
+    small stands at their edge): `plb50583,67952`, `plb96658,70372`, `plb92088,35376`, `plb97221,35004`.
+  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill).
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
