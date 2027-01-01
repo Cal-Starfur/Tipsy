@@ -23909,8 +23909,8 @@ function hoodShopYardSolidAt(grid, x, y, R){
    A step across a walk-in's doorway (an entry's `fsteps`: lab a0..a1 along the frontage, b0..b1 out onto the pavement, z its top, in draw()'s
    own frame -- the box draw() stands there) was open: he drove through it flat. Placed once per grid (hoodShopWorld, as the posts are), filed by
    cell. Till he has Kerb Climb (kerbClimbHas, the side mission's record) it is solid (hoodShopStepSolidAt, in solidAt) -- the road kerbs never
-   are; with it, still solid till he presses the street cluster's kerb climb button as he meets it (KERB CLIMB BY THE BUTTON: kerbClimbPress,
-   Sir 2026-12-31), then he rides up onto it and down (hoodShopStepZAt -> ow.stepZ, kerbStepTick, in botZ's stack). */
+   are; with it, still solid till he holds the street cluster's kerb climb button as he meets it (KERB CLIMB BY HOLDING: kerbClimbOpen,
+   Sir 2027-01-01; a flight of treads held tread by tread), then he rides up onto it and down (hoodShopStepZAt -> ow.stepZ, kerbStepTick, in botZ's stack). */
 let _hstGrid = null, _hoodSteps = null;
 function hoodShopStepsOf(grid){
   if(_hstGrid === grid && _hoodSteps) return _hoodSteps;
@@ -23951,8 +23951,7 @@ function hoodShopStepsNear(grid, x, y, R){
 }
 /* solid to him till he has Kerb Climb (or a story under way takes him in there: kerbStepOpen) */
 function hoodShopStepSolidAt(grid, x, y, R){
-  const has = kerbClimbHas();
-  for(const r of hoodShopStepsNear(grid, x, y, R)){ if(!kerbStepOpen(r.lib)) return r; if(has && !kerbClimbOpen(r.h)) return r; }   // (with the skill: up it by the button -- KERB CLIMB BY THE BUTTON, kerbClimbOpen)
+  for(const r of hoodShopStepsNear(grid, x, y, R)){ if(!kerbStepOpen(r.lib)) return r; if(kerbClimbHas() && !kerbClimbOpen(r.h)) return r; }   // (a flight: held tread by tread)   // (with the skill: up it by holding the button -- KERB CLIMB BY HOLDING)
   return null;
 }
 /* the step's height under his wheels (the highest tread they are on), 0 off them */
@@ -65991,14 +65990,14 @@ function kcFinish(scene){
   const shops = kerbStepShops();
   /* what it opened: the shops behind a step (their doors), and the stories that start inside them */
   const stories = KERB_GATED.filter(id => MISSIONS[id] && !storyDone(id)).map(id => MISSIONS[id].name);
-  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a step now: the orange button, as he meets it",
+  tpDoneCard("Mission complete", "Kerb Climb", "Tipsey can climb a step now: hold the orange button as he meets it",
     first && shops.length ? "Open to you: " + shops.join(", ") + (stories.length ? ". Stories inside: " + stories.join(", ") : "") : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
 }
 function kcTick(scene, ow){
   const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now); kcCoolTick(ow); kcAfterTick(scene, now);
   if(!R){ if(KC.J && !KC.after && !FU.run){ const p = kcJulesAt(now); if(!p || !scene.visWorldPt(p.x, p.y, 80, 180)){ KC.J = null; KC.L = null; kcIdea(null); } } return; }   // (a run let go of: Jules gone once nobody sees)
-  if(R.stage === 'fb:show' || R.stage === 'fb:lesson'){ if(!ow || !ow.on || scene.state === "tipped" || scene._inside){ kcLessonAbort(scene); return; } }
+  if(R.stage === 'fb:show' || R.stage === 'fb:lesson' || R.stage === 'fb:stairs-show' || R.stage === 'fb:stairs'){ if(!ow || !ow.on || scene.state === "tipped" || scene._inside){ kcLessonAbort(scene); return; } }
   if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.stage === 'fb:out'){ if(!JULES_WAIT.on || ow.py < SK_PLAN.FY1 || !kcStoppedNear(scene, ow, kcGateOut(), KC_GATE.r)) return;   // (Jules there, and him stopped out in front of the gate)
     const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
@@ -66015,20 +66014,19 @@ function kcTick(scene, ow){
    The skill is shown, then learned, never told. Given his wheel, Jules walks back in at the gate with his board, drops it and rides over to the
    park's LEDGE (KC_LEDGE: a low concrete ledge in the open south-east corner, kerb height, its riser to the south) and waits beside its run-up.
    Tipsey stopped by Jules at the run-up (KC_MAT's spot: no mat, Jules is the trigger), Jules rides at the ledge and pops up it, nose then back, rolls off its end and stands by to watch.
-   Tipsey's idea comes over his head ("Ooh, can I try?"); then the run is his:
-     each try   he rolls at the riser on his own (KC_RUN.v) and the player times two taps of the street cluster's kerb climb button (GAS's orange one: STREET_PAD; or Space): the first lifts
-                his front wheels as they meet the step, the second his back wheels as theirs do -- the kerb climbers' mount (owCurbMount's
-                ow.drop, dr.up) when he is up, his height on ow.stepZ and the nose's pitch on ow.dropPitch, as a shop's step
-     a miss     too soon (the wheels come down before the step) or too late (they meet it): he bumps, rolls back to the mat, and Jules has a word
-     a climb    on top a moment, Jules cheers; he backs down off it to the mat (the kerb drop's bounce)
-   KC_RUN.need clean climbs win: Jules picks up his board and comes to him (meetWalk / meetTick), his line, then kcFinish. After it he skates the
-   ledge (KC.after) till nobody sees him, and his next story (fv-ollie, the snapped board) waits for KC_COOL. Between tries the run is the
-   player's own: drive off and the lesson waits; stop on the mat again and it goes on. Till he has Kerb Climb the ledge is solid to him
-   (FU_DEFS 'kerb-climb'.solidAt); with it he rides up and down it as a shop's step (kcLedgeTick) */
+   Tipsey's idea comes over his head ("Ooh, can I try?"); then the ledge is his (Sir, 2027-01-01: "I don't want to have to double tap it and I don't
+   want tipsy to move automatically while doing it"; "Let's have the player hold the button to climb"):
+     the player drives him at it himself, any speed, any side, and HOLDS the street cluster's kerb climb button (GAS's orange one: STREET_PAD; or
+     Space held) as he meets its face: he climbs it, nose then back (the kerb climbers' mount, owCurbMount's ow.drop up), exactly as he climbs
+     a shop's step in the town (KERB CLIMB BY HOLDING); not held, the ledge is a kerb to him (OW_CURB_BLOCK: the wheels stop) and Jules has a word
+     (KC_SAYS.miss); up on its top, Jules cheers (kcTryTick). The button glows while a hold would climb.
+   KC_WIN.need climbs win (he up on its top, twice, by himself; off it and round again is his own driving): Jules comes to him (meetWalk / meetTick),
+   his line, then kcFinish. After it he skates the ledge (KC.after) till nobody sees him, and his next story (fv-ollie, the snapped board) waits for
+   KC_COOL. Till he has Kerb Climb the ledge is solid to him outside the lesson (FU_DEFS 'kerb-climb'.solidAt); with it, it is a step as a shop's */
 const KC_LEDGE = { x0: 17720, x1: 17920, y0: 20866, y1: 20916, H: 10, n: 3 };
 const KC_LANE = { tip: 17862, jul: 17758 };                    // (the run-up's lane for him, and Jules's own beside it)
 const KC_MAT = hospBay(KC_LANE.tip, 21060);
-const KC_RUN = { y0: 21060, v: 0.075, back: 0.07, roll: 0.09, wh: 20, early: 36, late: -2, need: 2, liftMs: 120, fallMs: 300, rest: 650, lineMs: 380, topMs: 800 };
+const KC_WIN = { need: 2, stairs: 1, bumpMs: 1800 };   // (climbs of the ledge, then of the stairs, to win; a bump's word at most so often)
 const KC_JW = { x: KC_LANE.jul, y: 21090 }, KC_JS = { x: 17690, y: 20990 }, KC_RIDE_V = 0.14;
 /* the demo's line (and, after, the loop Jules skates): north up the riser in his lane, along the top, off its west end, round to his spot */
 const KC_DEMO = [KC_JW, { x: KC_LANE.jul, y: 20885 }, { x: 17724, y: 20872 }, { x: 17688, y: 20884 }, { x: 17668, y: 20940 }, KC_JS];
@@ -66078,7 +66076,7 @@ function kcRideAt(pts, d, len){
   const hd = (b.x !== a.x || b.y !== a.y) ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI/2;
   return { x: p.x, y: p.y, hd };
 }
-function kcBoardAt(x, y, hd){ const c = Math.cos(hd), s = Math.sin(hd), zA = kcLedgeZ(x - c*20, y - s*20), zB = kcLedgeZ(x + c*20, y + s*20); return { zA, zB, hd, z: (zA + zB)/2 + 7 }; }
+function kcBoardAt(x, y, hd){ const c = Math.cos(hd), s = Math.sin(hd), zA = kcParkZ(x - c*20, y - s*20), zB = kcParkZ(x + c*20, y + s*20); return { zA, zB, hd, z: (zA + zB)/2 + 7 }; }
 function kcJulesAt(now){
   const J = KC.J; if(!J) return null;
   if(J.meet){ const p = hospWalkAt(J.meet, now); if(!p) return null; return Object.assign({}, p, { z: 0, pose: kcHoldPose(KC_HOLDS.deck, p.moving) }); }
@@ -66088,10 +66086,10 @@ function kcJulesAt(now){
   for(const l of J.legs) if(now < l.t0 + l.ms){ L = l; break; }
   const k = Math.max(0, now - L.t0);
   if(L.k === 'walk'){ const q = kcRideAt(L.pts, k*PEOPLE_WALK_V, L.len), mv = k < L.ms; return { x: q.x, y: q.y, z: 0, th: q.hd, moving: mv, pose: kcHoldPose(KC_HOLDS.deck, mv) }; }
-  if(L.k === 'ride'){ const d = k*L.v, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true, d, kap: kcCurveAt(L.pts, d, L.len) }; }
+  if(L.k === 'ride'){ const d = k*L.v, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true, d, f: L.f, kap: kcCurveAt(L.pts, d, L.len) }; }
   /* stand: on the board (its heading hd, he side-on to it, facing th) or with it lying beside him while he gets on (mount: how far on he is) */
   const B = L.board ? kcBoardAt(L.at.x, L.at.y, L.hd) : null;
-  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B, mount: B && isFinite(L.ms) && L.ms > 0 ? Math.min(1, k/L.ms) : null };
+  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B, f: L.f, mount: B && isFinite(L.ms) && L.ms > 0 ? Math.min(1, k/L.ms) : null };
 }
 /* DRAWN: Jules (and his board under him), keyed over the ledge while he is on or just off it */
 function kcLedgeKeys(){ const E = KC_LEDGE, w = (E.x1 - E.x0)/E.n, ym = (E.y0 + E.y1)/2, out = []; for(let i = 0; i < E.n; i++){ const xm = E.x0 + w*(i + 0.5); out.push({ i, x0: E.x0 + w*i, x1: E.x0 + w*(i + 1), xm, ym, key: xm + ym }); } return out; }
@@ -66103,26 +66101,32 @@ const KC_OLLIE = { pre: 60, post: 26, hop: 14, pop: 0.5, push: [300, 120] };
 /* how much a line turns at d along it (radians a unit: + toward the board's +b) */
 function kcCurveAt(pts, d, len){ const a = kcRideAt(pts, d - 10, len), b = kcRideAt(pts, d + 10, len); return Math.atan2(Math.sin(b.hd - a.hd), Math.cos(b.hd - a.hd))/20; }
 function kcOllieAt(x, y, hd){
-  const E = KC_LEDGE, O = KC_OLLIE; if(Math.sin(hd) > -0.6 || x < E.x0 - 6 || x > E.x1 + 6) return null;
-  const y0 = E.y1 + O.pre, y1 = E.y1 - O.post; if(y > y0 || y < y1) return null;
-  const u = (y0 - y)/(y0 - y1), sm = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
+  const E = KC_LEDGE, O = KC_OLLIE, S = KC_STAIR; let s0, s1, at, H;
+  if(Math.sin(hd) < -0.6 && x > E.x0 - 6 && x < E.x1 + 6){ s0 = E.y1 + O.pre; s1 = E.y1 - O.post; at = y; H = E.H; }   // (north up the ledge's riser)
+  else if(Math.cos(hd) < -0.6 && y > S.y0 - 6 && y < S.y1 + 6){ s0 = S.xb + O.pre; s1 = kcStairTop() - O.post; at = x; H = S.n*S.rise; }   // (west up the stairs, all three in one pop)
+  else return null;
+  if(at > s0 || at < s1) return null;
+  const u = (s0 - at)/(s0 - s1), sm = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
   const tp = u < 0.5 ? O.pop*Math.sin(Math.PI*u/0.5) : u < 0.8 ? -0.07*Math.sin(Math.PI*(u - 0.5)/0.3) : 0;
-  return { tp, zh: E.H*sm((u - 0.3)/0.45) + O.hop*Math.sin(Math.PI*Math.min(1, u/0.88)) + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*Math.min(1, u/0.9)), u };
+  return { tp, zh: H*sm((u - 0.3)/0.45) + O.hop*Math.sin(Math.PI*Math.min(1, u/0.88)) + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*Math.min(1, u/0.9)), u };
 }
+/* his stance: regular, so the pop up the ledge (north, up its riser) is ridden facing the camera (east), never his seed's roll turned away (Sir,
+   2027-01-01, via the lesson: Jules faces the camera when he pops the ledge); a leg may set its own (f), as the stairs' (west: goofy, facing south) */
+const KC_JULES_F = 1;
 function kcRideState(p, L, now){
-  const hd = p.board.hd, seed = 0x5a8c3, Ol = p.ride && p.moving ? kcOllieAt(p.x, p.y, hd) : null, T = Ol ? { z: 0, p: 0, r: 0 } : skbTilt(kcLedgeZ, p.x, p.y, hd);
-  const st = { x: p.x, y: p.y, z0: T.z, th: hd, f: skbStance(seed), look: L, blook: kcBoardLook(), sp: T.p, sr: T.r, sway: now*0.0042, stand: !p.moving && p.mount == null };
+  const hd = p.board.hd, Ol = p.ride && p.moving ? kcOllieAt(p.x, p.y, hd) : null, T = Ol ? { z: 0, p: 0, r: 0 } : skbTilt(kcParkZ, p.x, p.y, hd);
+  const st = { x: p.x, y: p.y, z0: T.z, th: hd, f: p.f || KC_JULES_F, look: L, blook: kcBoardLook(), sp: T.p, sr: T.r, sway: now*0.0042, stand: !p.moving && p.mount == null };
   if(Ol){ st.tp = Ol.tp; st.zh = Ol.zh; st.tuck = Ol.tuck; return st; }
   if(p.mount != null){ st.push = p.mount < 0.5 ? 0.3 : 0.62 + 0.38*(p.mount - 0.5)/0.5; return st; }   // (stepping on: the front foot on, the back off the ground and onto the tail)
   if(p.moving){ const k = p.kap || 0, lean = Math.max(-0.35, Math.min(0.35, k*KC_RIDE_V*KC_RIDE_V*SK_RIDE.lean)); st.lean = lean; st.roll = lean*0.6;
-    const c = (p.d || 0) % KC_OLLIE.push[0], nearLedge = kcOnLedge(p.x, p.y, 90);
+    const c = (p.d || 0) % KC_OLLIE.push[0], nearLedge = kcOnLedge(p.x, p.y, 90) || kcOnStair(p.x, p.y, 90);
     if(c < KC_OLLIE.push[1] && !nearLedge && Math.abs(k) < 0.01) st.push = c/KC_OLLIE.push[1]; }
   return st;
 }
 function kcDrawJules(scene, queuePerson, layerFor, p){
   if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;
-  const L = kcJulesLook(), base = p.x + p.y, near = kcOnLedge(p.x, p.y, 34);
-  const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : base;
+  const L = kcJulesLook(), base = p.x + p.y, near = kcOnLedge(p.x, p.y, 34), onS = (p.z || 0) > 8 && kcOnStair(p.x, p.y, 34);
+  const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : onS ? Math.max(base, Math.max(...kcStairKeys().map(q => q.key)) + 1) : base;   // (up on the stairs: over their pieces, under the rail)
   queuePerson(d/2, d/2, () => {
     const gg = layerFor(p.x, p.y);
     if(p.board){ skbRide(scene, gg, kcRideState(p, L, scene.time.now)); return; }   // (on his board: JULES ON HIS BOARD)
@@ -66131,8 +66135,10 @@ function kcDrawJules(scene, queuePerson, layerFor, p){
 }
 /* THE DEMO, SEEN (Sir, 2026-12-31: the lesson's demo clip did not show Jules: he rode the ledge off the top of view 1, the camera on Tipsey at the
    mat): while Jules shows him, the camera sits between Tipsey and the ledge, both in view */
-function kcCamLook(scene){ const R = fbRun('kerb-climb'); if(!R || R.stage !== 'fb:show' || scene._inside) return null; const E = KC_LEDGE;
-  return { x: (scene.botX + (E.x0 + E.x1)/2)/2, y: (scene.botY + (E.y0 + E.y1)/2)/2, k: 1 }; }
+function kcCamLook(scene){ const R = fbRun('kerb-climb'); if(!R || scene._inside) return null; const E = KC_LEDGE, S = KC_STAIR;
+  if(R.stage === 'fb:show') return { x: (scene.botX + (E.x0 + E.x1)/2)/2, y: (scene.botY + (E.y0 + E.y1)/2)/2, k: 1 };
+  if(R.stage === 'fb:stairs-show') return { x: (scene.botX + (S.xbk + S.xb)/2)/2, y: (scene.botY + (S.y0 + S.y1)/2)/2, k: 1 };
+  return null; }
 /* THE LEDGE, DRAWN: in KC_LEDGE.n pieces along it, each its own cached image keyed at its own middle (he rides along it); under him while he is
    on it. Only the faces the eye sees: the top, the riser (south), the east end; steel angle along the riser's top edge */
 function kcLedgeDraw(scene, g, q){
@@ -66149,15 +66155,17 @@ function kcLedgeQueue(scene, vq){
   const bot = scene.ow && scene.ow.on && kcOnLedge(scene.botX, scene.botY, 24) ? scene.botX + scene.botY : null;
   for(const q of kcLedgeKeys()) vq.push({ depth: bot != null ? Math.min(q.key, bot - 0.5) : q.key, fn: g => scene.bcDraw(g, "kcl|" + q.i, q.xm, q.ym, gg => kcLedgeDraw(scene, gg, q)) });
 }
-/* solid to him till he has the skill, except while a try is under way (the lesson has him) */
-function kcLedgeSolid(x, y, R){ if((KC.L && KC.L.st !== 'idle') || (kerbClimbHas() && kerbClimbOpen(KC_LEDGE.H))) return null; return kcOnLedge(x, y, R*0.8) ? FU_BLK : null; }   // (with the skill: up it by the button, as a shop's step)
-/* with the skill: up onto it and down as his wheels cross it (as a shop's step: kerbStepTick), after the shops' own; in a try, the lesson's */
+/* the lesson's ledge is his to climb (fb:lesson: the button live, the ledge a step to him) */
+function kcLessonOn(){ const R = fbRun('kerb-climb'); return !!(R && (R.stage === 'fb:lesson' || R.stage === 'fb:to-stairs' || R.stage === 'fb:stairs')); }
+/* solid to him (a kerb: OW_CURB_BLOCK, the wheels stop, never a wall's thump) till he holds the button as he meets it, with the skill or in the lesson */
+function kcLedgeSolid(x, y, R){ if((kerbClimbHas() || kcLessonOn()) && kerbClimbOpen(KC_LEDGE.H)) return null; return kcOnLedge(x, y, R*0.8) ? OW_CURB_BLOCK : null; }
+/* up onto it and down as his wheels cross it (as a shop's step: kerbStepTick), after the shops' own */
 function kcLedgeTick(scene, ow){
   if(!ow || !ow.on) return;
-  if(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb')){ ow.stepZ = Math.max(ow.stepZ || 0, KC.L.z || 0); ow.dropPitch = (ow.dropPitch || 0) + (KC.L.pitch || 0); return; }
-  const want = kerbClimbHas() && !scene._inside && kcOnLedge(ow.px, ow.py, 12) ? KC_LEDGE.H : 0, now = scene.time.now;
+  const can = (kerbClimbHas() || kcLessonOn()) && !scene._inside, now = scene.time.now;
+  const want = can ? Math.max(kcOnLedge(ow.px, ow.py, 12) ? KC_LEDGE.H : 0, kcStairWant(ow.px, ow.py)) : 0;
   const dt = Math.min(0.1, Math.max(0, now - (KC.lzT == null ? now : KC.lzT))/1000); KC.lzT = now;
-  KC.lz = Math.abs(want - (KC.lz || 0)) < 0.3 ? want : (KC.lz || 0) + (want - (KC.lz || 0))*Math.min(1, dt*22);
+  KC.lz = Math.abs(want - (KC.lz || 0)) < 0.3 || (can && kcOnBank(ow.px, ow.py)) ? want : (KC.lz || 0) + (want - (KC.lz || 0))*Math.min(1, dt*22);   // (on the bank: its slope, as it is)
   if(KC.lz) ow.stepZ = Math.max(ow.stepZ || 0, KC.lz);
 }
 /* TIPSEY'S IDEA over his head (as Fourth Place's: a thought bubble, placed over him each frame) */
@@ -66177,54 +66185,20 @@ function kcIdeaPlace(scene){
   const w = el.offsetWidth || 200, h = el.offsetHeight || 40, vw = window.innerWidth;
   el.style.left = Math.round(Math.max(w/2 + 8, Math.min(vw - w/2 - 8, r.left + sp.x*kx))) + "px"; el.style.top = Math.round(Math.max(h + 8, r.top + sp.y*ky - 30)) + "px";
 }
-/* a tap: the front's first, then the back's (once each a try); in time is within KC_RUN.early of the step, before they meet it */
-function kcTap(){
-  const L = KC.L; if(!L || L.st !== 'run') return;
-  const sc = scn(), now = sc ? sc.time.now : 0, E = KC_LEDGE, dF = (L.y - KC_RUN.wh) - E.y1, dB = (L.y + KC_RUN.wh) - E.y1;
-  if(!L.tapF){ L.tapF = now; L.goodF = dF <= KC_RUN.early; if(typeof sfxThump === "function") sfxThump(0.12); return; }
-  if(L.fOn && !L.tapB){ L.tapB = now; L.goodB = dB <= KC_RUN.early; if(typeof sfxThump === "function") sfxThump(0.12); }
-}
 const KC_SAYS = { miss: ["Almost!", "So close!", "Again!"], climb: ["Yes!", "Nice!"] };
 function kcJulesSay(scene, text){ scene.npcSay(KC, () => { const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, z: p.z || 0, h: 175 } : null; }, text, 1500); }
-/* one try, every frame (KC.L.st 'idle' | 'line' | 'run' | 'over' | 'top' | 'back' | 'bump' | 'roll'); false while the player has him */
-function kcRunTick(scene, ow, now, dt){
-  const L = KC.L, E = KC_LEDGE, Rn = KC_RUN, x = KC_LANE.tip;
-  if(L.st === 'idle'){ L.z = 0; L.pitch = 0; return false; }
-  const ease = (v, to, ms) => v + (to - v)*Math.min(1, dt/ms);
-  const dF = () => (L.y - Rn.wh) - E.y1, dB = () => (L.y + Rn.wh) - E.y1;
-  const drop = v => { ow.drop = { t: 0, v01: v, sq: 1 }; if(typeof sfxThump === "function") sfxThump(0.2 + 0.3*v); };
-  const bump = () => { L.st = 'bump'; L.t = now; L.misses++; ow.drop = { t: 0, v01: 0.5, sq: 1 }; if(typeof sfxThump === "function") sfxThump(0.45);
-    kcJulesSay(scene, KC_SAYS.miss[(L.misses - 1) % KC_SAYS.miss.length]); };
-  if(L.st === 'line'){
-    const u = Math.min(1, (now - L.t)/Rn.lineMs), e = u*u*(3 - 2*u), dy = Math.atan2(Math.sin(-Math.PI/2 - L.syaw), Math.cos(-Math.PI/2 - L.syaw));
-    ow.px = L.sx + (x - L.sx)*e; ow.py = L.sy + (Rn.y0 - L.sy)*e; ow.yaw = L.syaw + dy*e; L.y = ow.py;
-    if(u >= 1){ L.st = 'run'; L.t = now; }
-  } else {
-    if(L.st === 'run'){
-      L.y -= Rn.v*dt;
-      if(!L.fOn){ if(L.fLift > 0.85 && dF() <= 0) L.fOn = true; else if(dF() <= Rn.late) bump(); }
-      else if(!L.bOn){ if(L.bLift > 0.85 && dB() <= 0){ L.bOn = true; L.st = 'over'; ow.drop = { t: 0, v01: 0.55, sq: 1, up: true }; if(typeof sfxThump === "function") sfxThump(0.35); }   // (up: the kerb climbers' mount, owCurbMount's)
-        else if(dB() <= Rn.late) bump(); }
-    } else if(L.st === 'over'){
-      L.y -= Rn.v*dt; const top = E.y0 + Rn.wh + 4;
-      if(L.y <= top){ L.y = top; L.st = 'top'; L.t = now; L.wins++; if(L.wins < Rn.need) kcJulesSay(scene, KC_SAYS.climb[(L.wins - 1) % KC_SAYS.climb.length]); }
-    } else if(L.st === 'top'){ if(now - L.t > Rn.topMs){ L.st = 'back'; L.t = now; } }
-    else if(L.st === 'back' || L.st === 'roll'){
-      L.y = Math.min(Rn.y0, L.y + (L.st === 'roll' ? Rn.roll : Rn.back)*dt);
-      if(L.bOn && dB() > 0){ L.bOn = false; L.bLift = 0; drop(0.35); }
-      if(L.fOn && dF() > 0){ L.fOn = false; L.fLift = 0; drop(0.3); }
-      if(L.y >= Rn.y0){ L.st = 'idle'; L.readyT = now + Rn.rest; ow.vel = 0; }
-    } else if(L.st === 'bump'){ if(now - L.t > 260){ L.st = 'roll'; L.t = now; L.tapF = L.tapB = 0; } }
-    ow.px = x; ow.py = L.y; ow.yaw = -Math.PI/2;
-  }
-  /* the wheels' heights: on the top, or lifted (held while the tap was in time, dropped again after fallMs if it was too soon) */
-  const lifting = (tap, good) => tap && (good || now - tap < Rn.fallMs) && L.st === 'run' ? 1 : 0;   // (only on the way at it: never again backing down or rolling back)
-  L.fLift = ease(L.fLift, L.fOn ? 1 : lifting(L.tapF, L.goodF), Rn.liftMs); L.bLift = ease(L.bLift, L.bOn ? 1 : lifting(L.tapB, L.goodB), Rn.liftMs);
-  const zF = L.fOn ? E.H : L.fLift*(E.H + 3), zB = L.bOn ? E.H : L.bLift*(E.H + 3);
-  L.z = (zF + zB)/2; L.pitch = Math.atan((zF - zB)/(2*Rn.wh));
-  ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py;
-  L.hot = L.st === 'run' && ((!L.tapF && dF() <= Rn.early) || (L.fOn && !L.tapB && dB() <= Rn.early));
-  return true;
+/* the lesson's ledge, then its stairs, every frame (KC.L: wins, misses, stairs): he drives; a bump against a face (the kerb stopped him: moving at
+   it a frame ago, stopped now, beside it and not up) has Jules's word; up on its top (stepZ) is a climb, counted once till he is off it again */
+function kcTryTick(scene, ow, now){
+  const L = KC.L, E = KC_LEDGE, S = KC_STAIR, v = Math.abs(ow.vel || 0), z = ow.stepZ || 0, R = OW_D.botR || 28;
+  const onTop = L.stairs ? z >= S.n*S.rise*0.8 && ow.px >= S.xd && ow.px <= kcStairTop() + 8 && ow.py >= S.y0 && ow.py <= S.y1 : z >= E.H*0.7 && kcOnLedge(ow.px, ow.py, 0);   // (up: most of the way, his wheels easing up at a run)
+  const beside = L.stairs ? kcOnStair(ow.px, ow.py, R*0.8 + 10) : kcOnLedge(ow.px, ow.py, R*0.8 + 10), need = L.stairs ? KC_WIN.stairs : KC_WIN.need;
+  if(L.up){ if(z < 1 && !beside) L.up = false; }
+  else if(onTop){ L.up = true; L.wins++; if(!L.stairs || L.wins < need) kcJulesSay(scene, KC_SAYS.climb[(L.wins - 1) % KC_SAYS.climb.length]); }
+  if(!L.up && !onTop && L.pv > 0.012 && v < L.pv*0.6 && z < 3 && beside && now - (L.bumpT || -1e9) > KC_WIN.bumpMs){   // (stopped dead, or glanced: the kerb keeps half)
+    L.bumpT = now; L.misses++; if(typeof sfxThump === "function") sfxThump(0.35);
+    kcJulesSay(scene, KC_SAYS.miss[(L.misses - 1) % KC_SAYS.miss.length]); }
+  L.pv = v;
 }
 /* THE LESSON, every frame (kcTick's stages after the hand-over: fb:ledge, fb:show, fb:lesson, fb:win) */
 function kcLessonTick(scene, ow, R, now){
@@ -66236,26 +66210,45 @@ function kcLessonTick(scene, ow, R, now){
   if(R.stage === 'fb:ledge'){
     if(!kcStoppedNear(scene, ow, KC_MAT, 190) || !KC.J || !KC.J.legs || now < KC.J.last) return;   // (stopped by Jules at the run-up)
     fuNavClear(scene); ow.vel = 0;
-    if(KC.shown){ R.stage = 'fb:lesson'; KC.L = { st: 'idle', readyT: now, wins: 0, misses: 0 }; return; }
+    if(KC.shown){ R.stage = 'fb:lesson'; KC.L = { wins: 0, misses: 0 }; return; }
     R.stage = 'fb:show'; R.t = now; cineBars(true);
-    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_DEMO }, { k: 'stand', at: KC_JS, hd: Math.atan2(KC_RUN.y0 - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2, board: true }], now + 500);
+    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_DEMO }, { k: 'stand', at: KC_JS, hd: Math.atan2(KC_MAT.y - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2, board: true }], now + 500);
     return;
   }
   if(R.stage === 'fb:show'){
     ow.vel = 0; kcIdeaPlace(scene);
     const t = now - KC.J.last;
     if(t > 400 && !R.idea){ R.idea = now; kcIdea("Ooh, can I try?"); if(typeof sfxThump === "function") sfxThump(0.2); }
-    if(R.idea && now - R.idea > 1900){ kcIdea(null); cineBars(false); KC.shown = true; R.stage = 'fb:lesson'; KC.L = { st: 'idle', readyT: now + 300, wins: 0, misses: 0 }; }
+    if(R.idea && now - R.idea > 1900){ kcIdea(null); cineBars(false); KC.shown = true; R.stage = 'fb:lesson'; KC.L = { wins: 0, misses: 0 }; }
     return;
   }
-  if(R.stage === 'fb:lesson'){
-    const L = KC.L;
-    if(L.st === 'idle'){
-      if(L.wins >= KC_RUN.need){ R.stage = 'fb:win'; cineBars(true); const p = kcJulesAt(now), from = { x: p.x, y: p.y };
-        KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene) }; return; }
-      if(now >= L.readyT && kcStoppedNear(scene, ow, KC_MAT, 150)) Object.assign(L, { st: 'line', t: now, sx: ow.px, sy: ow.py, syaw: ow.yaw, y: ow.py, fLift: 0, bLift: 0, fOn: false, bOn: false, tapF: 0, tapB: 0, goodF: false, goodB: false });
-    }
-    kcRunTick(scene, ow, now, dt);
+  if(R.stage === 'fb:lesson'){   // (the ledge)
+    const L = KC.L; kcTryTick(scene, ow, now);
+    if(L.wins >= KC_WIN.need){ R.stage = 'fb:to-stairs'; const p = kcJulesAt(now), from = p ? { x: p.x, y: p.y } : KC_JS;   // (then Jules rides over to the stairs)
+      KC.J = kcLegs([{ k: 'stand', at: from, hd: Math.PI, board: true, ms: 700 }, { k: 'ride', v: KC_RIDE_V, pts: [from].concat(KC_TO_STAIRS), f: -1 },
+                     { k: 'stand', at: KC_SJW, hd: Math.PI/2, board: true, f: -1 }], now);
+      fuNav(scene, KC_SMAT, "The stairs"); }
+    return;
+  }
+  if(R.stage === 'fb:to-stairs'){   // (stopped by Jules at the stairs' run-up: he shows them)
+    if(!kcStoppedNear(scene, ow, KC_SMAT, 200) || !KC.J || !KC.J.legs || now < KC.J.last) return;
+    fuNavClear(scene); ow.vel = 0;
+    if(KC.shownS){ R.stage = 'fb:stairs'; KC.L = { wins: 0, misses: 0, stairs: true }; return; }
+    R.stage = 'fb:stairs-show'; R.idea = 0; cineBars(true);
+    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: KC_SDEMO, f: -1 }, { k: 'stand', at: KC_SJS, hd: Math.PI/2, board: true, f: -1 }], now + 500);
+    return;
+  }
+  if(R.stage === 'fb:stairs-show'){
+    ow.vel = 0; kcIdeaPlace(scene);
+    const t = now - KC.J.last;
+    if(t > 400 && !R.idea){ R.idea = now; kcIdea("Stairs too?"); if(typeof sfxThump === "function") sfxThump(0.2); }
+    if(R.idea && now - R.idea > 1700){ kcIdea(null); cineBars(false); KC.shownS = true; R.stage = 'fb:stairs'; KC.L = { wins: 0, misses: 0, stairs: true }; }
+    return;
+  }
+  if(R.stage === 'fb:stairs'){
+    const L = KC.L; kcTryTick(scene, ow, now);
+    if(L.wins >= KC_WIN.stairs && Math.abs(ow.vel || 0) < 0.01){ R.stage = 'fb:win'; cineBars(true); const p = kcJulesAt(now), from = { x: p.x, y: p.y };   // (stopped, wherever he is: Jules comes to him)
+      KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene) }; }
     return;
   }
   if(R.stage === 'fb:win'){
@@ -66263,37 +66256,138 @@ function kcLessonTick(scene, ow, R, now){
     fbMeet(scene, ow, M, (W, n) => hospWalkAt(W, n), { who: "Jules", say: "You got it!", btn: "Thanks, Jules!", ok: () => kcFinish(scn()) });
   }
 }
-/* a try or the lesson given up (knocked over, gone in): back to the ledge's mat, Jules where he is */
+/* the lesson given up (knocked over, gone in): back to the ledge's run-up, Jules where he is */
 function kcLessonAbort(scene){
   const R = fbRun('kerb-climb'); kcIdea(null);
-  if(KC.L){ KC.L.st = 'idle'; KC.L.z = 0; KC.L.pitch = 0; }
+  if(R && (R.stage === 'fb:stairs-show' || R.stage === 'fb:stairs')){ hospSayCard(null); cineBars(false); R.stage = 'fb:to-stairs'; R.idea = 0;   // (the stairs' part: back to their run-up)
+    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shownS ? KC_SJS : KC_SJW, hd: Math.PI/2, board: true, f: -1 }], scene.time.now);
+    if(scene) fuNav(scene, KC_SMAT, "The stairs"); return; }
   if(R && (R.stage === 'fb:show' || R.stage === 'fb:lesson')){ hospSayCard(null); cineBars(false); R.stage = 'fb:ledge'; R.idea = 0;
-    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shown ? KC_JS : KC_JW, hd: KC.shown ? Math.atan2(KC_RUN.y0 - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2 : -Math.PI/2, board: true }], scene.time.now);
+    if(KC.J && !KC.J.meet && scene) KC.J = kcLegs([{ k: 'stand', at: KC.shown ? KC_JS : KC_JW, hd: KC.shown ? Math.atan2(KC_MAT.y - KC_JS.y, KC_LANE.tip - KC_JS.x) - Math.PI/2 : -Math.PI/2, board: true }], scene.time.now);
     if(scene) fuNav(scene, KC_MAT, "Driftwood Skate Park"); }
 }
 /* AFTER KERB CLIMB: Jules walks back to his spot from talking with him, drops the board and skates the ledge, round and round, till nobody sees
    him (then he is home: fvoJulesHome) */
 function kcAfterTick(scene, now){
   const A = KC.after; if(!A) return;
-  if(A.M){ if(hospWalkAt(A.M, now)) return; A.M = null; KC.J = kcLegs([{ k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 450 }], now); A.loopT = now + 450; return; }
+  if(A.M){ const q = hospWalkAt(A.M, now); if(q){ A.at = { x: q.x, y: q.y }; return; } A.M = null; const at = A.at || KC_JS;   // (back where the meet left him, then on his board to the ledge: never popped there)
+    if(Math.hypot(at.x - KC_JS.x, at.y - KC_JS.y) < 60){ KC.J = kcLegs([{ k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 450 }], now); A.loopT = now + 450; return; }
+    const pts = [at].concat(at.x < 17400 ? KC_TO_STAIRS.slice(0, -1).reverse() : [], [KC_JS]);
+    KC.J = kcLegs([{ k: 'stand', at, hd: 0, board: true, ms: 450 }, { k: 'ride', v: KC_RIDE_V, pts, f: 1 }, { k: 'stand', at: KC_JS, hd: Math.PI/2, board: true, ms: 1 }], now);
+    A.loopT = KC.J.last + 1; return; }
   if(KC.J && !KC.J.loop && now >= A.loopT){ const len = walkPathLen({ pts: KC_LOOP }); KC.J = { loop: { pts: KC_LOOP, len, t0: now } }; }
   const p = kcJulesAt(now);
   if(p && !scene.visWorldPt(p.x, p.y, 80, 180) && !scene.visWorldPt(KC_JS.x, KC_JS.y, 300, 180)){ KC.after = null; KC.J = null; }
 }
+/* ---- THE STAIRS (Sir, 2027-01-01: "It should just be part of what he's learning in this session, curb then stairs. Are there steps in the skate
+   park they can go to next?") ----
+   A classic skate-park set in Driftwood Skate Park's open south-west strip, between the bowl and the south fence, west of the gate: three steps up
+   (climbed going west, their risers to the east, toward the camera) to a raised deck, a handrail down the steps' south side, and a bank down off the
+   deck's west end (a way off; or back down the steps). Clear of the bowl's rim (some 60 to its north), the gate's way in (east of it) and the
+   rail's and the fun box's lines (north-east). The park's concrete, as the ledge's, in pieces cached through bcDraw ('kcs|...'). To Tipsey each
+   step is a step held to climb (KERB CLIMB BY HOLDING: KC_STAIR_STEPS, nested, their tops 10, 20, 30), its sides a kerb he never climbs (more
+   than one step over him), the bank his to ride up and down; the rail solid. Till he has Kerb Climb (outside its lesson) all of it is solid */
+const KC_STAIR = { y0: 21000, y1: 21110, xb: 16984, tr: 28, rise: 10, n: 3, xd: 16790, xbk: 16730, rail: { y: 21119, h: 30 } };
+function kcStairTop(){ const S = KC_STAIR; return S.xb - S.n*S.tr; }   // (the top step's back edge: the deck from here west)
+function kcOnStair(x, y, m){ const S = KC_STAIR; m = m || 0; return x > S.xbk - m && x < S.xb + m && y > S.y0 - m && y < S.y1 + m; }
+function kcOnBank(x, y){ const S = KC_STAIR; return x >= S.xbk && x < S.xd && y >= S.y0 && y <= S.y1; }
+/* the set's height under a point: a step's top, the deck, the bank's slope; 0 off it */
+function kcStairZ(x, y){
+  const S = KC_STAIR; if(y < S.y0 || y > S.y1 || x < S.xbk || x > S.xb) return 0;
+  if(x > kcStairTop()) return S.rise*Math.min(S.n, Math.max(1, Math.ceil((S.xb - x)/S.tr)));
+  return x >= S.xd ? S.n*S.rise : S.n*S.rise*(x - S.xbk)/(S.xd - S.xbk);
+}
+/* the ground Jules's board rides: the ledge and the stairs */
+function kcParkZ(x, y){ return Math.max(kcLedgeZ(x, y), kcStairZ(x, y)); }
+/* his height on the set: the tread his front wheels are meeting (12 ahead, west) on the steps and the deck, the bank as it is */
+function kcStairWant(x, y){ const S = KC_STAIR; if(y < S.y0 || y > S.y1 || x < S.xbk - 1 || x > S.xb + 12) return 0; return x < S.xd ? kcStairZ(x, y) : Math.max(kcStairZ(x, y), kcStairZ(x - 12, y)); }
+/* the steps as the hold knows them (nested: each from the deck's east part to its riser) */
+const KC_STAIR_STEPS = (() => { const S = KC_STAIR, out = []; for(let i = 1; i <= S.n; i++) out.push({ x0: kcStairTop() - 40, x1: S.xb - (i - 1)*S.tr, y0: S.y0, y1: S.y1, h: i*S.rise, stair: true }); return out; })();
+/* solid to him: the rail always; with the skill (or in the lesson) a step till held, a side he is not up to; otherwise all of it (a kerb) */
+function kcStairSolid(x, y, R){
+  const S = KC_STAIR, m = R*0.8; if(!kcOnStair(x, y, m + 24)) return null;
+  if(Math.abs(y - S.rail.y) < 5 + m && x > kcStairTop() - 6 - m && x < S.xb + 14 + m) return OW_CURB_BLOCK;   // (the handrail's posts)
+  if(!(kerbClimbHas() || kcLessonOn())) return kcOnStair(x, y, m) ? OW_CURB_BLOCK : null;
+  const s = streetPadScene(), z = s && s.ow ? s.ow.stepZ || 0 : 0;
+  /* a side (north or south): what is inside at that point, against where he is */
+  if(x > S.xbk && x < S.xb && ((y > S.y0 - m && y < S.y0 + 4) || (y < S.y1 + m && y > S.y1 - 4))){
+    const zi = kcStairZ(x, y > S.y0 - m && y < S.y0 + 4 ? S.y0 + 1 : S.y1 - 1);
+    if(zi > z + 3 && !(zi - z <= S.rise + 2 && kerbClimbOpen(zi))) return OW_CURB_BLOCK;
+  }
+  for(const q of KC_STAIR_STEPS) if(x > q.x0 && x < q.x1 + m && y > q.y0 && y < q.y1 && !kerbClimbOpen(q.h)) return OW_CURB_BLOCK;
+  return null;
+}
+/* THE STAIRS, DRAWN: four stretches along it (the bank, the deck in two, the steps), each in two rows (north, south), each its own cached image
+   keyed at its own middle; under him while he is up on it. Only the faces the eye sees: the tops, the risers (east), the south faces; steel angle on
+   the nosings and the deck's south edge; the rail last, keyed at its near end (it stands south of the steps, in front of them) */
+function kcStairKeys(){
+  if(kcStairKeys.c) return kcStairKeys.c;
+  const S = KC_STAIR, top = kcStairTop(), dm = (S.xd + top)/2, ym = (S.y0 + S.y1)/2, out = [];
+  const segs = [['bank', S.xbk, S.xd], ['deck', S.xd, dm], ['deck', dm, top], ['steps', top, S.xb]];
+  segs.forEach(([k, x0, x1], i) => { for(const [ya, yb] of [[S.y0, ym], [ym, S.y1]]){ const xm = (x0 + x1)/2, yc = (ya + yb)/2; out.push({ id: i + (ya === S.y0 ? 'n' : 's'), k, x0, x1, ya, yb, xm, ym: yc, key: xm + yc, south: yb === S.y1 }); } });
+  return (kcStairKeys.c = out);
+}
+function kcStairDraw(scene, g, q){
+  const S = KC_STAIR, P = (x, y, z) => scene.W(x, y, z), H = S.n*S.rise, top = kcStairTop(), y1 = S.y1;
+  const TOP = 0xcdc8bd, FACE = 0xb4afa4, EAST = 0xa8a398, STEEL = 0x7d848b, BANK = 0xc4bfb3;
+  if(q.south) scene.quadOn(g, [P(q.x0, y1, 0.4), P(q.x1, y1, 0.4), P(q.x1, y1 + 5, 0.4), P(q.x0, y1 + 5, 0.4)], 0x8f8a80, 0.35);   // (its foot's shadow)
+  if(q.k === 'bank'){
+    scene.quadOn(g, [P(q.x0, q.ya, 0), P(q.x1, q.ya, H), P(q.x1, q.yb, H), P(q.x0, q.yb, 0)], BANK);
+    if(q.south){ const W0 = P(q.x0, y1, 0), W1 = P(q.x1, y1, 0), W2 = P(q.x1, y1, H); g.fillStyle(FACE, 1); g.fillTriangle(W0.x, W0.y, W1.x, W1.y, W2.x, W2.y); }
+    return;
+  }
+  if(q.k === 'deck'){
+    scene.quadOn(g, [P(q.x0, q.ya, H), P(q.x1, q.ya, H), P(q.x1, q.yb, H), P(q.x0, q.yb, H)], TOP);
+    if(q.south){ scene.quadOn(g, [P(q.x0, y1, 0), P(q.x1, y1, 0), P(q.x1, y1, H), P(q.x0, y1, H)], FACE); scene.quadOn(g, [P(q.x0, y1, H - 2), P(q.x1, y1, H - 2), P(q.x1, y1, H), P(q.x0, y1, H)], STEEL); }
+    return;
+  }
+  /* the steps, back (the top one, west) to front: each tread's top, then its riser (east) with steel on its nosing; the south faces after */
+  for(let i = S.n; i >= 1; i--){
+    const xa = S.xb - i*S.tr, xr = S.xb - (i - 1)*S.tr, z = i*S.rise;
+    scene.quadOn(g, [P(xa, q.ya, z), P(xr, q.ya, z), P(xr, q.yb, z), P(xa, q.yb, z)], TOP);
+    scene.quadOn(g, [P(xr, q.ya, z - S.rise), P(xr, q.yb, z - S.rise), P(xr, q.yb, z), P(xr, q.ya, z)], EAST);
+    scene.quadOn(g, [P(xr, q.ya, z - 2), P(xr, q.yb, z - 2), P(xr, q.yb, z), P(xr, q.ya, z)], STEEL);
+  }
+  if(q.south) for(let i = S.n; i >= 1; i--){ const xa = S.xb - i*S.tr, xr = S.xb - (i - 1)*S.tr, z = i*S.rise;
+    scene.quadOn(g, [P(xa, y1, 0), P(xr, y1, 0), P(xr, y1, z), P(xa, y1, z)], FACE); }
+}
+/* the handrail: two posts on the pad beside the steps and a steel tube along their nosings' line, 30 over it */
+function kcStairRailDraw(scene, g){
+  const S = KC_STAIR, P = (x, y, z) => scene.W(x, y, z), top = kcStairTop(), y = S.rail.y, zr = x => S.rise + S.rail.h + (S.xb - x)*S.rise/S.tr, xa = top - 2, xe = S.xb + 10;
+  scene.quadOn(g, [P(xa, y + 4, 0.4), P(xe, y + 4, 0.4), P(xe, y + 7, 0.4), P(xa, y + 7, 0.4)], 0x8f8a80, 0.3);   // (its shadow)
+  for(const xp of [top + 12, S.xb - 4]){ const h = zr(xp); scene.quadOn(g, [P(xp - 1.5, y, 0), P(xp + 1.5, y, 0), P(xp + 1.5, y, h), P(xp - 1.5, y, h)], 0x5f666d); }
+  scene.quadOn(g, [P(xa, y, zr(xa) - 1.6), P(xe, y, zr(xe) - 1.6), P(xe, y, zr(xe) + 1.6), P(xa, y, zr(xa) + 1.6)], 0x8c949b);
+  scene.quadOn(g, [P(xa, y, zr(xa) + 0.6), P(xe, y, zr(xe) + 0.6), P(xe, y, zr(xe) + 1.6), P(xa, y, zr(xa) + 1.6)], 0xc2c9cf);
+}
+function kcStairQueue(scene, vq){
+  const S = KC_STAIR; if(scene._inside || !scene.visWorldPt((S.xbk + S.xb)/2, (S.y0 + S.y1)/2, 220, 60)) return;
+  const ow = scene.ow, up = ow && ow.on && (ow.stepZ || 0) > 2 && kcOnStair(scene.botX, scene.botY, 24), bot = scene.botX + scene.botY;
+  for(const q of kcStairKeys()){ const under = up && scene.botX > q.x0 - 40 && scene.botX < q.x1 + 40 && scene.botY > q.ya - 40 && scene.botY < q.yb + 40;
+    vq.push({ depth: under ? Math.min(q.key, bot - 0.5) : q.key, fn: g => scene.bcDraw(g, "kcs|" + q.id, q.xm, q.ym, gg => kcStairDraw(scene, gg, q)) }); }
+  const rk = S.xb + 10 + S.rail.y + 4;
+  vq.push({ depth: rk, fn: g => scene.bcDraw(g, "kcs|rail", (kcStairTop() + S.xb)/2, S.rail.y, gg => kcStairRailDraw(scene, gg)) });
+}
+/* the lesson's stairs part: Jules rides over from the ledge (KC_TO_STAIRS, to KC_SJW, beside the run-up), Tipsey stopped at the run-up (KC_SMAT:
+   no mat, Jules the trigger) has them shown -- Jules pops up all three, rolls along the deck, turns and rolls back down them, and stands to watch
+   (KC_SJS) -- then they are his */
+const KC_SMAT = { x: 17150, y: 21072 }, KC_SJW = { x: 17130, y: 20972 }, KC_SJS = { x: 17095, y: 20962 };   // (Jules well north of the run-up's lane, out of his way)
+const KC_TO_STAIRS = [{ x: 17500, y: 21040 }, { x: 17260, y: 21040 }, { x: 17170, y: 21000 }, KC_SJW];
+const KC_SDEMO = [KC_SJW, { x: 17070, y: 21030 }, { x: 17020, y: 21042 }, { x: 16960, y: 21042 }, { x: 16880, y: 21042 }, { x: 16840, y: 21052 }, { x: 16832, y: 21070 }, { x: 16852, y: 21084 },
+                  { x: 16920, y: 21084 }, { x: 17010, y: 21084 }, { x: 17070, y: 21040 }, { x: 17100, y: 20995 }, KC_SJS];
 /* ==================== THE STREET CLUSTER (Sir, 2026-12-31: "let's make it the go button from the bottom and give tipsy his break button too
    automatically then we can also give him the look behind button but give it the view changes ... The hop button will be visible but ghosted until
    you earn it and so will the curb climb button") ====================
    The races' four round buttons (KGP_BTN: their colours, signs, size and places in the cluster's 292 x 320 box, bottom right; KGP_ROUND: their look
    and press) drive him on the street, wherever he drives on his own wheels in the open -- never inside, in a race (its own cluster), on a fleet
    craft, behind a card or a panel, or while a lesson's demo or an idea has the screen:
-     GAS's (bottom, orange)   KERB CLIMB: up a shop's front step, or the skate park's ledge -- pressed as he meets it (kerbClimbPress); ghosted
-                              till he has the skill; in Kerb Climb's lesson, its two taps (kcTap)
+     GAS's (bottom, orange)   KERB CLIMB: up a shop's front step, or the skate park's ledge -- HELD as he meets it (KERB CLIMB BY HOLDING);
+                              ghosted till he has the skill, live through Kerb Climb's lesson; it glows while a hold would climb
      BRAKE's (left, red)      his brake, held (streetPadTick), from the start
      LOOK's (top, purple)     the next view, 1 -> 2 -> 3 -> 1 (zoomCycle: the VIEW chip's own); no number on it
      HOP's (right, teal)      the Ollie (ollieGo); ghosted till he has it
-   Keys (the races' own where the street's driving leaves them free): Space kerb climb, the down arrow or S brakes as ever, C the view, Shift hop.
+   Keys (the races' own where the street's driving leaves them free): Space held kerb climb, the down arrow or S brakes as ever, C the view, Shift hop.
    The action pills (Hop on, Use keypad, Boost) sit over the cluster while it shows (body.tpPad) */
-const STREET_PAD = { on: false, brake: 0, k: 0 };
+const STREET_PAD = { on: false, brake: 0, climb: 0, k: 0 };
 const STREET_PAD_DO = { gas: 'climb', brake: 'brake', look: 'view', hop: 'ollie' };
 function streetPadScene(){ return typeof scn === "function" ? scn() : null; }
 /* it shows: him on his own wheels in the open, playing, nothing over the screen */
@@ -66305,12 +66399,12 @@ function streetPadWant(s){
   { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }   // (somebody talking to him)
   { const rc = document.getElementById("tdReceipt"), hw = document.getElementById("heartWin"); if((rc && rc.classList.contains("show")) || (hw && !hw.classList.contains("hidden"))) return false; }   // (an end card up: DELIVERED, a story's, a trophy's)
   if(document.getElementById("kcIdea")) return false;
-  { const R = fbRun('kerb-climb'); if(R && (R.stage === 'fb:show' || R.stage === 'fb:win')) return false; }
+  { const R = fbRun('kerb-climb'); if(R && (R.stage === 'fb:show' || R.stage === 'fb:stairs-show' || R.stage === 'fb:win')) return false; }
   return true;
 }
 /* a button live or ghosted (visible, dimmed, does nothing) */
 function streetPadLive(k){
-  if(k === 'gas') return kerbClimbHas() || !!(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb'));
+  if(k === 'gas') return kerbClimbHas() || kcLessonOn();
   if(k === 'hop') return ollieHas();
   return true;
 }
@@ -66330,7 +66424,7 @@ function streetPadBuild(){
     b.setAttribute("aria-label", { gas: "Kerb climb", brake: "Brake", look: "Change view", hop: "Hop" }[k] || name);
     b.style.cssText = `left:${px(x - r)};top:${px(y + 20 - r)};width:${px(r*2)};height:${px(r*2)};background:${c}`;
     b.innerHTML = `<svg viewBox="0 0 52 52">${svg}</svg>`;
-    const up = () => { b.classList.remove("on"); if(k === 'brake') STREET_PAD.brake = 0; };
+    const up = () => { b.classList.remove("on"); if(k === 'brake') STREET_PAD.brake = 0; if(k === 'gas') STREET_PAD.climb = 0; };
     b.addEventListener("pointerdown", q => { q.preventDefault(); q.stopPropagation(); try { b.setPointerCapture(q.pointerId); } catch(_){} if(b.classList.contains("ghost")) return; b.classList.add("on"); streetPadPress(k); });
     for(const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, up);
     for(const ev of ["touchstart", "touchmove", "mousedown"]) b.addEventListener(ev, q => q.stopPropagation(), { passive: true });
@@ -66346,47 +66440,80 @@ function streetPadPress(k){
   if(what === 'brake'){ STREET_PAD.brake = 1; return; }
   if(what === 'view'){ zoomCycle(); return; }
   if(what === 'ollie'){ ollieGo(s); return; }
-  if(what === 'climb'){ if(KC.L && KC.L.st !== 'idle' && fbRun('kerb-climb')) kcTap(); else kerbClimbPress(s); }
+  if(what === 'climb'){ STREET_PAD.climb = 1; return; }   // (held: KERB CLIMB BY HOLDING)
 }
 /* every frame: shown or not, ghosted or live, lit while pressed (the lesson's ring when a tap would land); his brake while held */
 function streetPadTick(scene, ow){
   const want = streetPadWant(scene), e = want || document.getElementById("tpPad") ? streetPadBuild() : null;
   if(e){
-    if(STREET_PAD.on !== want){ STREET_PAD.on = want; e.classList.toggle("hidden", !want); document.body.classList.toggle("tpPad", want); if(!want){ STREET_PAD.brake = 0; for(const b of e.children) b.classList.remove("on"); } }
+    if(STREET_PAD.on !== want){ STREET_PAD.on = want; e.classList.toggle("hidden", !want); document.body.classList.toggle("tpPad", want); if(!want){ STREET_PAD.brake = 0; STREET_PAD.climb = 0; for(const b of e.children) b.classList.remove("on"); } }
     const k = kgpScale().toFixed(3); if(STREET_PAD.k !== k){ STREET_PAD.k = k; e.style.setProperty("--k", k); document.body.style.setProperty("--kp", k); }
-    if(want) for(const b of e.children){ const kk = b.dataset.k; b.classList.toggle("ghost", !streetPadLive(kk)); b.classList.toggle("hot", kk === 'gas' && !!(KC.L && KC.L.hot && fbRun('kerb-climb'))); }
+    if(want) for(const b of e.children){ const kk = b.dataset.k; b.classList.toggle("ghost", !streetPadLive(kk)); b.classList.toggle("hot", kk === 'gas' && kerbClimbHot(scene, ow)); }
   }
   if(want && STREET_PAD.brake && ow && ow.on){   // (the races' brake: down to a stop, held against the stick)
     const now = scene.time.now, dt = Math.min(40, Math.max(0, now - (STREET_PAD.bt || now))); STREET_PAD.bt = now;
     const d = (OW_D.brake + OW_D.accel)*dt; ow.vel = ow.vel > 0 ? Math.max(0, ow.vel - d) : Math.min(0, ow.vel + d);
   } else STREET_PAD.bt = null;
+  kerbHoldTick(scene, ow, want);
 }
 addEventListener("keydown", q => {
   if(!STREET_PAD.on || q.repeat || q.metaKey || q.ctrlKey || q.altKey) return; const t = q.target; if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
   const k = q.key === ' ' ? 'gas' : q.key === 'Shift' ? 'hop' : (q.key === 'c' || q.key === 'C') ? 'look' : null; if(!k) return;
-  q.preventDefault(); const b = document.querySelector('#tpPad .b[data-k="' + k + '"]'); if(b && !b.classList.contains("ghost")){ b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 120); }
+  q.preventDefault(); const b = document.querySelector('#tpPad .b[data-k="' + k + '"]'); if(b && !b.classList.contains("ghost")){ b.classList.add("on"); if(k !== 'gas') setTimeout(() => b.classList.remove("on"), 120); }
   streetPadPress(k);
 });
-/* KERB CLIMB BY THE BUTTON (Sir, 2026-12-31: kerb climb is the go button, not automatic): with the skill, a step (a shop's front step, the park's
-   ledge) stays solid till he presses as he meets it -- one press within KERB_PRESS.reach of it opens it to him for KERB_PRESS.ms (or till he is
-   up), and he climbs it nose then back, the kerb climbers' mount (owCurbMount's ow.drop, dr.up); up on it he drives along and off it freely. The
-   two-tap timing is Kerb Climb's lesson (kcTap); in the town one press is enough */
-const KERB_PRESS = { t: -1e9, ms: 1300, reach: 90 };
-function kerbClimbNear(s){
-  const ow = s && s.ow, g = s && s.route && s.route.grid; if(!ow) return false;
-  if(g && hoodShopStepsNear(g, ow.px, ow.py, KERB_PRESS.reach).length) return true;
-  return kcOnLedge(ow.px, ow.py, KERB_PRESS.reach);
+addEventListener("keyup", q => { if(q.key !== ' ') return; STREET_PAD.climb = 0; const b = document.querySelector('#tpPad .b[data-k="gas"]'); if(b) b.classList.remove("on"); });   // (Space let go: the climb's hold off)
+addEventListener("blur", () => { STREET_PAD.climb = 0; });
+/* KERB CLIMB BY HOLDING (Sir, 2026-12-31: kerb climb is the go button, not automatic; 2027-01-01: "Let's have the player hold the button to climb
+   and have it work on stairs so we can learn to do that after the curb"): a step (a shop's front step, the park's ledge) stays solid -- a kerb to
+   his wheels -- unless the orange button is HELD as he meets it; held, he climbs it, nose then back (the kerb climbers' mount, owCurbMount's
+   ow.drop up, fired as he rises: kerbHoldTick), and up on it he drives along and off it freely. Held through a run of steps he climbs them one
+   after another, a step each: that is a flight of STAIRS (the park's, KC_STAIR; a front with more than one tread), the same move repeated --
+   one skill, Kerb Climb, learned curb then stairs in its lesson. Only a step no higher than KERB_HOLD.rise over where he is climbs (never a
+   deck's side). Coming down is free: a tread no higher than the highest he has been up on since he was last on the level (KERB_HOLD.top) never holds him */
+const KERB_HOLD = { top: 0, lz: 0, pz: 0, rising: false, rise: 18 };   // (rise: the most one step may stand over him -- a tread of Palmline Savings' flight is 16)
+/* he may climb by holding: with Kerb Climb, or in its lesson */
+function kerbClimbCan(){ return kerbClimbHas() || kcLessonOn(); }
+/* a step of height h lets him up now: the button held (he may climb, and it is one step over him), he is already up at its height, or he has
+   been higher (on his way down) */
+function kerbClimbOpen(h){
+  const s = streetPadScene(), ow = s && s.ow; if(!ow) return false; const z = ow.stepZ || 0; h = h || 6;
+  return (STREET_PAD.on && STREET_PAD.climb && kerbClimbCan() && h - z <= KERB_HOLD.rise) || z >= h - 3 || h <= KERB_HOLD.top + 0.5;
 }
-function kerbClimbPress(s){
-  if(!kerbClimbHas() || !s || !s.ow || !kerbClimbNear(s) || (s.ow.stepZ || 0) > 3) return false;
-  KERB_PRESS.t = s.time.now; s.ow.drop = { t: 0, v01: 0.55, sq: 1, up: true };   // (nose up: owCurbMount's)
-  if(typeof sfxThump === "function") sfxThump(0.3);
-  return true;
+/* the steps round him: the shops' front steps and the park's ledge, each { x0, x1, y0, y1, h, stair } */
+function kerbStepsNear(s, r){
+  const ow = s && s.ow, g = s && s.route && s.route.grid, out = []; if(!ow) return out;
+  if(g) for(const q of hoodShopStepsNear(g, ow.px, ow.py, r)) out.push(q);
+  if(kcOnLedge(ow.px, ow.py, r)) out.push(KC_LEDGE_STEP);
+  if(kcOnStair(ow.px, ow.py, r)) for(const q of KC_STAIR_STEPS) out.push(q);
+  return out;
 }
-/* a step lets him up now: pressed a moment ago, or he is already up on it (stepZ: he drives along it and off) */
-function kerbClimbOpen(h){ const s = streetPadScene(), ow = s && s.ow; if(!ow) return false; return (s.time.now - KERB_PRESS.t < KERB_PRESS.ms) || (ow.stepZ || 0) >= (h || 6) - 3; }
+const KC_LEDGE_STEP = { x0: KC_LEDGE.x0, x1: KC_LEDGE.x1, y0: KC_LEDGE.y0, y1: KC_LEDGE.y1, h: KC_LEDGE.H, ledge: true };
+/* a hold would climb now: moving at a step's face he may climb, facing it, close (the glow on the button) */
+function kerbClimbHot(s, ow){
+  if(!ow || !ow.on || s._inside || Math.abs(ow.vel || 0) < 0.02) return false;
+  const z = ow.stepZ || 0, fx = Math.cos(ow.yaw)*Math.sign(ow.vel), fy = Math.sin(ow.yaw)*Math.sign(ow.vel);
+  for(const q of kerbStepsNear(s, KERB_HOLD_HOT)){
+    if(q.h <= z + 3 || q.h - z > KERB_HOLD.rise || q.h <= KERB_HOLD.top + 0.5 || !kerbClimbCan() || (q.lib ? !kerbStepOpen(q.lib) : false)) continue;
+    const nx = Math.max(q.x0, Math.min(q.x1, ow.px)), ny = Math.max(q.y0, Math.min(q.y1, ow.py)), dx = nx - ow.px, dy = ny - ow.py, d = Math.hypot(dx, dy);
+    if(d > 0.1 && (dx*fx + dy*fy)/d > 0.5) return true;
+  }
+  return false;
+}
+const KERB_HOLD_HOT = 80;   // (how near the face the glow comes on: about a third of a second at his top speed)
+/* every frame: the nose-up mount as he rises onto a step (once a step), and the height he has been up to since he was last on the level */
+function kerbHoldTick(s, ow, on){
+  if(!ow || !ow.on || s._inside){ KERB_HOLD.top = 0; KERB_HOLD.lz = KERB_HOLD.pz = 0; KERB_HOLD.rising = false; return; }
+  const z = ow.stepZ || 0;
+  if(z > KERB_HOLD.top) KERB_HOLD.top = z;
+  if(z < 0.5 && !kerbStepsNear(s, 30).length) KERB_HOLD.top = 0;   // (on the level and clear of every step: coming down is over)
+  if(!KERB_HOLD.rising && z > KERB_HOLD.lz + 2){ KERB_HOLD.rising = true; ow.drop = { t: 0, v01: 0.55, sq: 1, up: true }; if(typeof sfxThump === "function") sfxThump(0.3); }   // (nose up, then the back: owCurbMount's)
+  if(Math.abs(z - KERB_HOLD.pz) < 0.05){ KERB_HOLD.lz = z; KERB_HOLD.rising = false; } else if(z < KERB_HOLD.lz) KERB_HOLD.lz = z;
+  KERB_HOLD.pz = z;
+}
 /* the wheel given: Jules walks back in at the gate (KC.walk's way back), and the lesson starts at the ledge */
 function kcHandOver(){
+  KC.shownS = false;
   const sc = scn(), R = fbRun('kerb-climb'); if(!sc || !R) return;
   hospSayCard(null); cineBars(false);
   R.stage = 'fb:ledge'; R.idea = 0; if(KC.walk && KC.walk.leave == null) KC.walk.leave = sc.time.now;
@@ -66394,7 +66521,7 @@ function kcHandOver(){
   fuNav(sc, KC_MAT, "Driftwood Skate Park");
 }
 FU_DEFS['kerb-climb'] = {
-  solidAt: (x, y, R) => kcLedgeSolid(x, y, R),   // (the park's ledge, till he has the skill: THE LESSON)
+  solidAt: (x, y, R) => kcLedgeSolid(x, y, R) || kcStairSolid(x, y, R),   // (the park's ledge, till he has the skill: THE LESSON)
   name: 'Kerb Climb', icon: 'skatewheel', giverName: "Dario", destName: "Driftwood Skate Park",
   start: () => null, dest: () => kcGateOut(),   // (Dario calls him over from the shop's door: kcCallTick; Jules is the trigger at the park: kcGateOut)
 };
@@ -66402,7 +66529,7 @@ MISSIONS['kerb-climb'] = { name: 'Kerb Climb', giver: 'Dario, Palmline Bikes', w
   steps: ["Dario, at Palmline Bikes", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('kerb-climb'),
   item: () => { const R = fbRun('kerb-climb'); return R && (R.stage === 'fb:out' || R.stage === 'fb:meet') ? { id: 'wheels', name: 'skate wheel', tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:ledge': 'The ledge', 'fb:show': 'Jules', 'fb:lesson': 'The ledge', 'fb:win': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, at Palmline Bikes"; },
+  next: () => { const R = fbRun('kerb-climb'); return R ? ({ 'fb:ask': 'Hear Dario out', 'fb:out': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:ledge': 'The ledge', 'fb:show': 'Jules', 'fb:lesson': 'The ledge', 'fb:to-stairs': 'The stairs', 'fb:stairs-show': 'Jules', 'fb:stairs': 'The stairs', 'fb:win': 'Jules' })[R.stage] || 'Kerb Climb' : "Dario, at Palmline Bikes"; },
   start: () => { const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, name: KC_SHOP } : null; } };
 /* the stories behind a shop's step wait for it (the board's "After ..."; their offers ask kerbClimbHas / kerbStepOpen) */
 for(const id of ['cake-run', 'mall-password', 'the-fence']) if(MISSIONS[id] && !MISSIONS[id].lock) MISSIONS[id].lock = () => kerbClimbHas() ? null : "After Kerb Climb (Dario, Palmline Bikes)";
@@ -66411,6 +66538,7 @@ SEASON_HOOKS.tick.push(kerbStepTick);
 SEASON_HOOKS.tick.push(kcLedgeTick);    // (after the shops' steps: the park's ledge -- THE LESSON)
 SEASON_HOOKS.tick.push(streetPadTick);  // (THE STREET CLUSTER)
 SEASON_HOOKS.queue.push(kcLedgeQueue);
+SEASON_HOOKS.queue.push(kcStairQueue);   // (THE STAIRS)
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   { const p = kcDarioAt(scene.time.now), L = p && kcDarioLook(); if(L) fbPerson(scene, keyQueue, layerFor, p, L); }   // (Dario, out of his door: DARIO CALLS HIM OVER)
   { const p = kcJulesAt(scene.time.now); if(p) kcDrawJules(scene, queuePerson, layerFor, p); }   // (Jules in the lesson, and skating after it: THE LESSON)
@@ -66418,7 +66546,8 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(sce
 /* the beacon over Jules, never a bay: waiting in from the gate while the wheel is aboard, then by the ledge's run-up (THE LESSON) */
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); if(!R || scene._inside) return null;
   if(R.stage === 'fb:out'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: 'flag', beaconOnly: true } : null; }
-  if(R.stage === 'fb:ledge' || (R.stage === 'fb:lesson' && KC.L && KC.L.st === 'idle' && KC.L.wins < KC_RUN.need && !kcStoppedNear(scene, scene.ow, KC_MAT, 150))){
+  if(R.stage === 'fb:ledge' || R.stage === 'fb:to-stairs' || (R.stage === 'fb:lesson' && KC.L && KC.L.wins < KC_WIN.need && !kcOnLedge(scene.ow.px, scene.ow.py, 420))
+     || (R.stage === 'fb:stairs' && KC.L && KC.L.wins < KC_WIN.stairs && !kcOnStair(scene.ow.px, scene.ow.py, 420))){   // (in a try: only once he is well off what he is climbing)
     const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: 'flag', beaconOnly: true } : null; }
   return null; });
 /* its beacon over the bike shop's door while it is his to start (found on the map and the street; Dario's call starts it) */
