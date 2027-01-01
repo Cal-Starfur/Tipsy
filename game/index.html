@@ -206205,7 +206205,7 @@ facEntry(0), facEntry(1), facEntry(2), facEntry(3),
     /* THE HOUSE YARD KIT's primitives (yardKitPiece: one drawer for a room's yard piece and the street's) and a frame to draw them in:
        G (a, b, h) => screen point in world units (no scale, no mirror), k the scene's K */
     splitAt(it){ return houseSplitAt(it); },
-    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed }); },
+    yardPrims(){ return this._yk || (this._yk = { P, poly, F, S, T, box, cyl, cylBand, ball, tube, plateCircle, labTree, shade, kitFlower, kitVine, kitBed, kitPlanter, pathRun }); },
     yardKit(g, G, k, fn){
       if(!ctx) ctx = makeCtx2Phaser();
       K = k || 1; SC = 1; ZSCALE = 1; MIRROR = 0; BOFF = 0; AOFF = 0; SEE = false; FLANK_RIGHT = true; SHOP_SLOT = { G };
@@ -247695,14 +247695,14 @@ class WorldScene extends Phaser.Scene {
       for(const q of P) if(lit(q) > 0.98) for(let k = 0; k < 3; k++){ const a = rr()*Math.PI*2, d = rr()*q.r*0.6; g.fillCircle(q.x - q.r*0.2 + Math.cos(a)*d, q.y - q.r*0.25 + Math.sin(a)*d*0.8, 1.6*K*h + 0.4); }
       return;
     }
-    if(sp === "citrus"){
+    if(sp === "citrus" || sp === "apple"){   // (an apple tree: the same build, red and russet fruit)
       const leaf = mix(col, 0x2f6030, 0.55), cx = x + la*0.5, cy = y + lb*0.5;
       stem(x, y, cx, cy, 78*h, 6.5*K*h, 3.4*K*h, BARK[0], BARK[1], BARK[2]);
       const cl = []; ring(cl, cx, cy, 7, 42*h, 108*h, 36*h, ph, 18); ring(cl, cx, cy, 4, 22*h, 140*h, 32*h, ph + 0.4, 10);
       cl.push([cx, cy, 160*h, 30*h]);
       const { P, lit } = crown(cl, leaf, cx, cy, 128*h, 192*h, 78*h, { glint: 0x8fc070 });
       /* the fruit: hung on the clumps' faces, more low and out on the rim; lit on the left, in shade on the right */
-      const fruit = rr() < 0.62 ? 0xf2952c : 0xf2d03a, fr = Math.max(1.6, 4.4*K*h);
+      const ap = sp === "apple", fruit = ap ? (rr() < 0.7 ? 0xd83a2e : 0xe2713a) : rr() < 0.62 ? 0xf2952c : 0xf2d03a, fr = Math.max(1.6, (ap ? 6.4 : 4.4)*K*h);
       for(const q of P){ const n = 1 + Math.floor(rr()*3);
         for(let k = 0; k < n; k++){ const a = rr()*Math.PI*2, d = (0.3 + rr()*0.5)*q.r, fx = q.x + Math.cos(a)*d, fy = q.y + Math.abs(Math.sin(a))*d*0.7 - q.r*0.1;
           const L = lit(q)*(fx > q.x ? 0.86 : 1.04);
@@ -292180,8 +292180,12 @@ function kglClubSite(id){ const T = KGL_CLUB[id]; if(T.site !== undefined) retur
     for(let a0 = 560; a0 < f.len - 820; a0 += 40){ if(near.some(q => q.al > a0 - 250 && q.al < a0 + 680 && q.lat < 330)) continue; let ok = true; for(let u = -520; u <= 760 && ok; u += 80) for(const l of [40, 180, 320]){ const q = at(a0 + u, l); if(!/sidewalk|curb/.test(planSurface(P, q.x, q.y) || '') || fleetPlanOnDrive(P, q.x, q.y)){ ok = false; break; } } if(ok){ best = { d, f, a0 }; break; } } } }
   if(!best){ console.error("no place for the club:", id); return (T.site = null); }
   const { f, a0 } = best, W = (a, l, th) => { const p = edgePt(f, a0 + a, l); return th == null ? { x: p.x, y: p.y } : { x: p.x, y: p.y, th }; }, A = Math.atan2(f.dv.y, f.dv.x), N = Math.atan2(f.rv.y, f.rv.x), al = (x, y) => (x - f.ox)*f.dv.x + (y - f.oy)*f.dv.y - a0, lat = (x, y) => (x - f.ox)*f.rv.x + (y - f.oy)*f.rv.y;
-  return (T.site = { host: Object.assign(W(-190, 200), { leave: 240 }), ax: W(190, 42, N), from: W(200, 122, A), top: W(500, 122, A), topAt: W(500, 42, N), gid: W(40, 110, A), gate: W(-430, 170), in: [W(-1150, 170), W(-800, 170)], out: [W(-800, 170), W(-1500, 170)], off: W(-40, 200),
-    ok: (x, y) => { const a = al(x, y), l = lat(x, y); return a > -480 && a < 90 && l > 50 && l < 330; }, back: { ms: KGL_BACK.ms, ...W(330, 250), gid: W(150, 235), ax: W(520, 225) }, way: W(420, 225) }); }
+  T.site = { host: Object.assign(W(-190, 200), { leave: 240 }), ax: W(190, 42, N), from: W(200, 122, A), top: W(500, 122, A), topAt: W(500, 42, N), gid: W(40, 110, A), gate: W(-430, 170), in: [W(-1150, 170), W(-800, 170)], out: [W(-800, 170), W(-1500, 170)], off: W(-40, 200),
+    ok: (x, y) => { const a = al(x, y), l = lat(x, y); return a > -480 && a < 90 && l > 50 && l < 330; }, back: { ms: KGL_BACK.ms, ...W(330, 250), gid: W(150, 235), ax: W(520, 225) }, way: W(420, 225)  }; kglClubView(g, T.site); return T.site; }
+/* no street tree between the eye and a club's start, its people or its karts (Sir, 2026-12-31: "The trigger is hiding behind this tree"): the kerb is on the eye's side of every one of these frontages, so a palm
+   planted there stands over what is behind it. Taken out of the street's own list, so it is gone from the map and the road too */
+function kglClubView(g, S){ const F = plFurniture(g), at = [S.host, S.ax, S.from, S.top, S.topAt, S.gid], over = t => /^palm/.test(t.type) && at.some(q => { const dx = t.wx - q.x, dy = t.wy - q.y, f = (dx + dy)/Math.SQRT2; return Math.abs(dx - dy)/Math.SQRT2 < 200 && f > 0 && f < 720; });
+  for(const L of [F.list, ...F.H.values()]) for(let i = L.length - 1; i >= 0; i--) if(over(L[i])) L.splice(i, 1); }
 const _kglPads = {}; function kglPad(id){ const H = kglSiteOf(id || kglRid()).host, k = H.x + '|' + H.y; return _kglPads[k] || (_kglPads[k] = hospBay(H.x, H.y)); }
 function kglAxAt(now){ if(KGL.ax){ const p = hospWalkAt(KGL.ax, now); if(p) return p; KGL.ax = null; } const A = kglSite().ax; return { x: A.x, y: A.y, th: A.th, moving: false, work: true }; }
 function kglAxBy(px, py){ return KGL.ax ? KGL.ax.to : { x: px + MEET.gap/Math.SQRT2, y: py - MEET.gap/Math.SQRT2 }; }      // (where he stands to talk to someone there)
@@ -292965,6 +292969,12 @@ function kgvTown(F, far, G){
         out.push({ n: nm, lod, x: o[0], y: o[1], yaw, cx: (c[0][0] + c[2][0])/2, cy: (c[0][1] + c[2][1])/2, r: Math.hypot(d.w, d.d)/2 }); u += d.w + (n % 5 ? gap : 420); } } };
   row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
   return out; }
+/* A RACE'S PICTURES ARE LET GO when he is away from it (Sir, 2026-12-31: "Something forced a reload of the page"): every track raced kept its ground, town and karts in the graphics memory for good, some 20 to 55 MB
+   each, and a phone's browser reloads a page that holds too much. Called a few seconds after he leaves a race, and when another track's is built */
+function kgvLetGo(){ const gl = KGV.cv && KGV.cv.getContext('webgl'); if(!gl) return; const seen = new Set(), go = (o, d) => { if(!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if(o instanceof WebGLBuffer){ gl.deleteBuffer(o); return; } if(d > 0) for(const v of Array.isArray(o) ? o : Object.values(o)) go(v, d - 1); };
+  for(const S of Object.values(KGV.scenes)) for(const v of Object.values(S)) go(v, 3);
+  for(const k of ['meshes', 'karts', 'live']) for(const v of Object.values(KGV[k] || {})) go(v, 2);
+  KGV.scenes = {}; KGV.meshes = {}; KGV.karts = null; KGV.live = null; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
 /* the street's lamp in the round (LAMP: its sizes and colors), its arm out along q.a; its light and pool are the night's (kgvDraw) */
 function kgvLamp(M, q){ const L = LAMP, o = { x: q.x, y: q.y, yaw: q.a }, H = L.height; M.box(o, -10, 10, -10, 10, 0, 3, L.base); M.cyl(o, 0, 0, 3, 14, 9.5, 8.5, 8, L.base); M.cyl(o, 0, 0, 14, 17, 9, 9, 8, L.base); M.cyl(o, 0, 0, 17, H + 3, 8, 6.5, 8, L.pole); M.cyl(o, 0, 0, H + 3, H + 7, 7.2, 3.5, 8, L.pole);
@@ -293063,7 +293073,7 @@ function kgvDress(P, T, G, M, U, K, dot){ const ss = P.ss, N = P.N, H = P.half, 
     const E = [[0, 214], [16, 212], [32, 202], [43, 184], [48, 158], [47, 124], [43, 90], [36, 56]]; for(let k = 0; k < E.length - 1; k++) U.quad(pt(2, E[k][1]), pt(E[k][0], E[k][1]), pt(E[k + 1][0], E[k + 1][1]), pt(2, E[k + 1][1]), k % 3 === 2 ? 0xf6f2e8 : k > 3 ? _pdk(c, 0.92) : c); P.posts.push([p[0], p[1], 14]); dot(p[0] + 6, p[1] - 18, 12, 34, 0x10131a, 0.16); } }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
-  if(KGV.scenes[id]) return KGV.scenes[id]; if(KGT[id].free) return (KGV.scenes[id] = kgvFreeScene(id));
+  if(KGV.scenes[id]) return KGV.scenes[id]; for(const k in KGV.scenes) if(k !== id){ kgvLetGo(); break; } if(KGT[id].free) return (KGV.scenes[id] = kgvFreeScene(id));
   const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, N = kgvMesh() /* (the fence's netting, seen through: after all that stands) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
   const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
   G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
@@ -293162,15 +293172,25 @@ function kgvPaint(){ const L = []; let f = [0, 1], s = [1, 0, 1], path = [];
     strokePath(){ for(const p of path) run(p); return g; }, fillPath(){ for(const p of path) poly(p, f[0], f[1]); return g; } };
   return new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => g : undefined }); }
 const KGV_ROLL = 0.06;
+const KGV_FIT = [[70, -45, 8], [70, 45, 8], [-70, -45, 8], [-70, 45, 8], [-62, -24, 74], [-62, 24, 74], [-8, 0, 96], [30, 0, 40]];
+/* whether it still looks right so moved: no point of it off by more than a 400th of the screen's height (about 2 px) */
+function kgvFits(U, Q, vh){ const A = kgvFit(U, Q); return U.every((u, i) => Math.hypot((A[0]*u[0] + A[2]*u[1] + A[4] - Q[i][0])*KGV.cv.width/2, (A[1]*u[0] + A[3]*u[1] + A[5] - Q[i][1])*vh/2) < vh/400); }
+/* the flat picture's move that best carries its points U to where they are now, Q: [xx, xy, yx, yy, x, y] (least squares) */
+function kgvFit(U, Q){ const n = U.length; let ux = 0, uy = 0, qx = 0, qy = 0, a = 0, b = 0, d = 0, p = 0, q = 0, r = 0, s = 0; for(let i = 0; i < n; i++){ ux += U[i][0]/n; uy += U[i][1]/n; qx += Q[i][0]/n; qy += Q[i][1]/n; }
+  for(let i = 0; i < n; i++){ const x = U[i][0] - ux, y = U[i][1] - uy, X = Q[i][0] - qx, Y = Q[i][1] - qy; a += x*x; b += x*y; d += y*y; p += X*x; q += X*y; r += Y*x; s += Y*y; }
+  const k = a*d - b*b; if(!(k > 1e-14)) return [1, 0, 0, 1, qx - ux, qy - uy]; const A = (p*d - q*b)/k, C = (q*a - p*b)/k, B = (r*d - s*b)/k, D = (s*a - r*b)/k; return [A, B, C, D, qx - A*ux - C*uy, qy - B*ux - D*uy]; }
 function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   const gl = KGV.gl, th = Math.atan2(q.y - E[1], q.x - E[0]) + Math.PI*0.75, c = Math.cos(th), s = Math.sin(th), S = q.s, a = q.yaw - th;   // (the city sees along (-1, -1): a, how it would stand there to be seen as it is from here)
   const Z = KGV.pen || (KGV.pen = Object.create(scene)); let cw = 1, cz = 0;
   const gc = (q.gr || 0)*Math.cos(a), gs = (q.gr || 0)*Math.sin(a), clip = (x, y, z) => { z += x*gc + y*gs; const X = q.x - E[0] + (x*c - y*s)*S, Y = q.y - E[1] + (x*s + y*c)*S, H = q.z - E[2] + z*S; return [V[0]*X + V[4]*Y + V[8]*H, V[1]*X + V[5]*Y + V[9]*H, V[2]*X + V[6]*Y + V[10]*H + V[14], V[3]*X + V[7]*Y + V[11]*H]; };
   let cx, cy; { const o = clip(0, 0, 14); cw = o[3]; cx = o[0]/cw; cy = o[1]/cw; cz = o[2]/cw; if(q.gz > 0){ const d = Math.min(110, cw*0.5), A = V[2]*V[3] + V[6]*V[7] + V[10]*V[11]; cz = (o[2] - A*d)/(cw - d); } }   // (up on the bank its depth is a little nearer: the slope never cuts a wheel off a flat card)
+  /* BETWEEN PAINTINGS ITS PICTURE FOLLOWS IT (Sir, 2026-12-31: "when other carts are near me they get jerky movement"): it was only slid and sized about its middle, so one close by, seen in steep perspective, stood stiff for three frames and then
+     snapped up to 99 px to its new shape. Now eight points of it (KGV_FIT) are followed through the eye every frame and the picture is laid to fit them: moved, sized, turned and sheared as it is really seen; once that is out by more than 2 px it is painted again (kgvFits) */
+  const ca = Math.cos(a), sa = Math.sin(a), fit = KGV_FIT.map(([x, y, z]) => { const o = clip(x*ca - y*sa, x*sa + y*ca, z), w = Math.max(20, o[3]); return [o[0]/w, o[1]/w]; });
   /* repainted every few frames (or when it turns), between them only moved: his own every other, the rest every third, a parked one every ninth */
-  const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const r = B.cw/cw; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
-    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [r, 0, 0, 0, 0, r, 0, 0, 0, 0, 1, 0, cx, cy, cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
-  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '')){ lay(); return; }
+  const B = (KGV.karts || (KGV.karts = {}))[q.key] || (KGV.karts[q.key] = { b: gl.createBuffer(), n: 0, age: typeof q.key === 'number' ? q.key % 3 : 0 }), lay = () => { const F = B.A = kgvFit(B.fit, fit); gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24);
+    gl.uniformMatrix4fv(KGV.u.V, false, I); gl.uniformMatrix4fv(KGV.u.M, false, [F[0], F[1], 0, 0, F[2], F[3], 0, 0, 0, 0, 1, 0, F[4], F[5], cz, 1]); gl.uniform1f(KGV.u.lit, 0); gl.uniform1f(KGV.u.G, 2); gl.uniform4f(KGV.u.T, 1, 1, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, B.n); gl.uniformMatrix4fv(KGV.u.V, false, V); };
+  if(B.n && ++B.age % (q.me ? 2 : q.still ? 9 : 3) && Math.abs(owWrapAngle(a - B.a)) < 0.05 && Math.abs(B.cw/cw - 1) < 0.08 && B.vw === vw && B.vh === vh && B.off === (q.off || '') && B.flat === (q.flat || '') && (kgvFits(B.fit, fit, vh) || (KGV.exT === now ? KGV.ex : (KGV.exT = now, KGV.ex = 0)) >= 2 || (KGV.ex++, false))){ lay(); return; }   // (two such a frame at most: the frame's own time comes first)
   Z.W = (x, y, z) => { const o = clip(x, y, z || 0), w = Math.max(20, o[3]); return { x: (o[0]/w + 1)*vw/2, y: (1 - o[1]/w)*vh/2 }; };
   Z.K = k*vh/2/cw*S/Math.SQRT2; Z.ptsOnScreen = () => true; Z.quadOn = function(g, Q, col, al){ if(this.drawClip){ Q = clipConvex(Q, this.drawClip); if(!Q) return; } g.fillStyle(col, al == null ? 1 : al); g.fillPoints(Q); };   // (honours drawClip, as the city's does: what is in his box seen only through its opening)
   /* ITS WHEELS TURN (Sir, 2026-12-28: "the wheels do[n]t seem like they are spinning"): at a race's speed a wheel goes most of a spoke round between two paintings and looks
@@ -293180,7 +293200,7 @@ function kgvBuild(scene, q, E, V, vw, vh, k, now, I){
   kglRideDraw(Z, g, now, a, Object.assign({}, o, { wheelPhase: B.wp })); if(R1 < 1e9) B.R = R1;
   const A = [], L = g.L, pt = (p, r, gg, b, al) => A.push(p.x/vw*2 - 1 - cx, 1 - p.y/vh*2 - cy, 0, 0, 0, 1, r, gg, b, al);
   kgvTris(L, pt);
-  B.n = A.length/10; B.a = a; B.cw = cw; B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
+  B.n = A.length/10; B.a = a; B.cw = cw; B.fit = fit.map(p => [p[0] - cx, p[1] - cy]); B.vw = vw; B.vh = vh; gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.DYNAMIC_DRAW); lay(); }
 /* a build at the origin of Z (a scene of its own W) */
 function kglRideDraw(Z, g, now, a, o){ const fwd = { x: Math.cos(a), y: Math.sin(a) };
   Z.drawNpcRobotBody(g, now, Object.assign({ x: 0, y: 0, z: 0, fwd, side: { x: -fwd.y, y: fwd.x }, ku: { a: 0, b: 0 }, tipT: 0, lidAng: 0, wheelPhase: 0 }, o)); }
@@ -293736,7 +293756,7 @@ function kgvInit(){ if(!KGV.tap){ KGV.tap = true; for(const k of ['pointerdown',
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
   KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F', 'N', 'G', 'H', 'Z']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = KGV.live = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
   document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
   const st = document.createElement('style'); st.textContent = "body.kgvMode #zoomBtn,body.kgvMode #dbgBtn,body.kgvMode #globalSearch,body.kgvMode #globalAvatar,body.kgvMode #battBtn,body.kgvMode #sndBtn,body.kgvMode #miniMap{visibility:hidden!important}"; document.head.appendChild(st);
   return true; }
@@ -293818,7 +293838,7 @@ function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
   if(((KGL.on && RK.stage === 'lineup') || (KGL.gid && RK.talk && RK_RACES[RK.talk].racer)) && kgvInit()) kgvWarm();   // (or while they talk: Gideon's cuts straight to it)
-  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
+  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); clearTimeout(KGV.goT); KGV.goT = setTimeout(() => { if(KGV.on || KGL.on || RK.talk || !KGV.cv) return; kgvLetGo(); KGV.cv.width = KGV.cv.height = 1; }, 5000); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
   if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = KGL.cut ? 'none' : 'opacity .35s'; KGV.cut = KGL.cut ? 2 : 0; KGL.cut = false; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
@@ -301681,13 +301701,13 @@ const HILL_ROADS = [MIRADOR_HILL,
            { k: 4, x0: 59400, x1: 65700, libs: [_gsT, _gsL, _gsT, _gsL, _gsT] }],
     paint: [{ wall: '#f0a03c', upper: '#ffe0a0', leaf: '#7a2f5a' }, { wall: '#f07f62', upper: '#ffd2a8', leaf: '#4a3568' }, { wall: '#f7c65a', upper: '#fbe3b4', leaf: '#a83a4a' }, { wall: '#d9707a', upper: '#ffdcb0', leaf: '#5a3a7a' }, { wall: '#c9603a', upper: '#f6c88a', leaf: '#2f5f7a' }, { wall: '#c58ab0', upper: '#f7c79a', leaf: '#7a2f5a' }],
     look: { wall: 0xe0a06a, wallDk: 0xc98654, cap: 0xf6dfb8, band: 0x2f7f8a, court: 0xdcc49c, joint: 0xc3a87e, step: 0xf2c76a, riser: 0xd09a3e, rail: 'parapet', stone: false, road: 0x7a6a60, edge: 0xe9d9b8, drive: 0xcdb48e },
-    plants: [['spire', 1]], bloom: [0xe8568a, 0xf2a03c, 0xd9457a] }),
+    garden: 'golden', bloom: [0xe8568a, 0xf2a03c, 0xd9457a] }),
   Object.assign({}, MIRADOR_HILL, { id: 'orchardrise', name: 'Orchard Rise', xEntry: 108800, xE: 126800, xW: 114300, xEnd: 126900, seed: 0x0ac4a,
     lots: [{ k: 1, x0: 109300, x1: 125960, libs: [_orC, _orB, _orL, _orC, _orL, _orC, _orB, _orC, _orL, _orC, _orL] }, { k: 3, x0: 115100, x1: 125960, libs: [_orL, _orC, _orB, _orC, _orL, _orC, _orL, _orC] },
            { k: 4, x0: 117200, x1: 126000, libs: [_orC, _orL, _orB, _orC, _orL, _orC] }],
     paint: [{ wall: '#f2ead8', leaf: '#2f5f4a' }, { wall: '#b9c9b4', leaf: '#7a3328' }, { wall: '#e8d49a', leaf: '#33506b' }, { wall: '#b8c6cf', leaf: '#8a4a26' }, { wall: '#e6cdb8', leaf: '#3f5a3a' }],
     look: { wall: 0xa79c89, wallDk: 0x7d7364, cap: 0xc9bfac, court: 0xb9ad97, joint: 0x9d927d, rail: 'timber', wood: 0x7a5a3e, stone: true, road: 0x66645f, edge: 0xa79c86, drive: 0xa89d88 },
-    plants: [['tree', 1]], bloom: [0xffffff, 0xf2b8c6, 0xf2d27a] }),
+    garden: 'orchard', bloom: [0xffffff, 0xf2b8c6, 0xf2d27a] }),
 ];
 let _mirPlan = null, _mirT = null, _mirAll = null;
 /* every community's plan, Mirador's first (once a grid) */
@@ -301870,11 +301890,80 @@ function hillDress(P){
   if(M.steps) for(const [ka, kb] of [[0, 2], [2, 4]]){ let best = null; const y0 = x => mirRunY(ka, x) - M.RH - M.SH, y1 = x => mirRunY(kb, x) + M.RH + M.SH, [xa, xb] = ka ? [M.xW + 900, M.xE - 900] : [M.xEntry + 900, M.xE - 900], mid = (xa + xb)/2;
     for(let x = xa; x <= xb; x += 40){ let ok = true; for(let y = y0(x) - 70; ok && y > y1(x) + 70; y -= 60) ok = free(x, y, 60); if(ok && (!best || Math.abs(x - mid) < Math.abs(best - mid))) best = x; }
     if(best) P.stairs.push({ x: best, y0: y0(best), y1: y1(best) }); }
-  const put = (kind, x, y, h) => { x = Math.round(x); y = Math.round(y); if(!free(x, y, 80) || P.stairs.some(s => Math.abs(s.x - x) < 120 && y < s.y0 && y > s.y1) || P.lamps.some(q => Math.hypot(q.x - x, q.y - y) < 70) || P.plants.some(q => Math.hypot(q.x - x, q.y - y) < 90)) return;
-    P.plants.push({ kind, x, y, z: miradorGroundZ(x, y), p: { kind, x, y, h: h || 0.7 + R()*0.3, r: 19 + R()*9, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: 'young', bloom: M.bloom[Math.floor(R()*M.bloom.length)] } }); };
-  const K = M.plants[0][0];
-  for(const [k, xa, xb] of P.runs) for(let x = xa; x < xb; x += K === 'spire' ? 300 : 420) put(R() < 0.75 ? K : 'shrub', x + R()*60, mirRunY(k, x) - M.RH - M.SH - 70);
-  for(const h of P.houses){ put(K, h.x0 - 75, h.yM - 60); put(K, h.x0 - 80, h.yM - 330); put('shrub', h.x1 + 40, h.yBack - 60); for(let j = 0; j < 4; j++) put(R() < 0.5 ? K : 'shrub', h.x0 + R()*(h.pad.x1 + 260 - h.x0), h.yBack - 70 - R()*110); }
+  const clear = (x, y, m, sp) => free(x, y, m) && !P.stairs.some(s => Math.abs(s.x - x) < 52 + m && y < s.y0 + 60 && y > s.y1 - 60) && !P.lamps.some(q => Math.hypot(q.x - x, q.y - y) < 70) && !P.plants.some(q => Math.abs(q.x - x) < sp && Math.hypot(q.x - x, q.y - y) < sp);
+  const add = (kind, x, y, o) => { x = Math.round(x); y = Math.round(y); const q = Object.assign({ kind, x, y, z: miradorGroundZ(x, y) }, o); if(q.p) Object.assign(q.p, { kind: q.p.kind || kind, x, y }); P.plants.push(q); return q; };
+  const put = (kind, x, y, m, sp, p) => { if(!clear(x, y, m, sp)) return null; const q = add(kind, x, y, { p: Object.assign({ h: 0.7 + R()*0.3, r: 19 + R()*9, col: 0x5a8f45, sz: 'young' }, p) }); if(kind === 'spire' || kind === 'apple') P.solids.push([x - 12, x + 12, y - 12, y + 12]); return q; };
+  const shrub = (sk, x, y, r, m = 50, sp = 48, bloom = null) => put('shrub', x, y, m, sp, { sk, r: r + R()*6, bloom });
+  const rocks = (x, y, n, big) => { for(let i = 0; i < n; i++) put('rock', x + (i ? (R() - 0.5)*130 : 0), y + (i ? (R() - 0.5)*70 : 0), 60, 34, { r: (i ? 13 : 24) + R()*14*big, h: (i ? 10 : 18) + R()*12*big, n: 7 + Math.floor(R()*3), rot: R()*6.28, tone: Math.floor(R()*4) }); };
+  const block = (x0, x1, y0, y1) => P.solids.push([x0, x1, y0, y1]);
+  P.solids = [];
+  const up = k => x => mirRunY(k, x) - M.RH - M.SH - 74, golden = M.garden === 'golden';
+  if(golden){
+    /* GOLDEN STEPS, a tended hill: lavender and agave down both sides of the stairs with pots at their feet and heads, cypress rows along the
+       road, a clipped hedge round each parking pad, pots and box on the terraces, bougainvillea by the houses; scrub only on the steep banks */
+    for(const s of P.stairs){
+      for(const sd of [-1, 1]){ for(const y of [s.y0 - 26, s.y1 + 26]) if(free(s.x + sd*72, y, 20)){ add('pot', s.x + sd*72, y, { r: 17 }); block(s.x + sd*72 - 16, s.x + sd*72 + 16, y - 16, y + 16); }
+        for(let y = s.y0 - 84, i = 0; y > s.y1 + 70; y -= 54, i++){ const ag = i % 4 === 3, x = s.x + sd*(ag ? 84 : 78); if(free(x, y, 30)) add('shrub', x, y, { p: { sk: ag ? 'agave' : 'lavender', r: ag ? 25 : 24 + R()*5 } }); if(!ag && free(s.x + sd*124, y - 20, 30) && R() < 0.7) add('shrub', s.x + sd*124, y - 20, { p: { sk: 'lavender', r: 21 + R()*5 } }); } } }
+    for(const [k, xa, xb] of P.runs) if(k < 4) for(let x = xa + 60; x < xb; x += 190) put('spire', x, up(k)(x), 62, 120, { h: 0.78 + R()*0.14 });
+    for(const h of P.houses){ hillPadHedge(P, h, free, block);
+      if(!h.top) for(const [dx, dy] of [[-96, -40], [-100, -190], [-92, -330]]) shrub('bougainvillea', h.x0 + dx, h.yM + dy, 25, 44, 60, M.bloom[Math.floor(R()*3)]);
+      for(let j = 0; j < 3; j++) shrub(j % 2 ? 'agave' : 'lavender', h.x0 + 60 + j*200 + R()*60, h.yBack - 74, 23, 50, 60); }
+    /* (the banks' scrub: drifts of one kind, big in the middle and small at their ends, bare slope between) */
+    for(const k of [1, 2, 3, 4]) for(let x = M.xW - 250; x < M.xE + 350; x += 330 + R()*260){ const q = R(), sk = q < 0.5 ? 'rosemary' : q < 0.8 ? 'grass' : 'agave', t = 0.3 + R()*0.4, n = 4 + Math.floor(R()*4);
+      for(let i = 0; i < n; i++){ const xx = x + i*50 + R()*18, y = mirEdge(k, xx) + (mirLip(k, xx) - mirEdge(k, xx))*t + (R() - 0.5)*84, m = 1 - Math.abs(i/(n - 1) - 0.5)*0.7; shrub(i % 4 === 2 ? 'grass' : sk, xx, y, (sk === 'agave' ? 26 : 34)*m, 50, 40); } }
+  } else {
+    /* ORCHARD RISE, a farmed hill gone half wild: apple rows along the shelves, a split rail along their lips, meadow on the banks, loose
+       fieldstone at their feet; by each house a kitchen garden and, at every other one, a woodpile */
+    for(const [i, h] of P.houses.entries()) if(!h.top){
+      for(const [dx, rows, j] of [[-250, [['tomato', 'pepper'], ['corn', 'beans'], ['sunflower', 'collard']][i % 3], 0], [-250, [['lettuce', 'carrot'], ['cabbage', 'herb'], ['kale', 'strawberry']][i % 3], 1]]){ const x = h.x0 + dx, y = h.yM - 290 + j*96; if(clear(x + 66, y + 28, 78, 50)){ add('garden', x + 66, y + 28, { rows }); block(x, x + 132, y, y + 56); } }
+      if(i % 2 === 0) for(const [x, y] of [[h.pad.x1 + 84, h.pad.y1 - 70], [h.pad.x1 + 84, h.pad.y0 + 40], [h.pad.x0 + 80, h.pad.y0 - 60]]){ if(clear(x, y, 58, 90)){ add('woodpile', x, y, {}); block(x - 52, x + 52, y - 17, y + 17); break; } } }
+    const apple = (x, y) => put('apple', x, y, 100, 170, { sp: 'apple', sz: 'mature', h: 0.84 + R()*0.14, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)] });
+    for(const k of [1, 3]){ for(let x = M.xW - 1500; x < M.xE + 300; x += 200){ const a = mirLip(k, x) - 130, b = mirEdge(k + 1, x) + 100; for(let y = a, j = 0; y > b; y -= 190, j++) if(x > P.box.x0 + 300) apple(x + (j % 2)*100, y); }
+      let run = []; const cut = () => { if(run.length > 1) P.rails.push(run); run = []; };
+      for(let x = P.box.x0 + 400; x < M.xE + 250; x += 110){ const y = mirLip(k, x) - 34; if(free(x, y, 46)){ const q = { x: Math.round(x), y: Math.round(y), z: miradorGroundZ(x, y) }; run.push(q); if(run.length > 3){ cut(); run.push(q); } } else cut(); } cut(); }
+    for(const [k, xa, xb] of P.runs) if(k < 4) for(let x = xa + 40; x < xb; x += 200) apple(x, up(k)(x) - 16);
+    for(const k of [0, 1, 2, 3, 4]) for(let x = Math.max(P.box.x0 + 300, k > 1 ? M.xW - 300 : 0), i = 0; x < M.xE + 350; x += 150, i++){ const xx = x + R()*60, y = mirEdge(k, xx) + (mirLip(k, xx) - mirEdge(k, xx))*(i % 2 ? 0.68 : 0.26) + (R() - 0.5)*40;
+      if(k < 4 ? R() < 0.9 : R() < 0.35){ if(clear(xx, y, 74, 100)) add('meadow', xx, y, { mix: Math.floor(R()*4) }); } else if(R() < (k < 4 ? 1 : 0.35)) rocks(xx, y, 4, 1.3); }
+  }
+  /* THE TOP, of both: rock and dry grass, little else */
+  for(let x = M.xW + 200; x < M.xEnd + 500; x += 330){ const xx = x + R()*200, y = mirRunY(4, xx) - M.RH - 120 - R()*1100; if(R() < 0.6) rocks(xx, y, 2 + Math.floor(R()*2), 1.6); else for(let j = 0; j < 2; j++) put('grass', xx + j*60, y + j*24, 60, 40, { s: 0.7 + R()*0.4, col: 0 }); }
+  /* what stops him, in cells (mirBlockedOn) */
+  P.solidAt = new Map(); for(const q of P.solids) for(let i = Math.floor((q[0] - 60)/400); i <= Math.floor((q[1] + 60)/400); i++) for(let j = Math.floor((q[2] - 60)/400); j <= Math.floor((q[3] + 60)/400); j++){ const c = i + ',' + j; if(!P.solidAt.has(c)) P.solidAt.set(c, []); P.solidAt.get(c).push(q); }
+}
+/* a parking pad's clipped hedge, along its back and down its far side, one mitred run drawn in short pieces; left open where the drive comes in */
+function hillPadHedge(P, h, free, block){
+  const a = h.pad, x0 = a.x0 + 6, x1 = a.x1 + 30, y0 = a.y0 - 30, y1 = a.y1 - 20, pts = [], n1 = 4, n2 = 4;
+  for(let i = 0; i <= n1; i++) pts.push([x0 + (x1 - x0)*i/n1, y0]); for(let i = 1; i <= n2; i++) pts.push([x1, y0 + (y1 - y0)*i/n2]);
+  const open = (p, q) => { for(const t of [0, 0.5, 1]){ const x = p[0] + (q[0] - p[0])*t, y = p[1] + (q[1] - p[1])*t; for(const [u, v] of [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16]]) if(mirSurfaceOn(P, x + u, y + v)) return false; if(Math.abs(miradorGroundZ(x, y) - h.z) > 2) return false; } return true; };
+  const ok = pts.slice(1).map((q, i) => open(pts[i], q));
+  for(let i = 0; i < ok.length;){ if(!ok[i]){ i++; continue; } let j = i; while(j < ok.length && ok[j]) j++; if(j - i < 2){ i = j; continue; } const path = pts.slice(i, j + 1);
+    for(let l = 0; l < path.length - 1; l++){ const p = path[l], q = path[l + 1], x = Math.min(p[0], q[0]), y = Math.min(p[1], q[1]); P.plants.push({ kind: 'hedge', x: Math.round(x), y: Math.round(y), z: h.z, path, leg: l }); block(Math.min(p[0], q[0]) - 11, Math.max(p[0], q[0]) + 11, Math.min(p[1], q[1]) - 11, Math.max(p[1], q[1]) + 11); } i = j; }
+}
+/* the landscaping's own pieces, in the house yard kit's frame (LIB.yardKit: a along x, b along y, off the piece's foot) */
+const HILL_MEADOW = [[['poppy', ['#dc3a2a', '#f0862e']], ['daisy', ['#f8f6ee']]], [['cosmos', ['#e88ac0', '#f4dcea']], ['daisy', ['#f8f6ee']]], [['lavender', ['#8a70c8']], ['poppy', ['#dc3a2a']]], [['delphinium', ['#5a78d4', '#8f7ad8']], ['marigold', ['#f2c430']]]];
+function hillDrawPiece(S, g, P, p){
+  const M = P.M, hv = (i, j) => natHash((Math.round(i)*911 + Math.round(j)*31 + p.x*7 + p.y) >>> 0), kit = (k, fn) => LIB.yardKit(g, (a, b, z) => S.W(p.x + a*k, p.y + b*k, p.z + z*k), S.K*k, fn);
+  if(p.kind === 'hedge') return kit(1, Y => { const t = 10, H = 44, q = p.path.map(w => [w[0] - p.x, w[1] - p.y]), [a, b] = [q[p.leg], q[p.leg + 1]], x = a[1] === b[1];
+    Y.pathRun(q, t, 0, H, '#6a9a50', '#4b7a3c', '#3b6431', [p.leg]);
+    /* (the clipped leaf: flecks on its top and the face the eye sees) */
+    for(let i = 0; i < 26; i++){ const f = hv(i, 1), v = hv(i, 2), r = 2 + 2*hv(i, 3), on = i % 2, e = p.leg === p.path.length - 2 ? 0.94 : 1, u = f*e, w = on ? [x ? a[0] + (b[0] - a[0])*u : a[0] + (v - 0.5)*15, x ? a[1] + (v - 0.5)*15 : a[1] + (b[1] - a[1])*u, H] : [x ? a[0] + (b[0] - a[0])*u : a[0] + t, x ? a[1] + t : a[1] + (b[1] - a[1])*u, 4 + v*34], s = Y.P(w[0], w[1], w[2]), R = r*S.K;
+      if(x && !on && w[0] > b[0] - t) continue; g.fillStyle(on ? (i % 3 ? 0x7dae5e : 0x5b8a46) : x ? (i % 3 ? 0x5d8d49 : 0x406c34) : (i % 3 ? 0x4a7639 : 0x32572a), 1); g.fillEllipse(s.x, s.y, R*2, R*1.3, 8); } });
+  if(p.kind === 'pot' && p.bloom) return kit(1, Y => { const r = p.r, L = [[0, 0]]; Y.kitPlanter(-r, r, -r, r, 0, r*1.7, { kind: 'pot', plant: 'none', seed: 'hill' + p.x }); for(let i = 0; i < 6; i++) L.push([Math.cos(i*1.05 + 0.3)*r*0.58, Math.sin(i*1.05 + 0.3)*r*0.58]); L.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for(const [i, q] of L.entries()) Y.kitFlower(q[0], q[1], r*1.7 - 3, 'rose', 15 + 5*hv(i, 1), p.bloom, hv(i, 2), q[0] - q[1] > r*0.5); });
+  if(p.kind === 'pot') return kit(1, Y => Y.kitPlanter(-p.r, p.r, -p.r, p.r, 0, p.r*1.7, { kind: 'pot', plant: p.plant || 'ball', bloom: p.bloom, plantH: p.plantH || 34, seed: 'hill' + p.x }));
+  if(p.kind === 'garden') return kit(1, Y => { Y.kitPlanter(-66, 66, -28, 28, 0, 18, { kind: 'bed', plant: 'none', seed: 'kg' }); Y.kitBed(-58, 58, -22, 22, 15, p.rows); });
+  if(p.kind === 'woodpile') return kit(1, Y => { const r = 6.4; Y.box(-50, 50, -15, 15, 0, 4, '#6a5238', '#5a4630', '#4a3826');
+    for(let row = 0; row < 5; row++) for(let i = 0; i < 7 - (row % 2); i++){ const a = -39 + i*13 + (row % 2)*6.5, z = 4 + r + row*11; Y.box(a - r*0.9, a + r*0.9, -14, 14, z - r*0.9, z + r*0.9, '#7e6044', '#6a4a2e', '#5a3e26');
+      const c = [], d = []; for(let j = 0; j < 12; j++){ const t = j/12*Math.PI*2; c.push(Y.P(a + r*Math.cos(t), 14.3, z + r*Math.sin(t))); d.push(Y.P(a + r*0.5*Math.cos(t), 14.4, z + r*0.5*Math.sin(t))); } Y.poly(c, ['#d2ab7a', '#c49a68', '#dcb888'][(i + row) % 3], '#7a5838', 0.7); Y.poly(d, null, '#9a7448', 0.6); }
+    for(const a of [-50, 46]) Y.box(a, a + 4, 12, 16, 0, 64, '#9a7a54', '#86683f', '#6e5433'); });
+  if(p.kind === 'meadow') return kit(1.7, Y => { const L = [], mx = HILL_MEADOW[p.mix]; for(let i = 0; i < 26; i++){ const t = hv(i, 4)*6.28, d = Math.sqrt(hv(i, 5)); L.push([Math.cos(t)*d*58, Math.sin(t)*d*30, i]); } L.sort((a, b) => a[0] + a[1] - b[0] - b[1]);
+    for(const [a, b, i] of L){ const z = (miradorGroundZ(p.x + a*1.7, p.y + b*1.7) - p.z)/1.7, s = Y.P(a, b, z), K = S.K*1.7;
+      for(let j = 0; j < 3; j++){ const dx = (j - 1)*3.4*K; g.fillStyle([0x86a04e, 0x6f9146, 0xa9b066][(i + j) % 3], 1); g.fillTriangle(s.x + dx*0.4 - 1.2*K, s.y, s.x + dx*0.4 + 1.2*K, s.y, s.x + dx*1.5, s.y - (9 + 6*hv(i, j + 8))*K); }
+      if(i % 5 !== 4){ const q = mx[i % 3 === 0 ? 1 : 0], c = q[1][Math.floor(hv(i, 6)*q[1].length)]; Y.kitFlower(a, b, z, q[0], (q[0] === 'delphinium' ? 24 : q[0] === 'marigold' ? 11 : 16) + 4*hv(i, 7), c, hv(i, 9), false); } } });
+}
+/* what stands on a house's terrace wall, drawn just after the house: terracotta pots on its cap */
+function hillTerraceDress(S, g, P, h){
+  const M = P.M, gold = M.garden === 'golden', y = h.yF - 9, R = i => natHash((h.x0*13 + i*97 + h.oy) >>> 0), L = gold ? [[h.x0 - 34, 0], [h.x0 + 8, 1], [(h.x0 + h.x1)/2 + 40, 2], [h.x1 - 14, 3], [h.x1 + 27, 0]] : [[h.x0 - 32, 1], [h.x1 + 26, 2]];
+  for(const [x, b] of L) hillDrawPiece(S, g, P, { kind: 'pot', x: Math.round(x), y, z: h.z + 22, r: 12, plant: 'ball', bloom: b ? '#' + M.bloom[Math.floor(R(b)*M.bloom.length)].toString(16).padStart(6, '0') : undefined, plantH: 26 });
 }
 /* what the road says is at (x, y): 'road' on the road, its circle and the drives, 'lot' on a parking pad; else null */
 function miradorSurface(grid, x, y){
@@ -301902,6 +301991,7 @@ function miradorBlocked(grid, x, y, R){
 }
 function mirBlockedOn(P, x, y, R){
   if(x < P.box.x0 - R || x > P.box.x1 + R || y < P.box.y0 - R || y > P.box.y1 + R) return false;
+  if(P.solidAt) for(const q of P.solidAt.get(Math.floor(x/400) + ',' + Math.floor(y/400)) || []) if(x > q[0] - R && x < q[1] + R && y > q[2] - R && y < q[3] + R) return true;   // (the landscaping: hedges, beds, pots, trunks)
   for(const h of P.houses){
     if(x < h.x0 - R - 4 || x > h.x1 + R + 4 || y < h.yBack - R - 4 || y > h.oy + R + 4) continue;
     const sh = LIB.get(h.lib);
@@ -302047,7 +302137,13 @@ function hillTerrace(S, g, Y, bloom, h){
   /* the parapet round its two open sides, one piece round the corner, and the green over it */
   const t = 9, H = 22, ye = h.yM + 10; Q([[x1, ye, z - 12], [x1, yS, z - 12], [x1, yS, z + H], [x1, ye, z + H]], hillShade(Y.wall, 0.84)); Q([[x0, yS, z - 12], [x1, yS, z - 12], [x1, yS, z + H], [x0, yS, z + H]], Y.wall);
   Q([[x0, yS - t*2, z + H], [x1 - t*2, yS - t*2, z + H], [x1 - t*2, ye, z + H], [x1, ye, z + H], [x1, yS, z + H], [x0, yS, z + H]], Y.cap);
-  for(let k = 0; k < 2; k++){ const m = x0 + (x1 - x0)*(0.16 + 0.5*k + 0.2*hv(h.x0, k)); for(let j = 0; j < 24; j++){ const p = m + (hv(j, k + h.x0) - 0.5)*76, zz = z + H + 3 - hv(h.x0 + j*3, k)*62*(1 - Math.abs(p - m)/60), r = 5 + 4*hv(j, 3); Q([[p - r, yS, zz], [p, yS, zz - r], [p + r, yS, zz], [p, yS, zz + r]], j % 3 ? [0x5f8f45, 0x4f7f3c][j % 2] : bloom[(k + j + h.k) % bloom.length]); } }
+  /* (a climber's clumps, far down the wall first, spilling up over the cap: bougainvillea in full colour, or a few white roses on the stone) */
+  const kv = 1.75, nk = Y.stone ? 2 : 3, pv = (a, b, zz) => S.W(a, b, zz);
+  for(let k = 0; k < nk; k++){ const m = x0 + (x1 - x0)*((k + 0.25 + 0.5*hv(h.x0, k))/nk), col = bloom[(k + h.k + h.paint) % bloom.length], n = Y.stone ? 20 : 44, wd = Y.stone ? 40 : 62, L = [];
+    for(let j = 0; j < n; j++){ const q = hv(h.x0 + j*3, k + 5), p = m + (hv(j, k + h.x0) - 0.5)*2*wd*(1 - q*0.6), dn = q*(Y.stone ? 60 : 96); L.push([p, z + H + 6 - dn, hv(j, k + 11)]); }
+    L.sort((a, b) => a[1] - b[1]); for(const [p, zz, u] of L) if(p > x0 + 8 && p < x1 - 8 && zz > miradorGroundZ(p, yS) + 8) S.flVine.call({ K: S.K*kv }, g, pv, p, yS, zz, Y.stone ? 'rose' : 'clematis', col, u, false);
+    /* (bougainvillea: its papery bracts in masses over the leaf, each clump its shade then its lit side) */
+    if(!Y.stone) for(const [j, [p, zz, u]] of L.entries()) if(j % 4 && p > x0 + 8 && p < x1 - 8 && zz > miradorGroundZ(p, yS) + 8) for(const d of [-1, 1]){ const c = S.W(p + d*5 + u*4, yS, zz + 3 + d*u*3), R = (4.6 + 2.4*u)*S.K; g.fillStyle(hillShade(col, 0.74), 1); g.fillCircle(c.x, c.y, R); g.fillStyle(u > 0.6 ? hillShade(col, 1.14) : col, 1); g.fillCircle(c.x - R*0.22, c.y - R*0.24, R*0.72); } }
 }
 /* public stairs up the hill from one run to the next: treads on the risers, a paved path across the shelf between */
 function hillStairs(S, g, onScreen, Y, st){
@@ -302118,14 +302214,15 @@ function mirQueueOn(S, vq, P){
       vq.push({ depth: ucx + ucy - 1, fn: (g) => S.bcDraw(g, key, h.x0, h.oy, gg => Y ? hillTerrace(S, gg, Y, P.M.bloom, h) : miradorDrawDeck(S, gg, h)) }); }
     vq.push({ depth: ucx + ucy, fn: (g) => S.bcDraw(S.propLayer(g, ucx, ucy), "mir|house|" + h.lib + "|" + h.e.ox + "," + h.e.oy + "|" + h.unit.pal, h.e.ox, h.e.oy,
       gg => S.hillLift(h.z, () => Y ? htDrawHouse(S, gg, P.M, h) : miradorDrawHouse(S, gg, h))) });
+    if(Y && !h.top) vq.push({ depth: ucx + ucy + 1, fn: (g) => S.bcDraw(S.propLayer(g, ucx, ucy), "mir|dress|" + h.x0 + "," + h.oy, h.x0, h.oy, gg => hillTerraceDress(S, gg, P, h)) });
   }
   for(const ch of P.rails){
     const a = ch[0], b = ch[ch.length - 1], pts = [S.W(a.x, a.y, a.z), S.W(b.x, b.y, b.z), S.W(a.x, a.y, a.z + 60), S.W(b.x, b.y, b.z + 60)];
     if(!S.ptsOnScreen(pts)) continue;
     vq.push({ depth: (a.x + b.x)/2 + (a.y + b.y)/2, fn: (g) => S.bcDraw(g, "mir|rail|" + a.x + "," + a.y, a.x, a.y, gg => { if(!Y) return miradorDrawRail(S, gg, ch); for(let i = 0; i < ch.length - 1; i++) htDrawRail(S, gg, { look: Y }, { p: [ch[i].x, ch[i].y, ch[i].z], q: [ch[i + 1].x, ch[i + 1].y, ch[i + 1].z], last: i === ch.length - 2 }); }) });
   }
-  for(const p of P.plants){ const c = p.c || (p.c = { ax: p.x, ay: p.y, cx: p.x, cy: p.y, rad: 0, across: p.kind === 'tree' ? 170 : 70, up: p.kind === 'tree' ? 360 : p.kind === 'spire' ? 260 : 90, z: p.z, ps: [p.p] }); if(!S.hillClumpVis(c)) continue;
-    vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "hr|p|" + p.x + "," + p.y, p.x, p.y, gg => p.kind === 'spire' ? htDrawSpire(S, gg, p) : S.hillDrawClump(gg, c)) }); }
+  for(const p of P.plants){ const c = p.c || (p.c = { ax: p.x, ay: p.y, cx: p.x, cy: p.y, rad: 0, across: p.kind === 'tree' || p.kind === 'apple' ? 170 : p.kind === 'hedge' || p.kind === 'garden' || p.kind === 'meadow' ? 120 : 70, up: p.kind === 'tree' || p.kind === 'apple' ? 360 : p.kind === 'spire' ? 260 : 100, z: p.z, ps: [p.kind === 'apple' ? Object.assign(p.p, { kind: 'tree' }) : p.p] }); if(!S.hillClumpVis(c)) continue;
+    vq.push({ depth: p.x + p.y, fn: g => S.bcDraw(g, "hr|p|" + p.kind + "|" + p.x + "," + p.y + (p.leg != null ? "," + p.leg : ""), p.x, p.y, gg => p.kind === 'spire' ? htDrawSpire(S, gg, p) : p.p ? S.hillDrawClump(gg, c) : hillDrawPiece(S, gg, P, p)) }); }
   const nl = nightLevel();
   for(const p of P.lamps){
     if(!S.visProp("lamp", p.x, p.y, p.z)) continue;
@@ -302871,7 +302968,7 @@ function mnGapAt(T, s, ln){ for(const g of T.gaps) if(s > g.s0 && s < g.s1 && (g
 /* THE MINE'S OWN LIGHT: the rock lit by the lanterns near the eye (L: where, relative to the eye, w how bright) and his lamp (H: where and
    which way), fogged to black; G 1: a light itself */
 const MINE_VS = "attribute vec3 p;attribute vec3 n;attribute vec4 c;uniform mat4 V;uniform mat4 M;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;void main(){vec4 w=M*vec4(p,1.0);q=w.xyz;m=normalize(mat3(M[0].xyz,M[1].xyz,M[2].xyz)*n);k=c;gl_Position=V*w;d=gl_Position.w;}";
-const MINE_FS = "precision highp float;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;uniform vec4 L[10];uniform vec4 H;uniform vec4 Hd;uniform vec4 T;uniform vec3 F;uniform vec3 S;uniform float G;void main(){vec3 col=k.rgb*T.rgb;if(G<0.5){vec3 l=vec3(0.07,0.065,0.075);for(int i=0;i<10;i++){vec3 v=L[i].xyz-q;float r=length(v);float dy=step(15.0,L[i].w);float cl=step(5.0,L[i].w)-dy;float wi=L[i].w-cl*10.0-dy*20.0;float a=clamp(1.0-r/(520.0+cl*380.0+dy*1100.0),0.0,1.0);vec3 lc=mix(mix(vec3(1.0,0.74,0.42),vec3(0.42,0.78,1.0),cl),vec3(1.0,0.95,0.86),dy);l+=lc*a*a*(0.3+0.7*abs(dot(m,v/max(r,1.0))))*min(wi,1.6)*1.05;}vec3 h=q-H.xyz;float hr=length(h);float sp=clamp((dot(h/max(hr,1.0),Hd.xyz)-0.86)/0.1,0.0,1.0)*clamp(1.0-hr/1700.0,0.0,1.0);l+=vec3(1.0,0.96,0.84)*sp*1.1*H.w*(0.35+0.65*abs(dot(m,h/max(hr,1.0))));l+=S*clamp(1.0-d/2600.0,0.0,1.0);col*=l;}float f=clamp((d-S.z*0.0-900.0)/2600.0,0.0,1.0);gl_FragColor=vec4(mix(col,F,f*(G>1.5?0.0:1.0)),k.a*T.a);}";
+const MINE_FS = "precision highp float;varying vec4 k;varying vec3 q;varying vec3 m;varying float d;uniform vec4 L[10];uniform vec4 H;uniform vec4 Hd;uniform vec4 T;uniform vec3 F;uniform vec3 S;uniform float G;void main(){vec3 col=k.rgb*T.rgb;if(G<0.5){vec3 l=vec3(0.24,0.2,0.17);for(int i=0;i<10;i++){vec3 v=L[i].xyz-q;float r=length(v);float dy=step(15.0,L[i].w);float cl=step(5.0,L[i].w)-dy;float wi=L[i].w-cl*10.0-dy*20.0;float a=clamp(1.0-r/(760.0+cl*380.0+dy*1100.0),0.0,1.0);vec3 lc=mix(mix(vec3(1.0,0.74,0.42),vec3(0.42,0.78,1.0),cl),vec3(1.0,0.95,0.86),dy);l+=lc*a*a*(0.3+0.7*abs(dot(m,v/max(r,1.0))))*min(wi,1.6)*1.05;}vec3 h=q-H.xyz;float hr=length(h);float sp=clamp((dot(h/max(hr,1.0),Hd.xyz)-0.86)/0.1,0.0,1.0)*clamp(1.0-hr/1700.0,0.0,1.0);l+=vec3(1.0,0.96,0.84)*sp*1.1*H.w*(0.35+0.65*abs(dot(m,h/max(hr,1.0))));l+=S*clamp(1.0-d/4200.0,0.0,1.0);col*=l;}float f=clamp((d-S.z*0.0-1700.0)/4200.0,0.0,1.0);gl_FragColor=vec4(mix(col,F,f*(G>1.5?0.0:1.0)),k.a*T.a);}";
 function mnInit(){
   if(!kgvInit()) return false; const gl = KGV.gl; if(MN.gl === gl) return true;
   KGV.prog = KGV.prog || gl.getParameter(gl.CURRENT_PROGRAM);
@@ -303064,8 +303161,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
     const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
-  const reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
-    rodArm(sh, [2, hy, hz], -0.38, [-0.45, sd*0.25, -1], () => claw(2, hy - sd*0.4, hz, false), fromEl); };
+  const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
+    rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
   /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
   const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
@@ -303075,7 +303172,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const tm = thr*MN_THR.all, sh0 = [0, -sd*12.5, zc + 10], G = o.grip && (() => { const v = o.grip.map((q, i) => q - sh0[i]), l = Math.hypot(...v), k = l > 38 ? 38/l : 1; return sh0.map((q, i) => q + v[i]*k); })();
   const hand = !thr ? rim : G ? (tm < MN_THR.grab ? lp(rim, G, Math.sin(tm/MN_THR.grab*Math.PI/2)) : tm < MN_THR.let ? G : lp(G, rim, (tm - MN_THR.let)/(MN_THR.all - MN_THR.let)))
     : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
-  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, [0.15, thr ? 0 : -sd, thr ? 1 : 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
+  const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [0.8, -sd*0.5, -0.3] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
   if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; reach(false); if(!near) head(); S._mnReach = null; } : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
   const late = !!S._mnReach;
@@ -303151,11 +303248,14 @@ function mnCartDraw(T, S, now, put, mat){
 /* THE THROW'S CLOCK (Sir, 2026-12-31: "show me Rusty grabbing the handle up close" -- Tipsey ran on past the lever while the throw played, his hand
    closing on air): his hand goes out ahead (to grab), takes the grip as Tipsey comes level with it and snaps the lever over while it is in reach
    (grab..let), then comes back (all). The throw starts early by Tipsey's speed, so 'level' falls in the middle of the snap (mnStep) */
-const MN_THR = { grab: 190, let: 250, all: 430 };
+const MN_THR = { grab: 190, let: 225, all: 420 };
+/* the lever's two places: leant out from the rails, or in toward them (never over the box); it swings across the track, so his hand on it stays level
+   with him as Tipsey goes by -- never trailing back behind him (Sir, 2027-01-01: "the arm is reaching back for the lever, that's wrong") */
+const mnLevPos = set => set > 0 ? 0.18 : -0.45;
 /* where the lever's grip is in the world now (mnLeverDraw's lever: its pivot 15 back and 15 in from the stand, 71 up to the grip, rolled over by ang) */
 function mnLeverAng(S, f, i, now){ const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1;
-  return (S.thrA === set && t < 1 ? -set + 2*set*t : set)*0.55; }
-function mnGripW(T, S, i, now){ const f = T.forks[i], q = f.s0 - MINE.lever, a = mnAt(T, q, 0), c = Math.cos(a.th), n = Math.sin(a.th), ang = mnLeverAng(S, f, i, now), F = -15 - 71*Math.sin(ang), L = 44;   // (it swings along the track, in its quadrant: pulled back as he goes by)
+  return S.thrA === set && t < 1 ? mnLevPos(-set) + (mnLevPos(set) - mnLevPos(-set))*t : mnLevPos(set); }
+function mnGripW(T, S, i, now){ const f = T.forks[i], q = f.s0 - MINE.lever, a = mnAt(T, q, 0), c = Math.cos(a.th), n = Math.sin(a.th), ang = mnLeverAng(S, f, i, now), F = -15, L = 44 - 71*Math.sin(ang);   // (it swings across the track, in its quadrant)
   return [a.x + F*c - n*L, a.y + F*n + c*L, a.z + 20 + 71*Math.cos(ang)]; }
 function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q = f.s0 - MINE.lever; if(q < S.s - 400 || q > S.s + 3200) return; const a = mnAt(T, q, 0), ux = -Math.sin(a.th), uy = Math.cos(a.th), lat = 64, x = a.x + ux*lat, y = a.y + uy*lat;
   const set = (S.sw || {})[i] != null ? S.sw[i] : f.def, t = S.thr > -1e8 ? Math.min(1, Math.max(0, (now - S.thr - MN_THR.grab)/(MN_THR.let - MN_THR.grab))) : 1, was = -set, ang = (S.thrA === set && t < 1 ? was + (set - was)*t : set)*0.55;
@@ -303172,8 +303272,8 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
       M.box(o, -9, 9, -112, 36, -3, 4, 0x4e3622, 1.5); M.box(o, -1.4, 1.4, -96, -12, 4, 7, IRN2); M.box(o, -2.6, 2.6, -98, -93, 3, 8, IRON, 1);   // head timber; throw rod to the points
       M.box(o, -26, 12, -27, 32, 4, 7, IRON, 1); for(const [u, v] of [[-22, -23], [8, -23], [-22, 28], [8, 28]]) M.cyl(o, u, v, 7, 9, 1.8, 1.3, 6, IRN2);   // base plate, bolts
       M.box(o, -8, 8, 12, 30, 7, 24, IRON, 2.5); M.box(o, -9, 9, 11, 31, 24, 27, IRN2, 1);   // the housing under the spindle
-      for(const sd of [-1, 1]) M.box(o, -24, -6, -20 + sd*4.5 - 1.2, -20 + sd*4.5 + 1.2, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
-      M.box(o, -25, -5, -25.5, -14.5, 20, 23, IRON);   // ...and the arc across their tops
+      for(const sd of [-1, 1]) M.box(o, -15 + sd*4.5 - 1.2, -15 + sd*4.5 + 1.2, -30, -8, 7, 22, IRN2);   // the lever's quadrant: two iron cheeks...
+      M.box(o, -20.5, -9.5, -31, -7, 20, 23, IRON);   // ...and the arc across their tops
       M.cyl(o, 0, SY, 27, TZ - TR, 2.4, 2, 8, IRON);   // the spindle
       F(M, ring(TR + 2, 16, SY, TZ, 0), -2.2, 0x2a2d31); F(M, ring(TR, 16, SY, TZ, 0), -2.6, 0x9a3324);   // the target: iron rim, signal-red face
       M.cyl(o, 0, SY, TZ + TR, TZ + TR + 6, 1.8, 1.8, 8, IRON); M.box(o, -4.5, 4.5, SY - 4.5, SY + 4.5, TZ + TR + 6, TZ + TR + 8, IRON, 1);   // the lamp's post and foot
@@ -303185,7 +303285,7 @@ function mnLeverDraw(T, S, now, put, mat){ T.forks.forEach((f, i) => { const q =
      a bright red grip on its end */
   put(mnMesh('levArm3', (M, o) => { M.cyl(o, 0, 0, -3, 3, 4.5, 4.5, 10, IRN2); M.box(o, -2.8, 2.8, -2.8, 2.8, 0, 52, 0x3a3e44, 1); M.box(o, -3.6, 3.6, -3.6, 3.6, 8, 12, IRN2);
     M.cyl(o, 0, 0, 52, 70, 4.6, 4.6, 10, 0xd8432c); M.ball(o, 0, 0, 71, 5.6, 0xe8553a, 5.6, 10); }),
-    mat(x - 15*Math.cos(a.th) - 20*ux, y - 15*Math.sin(a.th) - 20*uy, a.z + 20, a.th, 0, ang, 1), 0); }); }
+    mat(x - 15*Math.cos(a.th) - 20*ux, y - 15*Math.sin(a.th) - 20*uy, a.z + 20, a.th, mnLeverAng(S, f, i, now), 0, 1), 0); }); }
 /* THE CRASH (Sir, 2026-12-31: "the tip isn't convincing and the robot in tipsy ... doesn't seem to get knocked out"; "I'm not getting a fail screen"):
    a tip or a rock throws Tipsey over onto his side and off the rails, sliding, a bounce as he lands; the miner flies out of the box, tumbling, bounces
    once and lies flat on his back, his helmet off and rolling, stars going round his head. A beam knocks him out backwards, Tipsey rolling on. Then
@@ -303300,8 +303400,8 @@ function mnDraw(scene, dt, now){
   const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], asp = W/H, vf = (C.fov + 8*Math.max(0, S.v - M.v.cruise))*Math.PI/180*(asp < 1 ? 1.25 : 1), k = 1/Math.tan(vf/2), n = 20, z = 9000;
   const A = (z + n)/(z - n), B = -2*z*n/(z - n), kx = k/asp, V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];
   const out = S.stage === 'out' ? Math.min(1, (now - S.t1)/800) : 0, inn = S.stage === 'in' ? Math.max(0, 1 - (now - S.t0)/900) : 0, day = Math.max(out, inn);
-  const fog = [0.02 + day*0.9, 0.018 + day*0.88, 0.016 + day*0.82]; gl.clearColor(...fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-  gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...fog); gl.uniform3f(U.S, 0.06 + day*0.6, 0.05 + day*0.55, 0.04 + day*0.5);
+  const fog = [0.09 + day*0.82, 0.07 + day*0.8, 0.055 + day*0.76]; gl.clearColor(...fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...fog); gl.uniform3f(U.S, 0.2 + day*0.5, 0.17 + day*0.48, 0.14 + day*0.44);   // (the drift's fill: every wall, beam and rock made out even between lanterns -- Sir, 2027-01-01: "we are making the cave too dark, everything is impossible to see")
   /* the lanterns nearest the eye, and his lamp */
   const Ls = T.lights.filter(q => q.s > S.s - 700 && q.s < S.s + 2400).slice(0, 10), Lv = []; for(let i = 0; i < 10; i++){ const q = Ls[i]; if(q) Lv.push(q.x - E[0], q.y - E[1], q.z - E[2], q.day ? 20 + 1.5*Math.max(0, 1 - Math.abs((q.s ? T.len : 0) - S.s)/2200) : q.cool ? 10.9 : 1 + 0.06*Math.sin(now/90 + i*1.7)); else Lv.push(0, 0, -1e5, 0); } gl.uniform4fv(U.L, Lv);
   gl.uniform4f(U.H, me.x - E[0], me.y - E[1], me.z + 50 + S.z - E[2], 1); gl.uniform4f(U.Hd, Math.cos(me.th), Math.sin(me.th), -0.08, 0);
