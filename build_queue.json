@@ -1495,10 +1495,10 @@
 "deps": [
 "edge-ground"
 ],
-"status": "built",
+"status": "pending",
 "orig_group": "Edge lands",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=121640,25200&view=3&free=1",
-"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): three runs, pump track, skills ground, hire hut; THE EAST HILLS section. The race on it is not built yet."
+"note": "First version built; being rebuilt much bigger over its whole site (Sir, 2027-01-01: \"Bike park is too small and the trails aren't long enough they should be extensive\")."
 },
 {
 "id": "gas-diner",
