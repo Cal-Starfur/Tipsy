@@ -1391,15 +1391,16 @@
 },
 {
 "id": "edge-petting-farm",
-"title": "Petting farm (east edge, Scooter Row, Season 4; plan block 648 + lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips",
+"title": "Petting farm (east edge, Scooter Row, Season 4; on the street, lawn x 110260-113060, y 21161-24639): goats, sheep and a barn; school trips",
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
 "edge-ground",
 "ul-s4"
 ],
-"status": "blocked",
-"orig_group": "Edge lands"
+"status": "pending",
+"orig_group": "Edge lands",
+"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Keeps its lawn; the fleet airstrip moves off it (fleet-airport). Being built now with the east edge sites."
 },
 {
 "id": "edge-hang-gliding",
@@ -6909,13 +6910,23 @@
 },
 {
 "id": "fleet-housing-by-slice",
-"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); an airstrip on Scooter Row's east edge with hangars on the block beside it (air taxi, delivery plane, cargo drone); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
+"title": "Fleet depots placed fresh on the new map (Sir, 2026-12-31): the Heavy Yard stays in Warehouse Dist. (semi, garbage truck, dump truck) with a site shed beside it (forklift) and a lease depot for the warehouse robot; a road-bay depot in Market Dist. (pod); a fleet airport for the air taxi, delivery plane and cargo drone, its site still to choose (fleet-airport); the sweeper moves to the Flats' Marina bays. Their missions move into those hoods (Moving Day, Topping Out, a bin-day run, Beach Fest, Fire Watch, Air Mail, Lookout Supply). All planned halls marked on the city plan map. Build each with its hood's season",
 "spec": "docs/fleet-unlock-and-housing.md",
 "group": "Season 1: to build -- Fleet and missions",
 "deps": [],
 "status": "pending",
 "orig_group": "Fleet and missions",
-"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449 / plb105818,22700 and the east lawn x 110260-113060, y 21161-24639. Needs Sir's yes on each site"
+"note": "Proposed on the map 2026-12-31 (docs/fleet-unlock-and-housing.md section 2); the sites are plan blocks plb36847,33545 / plb32037,75449. Needs Sir's yes on each site. The airstrip came off the east lawn 2027-01-01: the petting farm has it"
+},
+{
+"id": "fleet-airport",
+"title": "Fleet airport: a runway and hangars for the air taxi, delivery plane and cargo drone -- NEEDS A SITE (its east edge lawn went to the petting farm)",
+"spec": "docs/fleet-unlock-and-housing.md",
+"group": "Waiting on your decision -- Needs Sir",
+"deps": [],
+"status": "blocked",
+"note": "Sir, 2027-01-01: \"Put the farm we can figure out a fleet airport later mark it for the queue\". Was planned on x 110260-113060, y 21161-24639 with hangars on block plb105818,22700. Choose the site on the city map first; it needs a plane hangar kit and a runway.",
+"orig_group": "Needs Sir"
 },
 {
 "id": "mt-byways",
