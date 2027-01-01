@@ -301245,7 +301245,7 @@ function crOpen(){ return btoOpen() && missionInWindow('day'); }
 function crOffered(){ return !storyDone('center-ring') && storyDone('loose-pony') && !storiesHidden('center-ring') && !fleetCur() && crOpen(); }
 function crBayNow(scene){ const ow = scene.ow; if(!ow || !ow.on || CRS.on || CRS.stage !== 'wait' || !crOffered()) return null; return { x: CRG.start.x, y: CRG.start.y, icon: storyIcon('center-ring', 'goldsash'), beaconOnly: true }; }
 function crJosieAt(now){ const M = CRS.M, p = M && hospWalkAt(M, now); if(p) return p; if(storyDone('center-ring') && btoOpen()) return { x: CRG.home.x, y: CRG.home.y, th: CRG.home.th, moving: false }; return null; }
-function crSay(say, btn, ok, no){ hospSayCard({ who: "Josie", say, btn, ok, no, at: n => { const p = crJosieAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; } }); }
+function crSay(say, btn, ok, no){ hospSayCard({ who: "Josie Bellamy", say, btn, ok, no, at: n => { const p = crJosieAt(n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; } }); }
 function crTick(scene, ow){
   if(!ow || !ow.on || CRS.on) return; const R = CRS, now = scene.time.now, M = R.M;
   if(M && M.leave == null && R.stage !== 'bye') meetTick(scene, ow, M); const there = M && now - M.t0 > M.walkMs;
