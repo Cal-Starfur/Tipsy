@@ -141,10 +141,11 @@
 "deps": [
 "ul-s1-houses"
 ],
-"status": "pending",
+"status": "built",
 "spec": "docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "2027-01-01: PLAN LIFE (docs/plan-shops.md): Sugar Hill's and University's houses whose door can be seen take deliveries; an address and a household each, residents out and about."
 },
 {
 "id": "ul-later-houses",
@@ -164,8 +165,8 @@
 "deps": [
 "ul-s1-houses"
 ],
-"status": "pending",
-"note": "found 2026-12-31 while laying out the later hoods, whose stations' ground is already held | 2027-01-01: University Police (plb11098,45061) and Sugar Hill Fire Station (plb37283,13582) are built on their blocks; no house stood there.",
+"status": "blocked",
+"note": "Waiting on Sir for sites: Sugar Hill police (two homes on plb43756,17476) and University fire (three homes on plb19966,42444). University Police and Sugar Hill Fire Station are built.",
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
@@ -203,7 +204,8 @@
 "status": "pending",
 "spec": "docs/plan-shops.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. Ask Sir: Pier Plaza's six shops (tables before every door, no room for a mat); real street names for the plan; the share of Flats orders that go to the new hoods (3 in 10 now)."
 },
 {
 "id": "sp-stray-kerbs",
@@ -247,8 +249,9 @@
 "deps": [
 "ul-s1-blocks"
 ],
-"status": "pending",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"status": "blocked",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "Waiting on Sir. Audited 2027-01-01: all of University's campus, dorms, mid-rises, school and police are built, and Sugar Hill's fire station. Left, each with something on its ground: Sugar Hill's school, police, post and two mid-rises; University's fire and post."
 },
 {
 "id": "ul-s1-rest",

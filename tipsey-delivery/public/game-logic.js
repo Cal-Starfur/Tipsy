@@ -395,6 +395,7 @@ function shopTypeOf(name){
   /* a Maritime Mall label says what it makes itself (MALL_STORES), where
      its name would not ("Casa Marea" is the tacos) */
   try { const ms = mallStoreNamed(name); if(ms && ms.menu) return ms.menu; } catch(e){}
+  try { const pl = planLifeLib(name), b = pl && LIB.get(pl).base, m = pl && (HOOD_PICKUP_MENU[b] || (PLAN_LIFE.trade[b] || [])[0]); if(m) return m; } catch(e){}   // (a shop on the street plan: by its trade)
   try { const lw = lmwPickupOf(name); if(lw && lw.menu) return lw.menu; } catch(e){}   // (a landmark walk-in's pickup: LMW_PICKUPS)
   const n = (name || "").toLowerCase();
   if(n.includes("taco")) return "tacos";
@@ -9858,9 +9859,10 @@ function tpPickupOffers(scene){
   const own = all.filter(sh => hoodOwnsIJ(sh.blockI, sh.blockJ));
   /* (the homes after the shops' spread: a share of them, near the day's shops -- A PICKUP FROM A HOUSE) */
   const some = sh => !!(sh.lmw && (lmwPickupOf(sh.name) || {}).share);   // (up some days only, beside the spread: lmwPickupUp)
-  const pool = tpPickupSpread((own.length ? own : all).filter(sh => !sh.house && !some(sh)), today, rung);
+  const pool = tpPickupSpread((own.length ? own : all).filter(sh => !sh.house && !some(sh) && !sh.planLife), today, rung);
   for(const sh of own.length ? own : all) if(some(sh) && lmwPickupUp(sh, today, rung)) pool.push(sh);
   for(const sh of own.length ? own : all) if(sh.house && housePickupOffered(sh, today, rung, pool)) pool.push(sh);
+  { const pl = all.filter(sh => sh.planLife); if(pl.length) pool.push(...planLifeSpread(pl, today, rung)); }   // (the street plan's shops, a spread of their own: PLAN LIFE)
   /* (a shop he is banned from, its make-up order due: on the board whatever the day's spread -- SHOP GOODWILL) */
   for(const sh of all) if(!sh.house && shopGwBanned(sh.name) && !pool.includes(sh)) pool.push(sh);
   const key = today + "|" + rung + "|" + tpDestSalt + "|" + pool.map(sh => sh.name).join(",");
@@ -9888,7 +9890,7 @@ function tpPickupOffers(scene){
                   get svlTurf(){ return svlTurfRoute(built()); },
                   svlTurfKnown(){ return r0 !== undefined ? svlTurfRoute(r0) : !!(this._ab && svlTurfAB(this._ab)); },
                   /* (where its door is, worked out without keeping the route: svlTurfWarm) */
-                  svlTurfCalc(){ if(r0 !== undefined || this._ab !== undefined) return; this._ab = svlRouteAddrBlock(today, { runIndex: rung, pickupShop: sh.name }); } });
+                  svlTurfCalc(){ if(r0 !== undefined || this._ab !== undefined) return; if(sh.planLife){ this._ab = null; return; } this._ab = svlRouteAddrBlock(today, { runIndex: rung, pickupShop: sh.name }); } });
       continue;
     }
     let r = null;
@@ -18410,6 +18412,7 @@ function edgePt(e, al, lat){ return { x: e.ox + e.dv.x*al + e.rv.x*lat, y: e.oy 
    round the corners (each the corner square's diagonal point), every 100
    a point, till stop(point) or maxD -- the points */
 function paveRoute(E, ei, al, lat, dir, maxD, stop){
+  if(E.plan) return planPave(E, ei, al, lat, dir, maxD, stop);   // (a block of the street plan: PLAN LIFE)
   const pts = [edgePt(E[ei], al, lat)];
   let i = ei, a = al, d = 0;
   while(d < maxD){
@@ -19190,12 +19193,17 @@ function lmwPickupMat(sh){
    uses, at the door (its own live pair opens for them: shopDoorOpen), keyed a tile out from the door or where they are, whichever is nearer
    the eye (as the mall's, the school's yard) */
 function lmwPickupQueue(scene, vq){
-  const r = scene.route, sh = r && r.pickupSpot && r.pickupShopName ? _lmwPick.have.get(r.pickupShopName) : null;
+  const r = scene.route, pl = r && r.pickupSpot ? planLifeShop(r.pickupShopName) : null, sh = pl ? { door: pl, dv: pl.e.dv, rv: pl.e.rv } : r && r.pickupSpot && r.pickupShopName ? _lmwPick.have.get(r.pickupShopName) : null;
   if(!sh || r.pickupHouse) return;
   const d = sh.door, dv = sh.dv, rv = sh.rv;
   if(Math.abs(d.x - scene.camX) + Math.abs(d.y - scene.camY) > 6000) return;
   const qx = d.x + rv.x*T2, qy = d.y + rv.y*T2, seed = ((Math.round(qx)*7919) ^ (Math.round(qy)*104729)) >>> 0;
   const wp = (scene.pickupWalk || 0) > 0.001 ? scene.pickupWorkerPos(d.x, d.y, dv, rv, 0) : null;
+  if(pl){                                              // (a shop on the street plan: in its doorway they are its live door's, as a Flats shop's worker is -- ONE DOOR; behind a shop that faces away, x-rayed)
+    const sd = (scene._sDoorsNear || []).find(q => q.key === pl.key), fn = (g, t) => scene.drawPickupUnit(g, d.x, d.y, dv, rv, 0, seed, t || scene.time.now, 'live', !pl.front);
+    if(sd && scene._doorWho && (!wp || wp.dy < 4)){ if(!(scene.pickupWalk > 0.001 || scene.doorSwing > 0.02)) return; if(!scene._doorWho.has(sd)) scene._doorWho.set(sd, []); scene._doorWho.get(sd).push(fn); }
+    else vq.push({ depth: wp ? wp.x + wp.y : qx + qy, fn });
+    return; }
   vq.push({ depth: wp ? Math.max(qx + qy, wp.x + wp.y) : qx + qy, fn: (g, t) => scene.drawPickupUnit(g, d.x, d.y, dv, rv, 0, seed, t, true) });
 }
 /* ==================== THE WHOLE-BLOCK WALK-INS TAKE ORDERS (HWK_PICKUPS) ====================
@@ -19449,7 +19457,210 @@ function getPickupShops(grid){
   }
   lmwPickupJoin(grid);   // (the landmark walk-ins, each once its door is measured: LMW_PICKUPS)
   hoodPickupJoin(grid);   // (the whole-block hood walk-ins, each once its door is measured: HWK_PICKUPS)
+  planLifeJoin(grid);     // (the street plan's shops, in the slices that are open: PLAN LIFE)
   return _pickupShopsCache;
+}
+
+/* ==================== PLAN LIFE: THE STREET PLAN'S SHOPS AND HOUSES, ALIVE ====================
+   (queue ul-s1-house-life, ul-shop-life.) Past the Flats the shops (PLAN_SHOPS) and houses (PLAN_HOMES) stand on the street plan, on no lattice
+   block. In the hoods of PLAN_LIFE.hoods they join the Flats' own orders, doors and people once their slice is open (SLICES, sliceCellAt):
+     a shop    a pickup like a landmark walk-in's (`lmw`: lmwPickupMat's rug on the walk out from its door, lmwPickupQueue's worker), `extra`, so
+               the day's own pick and the Flats' spread of offers never move. Goodwill, hours, menu, pin and worker are the Flats' own, by its name
+     a house   an address (planHomeAddress, taken by the order as a Sierra Vista home's is: `addressLifeguard`, `plan`): its mat at the end of its
+               path, one of its household (householdOf) out of its front door to him and back in
+     about     its doors join the Flats' lists near him (planLifeNear: _sDoorsNear, houseDoorsOpen, the shop, home and night schedules)
+   Nothing here is asked while only the Flats is open, so a new game is the same to the byte. A later season is switched on by adding its hoods to
+   PLAN_LIFE.hoods. A house is known by its block and its door's place, a shop by its name: never by its number in a list (the houses are re-laid).
+   No key of its own is saved. Force one from the console (the slice's own story done, for this session or saved):
+     HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync()                              // Sugar Hill 1, till the page is reloaded
+     tpProfile.missionsCompleted.add('pier-fry'); tpSaveProfile(); sliceSync()      // the same, saved ('campus-radio': University A) */
+const PLAN_LIFE = { hoods: ['Sugar Hill', 'University'],
+  share: 0.3,                       // of a Flats shop's orders, how many go to a plan house in reach of it
+  reach: 6, near: 1.2, far: 7, most: 12,   // blocks: how far a Flats shop sends; the nearest and farthest house of a plan shop's order, and the farthest when none is nearer
+  tries: 8, drive: 30000,           // houses tried before an order stays on its walk's own door; the longest drive asked of him while any of them is nearer by road
+  R: 3900, step: 300,               // the doors near him: how far, and how far he goes before they are asked again
+  staff: ['Ines f', 'Marlon m', 'Dot f', 'Kofi m', 'Renee f', 'Stan m', 'Lucia f', 'Hank m', 'Priya f', 'Ozzie m', 'Mei f', 'Clyde m', 'Fern f', 'Andre m', 'Gwen f', 'Tomas m',
+  'Nadia f', 'Walt m', 'Bea f', 'Idris m', 'Joan f', 'Felix m', 'Opal f', 'Ravi m'],
+  trade: {                          // the trades the Flats has none of: what each sends (SHOP_MENUS), the icon over its mat and its pin on the map
+    'Sushi bar': ['plan_sushi', 'bowl', '\u{1F363}'], 'Donut shop': ['plan_donuts', 'croissant', '\u{1F369}'], 'Bubble tea': ['coffee', 'cup', '\u{1F9CB}'], 'Skate shop': ['mall_surf', 'surf', '\u{1F6F9}'], 'Board games': ['mall_games', 'joystick', '\u{1F3B2}'],
+    'Jeweller': ['plan_jewels', 'ring', '\u{1F48D}'], 'Candle maker': ['plan_candles', 'lamp', '\u{1F56F}'], 'Vintage clothes': ['plan_vintage', 'shirt', '\u{1F457}'], 'Art supplies': ['mall_stationery', 'pen', '\u{1F3A8}'], 'Spice merchant': ['plan_spices', 'bowl', '\u{1F336}'],
+    'Plant shop': ['garden', 'flower', '\u{1FAB4}'], 'Phone repair': ['plan_phones', 'tv', '\u{1F4F1}'], 'Hair salon': ['studio', 'scissors', '\u{2702}'], 'Nail bar': ['studio', 'scissors', '\u{1F485}'], 'Barber': ['studio', 'scissors', '\u{1F488}'] } };
+Object.assign(SHOP_MENUS, {
+  plan_sushi:   [["salmon roll", 12, ["parcel"]], ["bento box", 16, ["parcel"]], ["tuna nigiri, 6", 18, ["parcel"]]],
+  plan_donuts:  [["glazed donuts, 6", 12, ["croissant"]], ["jelly donut", 3.5, ["croissant"]], ["coffee", 3.5, ["cup"]]],
+  plan_jewels:  [["resized ring", 60, ["parcel"]], ["silver chain", 45, ["parcel"]], ["mended watch strap", 18, ["parcel"]]],
+  plan_candles: [["beeswax candles, pair", 16, ["parcel"]], ["scented candle", 22, ["parcel"]], ["tealights, box", 9, ["parcel"]]],
+  plan_vintage: [["denim jacket", 45, ["parcel"]], ["silk scarf", 18, ["parcel"]], ["band tee", 24, ["parcel"]]],
+  plan_spices:  [["saffron, 2 g", 19, ["parcel"]], ["curry powder", 8, ["parcel"]], ["cinnamon sticks", 6, ["parcel"]]],
+  plan_phones:  [["mended phone", 70, ["parcel"]], ["phone case", 20, ["parcel"]], ["charger", 18, ["parcel"]]] });
+const PLAN_LIFE_NONE = { key: null, homes: [], shops: [], byName: new Map() };
+let _planLife = PLAN_LIFE_NONE;
+/* is anything past the Flats open at all */
+function planLifeOn(grid){ return !!(grid && grid.plan && (!HOOD_LOCK.active || HOOD_LOCK.slices.size || HOOD_LOCK.owned.size > 1)); }
+/* the open hoods' doors, worked out again only when a slice opens: homes and shops, each a door record as homeDoorsOf's and shopDoorsOf's, `plan` its house.
+   Its e is laid on the block's own edge, straight out from the door, so a place `lat` out of it is out on the walk as on a lattice block: bDoor (a house), lat0 (a shop)
+   how far back of that the door is. edge, pal: which of the block's frontages it is on and how far along it (the walk round the block: planPave) */
+function planLifeState(grid){
+  if(!planLifeOn(grid)) return PLAN_LIFE_NONE;
+  const key = hoodLockKey(); if(_planLife.key === key && _planLife.grid === grid) return _planLife;
+  const S = { key, grid, homes: [], shops: [], byName: new Map() }, open = new Map(); _planLife = S;
+  const isOpen = (x, y) => { const c = sliceCellAt(x, y); return !HOOD_LOCK.active || (sliceCellOpen(c.gc, c.gr) && hoodLockAllows(x, y)); };
+  for(const rec of planHomes(grid).recs){
+    const hood = String(rec.hood).replace(/^Strand: /, ''), hi = PLAN_LIFE.hoods.includes(hood) ? HOODS.findIndex(q => q.n === hood) : -1; if(hi < 0) continue;
+    for(const h of rec.homes){ if(h.host) continue;
+      const d = planLifeDoor(grid, h, rec.b); if(!d || !isOpen(d.mx, d.my) || planLifeHidden(grid.plan, d.mx + d.e.rv.x*(h.shop ? T2*1.6 : 0), d.my + d.e.rv.y*(h.shop ? T2*1.6 : 0))) continue;
+      d.hoodIndex = hi; (h.shop ? S.shops : S.homes).push(d); if(h.shop) S.byName.set(d.key, d); } }
+  return S;
+}
+/* is someone stood at (x, y) out of sight behind a raised road (nothing is seen through an overpass, as it is through a building)? */
+function planLifeHidden(P, x, y){
+  if(!P.overs || !P.overs.length) return false;
+  for(let t = 40; t < 900; t += 30){ const h = spOverAt(P, x + t, y + t, 0); if(!h) continue;
+    const up = z => z - t, top = up(h.G.z(h.s) + OVP_LOOK.bh), bot = up(h.G.bot(h.s)); if(top > 50 && bot < 50) return true; }   // (up: how far over his own ground a height there comes on screen, in the same measure as t; 50: about his lid)
+  return false;
+}
+function planLifeDoor(grid, h, b){
+  const e0 = h.e, dv = e0.dv, rv = e0.rv, ent = LIB.get(h.lib); let a, back = 0; if(!ent) return null;
+  let labA = 0;
+  if(h.shop){ if(!(LIB.doorOf(h.lib) || []).length) return null;                                // (no door the kit can open: no pickup, as the Flats' -- hoodExtraPickups)
+    const W = ent.ww || 230, r = LIB.doorNear(h.lib, W/2), SC = ent.sc || 1; if(!r || r.bay) return null;
+    labA = (r.a0 + r.a1)/2; a = ((dv.x + dv.y) <= 0 && ent.mirror !== false ? W - labA : labA)*SC; }
+  else { if(!ent.door) return null; const k = h.sc/(ent.sc || 1), hd = houseDoorOf(e0, { shop: h.u.shop, w: h.u.w }); a = hd.al*k; back = hd.b*k; }
+  const x0 = h.ux + dv.x*a, y0 = h.uy + dv.y*a; let o = 0;
+  while(o < 460 && indIn(b.poly, x0 + rv.x*o, y0 + rv.y*o)) o += 4;                              // (out to the block's edge)
+  if(o >= 460 || !b.fr.length) return null;                                                      // (Pier Plaza's six: a terrace of tables before each door, no room for a rug)
+  for(let q = o; q < o + 260; q += 12) if(grid.classify(x0 + rv.x*(q + T2), y0 + rv.y*(q + T2)) === 'sidewalk'){ o = q; break; }   // (a corner's own ground goes on past the outline: out to the paving)
+  const e = { ox: h.ux + rv.x*o, oy: h.uy + rv.y*o, dv, rv, len: h.u.w, plan: true }, px = e.ox + dv.x*a, py = e.oy + dv.y*a;
+  let edge = 0, pal = 0, bd = Infinity;
+  b.fr.forEach((f, k) => { const u = Math.max(0, Math.min(f.len, (px - f.ox)*f.dv.x + (py - f.oy)*f.dv.y)), q = Math.hypot(px - f.ox - f.dv.x*u, py - f.oy - f.dv.y*u); if(q < bd){ bd = q; edge = k; pal = u; } });
+  const d = { lib: h.lib, blockKey: b.key, blk: b, plan: h, edge, pal, e, along: a, out: o, mx: px + rv.x*T2/2, my: py + rv.y*T2/2, front: rv.x + rv.y > 0.05 };
+  if(h.shop) return Object.assign(d, { key: h.shop.name, lat0: -o, x: x0, y: y0, ux: h.ux, uy: h.uy, flank: dv.x + dv.y > 0, labA });
+  return Object.assign(d, { key: 'plan ' + b.key + ' ' + Math.round(x0/10) + ',' + Math.round(y0/10), home: true, bDoor: back - o, x: px, y: py });
+}
+/* the doors near him that face the street's view (a back's door is not seen): asked again once he has gone PLAN_LIFE.step */
+function planLifeNear(scene){
+  const grid = scene.route && scene.route.grid, S = planLifeState(grid); if(S === PLAN_LIFE_NONE) return S;
+  const L = scene._planNear; if(L && L.S === S && Math.abs(L.x - scene.botX) < PLAN_LIFE.step && Math.abs(L.y - scene.botY) < PLAN_LIFE.step) return L;
+  const pick = A => A.filter(d => d.front && Math.abs(d.x - scene.botX) < PLAN_LIFE.R && Math.abs(d.y - scene.botY) < PLAN_LIFE.R);
+  return (scene._planNear = { S, x: scene.botX, y: scene.botY, homes: pick(S.homes), shops: pick(S.shops) });
+}
+/* the edges a door's block is walked round by: a lattice block's four, or a plan block's frontages (null: a strand's row, which has no way round) */
+function doorBlockEdges(grid, d){
+  if(d.plan){ const b = d.blk; if(!b._pave){ b._pave = b.fr.slice(); b._pave.plan = true; } return b.fr.length > 2 ? b._pave : null; }
+  const blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey); return blk ? blockEdgesOf(blk) : null;
+}
+function doorPaveAl(d){ return d.pal === undefined ? d.along : d.pal; }
+/* paveRoute on a plan block: as many edges as it has, at any angle, each corner the point `lat` off both */
+function planPave(E, ei, al, lat, dir, maxD, stop){
+  const n = E.length, pts = [edgePt(E[ei], al, lat)]; let i = ei, a = al, d = 0;
+  const corner = (p, q) => { const c = p.rv.x*q.rv.x + p.rv.y*q.rv.y, k = lat/Math.max(0.35, 1 + c), v = p.dv.x*q.dv.y - p.dv.y*q.dv.x;
+    return { x: q.ox + (p.rv.x + q.rv.x)*k, y: q.oy + (p.rv.y + q.rv.y)*k, cut: v < 0 ? lat*Math.tan(Math.min(2.4, Math.acos(Math.max(-1, Math.min(1, c))))/2) : 0 }; };   // (cut: a corner that turns in takes this much off each side)
+  for(let g = 0; g < 400 && d < maxD; g++){
+    const e = E[i], j = (i + dir + n) % n, C = dir > 0 ? corner(e, E[j]) : corner(E[j], e), end = dir > 0 ? e.len - C.cut : C.cut;
+    while(dir > 0 ? a < end - 0.5 : a > end + 0.5){ const na = dir > 0 ? Math.min(end, a + 100) : Math.max(end, a - 100); d += Math.abs(na - a); a = na;
+      const p = edgePt(e, a, lat); pts.push(p); if((stop && stop(p)) || d >= maxD) return pts; }
+    const last = pts[pts.length - 1], c = { x: C.x, y: C.y }; d += Math.hypot(c.x - last.x, c.y - last.y) + 0.1; pts.push(c); if(stop && stop(c)) return pts;
+    i = j; a = dir > 0 ? C.cut : E[j].len - C.cut; }
+  return pts;
+}
+/* ---- the shops: pickups ---- */
+function planLifeShop(name){ return name && _planLife.byName.size ? _planLife.byName.get(name) || null : null; }
+/* its pin on the map: by its trade, as a Flats shop's (null: not one of these) */
+function planLifePin(name){ const d = planLifeShop(name), b = d && (LIB.get(d.lib) || {}).base; const p = b && (HOOD_SHOP_ICON[b] || (PLAN_LIFE.trade[b] || [])[2]); return p ? p.replace(/\uFE0F/g, '') + '\uFE0F' : null; }   // (FE0F: its coloured form -- the plain one is drawn in the pin's own brown)
+function planLifeLib(name){ const d = planLifeShop(name); return d ? d.lib : null; }
+function planLifeShopRec(grid, d, at){
+  const o = d.out + T2*2.1;                                                                       // (out past the block's edge onto the pavement, as realPickupOf's)
+  return { name: d.key, hoodIndex: d.hoodIndex, blockI: -1, blockJ: -1, lmw: true, extra: true, planLife: d, f: at.f, startNode: at.startNode, pickupEdgeIdx: -1, pickupUnitIdx: -1,   // (on no lattice block; its order's stand-in walk set off from a Flats shop's corner: only the house at its end is read)
+           x: d.x + d.e.rv.x*o, y: d.y + d.e.rv.y*o, z: 0, door: { x: d.x, y: d.y }, dv: d.e.dv, rv: d.e.rv };
+}
+const _planJoin = { key: null, t: -1e9 };
+function planLifeJoin(grid){
+  const J = _planJoin, now = performance.now(); if(!_pickupShopsCache || now - J.t < 300) return; J.t = now;
+  const S = planLifeState(grid); if(S.key === J.key) return; J.key = S.key;
+  const old = _pickupShopsCache.filter(sh => !sh.planLife), have = new Set(old.map(sh => sh.name)), from = old.filter(sh => sh.real && !sh.extra && sh.hoodIndex === 0), add = [];
+  if(from.length) for(const d of S.shops){ if(have.has(d.key)) continue;
+    const b = (LIB.get(d.lib) || {}).base; const ic = ICON_BY_BASE[b] || (PLAN_LIFE.trade[b] || [])[1]; if(ic) _iconOf.set(d.key, ic);
+    if(b === 'Ice cream' || b === 'Fishmonger' || b === 'Butcher') FROZEN_CHILLED.add(d.key);     // (chilled, as the Flats': FROZEN CARRY first)
+    add.push(planLifeShopRec(grid, d, from[hashStr(d.key) % from.length])); }
+  _pickupShopsCache = old.concat(add); _tpOffersCache = null;
+}
+/* the plan's shops on the board today: their own spread, PICKUP_GAP apart, after the Flats' is settled */
+let _planSpread = { key: null, out: [] };
+function planLifeSpread(pool, today, rung){
+  if(PICKUP_SHOW_ALL || !pool.length) return pool;
+  const key = today + '|' + rung + '|' + pool.map(sh => sh.name).join(); if(_planSpread.key === key) return _planSpread.out;
+  const r = mulberry32(hashStr('plan-spread|' + today + '|' + rung)), L = pool.slice(), out = []; for(let i = L.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+  for(const sh of L) if(!out.some(q => Math.hypot(q.x - sh.x, q.y - sh.y) < PICKUP_GAP*BLOCK)) out.push(sh);
+  _planSpread = { key, out }; return out;
+}
+/* ---- the addresses ---- */
+/* the plan's streets by name: the pieces that run on into each other at a junction are one street, which takes one of its hood's names (HOODS[].streets); the number
+   goes up along it, odd on one side and even on the other, its thousands by how far across the hood the street lies. */
+function planLifeStreets(P){
+  if(P._lifeStreets) return P._lifeStreets;
+  const E = plStreetsOnly(P).edges, up = E.map((e, k) => k), root = k => { while(up[k] !== k) k = up[k] = up[up[k]]; return k; }, inc = P.nodes.map(() => []);
+  E.forEach((e, k) => { const p = e.pts, m = p.length; inc[e.a].push({ k, t: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) }); inc[e.b].push({ k, t: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
+  for(const A of inc){ const L = []; for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const t = Math.abs(Math.abs(Math.atan2(Math.sin(A[i].t - A[j].t), Math.cos(A[i].t - A[j].t))) - Math.PI); if(t < 0.6) L.push([t, i, j]); }
+    const used = new Set(); for(const [, i, j] of L.sort((p, q) => p[0] - q[0])) if(!used.has(i) && !used.has(j)){ used.add(i); used.add(j); up[root(A[i].k)] = root(A[j].k); } }
+  const H = new Map(); E.forEach((e, k) => { const p = e.pts; for(let i = 1; i < p.length; i++){ const n = Math.max(1, Math.ceil(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])/(BLOCK/3)));
+    for(let q = 0; q <= n; q++){ const c = Math.floor((p[i - 1][0] + (p[i][0] - p[i - 1][0])*q/n)/BLOCK) + ',' + Math.floor((p[i - 1][1] + (p[i][1] - p[i - 1][1])*q/n)/BLOCK); let S = H.get(c); if(!S) H.set(c, S = new Set()); S.add(k); } } });
+  return (P._lifeStreets = { E, root, H });
+}
+function planLifeAddress(grid, d){
+  if(d.addr) return d.addr;
+  const S = planLifeStreets(grid.plan), hood = HOODS[d.hoodIndex], ci = Math.floor(d.mx/BLOCK), cj = Math.floor(d.my/BLOCK); let best = null, bd = Infinity;
+  for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++) for(const k of S.H.get(i + ',' + j) || []){ const p = S.E[k].pts;
+    for(let q = 1; q < p.length; q++){ const ax = p[q - 1][0], ay = p[q - 1][1], vx = p[q][0] - ax, vy = p[q][1] - ay, L2 = vx*vx + vy*vy || 1, u = Math.max(0, Math.min(1, ((d.mx - ax)*vx + (d.my - ay)*vy)/L2)), D = Math.hypot(d.mx - ax - vx*u, d.my - ay - vy*u);
+      if(D < bd){ bd = D; best = { k, vx, vy }; } } }
+  const id = best ? S.root(best.k) : d.edge, dv = d.e.dv, ew = Math.abs(dv.x) >= Math.abs(dv.y), along = ew ? d.x : d.y, cross = ew ? d.y : d.x, span = (ew ? DISTRICT_W : DISTRICT_H)*BLOCK, side = (ew ? d.e.rv.y : d.e.rv.x) > 0 ? 1 : 0;
+  return (d.addr = (1000*Math.floor((((cross % span) + span) % span)/span*9) + 100 + 2*Math.floor((((along % span) + span) % span)/80) + side) + ' ' + hood.streets[(Math.imul(id + 1, 0x9e3779b1) >>> 7) % hood.streets.length]);
+}
+function planLifeShopAddress(name){ const d = planLifeShop(name), s = d && scn(); return d && s && s.route && s.route.grid ? planLifeAddress(s.route.grid, d) + ', ' + HOODS[d.hoodIndex].n : null; }
+/* the drive from a to b: its length, its corners, and whether any of it lies past the lock's line (no order is sent that way) */
+function planLifeDrive(grid, a, b){
+  let g = null; try { g = gpsFindPath(grid, { x: a.x, y: a.y }, { x: b.x, y: b.y }); } catch(e){} if(!g || !g.pts || g.pts.length < 2) return null;
+  const P = [{ x: a.x, y: a.y }].concat(g.pts, [{ x: b.x, y: b.y }]); let L = 0, turns = 0, th = null;
+  for(let k = 1; k < P.length; k++){ const dx = P[k].x - P[k - 1].x, dy = P[k].y - P[k - 1].y, l = Math.hypot(dx, dy); if(l < 1) continue;
+    for(let t = 0; t <= l; t += 240) if(!hoodLockAllows(P[k - 1].x + dx*t/l, P[k - 1].y + dy*t/l)) return null;
+    const q = Math.atan2(dy, dx); if(th !== null && Math.abs(Math.atan2(Math.sin(q - th), Math.cos(q - th))) > 0.6) turns++; th = q; L += l; }
+  return { L, par: Math.round(L/0.088 + turns*2000 + 14000) };                                    // (the houses' own sum: generateRoute's)
+}
+/* an order's door at one of the plan's houses, or null (its walk's own door stands). Its own stream (day, rung, shop), so no other order moves */
+function planHomeAddress(dateStr, run, shop, from, grid, sh){
+  if(!from || !planLifeOn(grid)) return null;
+  const S = planLifeState(grid), mine = !!(sh && sh.planLife), PL = PLAN_LIFE; if(!S.homes.length || (sh && (sh.house || sh.sierra))) return null;
+  const rr = mulberry32(hashStr((dateStr || '') + '|planhome|' + run + '|' + (shop || ''))); if(!mine && rr() >= PL.share) return null;
+  const all = S.homes.filter(d => d.front).map(d => ({ d, r: Math.hypot(d.mx - from.x, d.my - from.y)/BLOCK })), inR = (lo, hi) => all.filter(q => q.r >= lo && q.r <= hi);
+  let L = mine ? inR(PL.near, PL.far) : inR(0.4, PL.reach); if(!L.length && mine) L = inR(0.4, PL.most);
+  let best = null;
+  for(let k = 0; k < PL.tries && L.length; k++){
+    const d = L.splice(Math.floor(rr()*L.length), 1)[0].d, mx = d.mx, my = d.my;
+    if(planHomeSolidAt(grid, mx, my, 34)) continue;                                               // (its mat clear of its own fence and steps)
+    const go = planLifeDrive(grid, from, { x: mx, y: my }); if(!go) continue;
+    if(!best || go.L < best.go.L) best = { d, go }; if(go.L <= PL.drive) break; }
+  if(!best) return null;
+  { const { d, go } = best, who = Math.floor(rr()*householdOf(d).people.length), e = d.e, at = (lat, al) => { const q = edgePt(e, d.along, lat); return { x: q.x, y: q.y, z: 0 }; }, c = at(0);
+    return { id: 400 + hashStr(d.key) % 9000, plan: d, name: 'house', address: planLifeAddress(grid, d), area: HOODS[d.hoodIndex].n, side: -1, par: go.par, drive: go.L,
+             mat: owMatFrame(c.x, c.y, e.dv, e.rv), matAt: { x: c.x, y: c.y }, door: { x: at(d.bDoor).x, y: at(d.bDoor).y }, dv: e.dv, rv: e.rv, z: 0,
+             look: () => folkLook(householdOf(d).people[who]),                                    // (one of the household, as they are seen about)
+             path: meet => [at(d.bDoor - 46), at(d.bDoor + 22), at(Math.min(18, d.bDoor + 40)), { x: meet.x, y: meet.y, z: 0 }].filter((q, i, P) => !i || Math.hypot(q.x - P[i - 1].x, q.y - P[i - 1].y) > 1) }; }
+}
+/* ---- through the doors ---- */
+/* the depth of a plan house's open doorway: over the house, under whoever is out in front of it */
+function planDoorKey(d){ const c = edgePt(d.e, d.along, d.bDoor + 0.8); return Math.max(c.x + c.y, d.plan.key || -Infinity) + 0.25; }
+/* someone at (x, y) in the doorway of a plan house near him: drawn in its opening, over its hall, cut to it -- { depth, fn } or null */
+function planDoorwayAt(scene, x, y, fn){
+  for(const d of planLifeNear(scene).homes){
+    const dx = x - d.x, dy = y - d.y, lat = dx*d.e.rv.x + dy*d.e.rv.y - d.bDoor, al = dx*d.e.dv.x + dy*d.e.dv.y; if(lat > 3 || lat < -130 || Math.abs(al) > 60) continue;
+    return { depth: planDoorKey(d) + 0.02, fn: (g, t) => { const O = planDoorSize(d), pt = (a, z) => { const q = edgePt(d.e, d.along + a, d.bDoor + 0.8); return scene.W(q.x, q.y, z); }, c0 = scene.drawClip, s0 = scene._seenThrough;
+      scene.drawClip = [pt(-O.w/2, 0), pt(O.w/2, 0), pt(O.w/2, O.h), pt(-O.w/2, O.h)]; scene._seenThrough = true; try { fn(g, t); } finally { scene.drawClip = c0; scene._seenThrough = s0; } } }; }
+  return null;
+}
+function planDoorSize(d){ const k = d.plan ? d.plan.sc/(LIB.get(d.lib).sc || 1) : 1; return { w: HOUSE_DOOR_OPEN.w*k, h: HOUSE_DOOR_OPEN.h*k }; }
+/* whoever answers the order's door is at it: the door opens as the handover does, and for them coming and going */
+function planDropWho(scene){
+  const lg = scene.route && scene.route.addressLifeguard; if(!lg || !lg.plan || !(scene.state === 'won' || scene.wonTail)) return [];
+  const c = scene.boatCustomerPos(lg), d = lg.plan, out = c ? [c] : []; if((scene.doorTheta || 0) > 0.02 && !((scene.wonWalk || 0) >= 0.999)) out.push(edgePt(d.e, d.along, d.bDoor + 22)); return out;
 }
 
 /* ====================== CHARGING STATIONS ==========================
@@ -25219,7 +25430,7 @@ function shopOpenForOrders(name, scene){
 }
 /* open by its place card's hours now (TP_PLACE_COPY, through its library entry); true when it has none */
 function shopHoursOpen(name){
-  const e = typeof LIB !== 'undefined' ? LIB.get(name) : null, c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null;
+  const e = typeof LIB !== 'undefined' ? LIB.get(planLifeLib(name) || name) : null, c = e && typeof TP_PLACE_COPY !== 'undefined' ? TP_PLACE_COPY[e.base] : null;
   if(!c || !c.hours) return true;
   const [o, cl] = c.hours, h = walkinClockHour();
   return (o === 0 && cl >= 24) || (h >= o && h < cl);
@@ -25276,7 +25487,7 @@ function pickupWorker(shop){
   else {
     s = s || crew.find(q => q.name === PICKUP_STAFF_PICK[shop]) || crew.find(q => q.keys) || crew[0] || null;
     if(s) W = { shop, name: s.name, staff: s, L: walkinStaffLook(s) };
-    else { const h = hashStr(shop), [name, sex] = (PICKUP_STAFF_OWN[shop] || PICKUP_STAFF_SPARE[h % PICKUP_STAFF_SPARE.length]).split(' ');
+    else { const h = hashStr(shop), [name, sex] = (PICKUP_STAFF_OWN[shop] || (planLifeShop(shop) ? PLAN_LIFE.staff[h % PLAN_LIFE.staff.length] : PICKUP_STAFF_SPARE[h % PICKUP_STAFF_SPARE.length])).split(' ');
       const L = streetLook((h ^ 0x77b1) >>> 0, { adult: true, aid: 'legs', sex }); L.uniform = L.uniform && L.uniform.aid ? { aid: L.uniform.aid } : null;   // (custLook's, of the sex the name is)
       W = { shop, name, staff: null, L }; }
   }
@@ -71609,7 +71820,8 @@ function svlRouteAddrBlock(dateStr, opts){
   } catch(e){ return null; }
 }
 function svlTurfAB(b){ const sc = typeof scn === "function" ? scn() : null, g = sc && sc.route && sc.route.grid; return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
-function svlTurfRoute(r){ const b = r && r.addressBlock, sc = typeof scn === "function" ? scn() : null, g = (sc && sc.route && sc.route.grid) || (r && r.grid);   // (the city's grid: an offer's route may carry its own)
+function svlTurfRoute(r){ if(r && r.addressLifeguard && r.addressLifeguard.plan) return false;   // (a house past the Flats: PLAN LIFE)
+  const b = r && r.addressBlock, sc = typeof scn === "function" ? scn() : null, g = (sc && sc.route && sc.route.grid) || (r && r.grid);   // (the city's grid: an offer's route may carry its own)
    return !!(b && g && svlTurfIJ(g, b.i, b.j)); }
 /* the offered mats whose order goes into their turf (the street's beacons wear Silverline's tag: drawBeacon), made once per offers/turf
    change; a mall's or a hood extra's order counts once its route is built (svlTurfKnown: never built here, that freezes the game) */
@@ -79463,7 +79675,8 @@ function _generateRouteBody(dateStr, opts){
      queueHarbor). Seeded off the day, the rung and the shop, so the same
      order always goes to the same boat. */
   let addressBoat = null, boatAddress = null, boatPar = 0;
-  if(WORLDGEN_COAST && !(opts && opts.challenge) && pickupSpot){
+  const plHome = !(opts && opts.challenge) && !useOldStart && pickupSpot ? planHomeAddress(dateStr, destRun, pickupShopName, pickupSpot, grid, todaysShop) : null;   // (a house on the street plan: PLAN LIFE)
+  if(WORLDGEN_COAST && !(opts && opts.challenge) && pickupSpot && !plHome && !todaysShop.planLife){
     const hb = harborBoatAddress(dateStr, destRun, pickupShopName, pickupSpot);
     if(hb){
       addressBoat = hb;
@@ -79487,7 +79700,8 @@ function _generateRouteBody(dateStr, opts){
   /* ...OR A LIFEGUARD STATION (see A LIFEGUARD STATION IS AN ADDRESS), when
      no boat has the order: par the same way, plus the walk and the sand */
   let addressLifeguard = null, lgPar = 0;
-  if(WORLDGEN_COAST && !addressBoat && !(opts && opts.challenge) && pickupSpot){
+  if(plHome){ addressLifeguard = plHome; addressMat = plHome.mat; addressUnitIdx = -1; lgPar = plHome.par; }
+  else if(WORLDGEN_COAST && !addressBoat && !(opts && opts.challenge) && pickupSpot && !todaysShop.planLife){
     const lg = lifeguardAddress(dateStr, destRun, pickupShopName, pickupSpot, grid) || estateAddress(dateStr, destRun, pickupShopName, pickupSpot)   // (or the Brenta Palladian Estate, up Sierra Vista: estateAddress)
             || sierraHomeAddress(dateStr, destRun, pickupShopName, pickupSpot);                                                                 // (or one of its homes: sierraHomeAddress)
     if(lg){
@@ -79511,7 +79725,7 @@ function _generateRouteBody(dateStr, opts){
   }
   /* ...OR A FLAT IN PALMLINE TOWER (towerAddress): par as the GPS drives to the lobby, plus the lift and the corridor */
   let addressTower = null, twPar = 0;
-  if(!addressBoat && !addressLifeguard && !(opts && opts.challenge) && pickupSpot){
+  if(!addressBoat && !addressLifeguard && !(opts && opts.challenge) && pickupSpot && !todaysShop.planLife){
     const tw = towerAddress(dateStr, destRun, pickupShopName, pickupSpot) || shopDropAddress(dateStr, destRun, pickupShopName, pickupSpot);   // (or a walk-in shop's counter: A DELIVERY TO A SHOP)
     if(tw){
       addressTower = tw; addressMat = tw.mat; addressUnitIdx = -1;
@@ -79545,12 +79759,14 @@ function _generateRouteBody(dateStr, opts){
   /* (from the estate up Sierra Vista: the road down to the gate on the par, as an order up to it has -- 0.15) */
   const estPar = todaysShop && todaysShop.lmw && todaysShop.sierra && !(opts && opts.challenge) ? Math.round(sierraGeo().path.reduce((L, q, i, P) => i ? L + Math.hypot(q.x - P[i - 1].x, q.y - P[i - 1].y) : 0, 0)/0.15) : 0;
   /* A PICKUP FROM A HOUSE: its mat inside (housePickupMat), what the house sends, and the walk in on the par */
+  /* (an order from a shop on the street plan to its walk's own door in the Flats: the drive there, not the stand-in walk) */
+  const planPar = todaysShop.planLife && !plHome && addressMat && !(opts && opts.challenge) ? (planLifeDrive(grid, pickupSpot, addressMat) || { par: 0 }).par : 0;
   const pickupHouse = todaysShop.house && !(opts && opts.challenge) ? housePickupRoute(todaysShop) : null;
   const _hpMat = pickupHouse ? housePickupMat(todaysShop) : null;
-  return stampWorldCoords({ addressMat, pickupMat: _hpMat || (todaysShop.lmw && !(opts && opts.challenge) ? lmwPickupMat(todaysShop) : pickupMat), pickupHouse, cfTaken, hood: addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
+  return stampWorldCoords({ addressMat, pickupMat: _hpMat || (todaysShop.lmw && !(opts && opts.challenge) ? lmwPickupMat(todaysShop) : pickupMat), pickupHouse, cfTaken, hood: plHome ? HOODS[plHome.plan.hoodIndex] : addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
            addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order: pickupHouse ? housePickupOrder(todaysShop.name, order) : order,
-           parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat || addressLifeguard || addressTower ? 0 : estPar) + (addressBoat ? Math.max(parMs, boatPar) : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
+           parMs: (pickupHouse ? HOUSE_PICKUP.walkMs : 0) + (addressBoat || addressLifeguard || addressTower ? 0 : estPar) + (addressBoat ? Math.max(parMs, boatPar) : plHome ? lgPar : planPar ? planPar : addressLifeguard ? Math.max(parMs, lgPar) : addressTower ? Math.max(parMs, twPar) : parMs), dateStr, runIndex,
            pickupShopReq: (_named && _named.name) || null, destSalt  });
 }
 
@@ -236509,12 +236725,14 @@ class WorldScene extends Phaser.Scene {
     if(lg){
       this.addrDoorPos = { x: lg.door.x, y: lg.door.y, z: lg.z || 0 };
       this.addrDoorDV = lg.dv; this.addrDoorRV = lg.rv;
-      this.addrDoorUX = lg.door.x; this.addrDoorUY = lg.door.y; this.addrDoorCenterX = 0;
+      { const q = lg.plan ? lg.matAt : lg.door; this.addrDoorUX = q.x; this.addrDoorUY = q.y; } this.addrDoorCenterX = 0;   // (a plan house's: from the end of its path, as a Flats house's -- its front garden is no walk he made them take)
       this.addrCustSeed = (lg.id*7919 ^ 0x4c75) >>> 0;
       if(Math.abs(lg.matAt.x - this.camX) + Math.abs(lg.matAt.y - this.camY) < span + 400){
         vq.push({ depth: lg.matAt.x + lg.matAt.y - 2*T2 - 20, fn: (g) => this.drawMatQuad(g, lg.matAt.x, lg.matAt.y, lg.dv, lg.rv, 0, (lg.z || 0) + 0.8) });   // (z: the estate's, up on its shelf)
         const cp = this.boatCustomerPos(lg);
-        if(cp) vq.push({ depth: cp.x + cp.y, fn: (g, t2) => this.drawBoatCustomer(g, lg, t2) });
+        const pd = cp && lg.plan ? planDoorwayAt(this, cp.x, cp.y, (g, t2) => this.drawBoatCustomer(g, lg, t2)) : null;   // (a plan house's: in its doorway they are seen through it)
+        if(pd) vq.push(pd);
+        else if(cp) vq.push({ depth: cp.x + cp.y, fn: (g, t2) => this.drawBoatCustomer(g, lg, t2) });
       }
     }
   }
@@ -240806,6 +241024,7 @@ class WorldScene extends Phaser.Scene {
        drawn with the door, between its lit room and its swung leaf */
     this._sDoorsNear = (this.route && this.route.grid && this.route.grid._kerbCars)
       ? shopDoorsOf(this.route.grid).filter(d => Math.abs(d.x - this.botX) + Math.abs(d.y - this.botY) <= 3200) : [];
+    { const P = planLifeNear(this).shops; if(P.length) this._sDoorsNear = this._sDoorsNear.concat(P.filter(d => Math.abs(d.x - this.botX) + Math.abs(d.y - this.botY) <= 3200)); }   // (the street plan's shops: PLAN LIFE)
     { const _ad = walkinAwayDoor(this); if(_ad) this._sDoorsNear = this._sDoorsNear.concat([_ad]); }
     this._doorWho = new Map();
     for(const blk of visBlocks){
@@ -241279,7 +241498,7 @@ class WorldScene extends Phaser.Scene {
     const queuePerson = (x, y, fn) => {
       if(typeof hjwQuietAt === "function" && hjwQuietAt(x, y)) return;   // (no one about the Hydrant Jump's pavement while the run is up)
       const d = doorOf(x, y, null);
-      if(!d){ blockVQ.push({ depth: x + y, fn }); return; }
+      if(!d){ blockVQ.push(planDoorwayAt(this, x, y, fn) || { depth: x + y, fn }); return; }   // (in a plan house's doorway: seen through it -- PLAN LIFE)
       if(!inDoor.has(d)) inDoor.set(d, []);
       inDoor.get(d).push(fn);
     };
@@ -241425,7 +241644,7 @@ class WorldScene extends Phaser.Scene {
          the block's south edge just past the room's outline, kept its own depth while its building was sorted under everything, so its ghost
          stood over him in the south aisle through the low near wall. Whatever of it is drawn is sorted to the back with the building (-1e8, after
          its pieces, its own parts in their order), so the room covers it wherever they overlap on screen) */
-      const _dsn0 = blockVQ.length, _dsp = displacedLib(this, d.lib);
+      const _dsn0 = blockVQ.length, _dsp = !d.plan && displacedLib(this, d.lib);
       try {
       /* (a shop the room he is in DISPLACES, its door under the room's outline -- Marina Optical's on the roastery's east wall: not there at all,
          as its building is not; its leaf stood solid in the wall and its ghost over the bar, Lagoon Coffee Roasters 2026-11-19) */
@@ -241433,7 +241652,7 @@ class WorldScene extends Phaser.Scene {
       /* A SHOP WITH ITS ROOM IN IT (pocketHiding: Seabreeze Trophies): its door is the shell's, going with it as he
          goes in (the review, 2026-10-30: its open leaf and dark box stood on in the doorway with him inside, and him
          hidden behind them -- he was its user, shifted onto the street) */
-      const _dp = pocketHiding(d.lib), _dk = Math.min(_dp ? pocketShellK(this, _dp) : 1, shellGhostK(this, d.lib));
+      const _dp = d.plan ? null : pocketHiding(d.lib), _dk = d.plan ? 1 : Math.min(_dp ? pocketShellK(this, _dp) : 1, shellGhostK(this, d.lib));   // (a plan shop is a front, whoever's room its kit has in the Flats)
       /* A WALK-IN'S DOOR FROM INSIDE IS A HALF DOOR (Sir, 2026-11-17: "i thought it would close and be a half door"): while the shell is off
          round him, its leaves stay -- cut to the room's front wall's height, as its walls are (LIB.setCut) -- swinging for whoever uses
          them and shut behind him; the full door fades over them as the shell does (below) */
@@ -241485,7 +241704,8 @@ class WorldScene extends Phaser.Scene {
         for(const L of _lk) blockVQ.push({ depth: L.depth, fn: (g) => this.withAlpha(g, _dk, () => { LIB.setLeafPick(L.pick);
           try { LIB.drawDoorOpen(d.lib, g, G, this.K, d.flank, d.labA, k, null, true); } finally { LIB.setLeafPick(null); } }) });
       }
-      } finally { if(_dsp) for(let q = _dsn0; q < blockVQ.length; q++) blockVQ[q].depth = -1e8 + 1e4 + (blockVQ[q].depth - d.x - d.y); }
+      } finally { if(d.plan) for(let q = _dsn0; q < blockVQ.length; q++){ const it = blockVQ[q], f0 = it.fn; it.depth = Math.max(it.depth, (d.plan.key || 0) + it.depth - d.x - d.y); it.fn = (g, tt) => planShopPainted(d.plan, () => f0(g, tt)); }   // (its leaf in the shop's own paint, over its front)
+        if(_dsp) for(let q = _dsn0; q < blockVQ.length; q++) blockVQ[q].depth = -1e8 + 1e4 + (blockVQ[q].depth - d.x - d.y); }
     }
     /* HOUSE DOORS OPEN FOR THEM (Sir, 2026-10-17: "the door on the houses
        arent opening for the people"): a house's door is painted into its
@@ -241494,7 +241714,7 @@ class WorldScene extends Phaser.Scene {
        open over it, live: dark, the leaf swung in at its hinge side, eased
        open and shut like the shop doors (houseDoorSwing) */
     for(const hd of this.houseDoorsOpen(t)){
-      const d = hd.d, k = hd.k, e = d.e, w = HOUSE_DOOR_OPEN.w, h = HOUSE_DOOR_OPEN.h, lat = d.bDoor + 0.8;
+      const d = hd.d, k = hd.k, e = d.e, { w, h } = planDoorSize(d), lat = d.bDoor + 0.8;
       const pt = (al, z) => { const q = edgePt(e, al, lat); return this.W(q.x, q.y, z); };
       const c = edgePt(e, d.along, lat);
       /* AN ENTRANCE, NOT A HOLE (Sir, 2026-10-25: "the house needs an
@@ -241503,9 +241723,9 @@ class WorldScene extends Phaser.Scene {
          with a picture over a console and a lamp, the pendant's glow -- cut
          to the doorway; and the leaf, in the house's own door colour,
          swinging in on its hinge (k: 0 shut .. 1 open) */
-      const ent = LIB.get(d.lib), lv = ent && ent.liv && ent.liv[0];
+      const ent = LIB.get(d.lib), lv = (d.plan && planHomeLiv(d.lib, d.plan.hood, d.plan.paint)) || (ent && ent.liv && ent.liv[0]), eSC = d.plan ? d.plan.sc : (ent && ent.sc) || 1;
       const leafC = lv && typeof lv.leaf === 'string' ? parseInt(lv.leaf.slice(1), 16) : 0x6b4a30;
-      blockVQ.push({ depth: c.x + c.y + 0.25, fn: () => {
+      blockVQ.push({ depth: d.plan ? planDoorKey(d) : c.x + c.y + 0.25, fn: () => {
         const g = layerFor(c.x, c.y), a0 = d.along - w/2, a1 = d.along + w/2, D = 170, lb = lat - D;
         const P3 = (al, lt, z) => { const q = edgePt(e, al, lt); return this.W(q.x, q.y, z); };
         const Q = (pts, col) => this.quadOn(g, pts, col);
@@ -241520,9 +241740,9 @@ class WorldScene extends Phaser.Scene {
            on the door's own plane, so the hall stops under it */
         let hc = h;
         for(const f of (ent && ent.doorFront) || []){
-          const dl = (f.b + (ent.boff || 0)) * (ent.sc || 1) - d.bDoor;
+          const dl = (f.b + (ent.boff || 0)) * eSC - d.bDoor - (d.out || 0);
           if(dl <= 0) continue;                                              // behind the door plane: not in front
-          hc = Math.min(hc, f.z * (ent.sc || 1) * 1.5 - dl * (e.rv.x + e.rv.y) / 2);   // 1.5: ZSCALE, the lab's z
+          hc = Math.min(hc, f.z * eSC * 1.5 - dl * (e.rv.x + e.rv.y) / 2);   // 1.5: ZSCALE, the lab's z
         }
         hc = Math.max(0, hc);
         this.drawClip = [pt(a0, 0), pt(a1, 0), pt(a1, hc), pt(a0, hc)];
@@ -265463,7 +265683,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         this.wonApproachDist = dist;
         /* A RESIDENT OF PALMLINE TOWER MEETS HIM FACE TO FACE (CLAUDE.md, "People who talk to Tipsey"): not in front of him between him and
            their door (he hid them), but beside him along the corridor, side by side across the screen, each turned to the other */
-        const twM = this.route && this.route.addressTower, esL = this.route && this.route.addressLifeguard, esM = esL && esL.sierra;
+        const twM = this.route && this.route.addressTower, esL = this.route && this.route.addressLifeguard, esM = esL && (esL.sierra || esL.plan);
         if(esM){ const sd = esL.side || -1; this.wonMeet = wonAhead(this) || { x: this.botX + 50*sd, y: this.botY - 50*sd };          // (Vittoria Brenta, or a Sierra home's own, beside him across the screen, at his depth, both faces showing)
           this.wonMeetTh = meetCheat(Math.atan2(this.botY - this.wonMeet.y, this.botX - this.wonMeet.x)) - Math.PI/2; }   // (turned to him, cheated to the eye: meetCheat)
         if(twM && twM.outside){ this.wonMeet = wonAhead(this) || kerbDropMeet(this, twM, this.botX, this.botY);   // (a shop behind a step, handed over outside: KERB CLIMB)
@@ -265483,7 +265703,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
           homeHistAdd(hn, 'drop'); }
       }
       /* (...and he turns to them as they come up: meetTick's turn, for the moments the win holds him) */
-      if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && this.route.addressLifeguard.sierra)) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
+      if(this.state === "won" && this.route && (this.route.addressTower || (this.route.addressLifeguard && (this.route.addressLifeguard.sierra || this.route.addressLifeguard.plan))) && this.wonMeet && this.ow && (this.wonOutFrac || 0) > 0.4){
         const want0 = Math.atan2(this.wonMeet.y - this.botY, this.wonMeet.x - this.botX), want = this.route.addressTower ? want0 : meetCheat(want0);   // (up Sierra Vista, cheated to the eye as meetTick turns him)
         this.ow.yaw += walkinAng(want - this.ow.yaw)*Math.min(1, dt/220);
       }
@@ -274915,9 +275135,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const k0 = Math.floor(worldMs(t)/W.slotMs);
     if(vis.size > 800) for(const [k, v] of vis) if(v === true) vis.delete(k);   // (finished: rebuilt and set again if still asked)
     const rf = this.crowdRef(), near = d => Math.abs(d.x - rf.x) + Math.abs(d.y - rf.y) < SH.R*1.4 && Math.hypot(d.x - rf.x, d.y - rf.y) < SH.R;
-    for(const d of shopDoorsOf(grid).concat(walkinStreetDoors(grid))){              // (and every commercial walk-in's door: walkinStreetDoors)
+    for(const d of shopDoorsOf(grid).concat(walkinStreetDoors(grid), planLifeNear(this).shops)){              // (and every commercial walk-in's door: walkinStreetDoors)
       /* (a shop with its room in it: while it is open, its customers are the street's -- the room takes them at its door, WALKIN_STREET) */
-      const _rp = pocketHiding(d.lib);
+      const _rp = d.plan ? null : pocketHiding(d.lib);
       if(!near(d) || (_rp && !(_rp.walkin && _rp.street && walkinOpenNow(_rp) && !walkinShut(this, _rp)))) continue;
       const night = isNightNow();                        // (after dark: no shop visits but a bar's party, while the bar is open -- NIGHT_CROWD)
       if(night && (!isBarDoor(d) || !shopHoursOpenNow(d))) continue;
@@ -274967,7 +275187,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const W = CROWD_WORLD, SH = SHOPPERS, LO = LOITER, seed = routeSeedStr(this.route.dateStr, this.route.runIndex), vis = this._visits || (this._visits = new Map());
     if(W.epoch === undefined) return;
     const rf = this.crowdRef(), k0 = Math.floor(worldMs(t)/LO.slotMs);
-    for(const d of shopDoorsOf(grid)){
+    for(const d of shopDoorsOf(grid).concat(planLifeNear(this).shops)){
       if(isBarDoor(d) || shopHoursOpenNow(d) || Math.abs(d.x - rf.x) + Math.abs(d.y - rf.y) > SH.R*1.4 || Math.hypot(d.x - rf.x, d.y - rf.y) > SH.R) continue;
       for(let k = k0; k <= k0 + 1; k++){
         const key = d.key + "|hl|" + k;
@@ -274985,17 +275205,16 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     }
   }
   buildLoiterer(d, t0, grid, stay, seed, vkey){
-    const blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey);
-    if(!blk) return null;
+    if(!doorBlockEdges(grid, d)) return null;
     const e = d.e, off = (d.lat0 || 0) + 70, a = Math.max(0, d.along - 170), b = Math.max(0, d.along - 50);
     const pts = [edgePt(e, a, off), edgePt(e, b, off), { ...edgePt(e, d.along, off), wait: stay }];
     return { door: d, seed, t0, pts, grp: null, gk: 0, vkey, car: null, depart: false };
   }
   buildShopVisit(plan, d, t0, vkey, grid, kc, room){
     const W = CROWD_WORLD, SH = SHOPPERS, e = d.e;
-    const blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey);
-    if(!blk) return null;
-    const E = blockEdgesOf(blk), lat = 130 + plan.lat*150;
+    const E = doorBlockEdges(grid, d), pAl = doorPaveAl(d);   // (the block's own edges: a lattice block's, or a plan block's frontages)
+    if(!E) return null;
+    const lat = 130 + plan.lat*150;
     const out = edgePt(e, d.along, (d.lat0 || 0) + 70), inside = edgePt(e, d.along, (d.lat0 || 0) - 60);   // (lat0: a door set in from the edge's line -- walkinStreetDoors)
     const far = q => Math.hypot(q.x - d.x, q.y - d.y) > W.farR;
     const sgCar = plan.sgCar < 0.5 ? -1 : 1, dir = plan.dir < 0.5 ? -1 : 1;
@@ -275011,7 +275230,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const pal = c.al + (k === 1 ? sgCar : -sgCar)*34;
       return paveTo(E, d.edge, d.along, c.fdir, pal, la).concat([edgePt(ce, pal, SIDEWALK_W - 24), edgePt(ce, pal, KERB_CAR_OUT - 62)]);
     };
-    const away = (dr, la) => paveRoute(E, d.edge, d.along, la, dr, 4500, far);
+    const away = (dr, la) => paveRoute(E, d.edge, pAl, la, dr, 4500, far);
     const wait = WALK_PLAN.stayShopMs[0] + plan.wait*(WALK_PLAN.stayShopMs[1] - WALK_PLAN.stayShopMs[0]), shop = [out, { ...inside, wait, hide: true }, out];
     const n = plan.n < SH.groupP ? (plan.trio < SH.trioP ? 3 : 2) : 1;
     const grp = n > 1 ? { n, chatT: t0 + 1800 + plan.chat*2500, line: null, li: 0 } : null;
@@ -275030,7 +275249,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         members.push(m);
       }
     };
-    const _room = pocketHiding(d.lib);                  // (a walk-in's: nobody comes out of it who did not go in -- WALKIN_STREET)
+    const _room = d.plan ? null : pocketHiding(d.lib);                  // (a walk-in's: nobody comes out of it who did not go in -- WALKIN_STREET)
     /* BY SCOOTER (Sir, 2026-11-18: "lets add scooter riders to the shops"): one who comes alone and not by car now and then rides up on
        a scooter -- the scooter trip's shop way (scootTrip): up the pavement, stood by the kerb beside the door, in, out and away on it.
        Rolled off the visit's own seed, so the same for everyone; a seeker's record (the scooter drawn with them, stood while they are in) */
@@ -275088,7 +275307,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const seed = routeSeedStr(this.route.dateStr, this.route.runIndex), vis = this._visits || (this._visits = new Map());
     const w = worldMs(t), seekers = this._seekers || (this._seekers = []);
     const near = d => Math.abs(d.x - this.botX) + Math.abs(d.y - this.botY) < SH.R*1.4 && Math.hypot(d.x - this.botX, d.y - this.botY) < SH.R;
-    for(const d of homeDoorsOf(grid)){
+    for(const d of homeDoorsOf(grid).concat(planLifeNear(this).homes)){
       if(!near(d) || addrQuietAt(d.x, d.y)) continue;
       const H = householdOf(d);
       for(let i = 0; i < H.people.length; i++){
@@ -275112,9 +275331,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
   }
   buildHomeEvent(E, out, d, H, i, t0, vkey, grid, kc){
     const W = CROWD_WORLD, RS = RESIDENT, SH = SHOPPERS, e = d.e, who = H.people[i], ev = out ? E.o : E.b;
-    const blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey);
-    if(!blk) return null;
-    const BE = blockEdgesOf(blk), la = 130 + (i % 3)*45 + ev.la*40;
+    const BE = doorBlockEdges(grid, d);
+    if(!BE) return null;
+    const la = 130 + (i % 3)*45 + ev.la*40;
     const far = q => Math.hypot(q.x - d.x, q.y - d.y) > W.farR;
     const dur = pts => { let s = 0; for(let k = 0; k < pts.length; k++){ if(k) s += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y)/(pts[k].v || SH.walkV); s += pts[k].wait || 0; } return s; };
     if(ev.m < SCOOT_TRIP.scootP*(isNightNow() && !NIGHT_PARK.off ? NIGHT_PARK.ride : 1)){   // by scooter (fewer after dark: FEWER RIDERS AFTER DARK)
@@ -275134,7 +275353,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       m = out ? mk([{ ...inside, wait: 300, hide: true }, ...housePath, ...path.slice(0, -1), { ...last, wait: 600 }], { car, depart: true })
               : mk([{ ...last, wait: 700 }, ...path.slice(0, -1).reverse(), ...housePath.slice().reverse(), { ...inside, wait: 1500, hide: true }], { car, depart: false });
     } else {
-      const path = paveRoute(BE, d.edge, d.along, la, dir, 4500, far);
+      const path = paveRoute(BE, d.edge, doorPaveAl(d), la, dir, 4500, far);
       const dog = E.dogWalk && i === E.walker && H.dog ? { seed: H.dog.seed } : null;
       m = mk(out ? [{ ...inside, wait: 300, hide: true }, ...housePath, ...path] : [...path.slice().reverse(), ...housePath.slice().reverse(), { ...inside, wait: 1500, hide: true }], { dog });
     }
@@ -275148,9 +275367,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const SK = SEEKERS, ST = SCOOT_TRIP, list = this._seekers || (this._seekers = []);
     const rnd = o ? o.rnd : Math.random, T0 = o ? o.t0 : t;
     if(!o && (list.length >= SK.max || this.state !== "play")) return false;
-    const grid = this.route.grid, e = d.e, blk = grid.blockByIJ && grid.blockByIJ.get(d.blockKey);
-    if(!blk) return false;
-    const E = blockEdgesOf(blk), la = 140 + rnd()*100;
+    const grid = this.route.grid, e = d.e, E = doorBlockEdges(grid, d), pAl = doorPaveAl(d), pe = d.plan && E ? E[d.edge] : e;
+    if(!E) return false;
+    const la = 140 + rnd()*100;
     const vw = this.vpW ? this.vpW() : 1200, vh = this.vpH ? this.vpH() : 800;
     const offScreen = o ? o.far : q => { const w = this.W(q.x, q.y, 0); return w.x < -70 || w.x > vw + 70 || w.y < -90 || w.y > vh + 120; };
     /* the door's own way in: a house's front path, a shop's doorway */
@@ -275181,9 +275400,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     /* ARRIVING ON ONE: up the pavement from off the screen, stood by the kerb
        beside the door, in -- and, from a shop, out and away on it again */
     const dir = rnd() < 0.5 ? -1 : 1;
-    const rideIn = paveRoute(E, d.edge, d.along, la, dir, 4500, offScreen).reverse();
+    const rideIn = paveRoute(E, d.edge, pAl, la, dir, 4500, offScreen).reverse();
     if(rideIn.length < 2) return false;
-    const parkAl = d.along + dir*ST.parkStep, park = edgePt(e, parkAl, la + 40), stand = edgePt(e, parkAl, la);
+    const parkAl = pAl + dir*ST.parkStep, park = edgePt(pe, parkAl, la + 40), stand = edgePt(pe, parkAl, la);
     const pts = rideIn.map((q, k) => ({ ...q, ride: true, v: k ? SK.rideV : undefined })).slice(0, -1);
     pts.push({ ...stand, ride: true, v: SK.rideV });
     const i0 = pts.length;                                       // off it from here
@@ -275196,7 +275415,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       pts.push(...away.map(q => ({ ...q, ride: true, v: SK.rideV })));
     }
     const rec = { pr: null, door: d, who, seed, brand: BRANDS[seed % BRANDS.length], t0: T0, home: !!d.home, pts, vkey: o && o.vkey,
-                park: { x: park.x, y: park.y, th: Math.atan2(-dir*e.dv.y, -dir*e.dv.x), i0, i1 } };   // (facing the way it came: rideIn runs back toward the door, -dir)
+                park: { x: park.x, y: park.y, th: Math.atan2(-dir*pe.dv.y, -dir*pe.dv.x), i0, i1 } };   // (facing the way it came: rideIn runs back toward the door, -dir)
     if(o) return rec;
     list.push(rec);
     return true;
@@ -275306,7 +275525,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const grid = this.route && this.route.grid, out = [];
     if(!grid || grid.classic) return out;
     const HD = HOUSE_DOOR_OPEN, M = this._houseDoorK || (this._houseDoorK = new Map());
-    const doors = homeDoorsOf(grid).concat(WORLDGEN_COAST ? nssHomeDoorsOf(grid) : []).filter(d => Math.abs(d.x - this.botX) + Math.abs(d.y - this.botY) < HD.near);
+    const doors = homeDoorsOf(grid).concat(WORLDGEN_COAST ? nssHomeDoorsOf(grid) : [], planLifeNear(this).homes).filter(d => Math.abs(d.x - this.botX) + Math.abs(d.y - this.botY) < HD.near);
     if(!doors.length && !M.size) return out;
     /* who is about: the shoppers' and seekers' lists, the planned walkers near him */
     const who = [];
@@ -275314,6 +275533,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(p.knock || !p.door || !p.door.home) continue;
       const m = shopperAt(p, t); if(m && !m.hidden) who.push(m);
     }
+    for(const q of planDropWho(this)) who.push(q);          // whoever answers the order's door at a plan house (PLAN LIFE)
     { const cd = crewDogAtDoor(); if(cd) who.push(cd); }   // a lost dog a crew robot brought home, going in (crewDogTick)
     { const lp = lostDogAtDoor(t); if(lp) who.push(lp); }   // a lost dog's owner, out to Tipsey and back in, and the dog after them (LOST_DOG)
     { const li = lostItemAtDoor(t); if(li) who.push(li); }  // a lost thing's owner, out to Tipsey for it and back in (LOST_ITEMS)
@@ -275334,7 +275554,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const dt0 = this._houseDoorT === undefined ? 0 : Math.min(250, Math.max(0, t - this._houseDoorT));
     this._houseDoorT = t;
     for(const d of doors){
-      if(houseWalkinOf(d.lib)) continue;   // (a house walk-in's door stands open, a hole onto its room: HOUSE_WALKINS)
+      if(!d.plan && houseWalkinOf(d.lib)) continue;   // (a house walk-in's door stands open, a hole onto its room: HOUSE_WALKINS)
       const st = edgePt(d.e, d.along, d.bDoor + 22);
       const want = who.some(q => Math.hypot(q.x - st.x, q.y - st.y) < HD.R);
       let k = M.get(d.key) || 0;
@@ -275477,7 +275697,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(!want && (this._doorWho && this._doorWho.has(d))) want = true;                                          // (anyone drawn in its doorway this frame)
     /* Tipsey only where he can go in (Sir, 2026-10-30: "the doors for small shops dont open for tipsy because they
        dont have interior except the trophy shop") */
-    const _wp = pocketHiding(d.lib);
+    const _wp = d.plan ? null : pocketHiding(d.lib);
     if(!want && (SHOP_DOOR_USE.tipsey.has(d.key) || (_wp && _wp.walkin)) && this.ow && this.shopDoorUsedBy(d, this.botX, this.botY) && !walkinLibLocked(this, d.lib)) want = true;   // (locked: not for him -- THE ROOM'S DAY; any shop with a room of its own)
     /* (and its room's own people, in and out of its door -- the walk-in kit's staff and visitors, at their street points) */
     if(!want && _wp && _wp._life && _wp.view){ const v = _wp.view(); if(v) for(const q of _wp._life.people){ if(!q._m || q._gone) continue;
@@ -315098,7 +315318,7 @@ function tpPlaceFromPickup(name){
   const pl = hs ? tpPlaceFromShop(hs) : { kind: "shop", name, hoodIndex: pk ? pk.hoodIndex : undefined };
   if(!hs){
     const n = name.toLowerCase(), m = TP_PICKUP_BASE.find(([w]) => n.includes(w));
-    pl.base = m ? m[1] : null;
+    pl.base = m ? m[1] : null; { const l = planLifeLib(name); if(l) pl.base = LIB.get(l).base || pl.base; }   // (on the street plan: by its trade)
     if(!m && n.includes("pizza")) pl.cat = "Pizzeria";
     if(pl.base && typeof HOOD_SHOP_ICON !== "undefined") pl.icon = HOOD_SHOP_ICON[pl.base];
     if(!pl.icon && pl.cat === "Pizzeria") pl.icon = "\u{1F355}";
@@ -315199,6 +315419,7 @@ function tpPlaceHours(c){
     : { open: false, text: "Opens " + hh(o) + (t >= cl ? " tomorrow" : "") };
 }
 function tpPlaceAddress(pl){
+  { const a = planLifeShopAddress(pl.name); if(a) return a; }   // (a shop on the street plan: on its own street)
   const hood = Number.isInteger(pl.hoodIndex) && typeof HOODS !== "undefined" ? HOODS[pl.hoodIndex] : null;
   const h = tpPlaceHash(pl.name + "#addr");
   const street = hood ? hood.streets[(pl.edge || 0) % hood.streets.length] : null;
@@ -316529,7 +316750,7 @@ function drawRouteMap(route){
       ctx.beginPath(); ctx.arc(pp.x, pp.y, pr, 0, Math.PI*2); ctx.fill();
       ctx.strokeStyle = "#e0262b"; ctx.lineWidth = 2.2; ctx.stroke();
       ctx.font = Math.round(pr * 1.25) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(sh ? sh.icon : "\u{1F4E6}", pp.x, pp.y);
+      ctx.fillText(sh ? sh.icon : planLifePin(o.shop) || "\u{1F4E6}", pp.x, pp.y);
       tpMapMissionPins.push({ id: "pickup:" + o.shop, x: pp.x, y: pp.y, r: 12 });
       _pulses.push({ x: pp.x, y: pp.y });
       _offerDrawn.add(o.shop);
