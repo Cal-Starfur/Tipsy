@@ -544,6 +544,17 @@
 "status": "built"
 },
 {
+"id": "josie-ring-animals",
+"title": "Center Ring: lions, zebras, elephants and the ringmaster in the laps, and in the big top's own show",
+"deps": [
+"josie-ring-laps"
+],
+"note": "Open: what each does. Proposed: the ringmaster on a drum in the middle, turning to follow them and presenting each lap's new thing with his hat, bowing with Josie at the end; zebras cantering across in a line (lap 2); lions on stools by the flaming hoops, leaping through ahead of them (lap 3); an elephant whose trunk is a bar to go under and who sprays out a flaming hoop (lap 4 on); all of them round the ring for the finale. Sir, 2027-01-01: \"we need lions and zebras and elephants involved too and the ring leader or something I'm not sure\".",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "pending"
+},
+{
 "id": "sugar-midrise",
 "title": "The mid-rise planned for Sugar Hill block 225 (now in the fairgrounds): another Sugar Hill block for it, on the city map first",
 "spec": "docs/city-plan.md",
