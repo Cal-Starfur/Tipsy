@@ -247374,7 +247374,7 @@ class WorldScene extends Phaser.Scene {
       const top = at.k === this.hillCache().terr.n - 1 && WORLDGEN_COAST, mf = top ? mtLandF(cx, cy) : 0, mt = top ? mtLandDens(cx, cy, mf) : 0;   // (THE MOUNTAIN TRAILS' LANDSCAPING: the plateau's forest and open ground, MT_FOREST)
       const dn = Math.max(P.dens[at.k + 1]*thin, top ? 0 : 0.85*lk, mt*thin);
       if(roll >= dn || at.back < 70 || at.front < 80) continue;
-      if(this.hillPlantBlocked(cx, cy, 120) || (top && (mtFurnNear(cx, cy, 200) || mnAditNear(cx, cy, 160)))) continue;
+      if(this.hillPlantBlocked(cx, cy, 120) || (top && mtFurnNear(cx, cy, 200)) || mnAditNear(cx, cy, 160)) continue;   // (an adit's knoll and pad clear on any shelf: the low road's is two down)
       const cl = this.hillClump(cx, cy, top ? Object.assign({}, at, { trail: 1, f: mf }) : at, seed, 2 + Math.floor(nRoll*(1 + 5*dn)), !top && lk > 0.3);
       if(cl) cell.push(cl);
     }
@@ -247390,7 +247390,7 @@ class WorldScene extends Phaser.Scene {
       const x = Math.round(cx + Math.cos(an)*d), y = Math.round(cy + Math.sin(an)*d*0.8);
       const here = first ? at : this.hillTerraceAt(x, y);
       if(!here || here.k !== at.k || here.back < 45 || here.front < 60) continue;
-      if(!first && (this.hillPlantBlocked(x, y, 60) || (at.trail && mtFurnNear(x, y, 120)))) continue;
+      if(!first && (this.hillPlantBlocked(x, y, 60) || (at.trail && mtFurnNear(x, y, 120)) || mnAditNear(x, y, 120))) continue;
       let kind = pick(at.trail && !lush ? mtLandTab(at.f, first) : first ? P.lead[lush ? 0 : at.k + 1] : P.mix[lush ? 0 : at.k + 1], kr);   // (lush: by the lake, the lowest shelf's green mix; by a mountain trail, MT_LAND's)
       if(lush && kind === "palm") kind = "tree";
       { const G = this.route && this.route.grid ? eastGeo(this.route.grid) : null;   // (dried round the north-east corner: the east band's mix)
@@ -304378,12 +304378,12 @@ function eastCell(G, i, j){
     const shore = ncLakeShore(cx, cy), past = cx > G.X1 + G.F*E.reach - 200, mf = WORLDGEN_COAST && (shore > 0 || past) ? mtLandF(cx, cy) : -1;   // (THE MOUNTAIN TRAILS' LANDSCAPING: round the range's lakes and along the trails out on the range, MT_FOREST)
     const dens = Math.max(past ? 0 : eastDens(G, cx, cy), mf >= 0 ? mtLandDens(cx, cy, mf) : 0);
     if(roll >= dens) continue;
-    if((shore || mf >= 0) && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) continue;
+    if(((shore || mf >= 0) && (ncLakeNear(cx, cy, 260) || mtFurnNear(cx, cy, 200))) || mnAditNear(cx, cy, 160)) continue;   // (the low road's adit in the pines: its knoll and pad kept clear)
     const r2 = mulberry32(seed), n = 2 + Math.floor(nRoll*(1 + 4*dens)), ps = [];
     for(let t = 0; t < n*3 && ps.length < n; t++){
       const first = ps.length === 0, dd = first ? 0 : 60 + r2()*120, an = r2()*Math.PI*2, kr = r2(), sr = r2();
       const x = Math.round(cx + Math.cos(an)*dd), y = Math.round(cy + Math.sin(an)*dd*0.8);
-      if(!first && (eastPlantBlocked(G, x, y, 40) || ((shore || mf >= 0) && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))))) continue;
+      if(!first && (eastPlantBlocked(G, x, y, 40) || ((shore || mf >= 0) && (ncLakeNear(x, y, 200) || mtFurnNear(x, y, 120))) || mnAditNear(x, y, 120))) continue;
       const Z = EAST_MIX[eastZone(G, x, y)];
       let kind = pick(mf >= 0 ? mtLandTab(mf, first) : first ? Z.lead : Z.mix, kr);
       if(x - G.X1 < E.lowTo && (kind === "tree" || kind === "cypress" || kind === "palm")) kind = "shrub";   // (the low strip)
@@ -306397,27 +306397,48 @@ const MINE_COURSE = [
   { len: 1400, wig: [0.34, 2] },
   { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]], side: [450, 2250] },
   { len: 1100, cp: [200], beam: [380], wig: [0.3, 1] },   // (the beam well before the switch lever: his lid up again in time to throw it)
-  { len: 3400, fork: 1 },
-  { len: 1600, dz: 260, turn: -0.8, side: [250, 1600], rock: [[450]], gap: [[1300, 240]] },   // (the climb and the drop seen side-on, cut away: mnCutAt)
-  { len: 1400, dz: -420, wig: [0.34, 2], side: [0, 1300], rock: [[250]], gap: [[1050, 260]] },   // (a hop is ~650 long at speed: each hazard clear of the last one's landing)
-  { len: 1000, turn: -1.6, lim: 1 },
-  { len: 1900, cp: [80], turn: 1.1 },
-  { len: 1400, turn: 0.9, beam: [1050], wig: [0.25, 1] },
-  { len: 2200, cave: 1, bridge: 1, cp: [60], gap: [[1100, 400]], wig: [0.4, 2], side: [350, 1900] },
-  { len: 900, turn: -0.8, lim: 1.08 },
-  { len: 1300, beam: [800], wig: [0.28, 1] }
+  { len: 1500, fork: 1, split: 1 }   // (THE SWITCH: the two lines part and never meet again -- MINE_BRANCH)
 ];
+/* THE TWO COURSES PAST THE SWITCH (Sir, 2027-01-01: "the switch chooses between two tracks, one does one course and the other does another course";
+   picked: two separate endings, a high road and a low road). +1, the line off to the right: THE HIGH ROAD, up onto a ledge over a chasm, out at
+   the Traverse Lookout. -1, to the left (the points' own way): THE LOW ROAD, down into an old flooded working, out at its own adit on the shelf
+   above the Palma Reservoir. Each is laid on from the end of its own lane (mnTrackB); rocks and pits only where the eye is out to his side */
+const MINE_BRANCH = {
+  1: [
+    { len: 1400, dz: 300, turn: 0.5, side: [700, 1400], rock: [[1050]] },
+    { len: 2800, cave: 1, bridge: 1, cp: [60], turn: -0.5, gap: [[800, 300], [1600, 320], [2300, 300]], side: [400, 2600], wig: [0.3, 1] },
+    { len: 1100, turn: 1.4, lim: 1 },
+    { len: 1700, dz: 240, side: [200, 1600], rock: [[500]], gap: [[1250, 260]] },
+    { len: 1300, turn: -0.9, beam: [700], wig: [0.3, 1] },
+    { len: 1300, beam: [800] }
+  ],
+  '-1': [
+    { len: 1600, dz: -460, side: [700, 1600], rock: [[1100]] },
+    { len: 1400, turn: -1.1, beam: [800], wig: [0.3, 1] },
+    { len: 2600, cave: 1, bridge: 1, flood: 1, cp: [60], dz: -120, turn: 0.6, gap: [[900, 280], [1700, 300]], side: [400, 2400] },
+    { len: 1400, dz: -300, beam: [450, 1050] },
+    { len: 1700, dz: -160, side: [200, 1600], rock: [[400], [1150]] },
+    { len: 1100, turn: 0.9, lim: 1.05 },
+    { len: 1200, beam: [650] }
+  ] };
+const MN_SPLIT = { tube: 600, stub: 240 };   // (how far the wide drift takes to close round the line taken; the other line's stub to its mouth)
 var MN = { on: false, st: null, T: null, gl: null };
 /* the course laid out: samples every MINE.step along its line (x, y, z, th, slope, which piece, cave, bridge, the switch's spread w),
    the lanes' gaps, rocks, lantern posts and lights */
+/* both courses built once; the one he is on is MN.T (the points' own way till he throws them: mnPickBranch) */
 function mnTrack(){
-  if(MN.T) return MN.T; mnTrack.sides = [];
-  const M = MINE, ss = [], gaps = [], rocks = [], cps = [], forks = [], lims = [], beams = [];
+  if(MN.T) return MN.T; MN.TT = { 1: mnTrackB(1), '-1': mnTrackB(-1) }; MN.T = MN.TT[-1]; mnTrack.sides = MN.T.sides; return MN.T; }
+function mnPickBranch(b){ if(!MN.TT || !b || MN.T === MN.TT[b]) return; MN.T = MN.TT[b]; mnTrack.sides = MN.T.sides; if(MN.chunks) MN.chunks.length = Math.min(MN.chunks.length, Math.floor(MN.T.split.s1/MINE.chunk)); }
+function mnTrackB(br){
+  mnTrack.sides = [];
+  const M = MINE, ss = [], gaps = [], rocks = [], cps = [], forks = [], lims = [], beams = [], course = [...MINE_COURSE, ...MINE_BRANCH[br]], nP = MINE_COURSE.length; let sBr = 0;
   let x = 0, y = 0, z = 0, th = 0, s = 0;
-  MINE_COURSE.forEach((P, pi) => { const s0 = s, n = Math.round(P.len/M.step), z0 = z;
+  course.forEach((P, pi) => { const s0 = s, n = Math.round(P.len/M.step), z0 = z;
+    if(pi === nP){ x += -Math.sin(th)*br*M.fork; y += Math.cos(th)*br*M.fork; sBr = s; }   // (on from the end of his own lane)
     for(let i = 0; i < n; i++){ const u = i/n, e = u*u*(3 - 2*u), du = 1/n, de = (6*u - 6*u*u)*du;
-      const zz = z0 + (P.dz || 0)*e, sl = (P.dz || 0)*de/M.step, fw = P.fork ? Math.min(1, u*P.len/700, (1 - u)*P.len/700) : 0, F = fw*fw*(3 - 2*fw);
-      ss.push({ x, y, z: zz, th, sl, s, pi, cave: P.cave ? Math.min(1, u*P.len/500, (1 - u)*P.len/500) : 0, bridge: !!P.bridge, w: F });
+      const zz = z0 + (P.dz || 0)*e, sl = (P.dz || 0)*de/M.step, fw = P.fork ? Math.min(1, u*P.len/700, P.split ? 1 : (1 - u)*P.len/700) : 0, F = fw*fw*(3 - 2*fw);
+      const tq = pi >= nP ? Math.min(1, (s - sBr)/MN_SPLIT.tube) : 1, tt = 1 - tq*tq*(3 - 2*tq);   // (the wide drift closing round the line taken)
+      ss.push({ x, y, z: zz, th, sl, s, pi, cave: P.cave ? Math.min(1, u*P.len/500, (1 - u)*P.len/500) : 0, bridge: !!P.bridge, flood: !!P.flood, w: F, tc: -br*M.fork*tt, tw: M.fork*tt });
       th += (P.turn || 0)/n + (P.wig ? P.wig[0]*(Math.sin(P.wig[1]*Math.PI*(i + 1)/n) - Math.sin(P.wig[1]*Math.PI*i/n)) : 0); x += Math.cos(th)*M.step; y += Math.sin(th)*M.step; s += M.step; }
     z = z0 + (P.dz || 0);
     const lanes = l => l === 'L' ? [1] : l === 'R' ? [-1] : P.fork ? [1, -1] : [0];
@@ -306431,11 +306452,11 @@ function mnTrack(){
     if(P.lim) lims.push({ s0, s1: s0 + P.len, v: P.lim });
   });
   ss.push(Object.assign({}, ss[ss.length - 1], { x, y, s }));
-  const T = { ss, len: s, gaps, rocks, cps, forks, lims, beams, beamZ: mnBeamZ() };
+  const T = { ss, len: s, gaps, rocks, cps, forks, lims, beams, beamZ: mnBeamZ(), course, br, exit: br > 0 ? 1 : 2, split: { s0: forks[0].s0, s1: sBr }, sides: mnTrack.sides };
   /* rocks and pits only where the eye is out to his side (Sir, 2027-01-01: "let's only have rocks and pits in the side view") */
   for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]) if(!mnTrack.sides.some(z => q > z.a && q < z.b)) console.error('MINE_COURSE: a rock or pit outside the side view at', q);
   /* the lanterns: on a timber set every MINE.lamp, and over each post he comes back to */
-  T.lights = []; for(let q = 150; q < s; q += M.lamp){ const a = mnAt(T, q, 0), sd = !mnCutAt(q) && (Math.floor(q/M.lamp) % 2) ? 1 : -1, W = mnHalf(T, q) - 34; T.lights.push({ x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + M.H*0.62*(1 + a.cave*1.5), s: q, side: sd }); }
+  T.lights = []; for(let q = 150; q < s; q += M.lamp){ const a = mnAt(T, q, 0), sd = !mnCutAt(q) && (Math.floor(q/M.lamp) % 2) ? 1 : -1, W = mnHalf(T, q) - 34; T.lights.push({ x: a.x - Math.sin(a.th)*(sd*W + a.tc), y: a.y + Math.cos(a.th)*(sd*W + a.tc), z: a.z + M.H*0.62*(1 + a.cave*1.5), s: q, side: sd }); }
   /* the caverns' glow: the crystals light the rock round them, cool */
   for(let q = 100; q < s; q += 420){ const a = mnAt(T, q, 0); if(a.cave < 0.6) continue; const sd = (Math.floor(q/420) % 2) ? 1 : -1, W = mnHalf(T, q)*0.8; T.lights.push({ x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + ((Math.floor(q/420) % 3) ? 160 : M.caveH*0.72), s: q, cool: 1 }); }
   /* the daylight in at each end, along the walls (mnDraw ramps it) */
@@ -306444,15 +306465,15 @@ function mnTrack(){
   for(const b of beams){ const q = b.s - 300, a = mnAt(T, q, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.62, s: q, warn: 1 }); }
   for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]){ const a = mnAt(T, q - 40, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.5, s: q - 40, warn: 1 }); }   // (the hazard itself lit: MN_HAZ)
   T.lights.sort((a, b) => a.s - b.s);
-  return (MN.T = T); }
+  return T; }
 /* THE LOW BEAMS (Sir, 2026-12-31: "down is duck into tipsy for low hanging objects"): a beam's underside, over the rail, between his closed lid
    and the miner's helmet -- he clears it only with the miner ducked in and the lid shut, on his wheels */
 function mnBeamZ(){ const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18; return 2 + (LID.z1 + 12)*sz; }
 /* a point on the course at distance s, ln: the lane (+1 left, -1 right, 0 the one line) */
 function mnAt(T, s, ln){ const ss = T.ss, f = Math.max(0, Math.min(ss.length - 1.001, s/MINE.step)), i = Math.floor(f), u = f - i, a = ss[i], b = ss[i + 1];
   const th = a.th + owWrapAngle(b.th - a.th)*u, w = a.w + (b.w - a.w)*u, o = (ln || 0)*MINE.fork*w;
-  return { x: a.x + (b.x - a.x)*u - Math.sin(th)*o, y: a.y + (b.y - a.y)*u + Math.cos(th)*o, z: a.z + (b.z - a.z)*u, th, sl: a.sl, w, cave: a.cave + (b.cave - a.cave)*u, bridge: a.bridge, pi: a.pi }; }
-function mnHalf(T, s){ const a = mnAt(T, s, 0); return MINE.W + MINE.fork*a.w + (MINE.caveW - MINE.W)*a.cave; }
+  return { x: a.x + (b.x - a.x)*u - Math.sin(th)*o, y: a.y + (b.y - a.y)*u + Math.cos(th)*o, z: a.z + (b.z - a.z)*u, th, sl: a.sl, w, cave: a.cave + (b.cave - a.cave)*u, bridge: a.bridge, flood: a.flood, pi: a.pi, tc: a.tc || 0, tw: a.tw || 0 }; }
+function mnHalf(T, s){ const a = mnAt(T, s, 0); return MINE.W + MINE.fork*a.w + a.tw + (MINE.caveW - MINE.W)*a.cave; }
 /* THE CUT-AWAY (Sir, 2027-01-01, the side view: "cut-away rock"): where the eye swings out to his right in a drift, the near half of the rock is
    sliced off along MN_CUT.v of the way out: the roof's near slope and the near wall go, and the mountain's section stands there in its bands,
    the drift a slot through it with an older gallery showing under its floor. In a cavern the eye is inside, so nothing is cut */
@@ -306482,7 +306503,7 @@ function mnChunk(T, c){
   const M = MINE, G = kgvMesh(), Gl = kgvMesh(), Wt = kgvMesh(), Mi = kgvMesh(), s0 = c*M.chunk, s1 = Math.min(T.len, s0 + M.chunk), rr = mulberry32((c*7919 + 31) >>> 0);
   const nz = (s, j) => (paveRoll(Math.floor(s/M.ring), j, 71) - 0.5) + 0.5*(paveRoll(Math.floor(s/(M.ring*3)), j, 73) - 0.5);
   /* the rock: a ring of points round the line every MINE.ring, its floor flat, its walls up and over in an arch, rough */
-  const ring = s => { const a = mnAt(T, s, 0), W = mnHalf(T, s), Hh = M.H + (M.caveH - M.H)*a.cave, R = 18 + 70*a.cave, lo = a.bridge ? -Math.max(0, a.cave)*520 - 14 : -14, P = [];
+  const ring = s => { const a0 = mnAt(T, s, 0), a = a0.tc ? Object.assign({}, a0, { x: a0.x - Math.sin(a0.th)*a0.tc, y: a0.y + Math.cos(a0.th)*a0.tc }) : a0, W = mnHalf(T, s), Hh = M.H + (M.caveH - M.H)*a.cave, R = 18 + 70*a.cave, lo = a.bridge ? -Math.max(0, a.cave)*(a.flood ? 150 : 520) - 14 : -14, P = [];
     const prof = [[-1, lo], [-1.08, Hh*0.25], [-1.04, Hh*0.6], [-0.72, Hh*0.87], [-0.32, Hh*0.98], [0, Hh], [0.32, Hh*0.98], [0.72, Hh*0.87], [1.04, Hh*0.6], [1.08, Hh*0.25], [1, lo]];
     prof.forEach(([v, h], j) => { const e = j === 0 || j === prof.length - 1 ? 0.3 : 1, V = v*W + nz(s, j)*R*e, Z = h + nz(s, j + 20)*R*0.8*e; P.push([a.x - Math.sin(a.th)*V, a.y + Math.cos(a.th)*V, a.z + Z]); });
     return { a, P, W, lo }; };
@@ -306514,7 +306535,7 @@ function mnChunk(T, c){
       if(A.a.cave > 0.5 && rr() < 0.55){ const v = rr()*1.6 - 0.8, h = 30 + rr()*90, z = wz(A) + h, L = 180 + rr()*200, Wd = 90 + rr()*110, P = fl(A, v, z), ca = Math.cos(A.a.th), sa = Math.sin(A.a.th);
         Mi.quad([P[0] - ca*L + sa*Wd, P[1] - sa*L - ca*Wd, z], [P[0] + ca*L + sa*Wd, P[1] + sa*L - ca*Wd, z], [P[0] + ca*L - sa*Wd, P[1] + sa*L + ca*Wd, z], [P[0] - ca*L - sa*Wd, P[1] - sa*L + ca*Wd, z], 0xffffff); } } }
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && !mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr);
-  mnCavernBack(T, G, Gl, s0, s1);
+  mnCavernBack(T, G, Gl, s0, s1); mnSplitStub(T, G, s0, s1);
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1) mnPitLip(T, Gl, g);   // (a pit's lips and foot, built with the chunk its start is in)
   /* the track: ties a little out of true and of their own wood, two rails a lane, none over a gap; the ballast's stones round them */
   const lanes = s => mnAt(T, s, 0).w > 0.02 ? [1, -1] : [0];
@@ -306527,10 +306548,10 @@ function mnChunk(T, c){
       /* the rail's worn top catching the lantern */
       if(lp.d < 170 && a.cave < 0.3){ const t = 1 - lp.d/170; Gl.quad(e(a, v - 1.6, 0.4), e(b, v - 1.6, 0.4), e(b, v + 1.6, 0.4), e(a, v + 1.6, 0.4), mnMix(0x5a544c, 0xffe2a8, t*t)); } } }
   /* the trestle's bents under the rails, down into the dark */
-  for(let s = Math.ceil(s0/160)*160; s < s1; s += 160){ const a0 = mnAt(T, s, 0); if(!a0.bridge || a0.cave < 0.3) continue; for(const ln of lanes(s)){ const a = mnAt(T, s, ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, d = 520*a0.cave;
+  for(let s = Math.ceil(s0/160)*160; s < s1; s += 160){ const a0 = mnAt(T, s, 0); if(!a0.bridge || a0.cave < 0.3) continue; for(const ln of lanes(s)){ const a = mnAt(T, s, ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, d = (a0.flood ? 150 : 520)*a0.cave;
       for(const sd of [-1, 1]) G.box(o, -7, 7, sd*(M.gauge + 10) - 7, sd*(M.gauge + 10) + 7, -d, -14, M.post); G.box(o, -9, 9, -M.gauge - 24, M.gauge + 24, -26, -14, M.cap); G.box(o, -4, 4, -M.gauge - 6, M.gauge + 6, -d*0.55, -d*0.55 + 10, M.post); } }
   /* the timber sets: two posts and a cap, every MINE.set, out of the caverns */
-  for(let s = Math.ceil(s0/M.set)*M.set; s < s1; s += M.set){ const a = mnAt(T, s, 0); if(a.cave > 0.2) continue; const W = mnHalf(T, s) - 22, o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, q = Math.floor(s/M.set);
+  for(let s = Math.ceil(s0/M.set)*M.set; s < s1; s += M.set){ const a = mnAt(T, s, 0); if(a.cave > 0.2 || a.tw > 4) continue; const W = mnHalf(T, s) - 22, o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, q = Math.floor(s/M.set);
     if(mnCutAt(s)){ const vc = MN_CUT.v*(W + 22); G.box(o, -10, 10, -W - 10, -W + 10, -14, M.H*0.8, mnShade(M.post, 0.9 + 0.2*paveRoll(q, 0, 85))); G.box(o, -12, 12, -W - 14, vc - 4, M.H*0.8, M.H*0.8 + 22, mnShade(M.cap, 0.9 + 0.2*paveRoll(q, 4, 85))); G.box(o, -8, 8, -W + 10, -W + 44, M.H*0.8 - 30, M.H*0.8, M.post); continue; }   // (cut away: the far post and its brace, the cap to the cut)
     for(const sd of [-1, 1]) G.box(o, -10, 10, sd*W - 10, sd*W + 10, -14, M.H*0.8, mnShade(M.post, 0.9 + 0.2*paveRoll(q, sd + 1, 85))); G.box(o, -12, 12, -W - 14, W + 14, M.H*0.8, M.H*0.8 + 22, mnShade(M.cap, 0.9 + 0.2*paveRoll(q, 4, 85)));
     for(const sd of [-1, 1]) G.box(o, -8, 8, sd*(W - 10) - (sd > 0 ? 34 : 0), sd*(W - 10) + (sd < 0 ? 34 : 0), M.H*0.8 - 30, M.H*0.8, M.post); }   // (the knee braces under the cap's ends)
@@ -306555,7 +306576,7 @@ function mnChunk(T, c){
   /* the stalactites over the caverns */
   for(let s = s0 + 20; s < s1; s += 90){ const a = mnAt(T, s, 0); if(a.cave < 0.5 || rr() > 0.6) continue; const v = (rr()*2 - 1)*mnHalf(T, s)*0.7, o = { x: a.x - Math.sin(a.th)*v, y: a.y + Math.cos(a.th)*v, z: a.z + M.caveH*(0.92 - Math.abs(v)/mnHalf(T, s)*0.3), yaw: 0 }; G.cyl(o, 0, 0, 0, -60 - rr()*110, 22 + rr()*14, 0, 6, M.rock[Math.floor(rr()*4)]); }
   /* the bend's yellow boards: a speed you must hold it under */
-  for(const Lm of T.lims) for(let s = Lm.s0 - 300; s < Lm.s0 + 400; s += 140) if(s >= s0 && s < s1){ const a = mnAt(T, s, 0), W = mnHalf(T, s) - 30, sd = (MINE_COURSE[mnAt(T, Lm.s0 + 100, 0).pi].turn || 1) > 0 ? -1 : 1, o = { x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + 70, yaw: a.th };
+  for(const Lm of T.lims) for(let s = Lm.s0 - 300; s < Lm.s0 + 400; s += 140) if(s >= s0 && s < s1){ const a = mnAt(T, s, 0), W = mnHalf(T, s) - 30, sd = (T.course[mnAt(T, Lm.s0 + 100, 0).pi].turn || 1) > 0 ? -1 : 1, o = { x: a.x - Math.sin(a.th)*sd*W, y: a.y + Math.cos(a.th)*sd*W, z: a.z + 70, yaw: a.th };
     if(sd > 0 && mnSideZ(s)) continue;   // (none on the near wall where the eye is out to his right: they'd float in front of him -- Sir, 2027-01-01)
     G.box(o, -3, 3, -36, 36, 0, 46, 0xe8b41e); const P = G.at(o), d = -sd; for(const v0 of [-22, 4]){ const t = v => v0 + (d > 0 ? v : 18 - v); G.quad(P(-3.5, t(0), 38), P(-3.5, t(7), 38), P(-3.5, t(18), 23), P(-3.5, t(11), 23), 0x1c1c1c); G.quad(P(-3.5, t(11), 23), P(-3.5, t(18), 23), P(-3.5, t(7), 8), P(-3.5, t(0), 8), 0x1c1c1c); } }
   return { b: kgvBuf(G), glow: Gl.a.length ? kgvBuf(Gl) : null, wat: Wt.a.length ? kgvBuf(Wt) : null, mist: Mi.a.length ? kgvBuf(Mi) : null }; }
@@ -306609,6 +306630,15 @@ function mnPitLip(T, Gl, g){ const M = MINE, lns = g.ln === 0 ? [0] : [g.ln];
   for(const ln of lns) for(const [sE, d, w] of [[g.s0, -1, 44], [g.s1, 1, 14]]){ const a = mnAt(T, sE + d*(w/2 + 2), ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th), hw = M.gauge + 30;
     const P = (u, v) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + 1];
     for(let v = -hw, i = 0; v < hw; v += 12, i++) Gl.quad(P(-w/2, v), P(w/2, v), P(w/2, Math.min(hw, v + 12)), P(-w/2, Math.min(hw, v + 12)), i % 2 ? 0x1c1c1c : 0xffc21e); } }
+/* past the switch, the line not taken: its ties and rails on a little way from the end of its lane, into the dark of its own drift (a timbered
+   mouth in the closing wall) -- the other course, seen going off */
+function mnSplitStub(T, G, s0, s1){ const M = MINE, S1 = T.split.s1; if(S1 + MN_SPLIT.stub < s0 || S1 >= s1) return; const v = -T.br*2*M.fork;
+  const P = (s, dv, z) => { const a = mnAt(T, s, 0); return [a.x - Math.sin(a.th)*(v + dv), a.y + Math.cos(a.th)*(v + dv), a.z + z]; };
+  for(let s = S1; s < S1 + MN_SPLIT.stub; s += 40){ const a = mnAt(T, s, 0); G.box({ x: a.x - Math.sin(a.th)*v, y: a.y + Math.cos(a.th)*v, z: a.z, yaw: a.th }, -8, 8, -M.gauge - 16, M.gauge + 16, -12, -6, MINE_TIES[Math.floor(s/40) % 4]); }
+  for(let s = S1; s < S1 + MN_SPLIT.stub; s += M.step) for(const sd of [-1, 1]){ const g = sd*M.gauge; G.quad(P(s, g - 3, 0), P(s + M.step, g - 3, 0), P(s + M.step, g + 3, 0), P(s, g - 3, 0), M.railTop); G.quad(P(s, g - 3, -6), P(s + M.step, g - 3, -6), P(s + M.step, g - 3, 0), P(s, g - 3, 0), M.rail); G.quad(P(s, g - 3, 0), P(s + M.step, g - 3, 0), P(s + M.step, g + 3, 0), P(s, g + 3, 0), M.railTop); }
+  const sm = S1 + MN_SPLIT.stub, a = mnAt(T, sm, 0), o = { x: a.x - Math.sin(a.th)*v, y: a.y + Math.cos(a.th)*v, z: a.z, yaw: a.th };
+  G.quad(P(sm, -96, -14), P(sm, 96, -14), P(sm, 96, M.H*0.86), P(sm, -96, M.H*0.86), 0x0c0a08);   // (the dark of its drift)
+  for(const sd of [-1, 1]) G.box(o, -10, 10, sd*100 - 10, sd*100 + 10, -14, M.H*0.86, M.post); G.box(o, -12, 12, -118, 118, M.H*0.86, M.H*0.86 + 24, M.cap); }
 /* A PIT'S SIDES (Sir, 2027-01-01: "the pitfalls need some help, they just look like black"): its walls in the rock's own bands, lit at the lip and
    going dark down, the rubble floor far below (mnPitEnds: its lips, broken rails, end walls and the crystals' glow at its foot) */
 const MN_PIT = { d: 420, bands: [[-14, -24, 0x8a7358], [-24, -70, 0x5a4a3a], [-70, -150, 0x46392d], [-150, -270, 0x342a22], [-270, -420, 0x241d18]] };
@@ -306659,7 +306689,7 @@ function mnFx(T, S, dt, now, me){
   const M = MINE, P = MN.px || (MN.px = []), R = Math.random, add = q => { if(P.length < 240) P.push(Object.assign({ t0: now }, q)); };
   for(let i = P.length - 1; i >= 0; i--){ const q = P[i], age = now - q.t0; if(age > q.life){ if(q.k === 2) add({ k: 3, x: q.x, y: q.y, z: q.zf + 1, life: 380 }); P.splice(i, 1); continue; }
     q.x += (q.vx || 0)*dt; q.y += (q.vy || 0)*dt; if(q.k === 0 || q.k === 2){ q.vz -= 0.0011*dt; } q.z += (q.vz || 0)*dt; if(q.k === 2 && q.z <= q.zf){ q.life = 0; } if(q.k === 0 && q.z < q.zf){ q.z = q.zf; q.vz = Math.abs(q.vz)*0.3; } }
-  if(S.stage === 'run' && S.z <= 0.01){ const pc = MINE_COURSE[me.pi] || {}, bend = Math.abs(pc.turn || 0)/(pc.len || 1), br = kgpHas('brake') && S.v > 0.7, on = (bend > 0.0005 && S.v > M.v.cruise*0.85) || br || S.tipT > 0;
+  if(S.stage === 'run' && S.z <= 0.01){ const pc = T.course[me.pi] || {}, bend = Math.abs(pc.turn || 0)/(pc.len || 1), br = kgpHas('brake') && S.v > 0.7, on = (bend > 0.0005 && S.v > M.v.cruise*0.85) || br || S.tipT > 0;
     if(on){ MN.spA = (MN.spA || 0) + (br ? 0.07 : 0.05)*dt*(S.tipT > 0 ? 2 : 1); while(MN.spA >= 1){ MN.spA--; const side = br && R() < 0.5 ? -1 : br ? 1 : (pc.turn > 0 ? -1 : 1), b = mnAt(T, S.s - 10 - R()*18, S.ln), sp = 0.12 + R()*0.3, j = (R() - 0.5)*0.14;
       add({ k: 0, x: b.x - Math.sin(b.th)*side*M.gauge, y: b.y + Math.cos(b.th)*side*M.gauge, z: b.z + 1, zf: b.z - 10, vx: -Math.cos(b.th)*sp - Math.sin(b.th)*side*j, vy: -Math.sin(b.th)*sp + Math.cos(b.th)*side*j, vz: 0.08 + R()*0.3, life: 260 + R()*260 }); } } else MN.spA = 0; }
   if(S.land && S.land !== MN.landSeen){ MN.landSeen = S.land; for(let i = 0; i < 12; i++){ const a = R()*6.2832, sp = 0.02 + R()*0.05; add({ k: 1, x: me.x + Math.cos(a)*20, y: me.y + Math.sin(a)*20, z: me.z + S.z + 4, vx: Math.cos(a)*sp + Math.cos(me.th)*S.v*0.3, vy: Math.sin(a)*sp + Math.sin(me.th)*S.v*0.3, vz: 0.015 + R()*0.03, life: 500 + R()*300, r: 5 + R()*5 }); } }
@@ -306914,7 +306944,7 @@ function mnQuit(scene){ MN.on = false; kgpShow(false); mnHud(false); document.bo
   if(MN.ru.stage === 'ride'){ MN.ru.stage = storyDone('old-seam') ? 'done' : 'wait'; MN.ru.armed = false; } }   // (Rusty back by his cart)
 /* START: in at adit `from` (0 the river lookout's, 1 the Traverse Lookout's) */
 function mnStart(from){
-  const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; const T = mnTrack();
+  const sc = scn(); if(!sc || !sc.ow || !mnInit()) return false; let T = mnTrack(); if(MN.TT && T !== MN.TT[-1]){ MN.T = T = MN.TT[-1]; mnTrack.sides = T.sides; MN.chunks = null; }
   MN.on = true; MN.from = from || 0; MN.st = { s: 0, v: 0, z: 0, vz: 0, ln: 0, pick: -1, stage: 'in', t0: sc.time.now, cp: 0, fails: 0, lat: 0, ko: null, sw: {}, want: null, thr: -1e9, tipT: 0, duck: 0, lean: 0, cheer: -1e9, bonk: -1e9 }; MN.px = []; MN.zh = [];
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode');
   mnHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
@@ -306952,7 +306982,7 @@ function mnStep(scene, dt, now){
     const levT = lev - 15 - S.v*(MN_THR.grab + MN_THR.let)/2;   // (the throw starts early: level with the grip mid-snap)
     if(S.s < levT){ if(kgpHas('l')) S.want = -1; if(kgpHas('r')) S.want = 1; }   // (the pad as he sees it: +1 is the branch off to the right on screen -- Sir, 2026-12-31, the arrow and the track he took didn't match)
     if(s0 < levT && S.s >= levT && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
-    S.ln = S.sw[fi]; } else { S.ln = 0; S.want = null; }
+    S.ln = S.sw[fi]; mnPickBranch(S.ln); } else { S.ln = 0; S.want = null; }
   /* the hop */
   const held = kgpHas('hop'); if(held && !S.was && S.z <= 0.01){ S.vz = M.hop.vz; if(typeof sfxThump === "function") sfxThump(0.1); } S.was = held;
   if(S.z > 0 || S.vz > 0){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; if(S.z <= 0){ if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = Math.min(S.vz, -0.1); S.ko = { kind: 'gap', t1: now, sd: 1 }; return; } S.z = 0; S.vz = 0; S.land = now; if(typeof sfxThump === "function") sfxThump(0.12); } }
@@ -306963,7 +306993,7 @@ function mnStep(scene, dt, now){
   /* a low beam: only with the miner ducked in and the lid shut, and on the rails */
   for(const b of T.beams) if(s0 <= b.s + 26 && S.s >= b.s - 26 && (S.duck < 0.92 || S.z > 6)){   // (crossed this frame, however far it came)
  mnKo(S, 'beam', now, 1); return; }
-  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (MINE_COURSE[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && S.duck < 0.5 && ((lt > 0 && kgpHas('r')) || (lt < 0 && kgpHas('l')));   /* (a turn > 0 bends to +lat, his right on screen) */   // (only with the lid up: shut in, Rusty can't lean)
+  const lm = T.lims.find(l => S.s > l.s0 + 120 && S.s < l.s1 - 120), lt = lm ? (T.course[mnAt(T, lm.s0 + 100, 0).pi].turn || 0) : 0, lean = lm && S.duck < 0.5 && ((lt > 0 && kgpHas('r')) || (lt < 0 && kgpHas('l')));   /* (a turn > 0 bends to +lat, his right on screen) */   // (only with the lid up: shut in, Rusty can't lean)
   S.lean = lean ? Math.sign(lt) : 0; if(lm && S.v > lm.v*M.tip*(lean ? 1.12 : 1) && S.z <= 0.01){ S.tipT += dt; if(S.tipT > 260){ S.tipT = 0; mnKo(S, 'tip', now, lt > 0 ? -1 : 1); return; } } else { S.tipT = Math.max(0, S.tipT - dt); S.tip = 0; }
   if(S.s > T.len - 260){ S.stage = 'out'; S.t1 = now; }
 }
@@ -307020,7 +307050,11 @@ function mnDraw(scene, dt, now){
 function mnHud(on){ const e = document.getElementById('mnHud'); if(e) e.remove(); }
 /* THE TWO ADITS: by the Long Plateau Trail's river lookout (0) and the Traverse Lookout (1), each cut into a rock knoll west of its pad,
    its mouth facing east onto it (the city's view sees east and south faces); mx, my: the mouth's middle at the ground */
-function mnAdits(){ if(MN.ad) return MN.ad; const ts = mtTrails(), L = n => (ts.find(t => t.name === n) || {}).look; MN.ad = ['Long Plateau Trail', 'Traverse Lookout'].map(n => { const k = L(n); if(!k) return null; const mx = Math.round(k.x - k.r - 260), my = Math.round(k.y); return { mx, my, x: mx - 260, y: my, z: miradorGroundZ(mx, my) }; }); return MN.ad; }
+function mnAdits(){ if(MN.ad) return MN.ad; const ts = mtTrails(), L = n => (ts.find(t => t.name === n) || {}).look; MN.ad = ['Long Plateau Trail', 'Traverse Lookout'].map(n => { const k = L(n); if(!k) return null; const mx = Math.round(k.x - k.r - 260), my = Math.round(k.y); return { mx, my, x: mx - 260, y: my, z: miradorGroundZ(mx, my) }; });
+  { const L2 = MN_LOW_ADIT; MN.ad.push({ mx: L2.mx, my: L2.my, x: L2.mx - 260, y: L2.my, z: L2.z != null ? L2.z : miradorGroundZ(L2.mx, L2.my) }); }   // (the low road's: MINE_BRANCH)
+  return MN.ad; }
+/* the low road's adit: in the pines above the Palma Reservoir, west of the Palma Reservoir Loop's bend, its rails ending short of the trail (z 0: the ground is drawn flat here, whatever the shelves' height says) */
+const MN_LOW_ADIT = { mx: 75800, my: -4575, z: 0, name: 'the Palma Reservoir' };
 /* AN ADIT, AS THE CITY SEES IT: a rock knoll west of the lookout's pad, a timbered portal in its east face (two posts and a cap, a
    lantern hung off the cap's south end), the dark of the drift through it, the rails out of it over the ground to the pad
    (no buffer stop: Rusty's cart stands on them). Faces the eye sees (east, south, tops),
@@ -307091,21 +307125,23 @@ function mnAditNear(x, y, m){ if(!WORLDGEN_COAST) return false; for(const A of m
    itself) takes him in again, Rusty along */
 const MN_RU = { adit: 0, leg: 25, cartU: 205, wagU0: 118, wagU1: 190, home: [168, 76], near: 175, again: 320, hopMs: 650 };
 MN.ru = { stage: 'wait', M: null, armed: true };
+/* the adit he came out at with Rusty (the course he took: MINE_BRANCH), kept */
+function mnRuEnd(){ if(MN.exit) return MN.exit; try { const v = +localStorage.getItem('mnRuEnd'); if(v === 1 || v === 2) return (MN.exit = v); } catch(e){} return 1; }
 function mnRuHome(i){ const A = mnAdits()[i]; return A ? { x: A.mx + MN_RU.home[0], y: A.my + MN_RU.home[1], z: A.z } : null; }
 function mnRuBay(){ const A = mnAdits()[MN_RU.adit]; return A ? { x: A.mx + MN_RU.cartU, y: A.my, z: A.z } : null; }   // (HIS CART IS THE TRIGGER, as a rival is -- Sir, 2026-12-31: "Let's make Rusty's cart the rival. So it will be the trigger": the lamp over it, stop beside it)
 /* his bot: which adit, and how ('off': a wheel on the ground) */
 function mnRuCart(){ return { i: MN_RU.adit, k: 'off' }; }   // (his bot: broken down where it is, for good)
 /* and his wagon: hitched behind the bot till Tipsey tows it through; then at the far adit */
-function mnRuWagon(){ const R = MN.ru, won = storyDone('old-seam'); if(R.stage === 'ride') return null; return won || R.stage === 'out' || R.stage === 'thanks' || R.stage === 'bye' || R.stage === 'done' ? { i: 1 - MN_RU.adit, u: MN_RU.wagU1 } : { i: MN_RU.adit, u: MN_RU.wagU0 }; }
+function mnRuWagon(){ const R = MN.ru, won = storyDone('old-seam'); if(R.stage === 'ride') return null; return won || R.stage === 'out' || R.stage === 'thanks' || R.stage === 'bye' || R.stage === 'done' ? { i: mnRuEnd(), u: MN_RU.wagU1 } : { i: MN_RU.adit, u: MN_RU.wagU0 }; }
 /* where Rusty is, this frame: { x, y, z, th, moving, hz (up off the ground in a hop), wave, rest } or null (in Tipsey's box) */
 function mnRuAt(now){
   const R = MN.ru, sc = scn(), ow = sc && sc.ow; if(!WORLDGEN_COAST || !_mtTrails) return null; const zA = i => (mnAdits()[i] || {}).z || 0;
   if(R.stage === 'ride') return null;
   if(R.stage === 'board' || R.stage === 'out'){ const H = R.hop, u = Math.min(1, (now - H.t0)/MN_RU.hopMs), a = R.stage === 'board' ? H.a : H.b, b = R.stage === 'board' ? H.b : H.a, e = u*u*(3 - 2*u);
     return { x: a.x + (b.x - a.x)*e, y: a.y + (b.y - a.y)*e, z: H.z, hz: Math.sin(u*Math.PI)*70 + (R.stage === 'board' ? u : 1 - u)*30, th: H.th, moving: false }; }
-  if(R.M && (R.stage === 'ask' || R.stage === 'back' || R.stage === 'thanks')){ const p = hospWalkAt(R.M, now); if(p) return Object.assign({}, p, { z: zA(R.stage === 'thanks' ? 1 - MN_RU.adit : MN_RU.adit), wave: R.stage === 'thanks' && R.bye ? 1 : 0 }); }
-  if(R.stage === 'bye' && R.W){ const p = hospWalkAt(R.W, now); if(p) return Object.assign({}, p, { z: zA(1 - MN_RU.adit), rest: p.moving ? 0 : -1 }); }
-  const won = storyDone('old-seam'), i = won || R.stage === 'bye' ? 1 - MN_RU.adit : MN_RU.adit, h = mnRuHome(i); if(!h) return null;   // (by his bot; after, by his wagon at the far adit)
+  if(R.M && (R.stage === 'ask' || R.stage === 'back' || R.stage === 'thanks')){ const p = hospWalkAt(R.M, now); if(p) return Object.assign({}, p, { z: zA(R.stage === 'thanks' ? mnRuEnd() : MN_RU.adit), wave: R.stage === 'thanks' && R.bye ? 1 : 0 }); }
+  if(R.stage === 'bye' && R.W){ const p = hospWalkAt(R.W, now); if(p) return Object.assign({}, p, { z: zA(mnRuEnd()), rest: p.moving ? 0 : -1 }); }
+  const won = storyDone('old-seam'), i = won || R.stage === 'bye' ? mnRuEnd() : MN_RU.adit, h = mnRuHome(i); if(!h) return null;   // (by his bot; after, by his wagon at the far adit)
   return { x: h.x, y: h.y, z: h.z, th: -Math.PI/2, moving: false, rest: -1 };   // (at his cart, facing it, a hand on its rim)
 }
 /* the run is his to start while he waits: his lamp over the bay (a beacon only: the trigger) */
@@ -307138,10 +307174,10 @@ function mnRuDecline(){ const sc = scn(), R = MN.ru; if(!sc || R.stage !== 'ask'
 /* out at the far adit (mnEnd): up out of his box and down in front of him */
 function mnRuOut(scene){ const R = MN.ru, ow = scene.ow, now = scene.time.now; if(R.stage !== 'ride' || !ow) return false;
   const M = meetWalk(ow, { x: ow.px + Math.cos(ow.yaw)*40, y: ow.py + Math.sin(ow.yaw)*40 }, now, 0, scene); M.walkMs = 1; R.M = M; R.bye = 0;
-  R.hop = { a: M.to, b: { x: ow.px, y: ow.py }, t0: now, z: (mnAdits()[1 - MN_RU.adit] || {}).z || 0, th: M.faceTh }; R.stage = 'out'; ow.vel = 0; cineBars(true); return true; }
+  R.hop = { a: M.to, b: { x: ow.px, y: ow.py }, t0: now, z: (mnAdits()[mnRuEnd()] || {}).z || 0, th: M.faceTh }; R.stage = 'out'; ow.vel = 0; cineBars(true); return true; }
 function mnRuThanked(){ const sc = scn(), R = MN.ru; if(!sc || R.stage !== 'thanks') return; hospSayCard(null); const p = hospWalkAt(R.M, sc.time.now) || R.M.to;
-  R.bye = sc.time.now; sc.npcSay(R, { x: p.x, y: p.y, z: (mnAdits()[1 - MN_RU.adit] || {}).z || 0 }, "Happy trails, partner!", 1800); }
-function mnRuWalkOff(scene, now){ const R = MN.ru, p = hospWalkAt(R.M, now) || R.M.to, h = mnRuHome(1 - MN_RU.adit); cineBars(false);
+  R.bye = sc.time.now; sc.npcSay(R, { x: p.x, y: p.y, z: (mnAdits()[mnRuEnd()] || {}).z || 0 }, "Happy trails, partner!", 1800); }
+function mnRuWalkOff(scene, now){ const R = MN.ru, p = hospWalkAt(R.M, now) || R.M.to, h = mnRuHome(mnRuEnd()); cineBars(false);
   R.W = { from: { x: p.x, y: p.y }, to: { x: h.x, y: h.y }, t0: now, walkMs: meetWalkMs(Math.hypot(h.x - p.x, h.y - p.y)), leave: null, faceTh: -Math.PI/2, th0: R.M.faceTh }; R.M = null; R.stage = 'bye'; }
 /* RUSTY ON HIS FEET, drawn: the pen at his place and heading (drawNpcRobotBody's o.only), his own drawer (mnRiderDraw0, o.world) */
 function mnRustyDraw(S, g, P, now){ const fwd = { x: Math.cos(P.th || 0), y: Math.sin(P.th || 0) };
@@ -307188,7 +307224,7 @@ function mnCartWorld(S, g, A, k){
 }
 /* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) -- once the run is won (till then it is Rusty's to start: mnRuTick) */
 function mnUiTick(){ const s = typeof scn === "function" ? scn() : null; let b = document.getElementById('mnBtn'); const ow = s && s.ow; let at = -1;
-  if(ow && !MN.on && WORLDGEN_COAST && s.state === 'play' && storyDone('old-seam') && (MN.ru.stage === 'done' || MN.ru.stage === 'wait') && !document.body.classList.contains('tpGarage') && !(typeof missionBusy === "function" && missionBusy())) (MN.ad || []).forEach((A, i) => { if(A && ow.px > A.mx - 10 && ow.px < A.mx + 240 && Math.abs(ow.py - A.my) < 110) at = i; });
+  if(ow && !MN.on && WORLDGEN_COAST && s.state === 'play' && storyDone('old-seam') && (MN.ru.stage === 'done' || MN.ru.stage === 'wait') && !document.body.classList.contains('tpGarage') && !(typeof missionBusy === "function" && missionBusy())) (MN.ad || []).forEach((A, i) => { if(A && i === 0 && ow.px > A.mx - 10 && ow.px < A.mx + 240 && Math.abs(ow.py - A.my) < 110) at = i; });
   if(at < 0){ if(b) b.classList.add('hidden'); return; }
   if(!b){ b = document.createElement('button'); b.id = 'mnBtn'; b.textContent = 'Go in'; b.style.cssText = "position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#8a5a2b;color:#fff;font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none";
     const css = document.createElement('style'); css.textContent = "#mnBtn:active{transform:scale(0.96)}#mnBtn.hidden{display:none}"; document.head.appendChild(css);
@@ -307198,13 +307234,15 @@ setInterval(mnUiTick, 200);
 /* THE RUN'S END: its card (tpDoneCard) -- where he came out; the first time through, the miner's lamp (AWARDS 'old-seam') */
 function mnDone(scene, R){
   if(typeof tpProfile !== "undefined" && tpProfile && !tpProfile.missionsCompleted.has('old-seam')){ try { tpCompleteMission('old-seam'); } catch(e){} const got = awardSync(true); if(got.length) _keepsakeDue = got; }
-  if(typeof tpDoneCard === "function") tpDoneCard("Old Seam Mine", R.out ? "Out at the Traverse Lookout" : "Out at the river lookout", "", null); }
+  if(typeof tpDoneCard === "function") tpDoneCard("Old Seam Mine", R.out === 2 ? "Out above " + MN_LOW_ADIT.name : R.out === 1 ? "Out at the Traverse Lookout" : "Out at the river lookout", "", null); }
 /* OUT: at the other adit, in the daylight */
 function mnEnd(scene){
   const S = MN.st, T = mnTrack(); MN.on = false; kgpShow(false); mnHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!MN.on && !KGV.on) cv.style.display = 'none'; }, 480); }
   if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
-  const A = mnAdits()[1 - MN.from], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.yaw = 0; ow.vel = 0; scene.botX = ow.px; scene.botY = ow.py; }
-  MN.last = { fails: S.fails, out: MN.from ? 0 : 1 }; if(mnRuOut(scene)) return; if(typeof mnDone === "function") mnDone(scene, MN.last); }   // (Rusty along: his thanks first, the card once he is back at his cart)
+  MN.exit = T.exit; try { localStorage.setItem('mnRuEnd', String(MN.exit)); } catch(e){}
+  const A = mnAdits()[MN.exit], ow = scene.ow; if(A && ow){ ow.px = A.mx + 60; ow.py = A.my + 90; ow.z = A.z; ow.yaw = 0; ow.vel = 0;   // (and its height: the low road's adit is two shelves down)
+    scene.botX = ow.px; scene.botY = ow.py; }
+  MN.last = { fails: S.fails, out: MN.exit }; if(mnRuOut(scene)) return; if(typeof mnDone === "function") mnDone(scene, MN.last); }   // (Rusty along: his thanks first, the card once he is back at his cart)
 
 /* ==================== THE MOUNTAIN TRAILS (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a
    few key spots"; "build the trails one by one") ====================

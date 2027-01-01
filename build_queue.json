@@ -7534,6 +7534,16 @@
 ],
 "status": "pending",
 "note": "Sir, 2027-01-01: \"We want to make this a 3d challenge like a Red Bull bike run for Gideon\" (and 2026-12-26: \"a race on it\"). No real brand names in the game. Built on the big park's signature run."
+},
+{
+"id": "mt-mine-branch",
+"title": "Old Seam Mine: the switch picks one of two courses -- the high road (up onto a ledge over a chasm, side-on pits) out at the Traverse Lookout, the low road (down into an old flooded working, beams and rocks) out at its own new adit lower on the mountain",
+"spec": "Sir, 2027-01-01: \"The switch chooses between two tracks one does one course and the other does another course\"; picked: two separate endings, high road vs low road",
+"group": "mt",
+"deps": [
+"mt-mine"
+],
+"status": "done"
 }
 ],
 "meta": {

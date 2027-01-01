@@ -377,6 +377,7 @@ graph LR
   josie-ring-animals --> josie-ring-art
   josie-ring-laps --> josie-ring-animals
   edge-bike-park --> bike-park-race
+  mt-mine --> mt-mine-branch
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1169,6 +1170,7 @@ graph LR
 - [x] `mt-mine-side-more` Old Seam Mine side view: more side stretches -- a climb and a steep drop seen side-on, not only the caverns [Sir, 2027-01-01: "The side view is a good start how can we improve it" -- all four picked]
 - [x] `mt-mine-haz` Old Seam Mine: rocks and pits seen coming -- pale rocks, red warning lanterns before every rock and pit, a lit caution band at each pit's lip, the run camera higher over him [Sir, 2027-01-01: "The rocks in the tracks and the pit falls are almost impossible to see coming from the behind view"]
 - [x] `mt-mine-sidehaz` Old Seam Mine: rocks and pits only in the side-view stretches; the climb eased (the switch now has no hazard to choose round -- open) [Sir, 2027-01-01: "Let's only have rocks and pits in the side view"; "The up hill shouldn't slow us down so much"]
+- [x] `mt-mine-branch` Old Seam Mine: the switch picks one of two courses -- the high road (up onto a ledge over a chasm, side-on pits) out at the Traverse Lookout, the low road (down into an old flooded working, beams and rocks) out at its own new adit lower on the mountain [Sir, 2027-01-01: "The switch chooses between two tracks one does one course and the other does another course"; picked: two separate endings, high road vs low road]
 
 ## Brew & Bolt: Minding the Shop
 - [ ] `bb-delivery-room-blank` Brew & Bolt (seen in a stepped-clock clip): driving into the shop while a delivery from it is running leaves the screen blank sky ('Head outside') -- same on the commit before these changes; to look into (OPEN: needs a check in the real game (may be the headless clip only)) [found 2026-12-31 recording the pickup fix]
