@@ -222296,7 +222296,10 @@ WILD_TOWN.fly = { owl: { up: 0.12, max: 260 }, goose: { up: 0.06, max: 140 } };
 let _wildTown = null;
 /* (where an animal may stand: the town's walkable ground (rescueWalkable), and clear of what stands on it -- the street's furniture,
    the yard kit, signs, poles, parked cars (twkBlocked) -- Sir, 2026-12-26: "As long as they respect the props and worlds obstacles") */
-function wildCanStand(scene, x, y, kind){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
+/* (the solar farm's hill and the east half of the self-storage's lot are land surfaceAt has no name for -- 'void' -- so the crew's test shuts
+   them: inside those two, clear of what is solid is enough) */
+function wildSiteGround(scene, x, y){ const H = ehAt(x, y, -40), E = H || edgeEastAt(x, y, -40); return !!E && (E.id === 'solarfarm' || E.id === 'storage') && !scene.ow.world.solidAt(x, y, RESCUE_WALK.r); }
+function wildCanStand(scene, x, y, kind){ return (rescueWalkable(scene, x, y) || wildSiteGround(scene, x, y)) && !twkBlocked(scene, x, y, WILD_TOWN.r[kind] || 14); }
 function wildTownHourIn(kind, A){
   if(A && A.hours){ const L = nightLevel(); return A.hours === 'any' ? true : A.hours === 'night' ? L >= 0.5 : L < 0.5; }   // (the rest of the critters: their own hours)
   if(A && A.day) return true;   // (out on the mountain trails, the deer and the rabbits are about by day: MT_WILD)
@@ -222349,6 +222352,16 @@ function wildTownPlan(scene){
   try { const V = EDGE_SITES.find(e => e.id === 'vineyard'); if(V) for(const f of [0.25, 0.6, 0.85]) home('jackrabbit', V.x0 + (V.x1 - V.x0)*f, (V.y0 + EDGE.y1)/2, 320, 'day'); } catch(e){}
   try { const HG = harborGeo(); HG.fingers.forEach((f, i) => { if(i % 2 === 0) home('sealion', f.x0 + 30, f.y1 - 20, 90, 'any'); }); (HG.rocks || []).slice(0, 4).forEach(r => home('otter', r.x, r.y, (r.r || 60) + 80, 'any')); } catch(e){}
   try { const B = beachGeoOf(G); for(const f of [0.2, 0.45, 0.7, 0.9]){ const x = B.xSea + (B.xIn - B.xSea)*0.35, y = B.yTop + (B.ySouth - B.yTop)*f; home('crab', x, y, 260, 'any'); } } catch(e){}
+  /* (the edge lands' two, Sir, 2027-01-01: "where they would be naturally") THE SOLAR FARM: jackrabbits by day on its open grass -- the gaps in the
+     tables where the rock comes through (EHS_GAP), the meadow under the tracker rows, the top terrace -- and owls at night hunting the same grass, by
+     the pylons' line and the gaps. THE SELF-STORAGE, at night: raccoons and rats down the lanes between the rows, at their open east end and in the yard by the gate, skunks along its south fence and
+     the yard by the gate. Each keeps to where it can stand: round the tables, banks, units and fences (wildCanStand) */
+  try { if(STREETPLAN.on && EH_SITES.some(s => s.id === 'solarfarm')){
+      for(const i of [0, 1, 2, 3, 4, 5]) home('jackrabbit', EHS_GAP[i][0], EHS_GAP[i][1], 420, 'day'); home('jackrabbit', 121000, 32150, 420, 'day'); home('jackrabbit', 125600, 41300, 480, 'day');
+      for(const i of [0, 1, 3, 4]) home('owl', EHS_GAP[i][0] + 60, EHS_GAP[i][1] + 40, 360, 'night'); home('owl', EHS.pylons[1][0] - 160, EHS.pylons[1][1], 320, 'night'); } } catch(e){}
+  try { if(STREETPLAN.on && EDGE_EAST.some(s => s.id === 'storage')){
+      patch('raccoon', 110980, 82155, 300); patch('raccoon', 111430, 82580, 240); home('rat', 110760, 82525, 200, 'night'); home('rat', 111430, 82200, 160, 'night'); home('rat', 110980, 81620, 190, 'night');
+      home('skunk', 110920, 82880, 300, 'night'); home('skunk', 111240, 81640, 240, 'night'); } } catch(e){}
   return (_wildTown = out);
 }
 function wildTownStep(scene, A, dt, t){
@@ -277209,6 +277222,9 @@ const HJ_CHIEF = {
   wheelHubFace:0x5a2a1e, wheelHub:0xf2c14e,
   print:'firechief', skinTop:'sk-beacon-red'
 };
+/* THE YELLOW CHIEF (build_queue 'hb-chief'; Sir, 2026-12-15: "lets make a simila chief but a diffent color maybe yellow for that mission"): a second fire chief, for Hydrant Bowling, off the
+   Chief himself -- his helmet and coat yellow, the band, trim, chevrons, hubs, shield and stern eyes his. Drawn as he is (drawNpcRobotBody, lidHelmet). Nowhere in the world yet */
+const HB_CHIEF = Object.assign({}, HJ_CHIEF, { bodyTop:0xffd633, bodyRight:0xe6b31c, bodyLeft:0xb98a12 });
 /* ---------- STORE SKIN PALETTES ----------
    TP_SKINS listed nine skins but only three were ever real: "classic" is
    SKIN_BASE, and fire-chief / daredevil had HJ_CHIEF / HJ_DARE. The other six
@@ -308693,10 +308709,106 @@ function daSite(){ return DAS.meshes.site || (DAS.meshes.site = (() => {
   for(const [x, y, h, sp] of [[110560, 73800, 0.5, 'o'], [110570, 74500, 0.5, 'o'], [110560, 75200, 0.46, 'o'], [111960, 73790, 0.9, 'c'], [111980, 75240, 0.86, 'c'], [111960, 76560, 0.9, 'd'], [111560, 76900, 0.8, 'o'], [110900, 76920, 0.66, 'o'], [111960, 76950, 0.9, 'c'], [112300, 74200, 1, 'c'], [112400, 76000, 1.1, 'c'], [112250, 77500, 0.9, 'c'], [110900, 77600, 1, 'c'], [111600, 77800, 0.9, 'c']]){
     M.cyl(o, x, y, 0, 80*h, 8*h, 6*h, 6, 0x5a4030); if(sp === 'c') for(let k = 0; k < 4; k++) M.cyl(o, x, y, 60*h + k*70*h, 160*h + k*70*h, (120 - k*24)*h, 6*h, 10, mnShade(0x2f5e3a, 0.9 + 0.06*k)); else for(let k = 0; k < 5; k++){ const a = k*1.26; M.ball(o, x + Math.cos(a)*40*h, y + Math.sin(a)*40*h, 150*h + (k % 2)*30*h, 70*h, sp === 'o' ? 0x667f58 : 0x4f7f3e, 56*h, 9); } }
   return { b: kgvBuf(M), glow: kgvBuf(Gl), see: kgvBuf(S) }; })()); }
-/* THE HACKERS' VAN in the way in, about its own middle: charcoal, its side door open on their screens, a dish on its roof */
-function daHVan(){ return DAS.meshes.hvan || (DAS.meshes.hvan = (() => { const M = kgvMesh(), Gl = kgvMesh(), q = { x: 0, y: 0, yaw: 0 }; daVehicle(M, Gl, q, 230, 96, 124, 0x2a2d31, true); const P = M.at(q);
-    M.quad(P(-40, 48.6, 20), P(30, 48.6, 20), P(30, 48.6, 110), P(-40, 48.6, 110), 0x0c0f0d); for(const [u, z] of [[-30, 60], [-2, 60], [-30, 88], [-2, 88]]) Gl.quad(P(u, 47, z), P(u + 24, 47, z), P(u + 24, 47, z + 20), P(u, 47, z + 20), 0x3cff7a);
-    M.cyl(q, -60, 0, 124, 134, 4, 4, 6, 0x3a3f46); daDish(M, -60, 0, 150, 22, 1.2, 0.9, 0x4a4f56); return { b: kgvBuf(M), glow: kgvBuf(Gl) }; })()); }
+/* THE HACKERS' VAN AND THE HACKERS IN IT (build_queue 'dead-air-crew'). The van in the way in, about its own middle (u its nose's way, v its side door's): a charcoal high-top, hollow -- the
+   side door slid back on their screens, the cab behind see-through glass, a bay at the back the raid bots roll out of down a ramp. Its moving parts are meshes of their own */
+function daHVan(){ return DAS.meshes.hvan || (DAS.meshes.hvan = (() => { const M = kgvMesh(), Gl = kgvMesh(), S = kgvMesh(), q = { x: 0, y: 0, yaw: 0 }, P = M.at(q), C = 0x2a2d31, CD = 0x1d2023, IN = 0x18211d, B = (...a) => M.box(q, ...a);
+    /* the floor pan, the two long walls round the side door, the roof, the wall between the bay and the room */
+    B(-115, 115, -48, 48, 14, 24, CD); B(-115, 40, -48, -45, 24, 142, C); B(-115, -42, 45, 48, 24, 142, C); B(32, 40, 45, 48, 24, 142, C); B(-42, 32, 45, 48, 124, 142, C); B(-115, 40, -48, 48, 142, 148, C, 4); B(37, 40, -45, 45, 124, 142, C); B(-60, -57, -45, 45, 24, 142, IN);
+    B(-57, 37, -45, -44, 24, 142, IN); B(-57, 37, -45, 45, 141, 142, IN); B(-42, 32, 45.5, 47.5, 22, 25, 0x8e979c);   // (lined dark inside; the sill's steel strip)
+    B(-115, -112, -45, 45, 138, 142, C); B(-112, 110, 48, 49, 40, 43, CD); B(-112, 110, -49, -48, 40, 43, CD);
+    /* the cab: its doors, nose and bumper, posts, roof, dash, seat and wheel */
+    B(40, 86, -48, -45, 24, 78, C); B(40, 86, 45, 48, 24, 78, C); B(86, 115, -48, 48, 24, 76, C, 2); B(112, 118, -47, 47, 14, 28, CD); B(38, 76, -46, 46, 122, 128, C, 3); B(78, 92, -45, 45, 66, 78, 0x15181a);
+    for(const v of [-45, 45]){ kgvBar(M, [90, v, 77], [74, v*0.96, 124], 5, C); kgvBar(M, [58, v, 78], [58, v*0.98, 123], 4, C); M.box(q, 84, 90, v*1.04 - (v < 0 ? 8 : 0), v*1.04 + (v < 0 ? 0 : 8), 80, 92, CD); }
+    for(const v of [-20, 20]){ B(44, 68, v - 12, v + 12, 24, 44, 0x1f2428, 2); B(42, 48, v - 12, v + 12, 44, 92, 0x1f2428, 2); }
+    { const N = 12, at = a => [72 + Math.sin(a)*3.4, -20 + Math.cos(a)*10, 78 + Math.sin(a)*9]; for(let i = 0; i < N; i++) kgvBar(M, at(i/N*6.2832), at((i + 1)/N*6.2832), 2.2, 0x0e1012); kgvBar(M, [80, -20, 72], [72, -20, 78], 3, 0x0e1012); }
+    S.quad([91, -43, 78], [91, 43, 78], [75, 41, 122], [75, -41, 122], 0x9fc4cc, 0.2); for(const v of [-46.5, 46.5]){ S.quad([41, v, 79], [56, v, 79], [56, v, 121], [41, v, 121], 0x9fc4cc, 0.2); S.quad([60, v, 79], [87, v, 79], [75, v, 121], [60, v, 121], 0x9fc4cc, 0.2); }
+    for(const u of [-76, 74]) for(const v of [-45, 45]){ M.wheel(q, u, v, 16, 16, 11, 0x1c1d20, 0x9aa0a4); }
+    for(const v of [-34, 34]){ Gl.box(q, 115, 116.5, v - 7, v + 7, 46, 56, 0xfff1c4); Gl.box(q, -116.5, -115, v*1.28 - 2.5, v*1.28 + 2.5, 60, 84, 0xc8281e); } B(115, 116.4, -22, 22, 44, 58, 0x121416);
+    /* the room: the desk along its far wall, four screens over it, the keyboard, a rack of their gear, a stool, leads down the wall */
+    B(-56, 34, -44, -20, 62, 66, 0x343b40); for(const u of [-54, 30]) B(u, u + 3, -44, -22, 24, 62, 0x262b2f); B(-7, 19, -30, -22, 66, 68, 0x0d0f11); for(let k = 0; k < 3; k++) Gl.box(q, -5, 17, -29 + k*2.4, -27.6 + k*2.4, 68, 68.3, 0x1f6a3c);
+    B(-56, -44, -19, 6, 24, 108, 0x22272b, 1); for(let k = 0; k < 7; k++){ const z = 34 + k*10; B(-44, -43.4, -17, 4, z - 3.6, z + 3.6, 0x101315); for(let i = 0; i < 4; i++) Gl.box(q, -43.4, -42.9, -15 + i*4, -13.4 + i*4, z - 1, z + 1, (k*3 + i) % 5 === 0 ? 0xffb02e : 0x3cff7a); }
+    M.cyl(q, 6, 2, 24, 27, 9, 9, 12, 0x3a4046); M.cyl(q, 6, 2, 27, 38, 2.4, 2.4, 8, 0x8e979c); M.cyl(q, 6, 2, 38, 42, 10, 10, 14, 0x2b3034);
+    const rr = mulberry32(0xdac3), scr = (u0, u1, z0, z1, k) => { B(u0 - 2, u1 + 2, -43, -38.5, z0 - 2, z1 + 2, 0x0c0e10); const y = -38.2, R = (a, b, c, d, col) => Gl.quad(P(a, y, c), P(b, y, c), P(b, y, d), P(a, y, d), col); Gl.quad(P(u0, -38.4, z0), P(u1, -38.4, z0), P(u1, -38.4, z1), P(u0, -38.4, z1), k ? 0x0b3a20 : 0x0a2a18);
+      if(k === 1) for(let i = 0; i < 9; i++){ const h = 3 + rr()*(z1 - z0 - 7), w = (u1 - u0 - 4)/9; R(u0 + 2 + i*w, u0 + 2 + i*w + w*0.7, z0 + 2, z0 + 2 + h, 0x3cff7a); } else for(let z = z1 - 3; z > z0 + 2; z -= 3.4){ let u = u0 + 2 + (rr() < 0.4 ? 4 : 0); while(u < u1 - 5){ const w = 2 + rr()*7; R(u, Math.min(u1 - 2, u + w), z - 1.7, z, rr() < 0.12 ? 0xd8ffe4 : 0x35e070); u += w + 1.6; if(rr() < 0.28) break; } } };
+    scr(-38, -10, 72, 94, 0); scr(-6, 26, 72, 94, 1); scr(-38, -10, 100, 122, 2); scr(-6, 26, 100, 122, 0);
+    for(const [a, b] of [[-30, -28], [-20, 2], [14, 12]]) kgvBar(M, [a, -43, 66], [b, -43, 30], 1.4, 0x0c0e10); Gl.box(q, -50, 30, -43.9, -42, 136, 138, 0x2c9a58);
+    /* the bay's own dark; on the roof the little dish; the bracket that holds the aerial's pole at the door's front post */
+    B(-112, -61, -45, -44, 24, 142, 0x101214); B(-112, -61, 44, 45, 24, 142, 0x101214); M.cyl(q, -70, 0, 148, 154, 4, 4, 6, 0x3a3f46); daDish(M, -70, 0, 164, 17, 1.2, 0.9, 0x4a4f56); for(const z of [34, 116]) B(36, 44, 48, 55, z, z + 4, 0x6a7278);
+    return { b: kgvBuf(M), glow: kgvBuf(Gl), see: kgvBuf(S) }; })()); }
+/* its side door (from its back edge), a back door (from its hinge), the ramp (from its foot of the floor), the aerial about its pole, the coder's laptop: base and lid (from the hinge) */
+function daHVSide(){ return daMesh('hvSide', (M, o) => { M.box(o, 0, 74, 0, 3, 25, 124, 0x2e3136); M.box(o, 8, 66, 3, 3.8, 84, 114, 0x171a1d); M.box(o, 64, 70, 3, 5, 66, 74, 0x8e979c); M.box(o, 2, 72, 3, 3.8, 40, 43, 0x1d2023); }); }
+function daHVLeaf(){ return daMesh('hvLeaf', (M, o) => { M.box(o, 0, 47.5, -1.5, 1.5, 24, 138, 0x2a2d31); M.box(o, 40, 44, -2.6, 2.6, 66, 82, 0x6a7278); }); }
+function daHVRamp(){ return daMesh('hvRamp', (M, o) => { M.quad([0, -30, 23], [0, 30, 23], [-42, 30, 1], [-42, -30, 1], 0x6a7278); for(let i = 1; i < 7; i++){ const t = i/7; M.quad([-42*t, -28, 23.3 - 22*t], [-42*t, 28, 23.3 - 22*t], [-42*t - 1.6, 28, 22.5 - 22*t], [-42*t - 1.6, -28, 22.5 - 22*t], 0x3e4449); } for(const v of [-30, 30]) M.quad([0, v, 20], [0, v, 23], [-42, v, 1], [-42, v, 0], 0x4e555a); }); }
+function daHVAerial(){ return daMesh('hvAer', (M, o) => { M.cyl(o, 0, 0, 30, 196, 1.9, 1.7, 8, 0x9aa4a8); M.cyl(o, 0, 0, 66, 100, 2.5, 2.5, 8, 0x14171a); kgvBar(M, [-20, 0, 192], [34, 0, 192], 2.4, 0xb8c0c4); [[-17, 20], [-6, 17], [6, 14], [18, 11.5], [30, 9.5]].forEach(([u, l]) => kgvBar(M, [u, -l, 192], [u, l, 192], 1.7, 0xb8c0c4)); M.box(o, -4, 4, -3, 3, 186, 194, 0x23282c); }); }
+function daHVLap(lid){ return daMesh(lid ? 'hvLapL' : 'hvLapB', (M, o) => { if(lid){ M.box(o, 0, 1, -11, 11, 0, 15, 0x23282c); M.quad([-0.2, -10, 1.5], [-0.2, 10, 1.5], [-0.2, 10, 14], [-0.2, -10, 14], 0x35e070); } else { M.box(o, -14, 0, -11, 11, 0, 1.6, 0x2b3136); M.quad([-12.5, -9.5, 1.8], [-3, -9.5, 1.8], [-3, 9.5, 1.8], [-12.5, 9.5, 1.8], 0x0e1113); } }); }
+/* THE THREE OF THEM, each the gang's own look (shiftGangLook('hackers', seed)) in the round: the ringleader at the screens (a long black coat), the coder sat in the doorway with a laptop on her knees (a green
+   vest over wine sleeves), the signal runner turning the aerial by its pole (an oxblood vest over olive). Limbs are Center Ring's (crLimb), the rest theirs: slicked hair, small black shades, boots */
+const DA_CREW = { s: 0.92, seeds: [0, 6, 2], pack: 2500 };
+function daCrewMesh(i, k){ const L = shiftGangLook('hackers', DA_CREW.seeds[i]), B = L.build, s = DA_CREW.s, U = L.uniform || {}, lg = B.legH*s/2, ar = B.armLen*s/2, th = B.torsoH*s, tw = B.torsoW*s*0.31, td = B.torsoD ? Math.min(10.4*s, B.torsoD*s*0.5) : 9*s, top = L.shirt.c, pn = L.pants.c, sk = L.skin.c, H = L.hair.c, ct = L.dress && L.dress.c;
+  return daMesh('crew' + i + k, (M, o) => {
+    if(k === 'T') crLoft(M, o, [[-4, 4, 4], [1, 7.4*s, 7.2*s], [lg, 5.7*s, 5.7*s], [lg + 2.5, 3, 3]], pn, 8);
+    else if(k === 'S'){ crLoft(M, o, [[-3, 3.4, 3.4], [0, 5.7*s, 5.7*s], [lg*0.5, 5.4*s, 5.3*s, -0.7], [lg - 3, 4.6*s, 4.6*s]], pn, 8); crLoft(M, o, [[lg*0.42, 6.3*s, 6.2*s], [lg - 2, 5.5*s, 5.4*s]], L.shoe.c, 8); }
+    else if(k === 'F'){ crLoft(M, o, [[0, 10.4*s, 5.6*s, 3.6], [3.4*s, 10*s, 5.4*s, 3.6], [6.4*s, 7*s, 5.2*s, 1.4], [9*s, 5.2*s, 5*s]], L.shoe.c, 10); crLoft(M, o, [[0, 10.8*s, 6*s, 3.6], [1.8*s, 10.8*s, 6*s, 3.6]], mnShade(L.shoe.c, 0.6), 12, false); }
+    else if(k === 'U') crLoft(M, o, [[-5, 3, 3], [-2, 5.4*s, 5.4*s], [2, 6*s, 5.8*s], [ar, 4.7*s, 4.7*s], [ar + 2, 2.6, 2.6]], top, 8);
+    else if(k === 'A'){ crLoft(M, o, [[-2, 2.6, 2.6], [0, 4.7*s, 4.7*s], [ar - 5, 4*s, 4*s]], top, 8); crLoft(M, o, [[ar - 7, 4.7*s, 4.7*s], [ar - 3, 4.5*s, 4.5*s]], mnShade(top, 1.25), 8); M.ball(o, 0, 0, ar + 1, 4.6*s, sk, 5*s, 8); M.ball(o, 2.6*s, 2.4*s, ar - 0.5, 1.9*s, sk, 2.6*s, 5); }
+    else if(k === 'B'){ crLoft(M, o, [[-8*s, td*0.82, tw*0.72], [-2*s, td*0.98, tw*0.96], [7*s, td*0.94, tw*0.92]], ct || pn, 16); crLoft(M, o, [[3*s, td*1.01, tw*0.98], [18*s, td*0.98, tw*0.96], [31*s, td*1.04, tw*1.1], [38*s, td*0.9, tw*1.04], [42.5*s, td*0.6, tw*0.66], [th + 0.5, 4.6*s, 5.6*s]], top, 16);
+      if(U.vest){ const n = 16, R = [[4.5*s, td*1.06, tw*1.03], [18*s, td*1.05, tw*1.03], [25*s, td*1.08, tw*1.1], [31*s, td*1.12, tw*1.17], [38*s, td*0.98, tw*1.11], [42*s, td*0.72, tw*0.76]], e = (q, r) => { const a = q/n*6.2832; return [Math.cos(a)*R[r][1], Math.sin(a)*R[r][2], R[r][0]]; }; for(let q = 0; q < n; q++){ const a = Math.abs(Math.sin((q + 0.5)/n*6.2832)); for(let r = 0; r < (a > 0.9 ? 2 : a > 0.7 ? 3 : 5); r++) M.quad(e(q, r), e(q + 1, r), e(q + 1, r + 1), e(q, r + 1), U.vest.c); } }   // (cut away round the arms)
+      else if(ct){ crLoft(M, o, [[3*s, td*1.05, tw*1.02], [7*s, td*1.03, tw]], mnShade(ct, 1.5), 16, false); }
+      crLoft(M, o, [[th - 3.4*s, 6.2*s, 7.4*s], [th + 1.6*s, 5.6*s, 6.6*s]], mnShade(ct || (U.vest && U.vest.c) || top, 1.15), 12, false); }
+    else if(k === 'K'){ const n = 18, e = (a, t) => [Math.cos(a)*(td*0.96 + 7*t)*1.0, Math.sin(a)*(tw*0.96 + 8*t), 5*s - t*36*s]; for(let q = 0; q < n; q++) for(let r = 0; r < 3; r++){ const a = 0.16 + q/n*5.96, b = 0.16 + (q + 1)/n*5.96; M.quad(e(a, r/3), e(b, r/3), e(b, (r + 1)/3), e(a, (r + 1)/3), q % 6 === 2 ? mnShade(ct, 1.3) : ct); } }   // (the coat's skirt on his feet, open down the front)
+    else if(k === 'Q'){ crLoft(M, o, [[-2, 7.8*s, 8*s], [lg*0.72, 7*s, 7.4*s]], ct, 10); }   // (sat: its skirt over a thigh)
+    else if(k === 'V') M.box(o, -td - 2.2, -td + 1.5, -tw*0.8, tw*0.8, -23*s, 4*s, ct, 0.5);   // (and hanging down behind him)
+    else { const r = B.headR*s, z = r + 2.5; crLoft(M, o, [[-4, 4*s, 4*s], [6, 4*s, 4*s]], sk, 9); M.ball(o, 0, 0, z, r, sk, r*1.02, 12); M.ball(o, r*0.3, 0, z - r*0.3, r*0.72, sk, r*0.7, 8); for(const v of [-1, 1]) M.ball(o, 0, v*r*0.99, z - 1, 2.6*s, sk, 3.6*s, 6);
+      /* the hair slicked straight back: a close cap, its front edge high on the brow, full down the nape; a few combed lines */
+      { const nu = 5, nv = 18, e = (i2, j) => { const a = j/nv*6.2832, f = Math.cos(a), low = f > 0.15 ? 0.5 - 0.12*Math.abs(Math.sin(a)) : f > -0.35 ? 0.16 : -0.42, b = Math.PI/2 - i2/nu*(Math.PI/2 - low), R = r*1.075; return [Math.cos(a)*Math.cos(b)*R - r*0.03, Math.sin(a)*Math.cos(b)*R*1.005, z + Math.sin(b)*R*1.03]; }; for(let i2 = 0; i2 < nu; i2++) for(let j = 0; j < nv; j++) M.quad(e(i2, j), e(i2, j + 1), e(i2 + 1, j + 1), e(i2 + 1, j), j % 3 === 0 ? mnShade(H, 1.25) : H); }
+      for(const v of [-1, 1]){ const y = v*r*0.4; M.box(o, r*0.9, r*0.96, y - 2.6*s, y + 2.6*s, z + r*0.24, z + r*0.33, H); kgvBar(M, [r*0.86, v*r*0.64, z + 0.6], [0, v*r*1.05, z + 1], 1, 0x0c0c0e);
+        const n = 10, R = (a, k2, d) => [r*(0.985 - 0.1*Math.cos(a)*k2*(v > 0 ? 1 : -1)*0.9) + d, y + Math.cos(a)*3.9*s*k2, z + 0.4 + Math.sin(a)*3.1*s*k2]; for(let q = 0; q < n; q++){ const a = q/n*6.2832, b = (q + 1)/n*6.2832; M.tri([r*0.985 + 1.9, y, z + 0.4], R(a, 1, 1.4), R(b, 1, 1.4), [1, 0, 0.3], q === 2 || q === 3 ? 0x2c2e36 : 0x060607); M.quad(R(a, 1, 1.4), R(b, 1, 1.4), R(b, 1, -1), R(a, 1, -1), 0x0c0c0e); } }
+      kgvBar(M, [r + 0.8, -r*0.16, z + 0.9], [r + 0.8, r*0.16, z + 0.9], 1, 0x0c0c0e); M.ball(o, r*1.0, 0, z - r*0.2, 1.7*s, mnShade(sk, 0.94), 1.7*s, 7); M.box(o, r*0.93, r*0.98, -2.6*s, 2.6*s, z - r*0.49, z - r*0.42, mnShade(sk, 0.55)); } }); }
+/* one of them in a pose, in the van's own frame: hip, way he faces, lean on, feet, hands, his head's turn and nod; sit 1 sat, 0 on his feet */
+function daCrewDraw(put, i, J){ const L = shiftGangLook('hackers', DA_CREW.seeds[i]), B = L.build, s = DA_CREW.s, lg = B.legH*s/2, ar = B.armLen*s/2, th = B.torsoH*s, tw = B.torsoW*s*0.31, c = Math.cos(J.yaw), n = Math.sin(J.yaw), F = [c, n, 0], V = [-n, c, 0], lf = J.lean || 0, up = [F[0]*Math.sin(lf), F[1]*Math.sin(lf), Math.cos(lf)], X = crX(V, up), Q = (f, v, h) => [0, 1, 2].map(k => J.hip[k] + X[k]*f + V[k]*v + up[k]*h), m = k => daCrewMesh(i, k);
+  put(m('B'), crM4(J.hip, X, V, up)); { const ya = J.look || 0, nd = J.nod || 0, hf = [Math.cos(J.yaw + ya)*Math.cos(nd), Math.sin(J.yaw + ya)*Math.cos(nd), -Math.sin(nd)], hv = [-Math.sin(J.yaw + ya), Math.cos(J.yaw + ya), 0]; put(m('H'), crM4(Q(0, 0, th - 1), hf, hv, crX(hf, hv))); }
+  if(L.dress){ if(J.sit > 0.5) put(m('V'), crM4(J.hip, X, V, up)); else put(m('K'), crM4(J.hip, X, V, up)); }
+  const k2 = J.sit > 0.5 ? [F[0]*0.4, F[1]*0.4, 1] : [F[0], F[1], 0.1];
+  [-1, 1].forEach((sd, e) => { const f = J.feet[e], h = J.hands[e], a = Q(0, sd*6.6*s, -1); let first = true; crLimb((msh, mm) => { put(msh, mm); if(first && L.dress && J.sit > 0.5) put(m('Q'), mm); first = false; }, a, [f[0], f[1], f[2] + 7*s], lg, [k2[0] + V[0]*sd*0.15, k2[1] + V[1]*sd*0.15, k2[2]], m('T'), m('S'), F); put(m('F'), crM4(f, F, V, [0, 0, 1]));
+    crLimb(put, Q(0, sd*(tw + 1.2), 36*s), h, ar, [V[0]*sd*0.7 - F[0]*0.3, V[1]*sd*0.7 - F[1]*0.3, -1], m('U'), m('A'), F); }); }
+/* what each is doing: at work all night (now), then from six (q, ms since) packing up -- the laptop shut and her legs in, the runner up through the side door, the ringleader forward to the wheel */
+const daPz = (a, b, u) => { const k = fgE(u), m = (p, q) => Array.isArray(p) ? p.map((v, i) => m(v, q[i])) : p + (q - p)*k, o = {}; for(const n in a) o[n] = m(a[n], b[n]); return o; };
+function daCrewPose(i, now, q, me){ const t = now/1000, ty = (k, d) => Math.max(0, Math.sin(now/62 + k*2.1 + Math.sin(now/410 + k)*2))*d*(Math.sin(now/1900 + i*2) > -0.55 ? 1 : 0);   // (typing: the hands by turns, a pause now and then)
+  /* (a look round at him when he rolls up close: the two of them outside) */
+  const seeHim = (x, y, yaw, rest) => { if(!me) return rest; const dx = me.x - DA.van.x - x, dy = me.y - DA.van.y - y, d = Math.hypot(dx, dy), k = 1 - fgE((d - 190)/120); return rest*(1 - k) + Math.max(-1.1, Math.min(1.1, walkinAng(Math.atan2(dy, dx) - yaw)))*k; };
+  const stool = { hip: [6, 3, 47], yaw: -Math.PI/2, lean: 0.12, feet: [[-2, -13, 24], [14, -13, 24]], hands: [[0, -25, 71], [12, -25, 71]], look: 0, nod: -0.06, sit: 1 };
+  if(i === 0){ const work = Object.assign({}, stool, { look: 0.42*Math.sin(t*0.5) + 0.16*Math.sin(t*1.3), nod: -0.12 + 0.1*Math.sin(t*0.37), hands: [[0, -25, 71 + ty(0, 2.4)], [12, -25, 71 + ty(1, 2.4)]] }); if(q < 0) return work;
+    const rise = { hip: [22, -4, 62], yaw: -0.3, lean: 0.62, feet: [[16, -12, 24], [30, 2, 24]], hands: [[40, -18, 84], [34, 10, 62]], look: 0, nod: 0.1, sit: 1 }, seat = { hip: [57, -20, 48], yaw: 0, lean: 0.06, feet: [[80, -27, 26], [80, -13, 26]], hands: [[70, -29, 82], [70, -11, 82]], look: 0, nod: 0, sit: 1 };
+    const r = q < 650 ? daPz(work, rise, q/650) : daPz(rise, seat, (q - 650)/750), g = q - DA_CREW.pack; r.look += g > -300 ? 0.95*fgE((g + 300)/300)*(1 - fgE((g - 1000)/400)) : 0; return r; }   // (backing out: a look over his shoulder)
+  if(i === 1){ const sill = { hip: [-22, 37, 32], yaw: Math.PI/2, lean: 0.16, feet: [[-15, 64, 0], [-29, 64, 0]], hands: [[-17, 51, 43], [-27, 51, 43]], look: 0, nod: 0.34, sit: 1 };
+    const lk = seeHim(-22, 50, Math.PI/2, 0.12*Math.sin(t*0.6)), work = Object.assign({}, sill, { look: lk, nod: 0.36 - Math.min(0.26, Math.abs(lk)*0.5), hands: [[-17, 51, 43 + ty(0, 1.8)], [-27, 51, 43 + ty(1, 1.8)]] }); if(q < 0) return work;
+    const up = { hip: [-24, 29, 34], yaw: 0.8, lean: -0.05, feet: [[2, 37, 30], [-5, 43, 30]], hands: [[-10, 32, 46], [-16, 42, 46]], look: 0.1, nod: 0.1, sit: 1 }, inn = { hip: [-32, 20, 33], yaw: 0.25, lean: 0.05, feet: [[-8, 18, 24], [-10, 30, 24]], hands: [[-14, 16, 45], [-16, 30, 45]], look: 0, nod: 0.1, sit: 1 };
+    return q < 350 ? daPz(work, Object.assign({}, work, { hands: [[-17, 58, 50], [-27, 58, 50]], nod: 0.2, look: 0 }), q/350) : q < 950 ? daPz(Object.assign({}, work, { hands: [[-17, 58, 50], [-27, 58, 50]], nod: 0.2, look: 0 }), up, (q - 350)/600) : daPz(up, inn, (q - 950)/450); }
+  const H = 52*DA_CREW.s + 5, sw = 0.5*Math.sin(t*0.42), pw = -2.55, stand = { hip: [60, 68, H], yaw: pw, lean: 0.05, feet: [[56, 76, 0], [65, 61, 0]], hands: [[43.5, 56, 92], [44, 53.5, 73]], look: 0, nod: -0.2, sit: 0 };   // (both hands on the pole's grip)
+  const a = daAerialYaw(now), lk = seeHim(60, 68, pw, 0.25*Math.sin(t*0.42)), work = Object.assign({}, stand, { look: lk, nod: -0.3 + Math.min(0.34, Math.abs(lk)*0.5), hands: [[40 + Math.cos(a*0.5 + 0.6)*3, 52 + Math.sin(a*0.5 + 0.6)*3, 92], [40 + Math.cos(a*0.5 + 0.2)*3, 52 + Math.sin(a*0.5 + 0.2)*3, 73]] }); if(q < 0) return work;
+  const hang = (x, y, yw, z, sg) => [-1, 1].map(sd => [x - Math.sin(yw)*sd*15 + Math.cos(yw)*(3 + sd*sg*8), y + Math.cos(yw)*sd*15 + Math.sin(yw)*(3 + sd*sg*8), z + 4]), gait = u => Math.sin(u*Math.PI*2);
+  if(q < 850){ const u = q/850, k = fgE(u), x = 60 - 48*k, y = 68 + 8*Math.sin(k*Math.PI) + 2*k, yw = pw + (-3.35 - pw)*fgE(u*2.2) + 1.78*fgE((u - 0.62)/0.38), g = gait(k*1.25)*Math.min(1, (1 - u)*5), c = Math.cos(yw), n = Math.sin(yw), ft = sd => [x - n*sd*6.5 + c*g*sd*11, y + c*sd*6.5 + n*g*sd*11, Math.max(0, Math.cos(k*1.25*Math.PI*2)*sd)*6*Math.min(1, (1 - u)*5, u*5)], to = { hip: [x, y, H - 1], yaw: yw, lean: 0.06, feet: [ft(-1), ft(1)], hands: hang(x, y, yw, H, -g), look: 0, nod: 0.05, sit: 0 };
+    return u < 0.25 ? daPz(work, to, u/0.25) : to; }
+  const yw = -1.57, door = { hip: [12, 70, H - 1], yaw: yw, lean: 0.06, feet: [[5.5, 70, 0], [18.5, 70, 0]], hands: hang(12, 70, yw, H, 0), look: 0, nod: 0.05, sit: 0 }, step = { hip: [12, 52, 52], yaw: yw, lean: 0.5, feet: [[7, 36, 24], [18, 66, 8]], hands: [[-1, 40, 62], [32, 50, 84]], look: 0, nod: 0.3, sit: 0 }, inn = { hip: [12, 20, 58], yaw: -1.2, lean: 0.55, feet: [[6, 14, 24], [18, 22, 24]], hands: [[2, 2, 66], [26, 8, 66]], look: 0, nod: 0.2, sit: 0 };
+  return q < 1300 ? daPz(door, step, (q - 850)/450) : q < 1700 ? daPz(step, inn, (q - 1300)/400) : daPz(Object.assign({}, inn, { sit: 1 }), Object.assign({}, stool, { yaw: -0.2, feet: [[24, -6, 24], [24, 8, 24]], hands: [[22, -6, 54], [22, 9, 54]] }), (q - 1700)/400); }
+const daAerialYaw = now => -0.5 + 0.55*Math.sin(now/1000*0.42);
+/* the van, all of it: mm its own matrix, q ms since six (under 0 before), me where he is while he is out in the yard */
+function daHVDraw(put, mm, now, q, me){ const I0 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], at = (x, y, z, yaw) => crMx(mm, crAtt(I0, x, y, z, 0, yaw || 0)), hv = daHVan(), fl = 0.9 + 0.1*Math.sin(now/130)*Math.sin(now/47), E = u => q < 0 ? 0 : fgE(u);
+  const pp = (msh, m) => put(msh, crMx(mm, m)); for(let i = 0; i < 3; i++){ const J = daCrewPose(i, q < 0 ? now : now - q, q, me); daCrewDraw(pp, i, J); if(i === 1){ const c = Math.cos(J.yaw), n = Math.sin(J.yaw), L = crAtt(I0, J.hip[0] + c*25, J.hip[1] + n*25, J.hip[2] + 7.5, 0, J.yaw); pp(daHVLap(false), L); pp(daHVLap(true), crAtt(L, 0, 0, 1.6, -0.3 + 1.87*E(q/350))); } }
+  put(hv.b, mm); put(hv.glow, mm, 1, [fl, fl, fl, 1]);
+  const d = E((q - 1700)/600); put(daHVSide(), at(-115 + 73*Math.min(1, d*1.1), 49.2 - 3.6*fgE((d - 0.8)/0.2), 0));
+  const b = E((q - 250)/900); put(daHVLeaf(), at(-115, -49.5 + 1.5*b, 0, Math.PI*2 - 1.5*Math.PI*b)); put(daHVLeaf(), at(-115, 47 + b, 0, -Math.PI + 0.5*Math.PI*b)); const rp = E(q/450); if(rp < 1) put(daHVRamp(), at(-113 + 46*rp, 0, 1.5*rp)); put(daHVAerial(), at(40, 52, 0, daAerialYaw(q < 0 ? now : now - q)));
+  return hv; }
+/* THE RAID BOTS' WAY OUT OF IT, AND BACK: down the ramp and round its far side to where their own way begins, never through it; as long in the getting there as the straight line was (f: how much faster
+   they go for it), so each is at its part when it always was. A drone climbs off the ramp over the roof and joins its line 400 along */
+const DA_OUT = { in: [-86, 0], bot: [[-160, 0, 0], [-150, -82, 0], [132, -82, 0]], air: [[-160, 0, 64], [-165, 0, 235]], home: [[132, -82, 0], [-150, -82, 0], [-160, 0, 0], [-86, 0, 0]] };
+function daOutWay(B, T){ const V = DA.van, at = p => [V.x + p[0], V.y + p[1], p[2]], x0 = V.x - 120, y0 = V.y, ln = L => L.reduce((a, p, i) => i ? a + Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1], p[2] - L[i - 1][2]) : 0, 0); let end, W;
+  if(B.k === 'drone'){ const dx = T.x - x0, dy = T.y - y0, dz = T.z - 60, d = Math.hypot(dx, dy, dz), k = 400/d; end = [x0 + dx*k, y0 + dy*k, 60 + dz*k]; W = DA_OUT.air.map(at); } else { end = [...B.path.shift(), 0]; W = DA_OUT.bot.map(at); }
+  W.push(end); B.x = V.x + DA_OUT.in[0]; B.y = V.y; B.out = W; B.f = ln([[B.x, B.y, B.z], ...W])/Math.hypot(end[0] - x0, end[1] - y0, end[2] - (B.k === 'drone' ? 60 : 0)); }
+/* a leg of it (L the points left), by v this frame: true once the last is reached */
+function daWayStep(B, L, v){ while(L.length){ const p = L[0], dx = p[0] - B.x, dy = p[1] - B.y, dz = p[2] - B.z, d = Math.hypot(dx, dy, dz); if(Math.hypot(dx, dy) > 2) B.yaw = Math.atan2(dy, dx); if(d > v){ B.x += dx*v/d; B.y += dy*v/d; B.z += dz*v/d; return false; } B.x = p[0]; B.y = p[1]; B.z = p[2]; v -= d; L.shift(); } return true; }
+/* how high the ramp and the van's floor have a bot on the ground */
+function daRampZ(B){ const V = DA.van, u = B.x - V.x; return Math.abs(B.y - V.y) > 40 || u > -60 || u < -157 ? 0 : 24*Math.min(1, (u + 157)/43); }
 /* where it is: parked; at six backing out onto the street and away north (u 0..1) */
 function daHVanAt(u){ const V = DA.van; if(u <= 0) return { x: V.x, y: V.y, yaw: 0 }; const a = fgE(Math.min(1, u/0.4)), b = fgE(Math.max(0, (u - 0.4)/0.6)); return { x: V.x - (V.x - 110320)*a, y: V.y - 2600*b, yaw: -Math.PI/2*fgE(Math.min(1, u/0.5)) }; }
 /* THE RAID BOTS, in the hackers' gunmetal with the green of their screens: the wheeled bot, the humanoid (legs and arms apart: they swing), the drone (rotors apart: they spin) */
@@ -308728,17 +308840,17 @@ const daT = id => DA_T.find(T => T.id === id);
 function daBlocked(x, y, r){ const L = DA.lot, H = DA.hut, m = DA.mast; if(x < L.x0 + r || x > L.x1 - r || y < L.y0 + r || y > L.y1 - r) return true;
   const inB = (x0, x1, y0, y1) => x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r; if(inB(H.x0, H.x1, H.y0, H.y1) || inB(m.x - 190, m.x + 190, m.y - 190, m.y + 190) || inB(111230, 111410, 76002, 76098)) return true;
   if(inB(110875, 110965, 75800, 76000) || inB(110717, 110803, 75805, 75995) || inB(DA.van.x - 115, DA.van.x + 115, DA.van.y - 48, DA.van.y + 48)) return true;
-  for(const [cx, cy, R] of [[111830, 75520, 50], [111830, 75860, 42], [110620, 76300, 12], [111100, 75700, 12], [111700, 76060, 12], [110710, 76210, 6], [110890, 76210, 6]]) if(Math.hypot(x - cx, y - cy) < R + r) return true;
+  for(const [cx, cy, R] of [[DA.van.x + 58, DA.van.y + 64, 12], [DA.van.x - 22, DA.van.y + 56, 16], [111830, 75520, 50], [111830, 75860, 42], [110620, 76300, 12], [111100, 75700, 12], [111700, 76060, 12], [110710, 76210, 6], [110890, 76210, 6]]) if(Math.hypot(x - cx, y - cy) < R + r) return true;
   return false; }
 function daStep(scene, dt, now){
   const S = DAS.st, h = dt/1000; if(S.stage === 'in' && now - S.t1 > 900) S.stage = 'run';
-  if(S.stage === 'fin'){ S.van = Math.min(1, (now - S.t1)/3200); if(now - S.t1 > 4600 && !S.card){ S.card = true; daOut(scene, true); } return; }
+  if(S.stage === 'fin'){ S.van = Math.max(0, Math.min(1, (now - S.t1 - DA_CREW.pack)/3200)); if(now - S.t1 > DA_CREW.pack + 4600 && !S.card){ S.card = true; daOut(scene, true); } return; }
   if(S.stage === 'lost') return;
   if(S.stage === 'run') S.t += dt;
   if(S.fadeTo && now - S.fadeT > DA.fade){ const k = S.fadeTo; S.fadeTo = null; S.fadeT = now; S.mode = k; if(k === 'roll'){ Object.assign(S.me, { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0 }); kgpShow(true); } else kgpShow(false); daHud(true); }
   /* the raids come out of the van on time */
   while(S.wave < DA_WAVES.length && S.t/1000 >= DA_WAVES[S.wave][0]){ const [, k, id] = DA_WAVES[S.wave++]; let T = daT(id); if(S.down[id]){ const alt = DA_T.filter(q => !S.down[q.id] && q.air === (k === 'drone')); if(!alt.length) continue; T = alt[S.wave % alt.length]; }
-    const V = DA.van; S.bots.push({ k, T: T.id, x: V.x - 120, y: V.y, z: k === 'drone' ? 60 : 0, yaw: Math.PI, path: k === 'drone' ? null : DA_WAY[T.id].slice(), st: 'go', ph: 0, t1: now, n: S.wave }); if(typeof sfxThump === "function") sfxThump(0.06); }
+    const V = DA.van; const B = { k, T: T.id, x: V.x - 120, y: V.y, z: k === 'drone' ? 60 : 0, yaw: Math.PI, path: k === 'drone' ? null : DA_WAY[T.id].slice(), st: 'go', ph: 0, t1: now, n: S.wave }; daOutWay(B, T); S.bots.push(B); if(typeof sfxThump === "function") sfxThump(0.06); }
   /* him, out in the yard */
   const me = S.me; if(S.mode === 'roll' && !S.fadeTo){ const st = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0), want = (kgpHas('gas') || KGP.u) && !kgpHas('brake') ? DA.me.v : kgpHas('brake') ? DA.me.back : 0;   // (the standard 3D pad: the d-pad across steers, up drives, down backs up; Gas held, Brake, Hop, Look back)
     me.v += Math.max(-0.0012*dt, Math.min(0.0012*dt, want - me.v)); me.yaw += st*DA.me.turn*h*Math.min(1, 0.35 + Math.abs(me.v)/0.2)*(me.v < -0.02 ? -1 : 1);
@@ -308747,9 +308859,11 @@ function daStep(scene, dt, now){
     if(me.z > 0 || me.vz > 0){ me.z += me.vz*dt; me.vz -= DA.me.g*dt; if(me.z <= 0){ me.z = 0; me.vz = 0; } } }
   /* the bots: on their way, at the part (hacking), knocked over, scared off, leaving */
   const hacking = {}; for(const B of S.bots){ const T = daT(B.T), sp = DA.v[B.k]*dt; B.ph += dt;
-    if(B.st === 'go'){ if(B.k === 'drone'){ const dx = T.x - B.x, dy = T.y - B.y, dz = T.z - B.z, d = Math.hypot(dx, dy, dz); if(d < 8){ B.st = 'hack'; B.t1 = now; } else { const k = Math.min(1, sp/d); B.x += dx*k; B.y += dy*k; B.z += dz*k; B.yaw = Math.atan2(dy, dx); } }
+    if(B.st === 'go' && B.out){ if(daWayStep(B, B.out, sp*B.f)) B.out = null; }   // (out of the van and round it: daOutWay)
+    else if(B.st === 'go'){ if(B.k === 'drone'){ const dx = T.x - B.x, dy = T.y - B.y, dz = T.z - B.z, d = Math.hypot(dx, dy, dz); if(d < 8){ B.st = 'hack'; B.t1 = now; } else { const k = Math.min(1, sp/d); B.x += dx*k; B.y += dy*k; B.z += dz*k; B.yaw = Math.atan2(dy, dx); } }
       else { const p = B.path[0], dx = p[0] - B.x, dy = p[1] - B.y, d = Math.hypot(dx, dy); if(d < 6){ B.path.shift(); if(!B.path.length){ B.st = 'hack'; B.t1 = now; B.yaw = Math.atan2(T.at[1] - B.y, T.at[0] - B.x); } } else { const k = Math.min(1, sp/d); B.x += dx*k; B.y += dy*k; B.yaw = Math.atan2(dy, dx); } } }
     else if(B.st === 'hack'){ if(S.down[B.T]){ B.st = 'leave'; continue; } hacking[B.T] = true; if(B.k === 'drone') B.yaw += 0.0006*dt; }
+    else if(B.st === 'leave' && B.k !== 'drone'){ if(!B.home) B.home = B.out ? [[DA.van.x + DA_OUT.in[0], DA.van.y, 0]] : DA_OUT.home.map(p => [DA.van.x + p[0], DA.van.y + p[1], p[2]]); if(daWayStep(B, B.home, sp*1.2)) B.gone = true; }   // (home round the van and up its ramp)
     else if(B.st === 'leave' || B.st === 'scared'){ const V = DA.van, tx = V.x - 120, ty = V.y, dx = tx - B.x, dy = ty - B.y, d = Math.hypot(dx, dy); if(B.k === 'drone'){ B.z += ((B.st === 'scared' ? 420 : 160) - B.z)*Math.min(1, dt/600); } if(d < 10){ B.gone = true; continue; } const k = Math.min(1, sp*(B.st === 'scared' ? 2.2 : 1.2)/d); B.x += dx*k; B.y += dy*k; B.yaw = Math.atan2(dy, dx); if(B.k !== 'drone' && B.path){ } }
     else if(B.st === 'down'){ if(now - B.t1 > 1800) B.gone = true; }
     /* caught: rolled into on the ground, or zapped from a hop under a low drone */
@@ -308799,9 +308913,9 @@ function daHudTick(now){ const S = DAS.st, e = document.getElementById('daHud');
 function daDraw(scene, dt, now){
   const gl = KGV.gl, cv = KGV.cv, S = DAS.st, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr); if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
   gl.viewport(0, 0, W, H); gl.useProgram(DAS.pr); const U = DAS.u, asp = W/H, tall = asp < 1, me = S.me, sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, watch = S.mode === 'watch' && S.stage !== 'fin';
-  /* the eye: a camera of the yard's, sweeping; or behind him; at six, up over the way in to see the van go */
+  /* the eye: a camera of the yard's, sweeping; or behind him; at six, by the way in, on the van's side door as they pack up, then after it as it goes */
   let E, Lk, fov;
-  if(S.stage === 'fin'){ E = [110900, 75900, 420]; Lk = [110500, 76500, 40]; fov = 62; }
+  if(S.stage === 'fin'){ const Q = daHVanAt(fgE(S.van)), k = fgE(S.van*1.4); E = [110745, 76895, 175]; Lk = [110600 + (Q.x - 110600)*k, 76500 + (Q.y - 76500)*k, 58]; fov = 48 + 14*k; }
   else if(watch){ const C = DA_CAMS[S.cam], a = Math.sin(now/4200 + S.cam)*C.sw, dx = C.L[0] - C.E[0], dy = C.L[1] - C.E[1]; E = C.E.slice(); Lk = [C.E[0] + dx*Math.cos(a) - dy*Math.sin(a), C.E[1] + dx*Math.sin(a) + dy*Math.cos(a), C.L[2]]; fov = 74; }
   else { const lb = kgpHas('look') ? -1 : 1, c = Math.cos(me.yaw)*lb, s = Math.sin(me.yaw)*lb, inH = (x, y) => DA_TALL.some(([x0, x1, y0, y1]) => x > x0 - 24 && x < x1 + 24 && y > y0 - 24 && y < y1 + 24); let bk = tall ? 380 : 330; for(let q = 20; q <= bk; q += 20) if(inH(me.x - c*q, me.y - s*q)){ bk = Math.max(120, q - 30); break; }   // (pulled in short of what stands tall behind him: DA_TALL)
     E = [me.x - c*bk, me.y - s*bk, 220 + me.z*0.4]; Lk = [me.x + c*260, me.y + s*260, 20 + me.z*0.4]; fov = 60; }
@@ -308810,38 +308924,39 @@ function daDraw(scene, dt, now){
   const dawn = S.stage === 'fin' ? fgE((now - S.t1)/2600) : fgE((S.t - DA.shift*0.9)/(DA.shift*0.1)), sky = [0.04 + 0.3*dawn, 0.05 + 0.24*dawn, 0.1 + 0.26*dawn];
   gl.clearColor(...sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
   const lit = now - S.lights < DA.lights.on ? 1 - (now - S.lights)/DA.lights.on : 0, C0 = DA_CAMS[S.cam]; gl.uniform3f(U.A, 0.2 + 0.5*dawn + 0.5*lit*(watch ? 1 : 0), 0.22 + 0.46*dawn + 0.5*lit*(watch ? 1 : 0), 0.34 + 0.34*dawn + 0.46*lit*(watch ? 1 : 0)); gl.uniform2f(U.Q, watch ? 1 : 0, (now*0.37) % 97);
-  const Ls = [[110656, 76300, 560, 0.9], [111136, 75700, 600, 0.9], [111664, 76060, 560, 0.9], [DA.door.x, DA.door.y + 40, 230, 0.8], [111450, 75880, 260, 0.5], [DA.mast.x, DA.mast.y + 200, 300, 0.35], [S.mode === 'roll' ? me.x : DA.van.x, S.mode === 'roll' ? me.y : DA.van.y + 60, S.mode === 'roll' ? 200 : 160, S.mode === 'roll' ? 0.55 : 0.5], [watch && lit ? C0.L[0] : 0, watch && lit ? C0.L[1] : 0, 1100, watch ? lit*1.4 : 0]];
+  const Ls = [[110656, 76300, 560, 0.9], [111136, 75700, 600, 0.9], [111664, 76060, 560, 0.9], [DA.door.x, DA.door.y + 40, 230, 0.8], [111450, 75880, 260, 0.5], [DA.mast.x, DA.mast.y + 200, 300, 0.35], S.mode === 'roll' && S.stage !== 'fin' ? [me.x, me.y, 200, 0.55] : [DA.van.x, DA.van.y + 60, 160, S.stage === 'fin' ? 0.2 : 0.5], [watch && lit ? C0.L[0] : 0, watch && lit ? C0.L[1] : 0, 1100, watch ? lit*1.4 : 0]];
   gl.uniform4fv(U.L, Ls.flatMap(q => [q[0] - E[0], q[1] - E[1], q[2], q[3]]));
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mat = (x, y, z, yaw, sc) => { const c = Math.cos(yaw || 0), q = Math.sin(yaw || 0), s = sc || 1; return [c*s, q*s, 0, 0, -q*s, c*s, 0, 0, 0, 0, s, 0, x, y, z, 1]; };
   const put = (b, m, G, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); gl.uniform1f(U.G, G || 0); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
-  const Y = daSite(); gl.disable(gl.BLEND); put(Y.b); put(Y.glow, null, 1); put(kgvStars(), mat(E[0], E[1], 0), 1, [1, 1, 1, 1 - dawn]);
+  /* the hackers' van and them in it, parked, or at six backing out onto the street and away north: laid first, so the ground behind it is not painted for nothing; none of it while the eye is turned away */
+  const Q = daHVanAt(S.stage === 'fin' ? fgE(S.van) : 0), hm = mat(Q.x, Q.y, 0, Q.yaw), hx = Q.x - E[0], hy = Q.y - E[1], hd = hx*f[0] + hy*f[1] + (70 - E[2])*f[2]; gl.disable(gl.BLEND);
+  const hv = hd > -240 && Math.abs(hx*r[0] + hy*r[1]) < Math.max(0, hd)/kx + 260 ? daHVDraw(put, hm, now, S.stage === 'fin' ? now - S.t1 : -1, S.mode === 'roll' ? me : null) : null;
+  const Y = daSite(); put(Y.b); put(Y.glow, null, 1); put(kgvStars(), mat(E[0], E[1], 0), 1, [1, 1, 1, 1 - dawn]);
   /* the mast's lamps: the top one flashing, the pairs burning */
   const lamp = daSpark(), m = DA.mast; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if(now % 2400 < 900) put(lamp, mat(m.x, m.y, m.H + 92, 0, 7), 1, [1, 0.24, 0.16, 1]); for(const z of [EPM.z[0] + 9, EPM.z[1] + 9]) for(const d of [-30, 30]) put(lamp, mat(m.x + d, m.y - d, z, 0, 4.5), 1, [1, 0.24, 0.16, 1]);
-  /* the van pulling out at six */
-  const vo = S.stage === 'fin' ? fgE(S.van) : 0;
   /* the parts: a red ring filling round one being hacked; one down smokes and sparks */
   gl.depthMask(false); for(const T of DA_T){ const p = S.prog[T.id], dn = S.down[T.id]; if(dn){ for(let i = 0; i < 6; i++){ const a = (now - dn)/700 + i*1.05, t = ((now - dn)/1400 + i/6) % 1; put(lamp, mat(T.at[0] + Math.cos(a)*10, T.at[1] + Math.sin(a)*10, T.at[2] + t*90, 0, 5 + t*16), 0, [0.2, 0.2, 0.22, 0.5*(1 - t)]); } if((now/90 | 0) % 5 === 0) put(lamp, mat(T.at[0], T.at[1], T.at[2], 0, 4), 1, [1, 0.9, 0.5, 1]); continue; }
     if(p > 0.001){ const R = T.air ? 70 : 50; put(daRing(32), mat(T.at[0], T.at[1], T.air ? T.at[2] + 4 : 3, 0, R), 1, [0.3, 0.05, 0.05, 0.5]); put(daRing(Math.max(1, Math.round(p*32))), mat(T.at[0], T.at[1], T.air ? T.at[2] + 5 : 4, 0, R), 1, [1, 0.2, 0.15, 0.95]); } }
   /* the floodlight's pool on the camera's patch while it burns */
   if(watch && lit > 0) put(daDisc(), mat(C0.L[0], C0.L[1], 2, 0, 900), 1, [1, 1, 0.9, 0.18*lit]);
   /* shadows under the bots and him */
-  for(const B of S.bots) put(daDisc(), mat(B.x, B.y, 1.4, 0, B.k === 'drone' ? 26 : B.k === 'hum' ? 22 : 34), 0, [0, 0, 0, B.k === 'drone' ? Math.max(0.06, 0.3 - B.z/900) : 0.3]);
+  for(const B of S.bots) if(!daRampZ(B)) put(daDisc(), mat(B.x, B.y, 1.4, 0, B.k === 'drone' ? 26 : B.k === 'hum' ? 22 : 34), 0, [0, 0, 0, B.k === 'drone' ? Math.max(0.06, 0.3 - B.z/900) : 0.3]);
   if(S.mode === 'roll' && S.stage === 'run') put(daDisc(), mat(me.x, me.y, 1.4, 0, 40*sz*Math.max(0.6, 1 - me.z/300)), 0, [0, 0, 0, 0.3]);
   gl.depthMask(true); gl.disable(gl.BLEND);
   /* THE BOTS */
   for(const B of S.bots){ const fl = B.st === 'down' ? Math.min(1, (now - B.t1)/350) : 0, hk = B.st === 'hack';
-    if(B.k === 'bot'){ const mm = mat(B.x, B.y, 0, B.yaw); if(fl){ const a = fl*1.45, c = Math.cos(a), s = Math.sin(a); const rz = [mm[0]*c - 0*s, mm[1]*c, s, 0]; mm[8] = -mm[0]*s; mm[9] = -mm[1]*s; mm[10] = c; mm[0] = rz[0]; mm[1] = rz[1]; mm[2] = rz[2]; }
+    if(B.k === 'bot'){ const mm = mat(B.x, B.y, daRampZ(B), B.yaw); if(fl){ const a = fl*1.45, c = Math.cos(a), s = Math.sin(a); const rz = [mm[0]*c - 0*s, mm[1]*c, s, 0]; mm[8] = -mm[0]*s; mm[9] = -mm[1]*s; mm[10] = c; mm[0] = rz[0]; mm[1] = rz[1]; mm[2] = rz[2]; }
       if(hk) mm[14] += Math.abs(Math.sin(now/60))*1.2; put(daBot(), mm); put(daBotGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : (hk && Math.sin(now/70) > 0 ? [1, 1, 1, 1] : [0.8, 0.9, 0.8, 1])); }
-    else if(B.k === 'hum'){ const w = B.st === 'go' || B.st === 'leave' ? Math.sin(B.ph/140) : 0, mm = mat(B.x, B.y, 0, B.yaw); if(fl){ const a = fl*1.5, c = Math.cos(a), s = Math.sin(a), X = [mm[0], mm[1], 0]; mm[0] = X[0]*c; mm[1] = X[1]*c; mm[2] = -s; mm[8] = X[0]*s; mm[9] = X[1]*s; mm[10] = c; }
+    else if(B.k === 'hum'){ const w = B.st === 'go' || B.st === 'leave' ? Math.sin(B.ph/140) : 0, mm = mat(B.x, B.y, daRampZ(B), B.yaw); if(fl){ const a = fl*1.5, c = Math.cos(a), s = Math.sin(a), X = [mm[0], mm[1], 0]; mm[0] = X[0]*c; mm[1] = X[1]*c; mm[2] = -s; mm[8] = X[0]*s; mm[9] = X[1]*s; mm[10] = c; }
       const part = (msh, du, dv, dz, pitch, G, t) => { const c = Math.cos(pitch), s = Math.sin(pitch), L = [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, du, dv, dz, 1], o = []; for(let j = 0; j < 4; j++) for(let i = 0; i < 4; i++) o.push(mm[i]*L[j*4] + mm[4 + i]*L[j*4 + 1] + mm[8 + i]*L[j*4 + 2] + mm[12 + i]*L[j*4 + 3]); put(msh, o, G, t); };
       put(daHumBody(), mm); put(daHumGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : null); for(const sd of [-1, 1]){ part(daHumLimb(true), 0, sd*7, 60, sd*w*0.5); part(daHumLimb(false), 0, sd*19, 96, hk ? -1.3 + 0.2*Math.sin(now/80 + sd) : -sd*w*0.45); } }
-    else { const bob = B.st === 'down' ? 0 : Math.sin(B.ph/260)*4, z = B.st === 'down' ? Math.max(0, B.z*(1 - fl)) : B.z + bob, mm = mat(B.x, B.y, z + 12, B.yaw, 1.4); put(daDrone(), mm); put(daDroneGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : null);
-      gl.enable(gl.BLEND); gl.depthMask(false); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rm = mat(0, 0, 0, fl ? 0 : now/18 + i); const c = Math.cos(B.yaw), s = Math.sin(B.yaw), x = Math.cos(a)*34*1.4, y = Math.sin(a)*34*1.4; for(const j of [0, 1, 4, 5, 10]) rm[j] *= 1.4; rm[12] = B.x + c*x - s*y; rm[13] = B.y + s*x + c*y; rm[14] = z + 12 + 11*1.4; put(daRotor(), rm); }
+    else { const bob = B.st === 'down' ? 0 : Math.sin(B.ph/260)*4, z = B.st === 'down' ? Math.max(0, B.z*(1 - fl)) : B.z + bob, dk = B.st === 'go' && B.out ? 0.7 + 0.7*fgE((B.ph - 250)/900) : 1.4, mm = mat(B.x, B.y, z + 12, B.yaw, dk); put(daDrone(), mm); put(daDroneGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : null);
+      gl.enable(gl.BLEND); gl.depthMask(false); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rm = mat(0, 0, 0, fl ? 0 : now/18 + i); const c = Math.cos(B.yaw), s = Math.sin(B.yaw), x = Math.cos(a)*34*dk, y = Math.sin(a)*34*dk; for(const j of [0, 1, 4, 5, 10]) rm[j] *= dk; rm[12] = B.x + c*x - s*y; rm[13] = B.y + s*x + c*y; rm[14] = z + 12 + 11*dk; put(daRotor(), rm); }
       if(hk){ const T = daT(B.T); for(let i = 0; i < 5; i++){ const t = i/5; put(lamp, mat(B.x + (T.at[0] - B.x)*t, B.y + (T.at[1] - B.y)*t, z + 4 + (T.at[2] - z - 4)*t, 0, 1.4), 1, [0.3, 1, 0.5, 0.9]); } }
       gl.depthMask(true); gl.disable(gl.BLEND); }
     if(B.sparks && now - B.sparks < 500){ gl.enable(gl.BLEND); gl.depthMask(false); const t = (now - B.sparks)/500; for(let i = 0; i < 10; i++){ const a = i*0.63, rr2 = 8 + 60*t; put(lamp, mat(B.x + Math.cos(a)*rr2, B.y + Math.sin(a)*rr2, (B.k === 'drone' ? B.z : 30) + 40*t*(1 - t)*4*(i % 3)/2, 0, 3*(1 - t) + 1), 1, [0.6, 0.9, 1, 1 - t]); } gl.depthMask(true); gl.disable(gl.BLEND); } }
-  /* the hackers' van: parked, or at six backing out onto the street and away north */
-  { const Q = daHVanAt(vo), hv = daHVan(), mm = mat(Q.x, Q.y, 0, Q.yaw); put(hv.b, mm); put(hv.glow, mm, 1); }
+  /* the glass of the hackers' van, over what is behind it */
+  if(hv){ gl.enable(gl.BLEND); gl.depthMask(false); put(hv.see, hm); gl.depthMask(true); gl.disable(gl.BLEND); }
   /* THE SECURITY DRONES: on their docks (a pad on the roof), out on a job, the zap's blue arc */
   for(const D of S.sec){ const mm = mat(D.x, D.y, D.z + 12, D.yaw, 1.4), lb = (now/180 | 0) % 2; put(daSecMesh(), mm); put(daSecGlow(), mm, 1, D.st === 'charge' ? [0.35, 0.35, 0.4, 1] : lb ? [1, 0.6, 0.6, 1] : [0.6, 0.7, 1, 1]); put(daDisc(), mat(D.d[0], D.d[1], D.d[2] - 4, 0, 34), 0, [0.32, 0.36, 0.4, 1]);
     gl.enable(gl.BLEND); gl.depthMask(false); const c = Math.cos(D.yaw), s2 = Math.sin(D.yaw); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rm = mat(0, 0, 0, D.st === 'home' || D.st === 'charge' ? i : now/18 + i), x = Math.cos(a)*34*1.4, y = Math.sin(a)*34*1.4; for(const j of [0, 1, 4, 5, 10]) rm[j] *= 1.4; rm[12] = D.x + c*x - s2*y; rm[13] = D.y + s2*x + c*y; rm[14] = D.z + 12 + 11*1.4; put(daRotor(), rm); }
@@ -308852,7 +308967,7 @@ function daDraw(scene, dt, now){
     kgvBuild(scene, { x: me.x, y: me.y, z: me.z + 1, yaw: me.yaw, s: sz, key: 'mast', me: true, gr: 0, live: { loadout: SKIN, roll: 0, pitch: 0, steer: ((kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0))*0.4, wheelPhase: me.wp, moving: Math.abs(me.v) > 0.02, lidAng: 0 } }, E, V, innerWidth, innerHeight, k, now, I); gl.depthRange(0, 1); gl.useProgram(DAS.pr); }
   /* the fence's mesh, seen through, last */
   gl.enable(gl.BLEND); gl.depthMask(false); put(Y.see); gl.depthMask(true); gl.disable(gl.BLEND);
-  const fd = S.fadeTo ? fgE((now - S.fadeT)/DA.fade) : 1 - fgE((now - S.fadeT)/DA.fade), io = S.stage === 'in' ? fgE((now - S.t1)/700) : 1, oo = S.stage === 'fin' ? 1 - fgE((now - S.t1 - 3800)/700) : S.stage === 'lost' ? 1 - 0.5*fgE((now - S.t1)/800) : 1, b = Math.max(0, Math.min(1, (1 - fd)*io*oo)); cv.style.filter = b < 0.99 ? `brightness(${b.toFixed(3)})` : ''; }
+  const fd = S.fadeTo ? fgE((now - S.fadeT)/DA.fade) : 1 - fgE((now - S.fadeT)/DA.fade), io = S.stage === 'in' ? fgE((now - S.t1)/700) : 1, oo = S.stage === 'fin' ? 1 - fgE((now - S.t1 - DA_CREW.pack - 3800)/700) : S.stage === 'lost' ? 1 - 0.5*fgE((now - S.t1)/800) : 1, b = Math.max(0, Math.min(1, (1 - fd)*io*oo)); cv.style.filter = b < 0.99 ? `brightness(${b.toFixed(3)})` : ''; }
 function daFailCard(scene){
   const card = document.createElement('div'); card.id = 'mnCard'; failSay(card, 'dead-air'); card.style.cssText = "position:fixed;inset:0;z-index:70";
   card.innerHTML = '<div style="position:absolute;left:50%;transform:translateX(-50%);width:min(480px,86vw);display:flex;flex-direction:column;align-items:center"><button id="mnAgain" class="slRetryBtn" style="position:static;transform:none">Try again</button></div>';

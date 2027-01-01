@@ -549,9 +549,9 @@
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [],
-"status": "pending",
+"status": "blocked",
 "orig_group": "Edge lands",
-"note": ""
+"note": "Waiting on Sir: no Sugar Hill block is free (2027-01-01; the houses session fills the last ones). Options: plb46510,9062 if the school takes plb38634,10098 (3 homes go), or plb45388,13434 (one home goes)."
 },
 {
 "id": "map-pier-plaza",
@@ -1194,9 +1194,10 @@
 "title": "The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built",
 "spec": "Sir, 2026-12-15: \"lets make a simila chief but a diffent color maybe yellow for that mission\"; \"add the yellow chief to the queue too\".",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Season 2 -- Unlock: Season 2",
-"orig_group": "Unlock: Season 2"
+"orig_group": "Unlock: Season 2",
+"note": "2027-01-01: HB_CHIEF, in the library, not placed. Ask Sir: his band is gold on yellow, faint -- red instead?"
 },
 {
 "id": "hb1",
@@ -6656,14 +6657,16 @@
 "title": "Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)",
 "group": "Flats consistency audit",
 "deps": [],
-"status": "pending"
+"status": "built",
+"note": "2027-01-01: both shops already had a vol; measured, he stops at Brew & Bolt's wall. Nothing to change."
 },
 {
 "id": "flats-13-panels",
 "title": "Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in",
 "group": "Flats consistency audit",
 "deps": [],
-"status": "pending"
+"status": "built",
+"note": "2027-01-01: all five have a real kit door on the way people use; the painted panels are rear or inside doors nobody was seen to use. Nothing to change."
 },
 {
 "id": "people-arms-sweep",
@@ -7085,8 +7088,8 @@
 "spec": "found 2026-12-31 recording the pickup fix",
 "group": "Brew & Bolt: Minding the Shop",
 "deps": [],
-"status": "pending",
-"note": "OPEN: needs a check in the real game (may be the headless clip only)"
+"status": "blocked",
+"note": "2027-01-01: tried three ways (real time and stepped clock), the room always drew. Not reproduced; reopen if it is seen in the game."
 },
 {
 "id": "nw-kickstand-works",
@@ -7474,8 +7477,8 @@
 "spec": "Sir, 2027-01-01: \"where they would be naturally\" (homes table)",
 "group": "Critters in the world",
 "deps": [],
-"status": "pending",
-"note": "Both sites are in the world now (solar farm 118290,36400; self-storage 110980,82080): add their WILD_TOWN homes."
+"status": "built",
+"note": "2027-01-01: eight jackrabbit homes by day and five owls at night on the solar farm; raccoons, rats and skunks at night at the self-storage."
 },
 {
 "id": "josie-ring-animals",
@@ -7759,8 +7762,8 @@
 "deps": [
 "dead-air"
 ],
-"status": "pending",
-"note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
+"status": "built",
+"note": "2027-01-01: the three hackers in the 3D yard at the van's open door; at six they pack up, get in and drive it off. The van's view costs about a tenth more to draw (measured in software): look at it on the iPad."
 },
 {
 "id": "streets-ring-cars",
