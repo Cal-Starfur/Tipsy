@@ -13,7 +13,7 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 | Sugar Hill | WHITEOUT (built) | Medium, 1:23 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
 | Old Town | THE OLD FLUME | Medium, about 1:30 | Cruz Hadley | a dented flume lantern | `bike-run-oldtown` |
 | Palm Gardens | MONSOON | Hard, about 1:50 | Nalani Brooks | a wind-torn red umbrella | `bike-run-palm` |
-| The Bluffs | KNIFE EDGE | Hardest, about 1:10 | Ottoline Crane | a snapped bike chain on a hook | `bike-run-bluffs` |
+| The Bluffs | KNIFE EDGE (built) | Hardest, about 1:10 | Ottoline Crane | a snapped bike chain on a hook | `bike-run-bluffs` |
 
 ## SALTLINE (The Flats)
 

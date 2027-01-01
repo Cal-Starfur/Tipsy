@@ -297,6 +297,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   whiteout: {bestMax: 1, completeAt: 1},
   'old-flume': {bestMax: 1, completeAt: 1},
   saltline: {bestMax: 1, completeAt: 1},
+  'knife-edge': {bestMax: 1, completeAt: 1},
   'dead-air': {bestMax: 1, completeAt: 1},
   'dorm-drill': {bestMax: 1, completeAt: 1},
   'vet-school': {bestMax: 1, completeAt: 1},
