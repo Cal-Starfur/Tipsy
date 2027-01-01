@@ -1521,7 +1521,7 @@
 "status": "built",
 "orig_group": "City map: planned landmarks (by season)",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=88900,4650&view=3&free=1",
-"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): nine blocks, DT_SITES in the DOWNTOWN section. Left out: block plb93138,3520, where the Scooter Row Charging 2 depot stands; and the mid-rise planned on plb78296,21686 in Old Town (free). Quarterdeck rebuilt 2027-01-01 (Sir: \"The base here should take all the available space and we can probably get twin towers on it\"): twin round towers and a bridge on a base that fills its block."
+"note": "Built ahead of its season, outside only (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): nine blocks, DT_SITES in the DOWNTOWN section. Left out: block plb93138,3520, where the Scooter Row Charging 2 depot stands; and the mid-rise planned on plb78296,21686 in Old Town (free). Quarterdeck rebuilt 2027-01-01 (Sir: \"The base here should take all the available space and we can probably get twin towers on it\"): twin round towers and a bridge on a base that fills its block; then the Signal Flag cafe's patio and a flower bed on its corner (Sir: \"Room for a little patio or some landscape\")."
 },
 {
 "id": "ul-s5",
