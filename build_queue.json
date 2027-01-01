@@ -7388,6 +7388,15 @@
 "mt-mine-side"
 ],
 "status": "done"
+},
+{
+"id": "town-birds-critter-style",
+"title": "The town's pigeons and gulls built like the gangs' critters: the feeds' drawers (SEC_CAST_DRAW pigeon, gull) drawn into the world through secVec/secWorld -- rounded parts in three fills, side on the way each heads; the pigeons' three plumages, peck, flight and the roof birds' cached body / live head kept",
+"spec": "Sir, 2027-01-01: \"Let's make the towns pigeons and gulls built like these\"",
+"group": "Built, awaiting your test -- the town's birds",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=8758,2150&view=2&hour=12"
 }
 ],
 "meta": {

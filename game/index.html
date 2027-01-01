@@ -221477,7 +221477,7 @@ function secBlob(x, pts, col){
   const n = pts.length, m = (a, b) => [(a[0] + b[0])/2, (a[1] + b[1])/2], p0 = m(pts[n - 1], pts[0]);
   x.fillStyle = col; x.beginPath(); x.moveTo(p0[0], p0[1]);
   for(let i = 0; i < n; i++){ const p = pts[i], q = m(p, pts[(i + 1) % n]); x.quadraticCurveTo(p[0], p[1], q[0], q[1]); }
-  x.closePath(); x.fill();
+  x.closePath(); x.fill(); if(x._vec){ x.vol(pts, col); return; }
   if(SEC_SHADE.on){ let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for(const p of pts){ if(p[0] < x0) x0 = p[0]; if(p[0] > x1) x1 = p[0]; if(p[1] < y0) y0 = p[1]; if(p[1] > y1) y1 = p[1]; }
     const w = x1 - x0, h = y1 - y0;
     if(Math.min(w, h) > SEC_SHADE.min){ x.save(); x.clip();
@@ -221531,20 +221531,25 @@ Object.assign(SEC_CAST_DRAW, {
     secEll(x, ...T(0.15, hy + 0.08), s*0.035, s*0.035, P[4]); secEll(x, ...T(0.32, hy - 0.02), s*0.012, s*0.01, P[4]);   // the round ear, the pink nose
     x.globalAlpha = 0.6; x.strokeStyle = P[2]; x.lineWidth = Math.max(1, s*0.005); x.beginPath(); for(const d of [-0.02, 0.01]){ x.moveTo(...T(0.3, hy - 0.02)); x.lineTo(...T(0.42, hy - 0.02 + d*2)); } x.stroke(); x.globalAlpha = 1;
     secEye1(x, ...T(0.22, hy + 0.02), s*0.012, o, '#2a1a1a'); },
-  pigeon(x, cx, cy, s, o){ const P = secPal(o, ['#8d939e', '#565b66', '#3f8f7a', '#1a1c21', '#d97b24', '#6c727d', '#b4bac4'])   /* (the town's pigeon: PIG, PIG_VARIANTS' mid -- body, head, the green fleck, eye, legs, wing, breast) */, f = o.f || 1, T = secT(cx, cy, s, f);
+  pigeon(x, cx, cy, s, o){ const P = o.pal || secPal(o, ['#8d939e', '#565b66', '#3f8f7a', '#1a1c21', '#d97b24', '#6c727d', '#b4bac4'])   /* (the town's pigeon: PIG, PIG_VARIANTS' mid -- body, head, the green fleck, eye, legs, wing, breast) */, f = o.f || 1, T = secT(cx, cy, s, f);
     if(o.pose === 'run'){ const ph = o.ph || 0, fl = Math.sin(ph*2), y = 0.45;
       secBlob(x, [T(-0.1, y + 0.02), T(0.0, y + 0.03 + fl*0.3), T(0.12, y + 0.02 + fl*0.34), T(0.06, y)], P[5]);
       secBlob(x, [T(-0.24, y), T(-0.14, y + 0.05), T(0.1, y + 0.05), T(0.18, y + 0.02), T(0.12, y - 0.04), T(-0.2, y - 0.02)], P[0]); secBlob(x, [T(-0.3, y), T(-0.22, y + 0.03), T(-0.22, y - 0.02)], P[3]);
       secEll(x, ...T(0.18, y + 0.04), s*0.05, s*0.045, P[1]); secBlob(x, [T(0.22, y + 0.045), T(0.27, y + 0.035), T(0.22, y + 0.025)], '#e8912c'); secEye1(x, ...T(0.19, y + 0.06), s*0.01, o, '#e8742a');
       secBlob(x, [T(-0.08, y + 0.02), T(0.0, y + 0.02 - fl*0.3), T(0.12, y + 0.01 - fl*0.34), T(0.06, y + 0.01)], P[5]); return; }
-    const bob = Math.sin((o.t || 0)*6)*0.02;
+    /* (o.peck 0..1: the head down and forward to the ground; o.part 'body' all but the neck and head, 'head' them alone -- the town's roof birds,
+       their bodies cached and the peck live) */
+    const bob = o.vec ? 0 : Math.sin((o.t || 0)*6)*0.02, pk = o.peck || 0, pu = pk*0.09, pv = -pk*0.2;
+    if(o.part !== 'head'){
     for(const u of [-0.02, 0.04]){ x.strokeStyle = P[4]; x.lineWidth = Math.max(1, s*0.018); x.beginPath(); x.moveTo(...T(u, 0.1)); x.lineTo(...T(u, 0.0)); x.lineTo(...T(u + 0.04, 0.0)); x.stroke(); }
     secBlob(x, [T(-0.22, 0.18), T(-0.12, 0.28), T(0.1, 0.28), T(0.16, 0.18), T(0.08, 0.08), T(-0.12, 0.1)], P[0]);   // the plump body
     secBlob(x, [T(-0.26, 0.2), T(-0.08, 0.26), T(0.06, 0.2), T(-0.12, 0.15)], P[5]); for(const v of [0.17, 0.21]) secBlob(x, [T(-0.14, v), T(-0.02, v + 0.01), T(-0.02, v - 0.015)], P[3]);   // the wing, its two bars
     secBlob(x, [T(-0.3, 0.2), T(-0.2, 0.24), T(-0.2, 0.16)], P[3]);
-    secBlob(x, [T(0.04, 0.24), T(0.1, 0.3 + bob), T(0.18, 0.3 + bob), T(0.16, 0.2)], P[1]); secBlob(x, [T(0.07, 0.25), T(0.12, 0.29 + bob), T(0.16, 0.23)], P[2]); secBlob(x, [T(0.02, 0.12), T(0.14, 0.14), T(0.14, 0.22), T(0.04, 0.2)], P[6]);   // the neck, its one green fleck; the pale breast
-    secEll(x, ...T(0.15, 0.34 + bob), s*0.045, s*0.042, P[1]); secBlob(x, [T(0.19, 0.345 + bob), T(0.25, 0.33 + bob), T(0.19, 0.32 + bob)], '#e8912c'); secEll(x, ...T(0.19, 0.345 + bob), s*0.01, s*0.007, '#f2f0ea');
-    secEye1(x, ...T(0.16, 0.355 + bob), s*0.01, o, '#e8742a'); },
+    }
+    if(o.part !== 'body'){
+    secBlob(x, [T(0.04, 0.24), T(0.1 + pu, 0.3 + bob + pv), T(0.18 + pu, 0.3 + bob + pv), T(0.16, 0.2)], P[1]); secBlob(x, [T(0.07, 0.25), T(0.12 + pu, 0.29 + bob + pv), T(0.16, 0.23)], P[2]); secBlob(x, [T(0.02, 0.12), T(0.14, 0.14), T(0.14, 0.22), T(0.04, 0.2)], P[6]);   // the neck, its one green fleck; the pale breast
+    secEll(x, ...T(0.15 + pu, 0.34 + bob + pv), s*0.045, s*0.042, P[1]); secBlob(x, [T(0.19 + pu, 0.345 + bob + pv), T(0.25 + pu, 0.33 + bob + pv), T(0.19 + pu, 0.32 + bob + pv)], '#e8912c'); secEll(x, ...T(0.19 + pu, 0.345 + bob + pv), s*0.01, s*0.007, '#f2f0ea');
+    secEye1(x, ...T(0.16 + pu, 0.355 + bob + pv), s*0.01, o, '#e8742a'); } },
   squirrel(x, cx, cy, s, o){ const P = secPal(o, ['#8a8480', '#5a5450', '#ece6dc', '#1a1614', '#a87a52', '#c8beb2']), f = o.f || 1, T = secT(cx, cy, s, f);
     if(o.pose === 'run'){ const ph = o.ph || 0, b = Math.abs(Math.sin(ph))*0.08;
       secBlob(x, [T(-0.16, 0.12 + b), T(-0.36, 0.24 + b), T(-0.5, 0.36 + b), T(-0.42, 0.22 + b), T(-0.26, 0.1 + b)], P[0]); secBlob(x, [T(-0.3, 0.2 + b), T(-0.46, 0.34 + b), T(-0.44, 0.26 + b)], P[5]);   // the tail streaming
@@ -221820,6 +221825,44 @@ function secMouth(x, cx, cy, w, h){
   x.fillStyle = '#f4efe2'; for(let k = 0; k < 7; k++){ const u = -1 + k/3, tx = cx + u*w*0.8;
     x.beginPath(); x.moveTo(tx - w*0.1, cy - h*0.9 + Math.abs(u)*h*0.3); x.lineTo(tx + w*0.1, cy - h*0.9 + Math.abs(u)*h*0.3); x.lineTo(tx, cy - h*0.2); x.fill();
     x.beginPath(); x.moveTo(tx - w*0.1, cy + h*0.9 - Math.abs(u)*h*0.3); x.lineTo(tx + w*0.1, cy + h*0.9 - Math.abs(u)*h*0.3); x.lineTo(tx, cy + h*0.25); x.fill(); }
+}
+/* THE CRITTERS IN THE TOWN (Sir, 2027-01-01: "Let's make the towns pigeons and gulls built like these"): the camera feeds' drawers (SEC_CAST_DRAW,
+   a Canvas 2D context) drawn into the world's Phaser Graphics through secVec(g) -- a stand-in context that takes their paths (moveTo, lineTo,
+   quadraticCurveTo laid in short straights, ellipse as a ring of points) and fills and strokes them in Graphics. The world has no gradients: a
+   gradient fill is let go, and a part's volume (SEC_SHADE, a gradient clipped to it on the feeds) is laid instead in three fills inside its own
+   outline (secBlob: its shade, its colour drawn in toward the light, a soft light up and to the left) -- the same rounded parts, in the town */
+function secColor(c){
+  if(typeof c !== 'string') return null;
+  if(c[0] === '#') return { c: parseInt(c.length === 4 ? c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c.slice(1, 7), 16), a: 1 };
+  const m = c.match(/rgba?\(([^)]+)\)/); if(!m) return null; const v = m[1].split(',').map(Number);
+  return { c: (Math.round(v[0]) << 16) | (Math.round(v[1]) << 8) | Math.round(v[2]), a: v.length > 3 ? v[3] : 1 };
+}
+function secVec(g){
+  const P = []; let cur = null, last = null;
+  const X = { _vec: true, fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineCap: 'round', lineJoin: 'round', globalAlpha: 1,
+    beginPath(){ P.length = 0; cur = null; }, moveTo(x, y){ cur = [[x, y]]; P.push(cur); last = [x, y]; },
+    lineTo(x, y){ if(!cur) return X.moveTo(x, y); cur.push([x, y]); last = [x, y]; },
+    quadraticCurveTo(qx, qy, x, y){ if(!cur) X.moveTo(qx, qy); const [x0, y0] = last; for(let k = 1; k <= 5; k++){ const u = k/5, a = (1 - u)*(1 - u), b = 2*u*(1 - u), c = u*u; cur.push([a*x0 + b*qx + c*x, a*y0 + b*qy + c*y]); } last = [x, y]; },
+    ellipse(cx, cy, rx, ry){ const n = Math.max(8, Math.min(20, Math.round((rx + ry)*0.9))); cur = []; P.push(cur); for(let k = 0; k < n; k++){ const t = k/n*Math.PI*2; cur.push([cx + Math.cos(t)*rx, cy + Math.sin(t)*ry]); } last = cur[0]; },
+    closePath(){}, save(){}, restore(){}, clip(){}, fillRect(){},
+    createRadialGradient(){ return { addColorStop(){} }; }, createLinearGradient(){ return { addColorStop(){} }; },
+    fill(){ const C = secColor(X.fillStyle); if(!C) return; g.fillStyle(C.c, C.a*X.globalAlpha); for(const q of P) if(q.length > 2) g.fillPoints(q.map(v => ({ x: v[0], y: v[1] })), true); },
+    stroke(){ const C = secColor(X.strokeStyle); if(!C) return; const w = X.lineWidth, al = C.a*X.globalAlpha; g.lineStyle(w, C.c, al);
+      for(const q of P){ if(q.length < 2) continue; g.strokePoints(q.map(v => ({ x: v[0], y: v[1] })), false, false);
+        if(w > 2.2 && X.lineCap === 'round'){ g.fillStyle(C.c, al); for(const v of q) g.fillCircle(v[0], v[1], w/2); } } },
+    /* (a part's volume, secBlob: inside its outline, drawn in toward the light) */
+    vol(pts, col){ const C = secColor(col); if(!C) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for(const q of P[0] || []){ if(q[0] < x0) x0 = q[0]; if(q[0] > x1) x1 = q[0]; if(q[1] < y0) y0 = q[1]; if(q[1] > y1) y1 = q[1]; }
+      const w = x1 - x0, h = y1 - y0; if(!(Math.min(w, h) > SEC_SHADE.min)) return; const ring = P[0], at = (k, fx, fy) => ring.map(v => ({ x: x0 + w*fx + (v[0] - x0 - w*fx)*k, y: y0 + h*fy + (v[1] - y0 - h*fy)*k }));
+      g.fillStyle(_pmix(C.c, 0x000000, 0.28), C.a*X.globalAlpha); g.fillPoints(ring.map(v => ({ x: v[0], y: v[1] })), true);
+      g.fillStyle(C.c, C.a*X.globalAlpha); g.fillPoints(at(0.84, 0.4, 0.3), true);
+      g.fillStyle(_pmix(C.c, 0xffffff, 0.3), 0.55*C.a*X.globalAlpha); g.fillPoints(at(0.42, 0.32, 0.22), true); } };
+  return X;
+}
+/* one critter of the feeds, in the world: stood at P (its feet's point on the screen, W's), s its size on the screen (the feeds' s, in screen px), f +1 facing
+   screen right, -1 left; o as the feeds' (pose, ph, peck, part), lit */
+function secWorld(scene, g, kind, P, s, f, o){
+  const x = secVec(g), was = [SEC_SHADE.on, SEC_SHADE.min, SEC_SHADE.big]; SEC_SHADE.on = false; SEC_SHADE.min = Math.max(2.5, s*0.06);
+  try { SEC_CAST_DRAW[kind](x, P.x, P.y, s, Object.assign({ lit: true, f, t: scene.time ? scene.time.now/1000 : 0, vec: true }, o || {})); } finally { [SEC_SHADE.on, SEC_SHADE.min, SEC_SHADE.big] = was; }
 }
 function secClaws(x, cx, cy, r, sd){ x.strokeStyle = '#f0ead8'; x.lineWidth = r*0.25; x.lineCap = 'round'; for(let k = -1; k <= 1; k++){ x.beginPath(); x.moveTo(cx + k*r*0.5, cy - r*0.6); x.lineTo(cx + k*r*0.7 + sd*r*0.1, cy - r*1.4); x.stroke(); } }
 /* THE JOLT'S FACES, close up: (cx, cy) the face's middle, S its height in px, u the jolt's age (s), o.mask; lit from below, as by
@@ -265733,91 +265776,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
                 sh.push(W(px + Math.cos(a)*7*s, py + Math.sin(a)*5*s, 0.4)); }
               this.quadOn(g, sh, PIG.shadow, shA);
             }
-            /* legs (grounded only) */
-            if(!flying){
-              g.lineStyle(1.6, PIG.leg, 1);
-              for(const ly of [-2.2, 2.2]){
-                const a1 = L(-1, ly, 2.4), a2 = L(-1, ly, 0);
-                g.lineBetween(a1.x, a1.y, a2.x, a2.y);
-              }
-            }
-            /* ---------- the HULL: a tapered volumetric loaf, mini-drawBox style ----------
-               Real faces with backface culling instead of stacked flat planes:
-               top strip (back plumage), two side flanks, the lit breast face at
-               the front, and the tail-end face. Visibility per face is the same
-               projection-exact test the game's boxes use — local normal rotated
-               by the bird's facing, summed against the iso view axis. */
-            const c2 = Math.cos(thB), s2 = Math.sin(thB);
-            const vis = (nx, ny) => (nx*c2 - ny*s2) + (nx*s2 + ny*c2) > 0;
-            /* corner frame: chest end high and narrow-ish, tail end lower/wider */
-            const FT = B*0.45, FB = B*0.5, RT = -B*0.42, RB = -B*0.55;
-            const yFT = 2.1*s, yFB = 2.9*s, yRT = 2.5*s, yRB = 3.4*s;
-            const zT = 2 + H, zTr = 2 + H*0.85, zB = 2, zBr = 2.4;
-            /* far-to-near face order: rear, far-side handled by culling, top, near side, chest */
-            if(vis(-1, 0))
-              this.quadOn(g, [L(RB,-yRB,zBr), L(RB,yRB,zBr), L(RT,yRT,zTr), L(RT,-yRT,zTr)], b.pal.wing);
-            for(const side of [-1, 1]){
-              if(!vis(0, side)) continue;
-              /* flank */
-              this.quadOn(g, [L(FB,side*yFB,zB), L(FT,side*yFT,zT), L(RT,side*yRT,zTr), L(RB,side*yRB,zBr)], b.pal.body);
-              /* folded WING: a raised panel lying on the flank — pushed outboard
-                 and inset from the body outline, so it reads as a wing resting
-                 on the body instead of a painted seam */
-              if(!flying)
-                this.quadOn(g, [L(FT*0.7, side*(yFT+0.9), zT - H*0.15),
-                           L(FT*0.2, side*(yFB+0.9), zB + H*0.45),
-                           L(RB*0.92, side*(yRB+0.7), zBr + H*0.25),
-                           L(RT*0.95, side*(yRT+0.9), zTr - H*0.1)], b.pal.wing);
-            }
-            /* top strip — the back */
-            this.quadOn(g, [L(FT,-yFT,zT), L(FT,yFT,zT), L(RT,yRT,zTr), L(RT,-yRT,zTr)], b.pal.body);
-            /* the lit breast face */
-            if(vis(1, 0))
-              this.quadOn(g, [L(FB,-yFB,zB), L(FB,yFB,zB), L(FT,yFT,zT), L(FT,-yFT,zT)], b.pal.breast);
-            /* tail: dark fan off the tail-end top edge, twitches at rest */
-            const tw = !flying && !still ? Math.sin(t*0.004 + b.peckPh)*0.6 : 0;
-            this.quadOn(g, [L(RT,-1.8*s,zTr), L(-B*1.05, (-1.2+tw)*s, zTr + 0.8),
-                       L(-B*1.05, (1.2+tw)*s, zTr + 0.8), L(RT,1.8*s,zTr)], b.pal.wing);
-            /* flight wings: two segments each with a dihedral BEND — inner panel
-               rises to a mid joint, outer panel continues to the tip at extra
-               lift, both riding the flap, so the beat reads as a folding 3D
-               wing instead of a flapping triangle */
-            if(flying){
-              const spread = 10*s + wing*7*s, lift = 3 + Math.abs(wing)*5;
-              for(const side of [-1, 1]){
-                const shF = L(FT*0.7, side*yFT, zT - 0.5), shR = L(RT*0.8, side*yRT, zTr - 0.5);
-                const midF = L(B*0.28, side*spread*0.55, zT + lift*0.55);
-                const midR = L(-B*0.42, side*spread*0.5, zTr + lift*0.5);
-                const tip  = L(-B*0.1, side*spread, zT + lift + Math.abs(wing)*2);
-                this.quadOn(g, [shF, midF, midR, shR], b.pal.wing);
-                this.quadOn(g, [midF, tip, midR], b.pal.body);   // outer panel catches light
-              }
-            }
-            }   // (the body)
-            if(part === 'body') return;
-            /* head: dark knob; peck dips it forward and down */
-            const hx = B*0.5 + 2.1*s + peck*3.5*s, hz = 2 + H + 2.3*s - peck*5*s;
-            const hs = 3.1*s;
-            /* the NECK — a tapered dark quad from the body's shoulder up to the
-               head base, drawn before the head so the knob caps it. Follows the
-               peck (its far end IS the head anchor), so it stretches and bows
-               into every dip instead of the head detaching. */
-            this.quadOn(g, [L(B*0.3, -2.4*s, 2+H*0.8), L(hx - hs*0.2, -1.7*s, hz - hs*0.35),
-                       L(hx - hs*0.2,  1.7*s, hz - hs*0.35), L(B*0.3,  2.4*s, 2+H*0.8)], b.pal.head);
-            /* its flank toward the eye only (the far one is behind the neck: never seen) */
-            const nSide = (Math.cos(thB) - Math.sin(thB)) > 0 ? 1 : -1;
-            this.quadOn(g, [L(B*0.3, nSide*2.4*s, 2+H*0.5), L(hx - hs*0.2, nSide*1.7*s, hz - hs*0.8),
-                       L(hx - hs*0.2, nSide*1.7*s, hz - hs*0.35), L(B*0.3, nSide*2.4*s, 2+H*0.8)], b.pal.head);
-            const hd = []; for(let i=0;i<8;i++){ const a=(i/8)*Math.PI*2;
-              hd.push(L(hx + Math.cos(a)*hs, Math.sin(a)*hs, hz + Math.sin(a)*hs*0.4)); }
-            this.quadOn(g, hd, PIG.head);
-            /* the iridescent neck fleck */
-            this.quadOn(g, [L(hx-hs*0.9,-1.4*s,hz-1.6), L(hx-hs*0.2,-1.1*s,hz-1.2),
-                       L(hx-hs*0.2,1.1*s,hz-1.2), L(hx-hs*0.9,1.4*s,hz-1.6)], PIG.neck);
-            /* beak tick + eye */
-            this.quadOn(g, [L(hx+hs*0.8,-0.8*s,hz), L(hx+hs*1.7,0,hz-0.6*s - peck*1.2), L(hx+hs*0.8,0.8*s,hz)], PIG.beak);
-            const eye = L(hx + hs*0.35, -hs*0.75, hz + hs*0.35);
-            g.fillStyle(PIG.eye, 1); g.fillCircle(eye.x, eye.y, 1.3*s*this.K*0.8);   // K is scene state in-game (lab had it module-level)
+            }   // (the shadow)
+            /* THE BIRD (Sir, 2027-01-01: "Let's make the towns pigeons and gulls built like these"): the feeds' pigeon (SEC_CAST_DRAW.pigeon)
+               in the town, through secWorld -- side on, turned to whichever side of the screen it is heading, its rounded parts laid in
+               three fills; its own plumage (b.pal: mid, sooty, dusty), the green fleck; stood, pecking (o.peck), or on the wing (its
+               'run', the beat at PIG.flapRate). part 'body' / 'head' as before: the roof birds' body cached, the head and its peck live */
+            const hx = c, hy = sn, A0 = W(px, py, z), A1 = W(px + hx*10, py + hy*10, z), f = A1.x - A0.x >= 0 ? 1 : -1, hex = v => '#' + (v >>> 0).toString(16).padStart(6, '0');
+            const pal = b._secPal || (b._secPal = [hex(b.pal.body), hex(b.pal.head), hex(PIG.neck), hex(PIG.eye), hex(PIG.leg), hex(b.pal.wing), hex(b.pal.breast)]);
+            secWorld(this, g, 'pigeon', A0, 40*s*this.K, f, flying ? { pose: 'run', ph: t*PIG.flapRate*0.5 + b.flapPh, pal } : { peck, part, pal });
         };
         /* a roof pigeon (ROOF_PIGEONS): one bird, given whole by the caller -- where it stands on the roof is drawProp's (x, y, z) */
         const birds = data && data.roofBird ? [] : flockBirds(x, y);
@@ -309363,35 +309329,9 @@ function drawSeagull(scn, g, W, cx, cy, z, t, o) {
   /* slow head turn, plus the smallest body bob -- alive, not animated */
   const turn = Math.sin(t * 0.0006 + phase) * 0.5;
   const bob = Math.sin(t * 0.0011 + phase) * S * 0.03;
-  const o0 = W(cx, cy, z + bob);
-  /* legs */
-  g.lineStyle(Math.max(1, 1.3 * K), RH.gullLeg, 1);
-  for (const lo of [-0.18, 0.18]) {
-    const a2 = W(cx + lo * S * dir, cy + lo * S, z);
-    const b2 = W(cx + lo * S * dir, cy + lo * S, z + S * 0.22 + bob);
-    g.lineBetween(a2.x, a2.y, b2.x, b2.y);
-  }
-  /* body: an ellipse with the tail drawn as a wedge behind it */
-  g.fillStyle(RH.gullBody, 1);
-  g.fillEllipse(o0.x, o0.y - S * 0.30 * K, S * 0.92 * K, S * 0.58 * K);
-  g.fillStyle(RH.gullMantle, 1);
-  g.fillEllipse(o0.x - dir * S * 0.10 * K, o0.y - S * 0.34 * K, S * 0.62 * K, S * 0.36 * K);
-  /* black wingtip, the detail that makes it read as a gull and not a dove */
-  g.fillStyle(RH.gullTip, 1);
-  g.fillTriangle(o0.x - dir * S * 0.34 * K, o0.y - S * 0.34 * K,
-                 o0.x - dir * S * 0.62 * K, o0.y - S * 0.22 * K,
-                 o0.x - dir * S * 0.30 * K, o0.y - S * 0.20 * K);
-  /* head + bill, turning slowly */
-  const hx2 = o0.x + dir * (S * 0.34 + turn * S * 0.10) * K;
-  const hy2 = o0.y - S * 0.60 * K;
-  g.fillStyle(RH.gullBody, 1);
-  g.fillCircle(hx2, hy2, S * 0.24 * K);
-  g.fillStyle(RH.gullBill, 1);
-  g.fillTriangle(hx2 + dir * S * 0.20 * K, hy2,
-                 hx2 + dir * S * 0.46 * K, hy2 + S * 0.04 * K,
-                 hx2 + dir * S * 0.20 * K, hy2 + S * 0.10 * K);
-  g.fillStyle(RH.gullEye, 1);
-  g.fillCircle(hx2 + dir * S * 0.10 * K, hy2 - S * 0.04 * K, Math.max(0.8, S * 0.045 * K));
+  /* (the feeds' gull, SEC_CAST_DRAW.gull, in the town through secWorld -- Sir, 2027-01-01: "Let's make the towns pigeons and gulls built like
+     these": its rounded parts, the grey mantle and black tips, the yellow bill's red spot; side on, the way it was facing; the body's bob) */
+  secWorld(scn, g, 'gull', W(cx, cy, z + bob), S * 1.5 * K, dir, {});
 }
 
 function drawRailPath(scn, g, W, pts, o) {
