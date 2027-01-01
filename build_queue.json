@@ -7813,13 +7813,14 @@
 {
 "id": "bike-run-flats",
 "title": "SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Tavi Lund",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride is being built."
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 2:07, Tavi Lund 8,500, the brass weather vane.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=22460,-19720&view=3&free=1"
 },
 {
 "id": "bike-run-sugar",
