@@ -282579,6 +282579,9 @@ const FAIL_SAY = {
     ["Rock, one. Rails, nothing.", "Up and over, and leave it lying there."]],
   'mine-beam': [["Bonk. The beam didn't budge.", "Tuck him in under the stripes."],
     ["The beam won. His helmet has a new dent.", "Down on the pad, and the lid comes with him."]],
+  'mine-block': [["That line was closed. He found out.", "Throw the switch before the barrier."]],
+  'mine-cart': [["The runaway cart had the right of way.", "Switch lines when you see it coming."]],
+  'mine-collapse': [["The trestle went down. He went with it.", "Keep the speed up and stay ahead of it."]],
   'mine-gap': [["The rails stopped. You didn't.", "Hop a beat sooner and you're across."],
     ["You found the gap, all the way down.", "Jump it, and the far rails catch you."]],
   'hill': [["The % hit the hillside.", "A little higher and it sails right over."]], 'wall': [["The % hit a building.", "Go up and over. The view's better there anyway."]]
@@ -308058,7 +308061,12 @@ const MINE_COURSE = [
   { len: 1400, wig: [0.34, 2] },
   { len: 2600, cave: 1, bridge: 1, cp: [60], turn: -0.6, gap: [[900, 300], [1750, 340]], side: [450, 2250] },
   { len: 1100, cp: [200], beam: [380], wig: [0.3, 1] },   // (the beam well before the switch lever: his lid up again in time to throw it)
-  { len: 1500, fork: 1, split: 1 }   // (THE SWITCH: the two lines part and never meet again -- MINE_BRANCH)
+  { len: 2600, dz: -520, speed: 1, turn: 0.4, wig: [0.25, 2] },   // (A SPEED RUN: downhill, let him fly -- MN_SPEED)
+  { len: 1000, turn: -1.5, lim: 1.05 },
+  { len: 1200, cp: [100], beam: [700] },
+  { len: 3000, fork: 1, def: -1, block: [[1700, -1]] },   // (A DETOUR: the points' own way is closed -- throw them, and the lines meet again)
+  { len: 900, cp: [100] },
+  { len: 1500, fork: 1, split: 1, def: -1 }   // (THE SWITCH: the two lines part and never meet again -- MINE_BRANCH)
 ];
 /* THE TWO COURSES PAST THE SWITCH (Sir, 2027-01-01: "the switch chooses between two tracks, one does one course and the other does another course";
    picked: two separate endings, a high road and a low road). +1, the line off to the right: THE HIGH ROAD, up onto a ledge over a chasm, out at
@@ -308067,21 +308075,35 @@ const MINE_COURSE = [
 const MINE_BRANCH = {
   1: [
     { len: 1400, dz: 300, turn: 0.5, side: [700, 1400], rock: [[1050]] },
-    { len: 2800, cave: 1, bridge: 1, cp: [60], turn: -0.5, gap: [[800, 300], [1600, 320], [2300, 300]], side: [400, 2600], wig: [0.3, 1] },
+    { len: 2800, cave: 1, bridge: 1, cp: [60], turn: -0.5, gap: [[800, 300], [1600, 320], [2300, 300]], side: [400, 2600], wig: [0.3, 1], collapse: [300, 2650] },   // (THE TRESTLE GOES DOWN behind him: MN_COL)
     { len: 1100, turn: 1.4, lim: 1 },
+    { len: 3000, fork: 1, def: -1, cart: -1 },   // (A RUNAWAY CART down the points' own way: MN_CARTS)
+    { len: 2800, dz: -600, speed: 1, wig: [0.3, 2] },
+    { len: 1000, turn: -1.4, lim: 1.05 },
     { len: 1700, dz: 240, side: [200, 1600], rock: [[500]], gap: [[1250, 260]] },
     { len: 1300, turn: -0.9, beam: [700], wig: [0.3, 1] },
+    { len: 2600, fork: 1, def: 1, block: [[1500, 1]] },
     { len: 1300, beam: [800] }
   ],
   '-1': [
     { len: 1600, dz: -460, side: [700, 1600], rock: [[1100]] },
     { len: 1400, turn: -1.1, beam: [800], wig: [0.3, 1] },
-    { len: 2600, cave: 1, bridge: 1, flood: 1, cp: [60], dz: -120, turn: 0.6, gap: [[900, 280], [1700, 300]], side: [400, 2400] },
+    { len: 2800, cave: 1, bridge: 1, flood: 1, cp: [60], dz: -120, turn: 0.6, gap: [[800, 280], [1650, 500]], side: [400, 2600] },   // (the second: THE BRIDGE OUT -- a long one, taken at speed)
+    { len: 3000, dz: -700, speed: 1, wig: [0.28, 2] },
+    { len: 1000, turn: 1.4, lim: 1.05 },
+    { len: 3000, fork: 1, def: 1, cart: 1 },
     { len: 1400, dz: -300, beam: [450, 1050] },
     { len: 1700, dz: -160, side: [200, 1600], rock: [[400], [1150]] },
+    { len: 2600, fork: 1, def: -1, block: [[1500, -1]] },
     { len: 1100, turn: 0.9, lim: 1.05 },
     { len: 1200, beam: [650] }
   ] };
+/* THE SET PIECES AND THE FAST STRETCHES (Sir, 2027-01-01: "we need to make the course much longer and more fun"; picked: more switches, set pieces,
+   speed sections, a run of about three minutes). A DETOUR: a switch whose lines meet again, one of them closed by a barricade (block) or with a
+   runaway cart coming up it (cart): throw the points or meet it. A SPEED RUN (speed): downhill, nothing holding him back -- faster than the gas,
+   and a bend's board at its foot. THE TRESTLE GOES DOWN (collapse): the deck falls in behind him, a little slower than he runs; keep going.
+   THE BRIDGE OUT: a long gap, cleared only at speed */
+const MN_SPEED = { slope: 0.003, max: 1.75 }, MN_COL = { v: 0.9, lead: 240, tail: 200 }, MN_CARTS = { lead: 600, k: 0.8, r: 60 };
 const MN_SPLIT = { tube: 600, stub: 240 };   // (how far the wide drift takes to close round the line taken; the other line's stub to its mouth)
 var MN = { on: false, st: null, T: null, gl: null };
 /* the course laid out: samples every MINE.step along its line (x, y, z, th, slope, which piece, cave, bridge, the switch's spread w),
@@ -308092,14 +308114,14 @@ function mnTrack(){
 function mnPickBranch(b){ if(!MN.TT || !b || MN.T === MN.TT[b]) return; MN.T = MN.TT[b]; mnTrack.sides = MN.T.sides; if(MN.chunks) MN.chunks.length = Math.min(MN.chunks.length, Math.floor(MN.T.split.s1/MINE.chunk)); }
 function mnTrackB(br){
   mnTrack.sides = [];
-  const M = MINE, ss = [], gaps = [], rocks = [], cps = [], forks = [], lims = [], beams = [], course = [...MINE_COURSE, ...MINE_BRANCH[br]], nP = MINE_COURSE.length; let sBr = 0;
+  const M = MINE, ss = [], gaps = [], rocks = [], cps = [], forks = [], lims = [], beams = [], blocks = [], carts = [], cols = [], course = [...MINE_COURSE, ...MINE_BRANCH[br]], nP = MINE_COURSE.length; let sBr = 0;
   let x = 0, y = 0, z = 0, th = 0, s = 0;
   course.forEach((P, pi) => { const s0 = s, n = Math.round(P.len/M.step), z0 = z;
     if(pi === nP){ x += -Math.sin(th)*br*M.fork; y += Math.cos(th)*br*M.fork; sBr = s; }   // (on from the end of his own lane)
     for(let i = 0; i < n; i++){ const u = i/n, e = u*u*(3 - 2*u), du = 1/n, de = (6*u - 6*u*u)*du;
       const zz = z0 + (P.dz || 0)*e, sl = (P.dz || 0)*de/M.step, fw = P.fork ? Math.min(1, u*P.len/700, P.split ? 1 : (1 - u)*P.len/700) : 0, F = fw*fw*(3 - 2*fw);
       const tq = pi >= nP ? Math.min(1, (s - sBr)/MN_SPLIT.tube) : 1, tt = 1 - tq*tq*(3 - 2*tq);   // (the wide drift closing round the line taken)
-      ss.push({ x, y, z: zz, th, sl, s, pi, cave: P.cave ? Math.min(1, u*P.len/500, (1 - u)*P.len/500) : 0, bridge: !!P.bridge, flood: !!P.flood, w: F, tc: -br*M.fork*tt, tw: M.fork*tt });
+      ss.push({ x, y, z: zz, th, sl, s, pi, cave: P.cave ? Math.min(1, u*P.len/500, (1 - u)*P.len/500) : 0, bridge: !!P.bridge, flood: !!P.flood, speed: !!P.speed, w: F, tc: -br*M.fork*tt, tw: M.fork*tt });
       th += (P.turn || 0)/n + (P.wig ? P.wig[0]*(Math.sin(P.wig[1]*Math.PI*(i + 1)/n) - Math.sin(P.wig[1]*Math.PI*i/n)) : 0); x += Math.cos(th)*M.step; y += Math.sin(th)*M.step; s += M.step; }
     z = z0 + (P.dz || 0);
     const lanes = l => l === 'L' ? [1] : l === 'R' ? [-1] : P.fork ? [1, -1] : [0];
@@ -308108,12 +308130,15 @@ function mnTrackB(br){
     for(const at of P.cp || []) cps.push(s0 + at);
     for(const at of P.beam || []) beams.push({ s: s0 + at });
     if(!P.cp && !P.fork) cps.push(s0 + 60);   // (a lantern post at the head of every piece: a fall costs one stretch, not the run)
-    if(P.fork) forks.push({ s0, s1: s0 + P.len, def: forks.length % 2 ? 1 : -1 });
+    if(P.fork) forks.push({ s0, s1: s0 + P.len, def: P.def != null ? P.def : forks.length % 2 ? 1 : -1, split: !!P.split });
+    for(const [at, ln] of P.block || []) blocks.push({ s: s0 + at, ln });
+    if(P.cart) carts.push({ s0, s1: s0 + P.len, ln: P.cart });
+    if(P.collapse) cols.push({ a: s0 + P.collapse[0], b: s0 + P.collapse[1] });
     if(P.side) (mnTrack.sides = mnTrack.sides || []).push({ a: s0 + P.side[0], b: s0 + P.side[1], cut: !P.cave });
     if(P.lim) lims.push({ s0, s1: s0 + P.len, v: P.lim });
   });
   ss.push(Object.assign({}, ss[ss.length - 1], { x, y, s }));
-  const T = { ss, len: s, gaps, rocks, cps, forks, lims, beams, beamZ: mnBeamZ(), course, br, exit: br > 0 ? 1 : 2, split: { s0: forks[0].s0, s1: sBr }, sides: mnTrack.sides };
+  const T = { ss, len: s, gaps, rocks, cps, forks, lims, beams, beamZ: mnBeamZ(), course, br, exit: br > 0 ? 1 : 2, split: { s0: forks.find(f => f.split).s0, s1: sBr }, sides: mnTrack.sides, blocks, carts, cols };
   /* rocks and pits only where the eye is out to his side (Sir, 2027-01-01: "let's only have rocks and pits in the side view") */
   for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]) if(!mnTrack.sides.some(z => q > z.a && q < z.b)) console.error('MINE_COURSE: a rock or pit outside the side view at', q);
   /* the lanterns: on a timber set every MINE.lamp, and over each post he comes back to */
@@ -308124,7 +308149,7 @@ function mnTrackB(br){
   { const a0 = mnAt(T, 0, 0), a1 = mnAt(T, s, 0); T.lights.push({ x: a0.x - Math.cos(a0.th)*60, y: a0.y - Math.sin(a0.th)*60, z: a0.z + 170, s: 0, day: 1 }, { x: a1.x + Math.cos(a1.th)*40, y: a1.y + Math.sin(a1.th)*40, z: a1.z + 170, s, day: 1 }); }
   /* a lantern hung from the roof swinging over the line before each low beam: the warning (drawn live: mnDraw) */
   for(const b of beams){ const q = b.s - 300, a = mnAt(T, q, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.62, s: q, warn: 1 }); }
-  for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0)]){ const a = mnAt(T, q - 40, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.5, s: q - 40, warn: 1 }); }   // (the hazard itself lit: MN_HAZ)
+  for(const q of [...rocks.map(r => r.s), ...gaps.map(g => g.s0), ...blocks.map(b => b.s)]){ const a = mnAt(T, q - 40, 0); T.lights.push({ x: a.x, y: a.y, z: a.z + M.H*0.5, s: q - 40, warn: 1 }); }   // (the hazard itself lit: MN_HAZ)
   T.lights.sort((a, b) => a.s - b.s);
   return T; }
 /* THE LOW BEAMS (Sir, 2026-12-31: "down is duck into tipsy for low hanging objects"): a beam's underside, over the rail, between his closed lid
@@ -308133,7 +308158,7 @@ function mnBeamZ(){ const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18; 
 /* a point on the course at distance s, ln: the lane (+1 left, -1 right, 0 the one line) */
 function mnAt(T, s, ln){ const ss = T.ss, f = Math.max(0, Math.min(ss.length - 1.001, s/MINE.step)), i = Math.floor(f), u = f - i, a = ss[i], b = ss[i + 1];
   const th = a.th + owWrapAngle(b.th - a.th)*u, w = a.w + (b.w - a.w)*u, o = (ln || 0)*MINE.fork*w;
-  return { x: a.x + (b.x - a.x)*u - Math.sin(th)*o, y: a.y + (b.y - a.y)*u + Math.cos(th)*o, z: a.z + (b.z - a.z)*u, th, sl: a.sl, w, cave: a.cave + (b.cave - a.cave)*u, bridge: a.bridge, flood: a.flood, pi: a.pi, tc: a.tc || 0, tw: a.tw || 0 }; }
+  return { x: a.x + (b.x - a.x)*u - Math.sin(th)*o, y: a.y + (b.y - a.y)*u + Math.cos(th)*o, z: a.z + (b.z - a.z)*u, th, sl: a.sl, w, cave: a.cave + (b.cave - a.cave)*u, bridge: a.bridge, flood: a.flood, speed: a.speed, pi: a.pi, tc: a.tc || 0, tw: a.tw || 0 }; }
 function mnHalf(T, s){ const a = mnAt(T, s, 0); return MINE.W + MINE.fork*a.w + a.tw + (MINE.caveW - MINE.W)*a.cave; }
 /* THE CUT-AWAY (Sir, 2027-01-01, the side view: "cut-away rock"): where the eye swings out to his right in a drift, the near half of the rock is
    sliced off along MN_CUT.v of the way out: the roof's near slope and the near wall go, and the mountain's section stands there in its bands,
@@ -308197,19 +308222,21 @@ function mnChunk(T, c){
         Mi.quad([P[0] - ca*L + sa*Wd, P[1] - sa*L - ca*Wd, z], [P[0] + ca*L + sa*Wd, P[1] + sa*L - ca*Wd, z], [P[0] + ca*L - sa*Wd, P[1] + sa*L + ca*Wd, z], [P[0] - ca*L - sa*Wd, P[1] - sa*L + ca*Wd, z], 0xffffff); } } }
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && !mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr);
   mnCavernBack(T, G, Gl, s0, s1); mnSplitStub(T, G, s0, s1);
+  for(const b of T.blocks) if(b.s >= s0 && b.s < s1) mnBlockBuild(T, G, Gl, b);
+  for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && mnAt(T, g.s0, 0).bridge && !mnColAt(T, g.s0)) mnPitEnds(T, G, Gl, g, rr, true);   // (a trestle's broken ends)
   for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1) mnPitLip(T, Gl, g);   // (a pit's lips and foot, built with the chunk its start is in)
   /* the track: ties a little out of true and of their own wood, two rails a lane, none over a gap; the ballast's stones round them */
   const lanes = s => mnAt(T, s, 0).w > 0.02 ? [1, -1] : [0];
-  for(let s = Math.ceil(s0/40)*40; s < s1; s += 40) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln)) continue; const a = mnAt(T, s, ln), q = Math.floor(s/40), j = i => paveRoll(q, ln + 3 + i*5, 83), dl = (j(2) - 0.5)*10;
+  for(let s = Math.ceil(s0/40)*40; s < s1; s += 40) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln) || mnColAt(T, s)) continue; const a = mnAt(T, s, ln), q = Math.floor(s/40), j = i => paveRoll(q, ln + 3 + i*5, 83), dl = (j(2) - 0.5)*10;
     G.box({ x: a.x, y: a.y, z: a.z - 12 + (j(0) - 0.5)*2, yaw: a.th + (j(1) - 0.5)*0.1 }, -8 - j(4)*2, 8 + j(4)*2, -M.gauge - 16 + dl, M.gauge + 16 + dl, 0, 6, MINE_TIES[Math.floor(j(3)*4)]); }
   for(let s = s0; s < s1; s += 9) for(const ln of lanes(s)){ const a = mnAt(T, s, ln); if(a.bridge || mnGapAt(T, s, ln)) continue;
     for(let i = 0; i < 2; i++){ const v = (rr()*2 - 1)*(M.gauge + 22), u = (rr() - 0.5)*8, z = 2.5 + rr()*3.5; G.box({ x: a.x + Math.cos(a.th)*u - Math.sin(a.th)*v, y: a.y + Math.sin(a.th)*u + Math.cos(a.th)*v, z: a.z - 14, yaw: rr()*3 }, -z, z, -z*0.8, z*0.8, 0, z*0.9, MINE_STONE[Math.floor(rr()*5)], z*0.35); } }
-  for(let s = s0; s < s1; s += M.step) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln) || mnGapAt(T, s + M.step, ln)) continue; const a = mnAt(T, s, ln), b = mnAt(T, s + M.step, ln), lp = mnLampNear(s + M.step/2);
+  for(let s = s0; s < s1; s += M.step) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln) || mnGapAt(T, s + M.step, ln) || mnColAt(T, s)) continue; const a = mnAt(T, s, ln), b = mnAt(T, s + M.step, ln), lp = mnLampNear(s + M.step/2);
     for(const sd of [-1, 1]){ const e = (q, v, z) => [q.x - Math.sin(q.th)*v, q.y + Math.cos(q.th)*v, q.z + z], v = sd*M.gauge; G.quad(e(a, v - 3, -6), e(b, v - 3, -6), e(b, v - 3, 0), e(a, v - 3, 0), M.rail); G.quad(e(a, v - 3, 0), e(b, v - 3, 0), e(b, v + 3, 0), e(a, v + 3, 0), M.railTop); G.quad(e(a, v + 3, -6), e(b, v + 3, -6), e(b, v + 3, 0), e(a, v + 3, 0), M.rail);
       /* the rail's worn top catching the lantern */
       if(lp.d < 170 && a.cave < 0.3){ const t = 1 - lp.d/170; Gl.quad(e(a, v - 1.6, 0.4), e(b, v - 1.6, 0.4), e(b, v + 1.6, 0.4), e(a, v + 1.6, 0.4), mnMix(0x5a544c, 0xffe2a8, t*t)); } } }
   /* the trestle's bents under the rails, down into the dark */
-  for(let s = Math.ceil(s0/160)*160; s < s1; s += 160){ const a0 = mnAt(T, s, 0); if(!a0.bridge || a0.cave < 0.3) continue; for(const ln of lanes(s)){ const a = mnAt(T, s, ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, d = (a0.flood ? 150 : 520)*a0.cave;
+  for(let s = Math.ceil(s0/160)*160; s < s1; s += 160){ const a0 = mnAt(T, s, 0); if(!a0.bridge || a0.cave < 0.3 || mnColAt(T, s)) continue; for(const ln of lanes(s)){ const a = mnAt(T, s, ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, d = (a0.flood ? 150 : 520)*a0.cave;
       for(const sd of [-1, 1]) G.box(o, -7, 7, sd*(M.gauge + 10) - 7, sd*(M.gauge + 10) + 7, -d, -14, M.post); G.box(o, -9, 9, -M.gauge - 24, M.gauge + 24, -26, -14, M.cap); G.box(o, -4, 4, -M.gauge - 6, M.gauge + 6, -d*0.55, -d*0.55 + 10, M.post); } }
   /* the timber sets: two posts and a cap, every MINE.set, out of the caverns */
   for(let s = Math.ceil(s0/M.set)*M.set; s < s1; s += M.set){ const a = mnAt(T, s, 0); if(a.cave > 0.2 || a.tw > 4) continue; const W = mnHalf(T, s) - 22, o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, q = Math.floor(s/M.set);
@@ -308291,6 +308318,24 @@ function mnPitLip(T, Gl, g){ const M = MINE, lns = g.ln === 0 ? [0] : [g.ln];
   for(const ln of lns) for(const [sE, d, w] of [[g.s0, -1, 44], [g.s1, 1, 14]]){ const a = mnAt(T, sE + d*(w/2 + 2), ln), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th), hw = M.gauge + 30;
     const P = (u, v) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + 1];
     for(let v = -hw, i = 0; v < hw; v += 12, i++) Gl.quad(P(-w/2, v), P(w/2, v), P(w/2, Math.min(hw, v + 12)), P(-w/2, Math.min(hw, v + 12)), i % 2 ? 0x1c1c1c : 0xffc21e); } }
+/* where a runaway cart is, as he comes on (tied to his own way along: it sets off as he nears the detour and meets him in its middle); null till then */
+function mnCartS(c, s){ return s < c.s0 - MN_CARTS.lead ? null : c.s1 - 150 - (s - (c.s0 - MN_CARTS.lead))*MN_CARTS.k; }
+function mnColAt(T, s){ for(const c of T.cols) if(s > c.a - MN_COL.lead - 40 && s < c.b + 40) return c; return null; }
+/* a barricade across a closed line: two posts, three boards in red and white, a red lamp on top (lit) */
+function mnBlockBuild(T, G, Gl, b){ const a = mnAt(T, b.s, b.ln), o = { x: a.x, y: a.y, z: a.z, yaw: a.th }, M = MINE;
+  for(const sd of [-1, 1]) G.box(o, -6, 6, sd*(M.gauge + 26) - 6, sd*(M.gauge + 26) + 6, -14, 110, M.post);
+  for(const [z0, z1] of [[30, 48], [58, 76], [86, 104]]) for(let i = 0; i < 6; i++){ const v0 = -M.gauge - 30 + i*(2*M.gauge + 60)/6, v1 = v0 + (2*M.gauge + 60)/6; G.box(o, -9, -3, v0, v1, z0, z1, (i + (z0 > 50 ? 1 : 0)) % 2 ? 0xf0ece0 : 0xc8322a); }
+  Gl.quad([o.x - Math.sin(o.yaw)*-6, o.y + Math.cos(o.yaw)*-6, o.z + 112], [o.x - Math.sin(o.yaw)*6, o.y + Math.cos(o.yaw)*6, o.z + 112], [o.x - Math.sin(o.yaw)*6, o.y + Math.cos(o.yaw)*6, o.z + 126], [o.x - Math.sin(o.yaw)*-6, o.y + Math.cos(o.yaw)*-6, o.z + 126], MN_HAZ.red); }
+/* the moving set pieces, live: the runaway carts, and a falling trestle's deck (ties, rails and bents ahead of the fall, then dropping away) */
+function mnSetDraw(T, S, now, put, mat){ const M = MINE;
+  const wag = mnMesh('wagon', mnWagonMesh); for(const c of T.carts){ const cs = mnCartS(c, S.s); if(cs == null || cs < S.s - 700 || cs > S.s + M.ahead) continue; const a = mnAt(T, cs, c.ln), b = mnAt(T, cs + 20, c.ln); put(wag, mat(a.x, a.y, a.z, a.th + Math.PI, 0.05*Math.sin(now/50), -Math.atan2(b.z - a.z, 20)), 0); }
+  const col = mnColAt(T, S.s + 300) || mnColAt(T, S.s); if(!col) return; const f = S.colA === col.a ? S.colF : -1e9;
+  const tie = mnMesh('colTie', (Mm, o) => Mm.box(o, -8, 8, -M.gauge - 16, M.gauge + 16, -12, -6, MINE_TIES[1])), rail = mnMesh('colRail', (Mm, o) => { for(const sd of [-1, 1]){ Mm.box(o, 0, 20, sd*M.gauge - 3, sd*M.gauge + 3, -6, 0, M.rail); Mm.box(o, 0, 20, sd*M.gauge - 3, sd*M.gauge + 3, 0, 0.8, M.railTop); } });
+  const bent = mnMesh('colBent', (Mm, o) => { for(const sd of [-1, 1]) Mm.box(o, -7, 7, sd*(M.gauge + 10) - 7, sd*(M.gauge + 10) + 7, -520, -14, M.post); Mm.box(o, -9, 9, -M.gauge - 24, M.gauge + 24, -26, -14, M.cap); Mm.box(o, -4, 4, -M.gauge - 6, M.gauge + 6, -290, -280, M.post); });
+  const lo = Math.max(col.a - MN_COL.lead - 40, S.s - M.behind), hi = Math.min(col.b + 40, S.s + M.ahead);
+  const drop = s => { const d = f - s; return d <= 0 ? 0 : d*d*0.012 + d*0.4; };   // (how far a piece has fallen, behind the front)
+  for(let s = Math.ceil(lo/20)*20; s < hi; s += 20){ const dz = drop(s); if(dz > 900) continue; const a = mnAt(T, s, 0), b = mnAt(T, s + 20, 0), tw = dz ? ((s*13) % 7 - 3)*0.02*Math.min(1, dz/60) : 0;
+    put(rail, mat(a.x, a.y, a.z - dz, a.th + tw, tw*2, Math.atan2(b.z - a.z, 20)), 0); if(s % 40 === 0) put(tie, mat(a.x, a.y, a.z - dz*1.1, a.th + tw*3, tw*4), 0); if(s % 160 === 0) put(bent, mat(a.x, a.y, a.z - dz*0.7, a.th, tw), 0); } }
 /* past the switch, the line not taken: its ties and rails on a little way from the end of its lane, into the dark of its own drift (a timbered
    mouth in the closing wall) -- the other course, seen going off */
 function mnSplitStub(T, G, s0, s1){ const M = MINE, S1 = T.split.s1; if(S1 + MN_SPLIT.stub < s0 || S1 >= s1) return; const v = -T.br*2*M.fork;
@@ -308308,17 +308353,18 @@ function mnPit(G, A, B, v0, v1){ const e = (q, v, z) => [q.a.x - Math.sin(q.a.th
   G.quad(e(A, v0, -MN_PIT.d), e(B, v0, -MN_PIT.d), e(B, v1, -MN_PIT.d), e(A, v1, -MN_PIT.d), 0x2a221c); }
 /* its ends: the rock faces at each end in the same bands, rubble piled on the lip, the rails broken off and bent down over it with a split tie
    hanging, and down at its foot a scatter of glowing crystals so the depth reads */
-function mnPitEnds(T, G, Gl, g, rr){ const M = MINE, lv = g.ln === 0 ? [-1, 1] : g.ln > 0 ? [0.05, 1] : [-1, -0.05];
+function mnPitEnds(T, G, Gl, g, rr, deck){ const M = MINE, lv = g.ln === 0 ? [-1, 1] : g.ln > 0 ? [0.05, 1] : [-1, -0.05];
   for(const [sE, dir] of [[g.s0, 1], [g.s1, -1]]){ const a = mnAt(T, sE, 0), W = mnHalf(T, sE), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th);
     const P = (u, v, z) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + z];
-    for(const [z0, z1, col] of MN_PIT.bands) G.quad(P(0, lv[0]*W, z0), P(0, lv[1]*W, z0), P(0, lv[1]*W, z1), P(0, lv[0]*W, z1), col);
-    for(let i = 0; i < 9; i++){ const v = (lv[0] + (lv[1] - lv[0])*rr())*W*0.95, r = 6 + rr()*10, o = { x: a.x - c*dir*(4 + rr()*14) + ux*v, y: a.y - n*dir*(4 + rr()*14) + uy*v, z: a.z - 14, yaw: rr()*3 };
+    if(!deck) for(const [z0, z1, col] of MN_PIT.bands) G.quad(P(0, lv[0]*W, z0), P(0, lv[1]*W, z0), P(0, lv[1]*W, z1), P(0, lv[0]*W, z1), col);
+    for(let i = 0; i < (deck ? 0 : 9); i++){ const v = (lv[0] + (lv[1] - lv[0])*rr())*W*0.95, r = 6 + rr()*10, o = { x: a.x - c*dir*(4 + rr()*14) + ux*v, y: a.y - n*dir*(4 + rr()*14) + uy*v, z: a.z - 14, yaw: rr()*3 };
       G.ball(o, 0, 0, r*0.3, r, mnShade(MINE_STRATA[Math.floor(rr()*6)], 1 + rr()*0.2), r*0.6, 5); }
     const lns = g.ln === 0 ? [0] : [g.ln];
     for(const ln of lns){ const q = mnAt(T, sE, ln), qx = -Math.sin(q.th), qy = Math.cos(q.th), R = (u, v, z) => [q.x + c*u + qx*v, q.y + n*u + qy*v, q.z + z];
       for(const sd of [-1, 1]){ const v = sd*M.gauge, L = 16 + rr()*10, dn = 10 + rr()*16;   // (the rail's end, broken and bent down past the lip)
         G.quad(R(-dir*2, v - 3, 0), R(dir*L*0.55, v - 3, -dn*0.2), R(dir*L, v - 3, -dn), R(-dir*2, v - 3, -6), M.rail); G.quad(R(-dir*2, v - 3, 0), R(dir*L*0.55, v - 3, -dn*0.2), R(dir*L*0.55, v + 3, -dn*0.2), R(-dir*2, v + 3, 0), M.railTop); }
       G.box({ x: q.x + c*dir*10, y: q.y + n*dir*10, z: q.z - 30, yaw: q.th + dir*0.5 }, -6, 6, -M.gauge - 8, M.gauge - 14, 0, 6, MINE_TIES[Math.floor(rr()*4)]); } }   // (a split tie hanging in the hole)
+  if(deck) return;
   for(let s = g.s0 + 20; s < g.s1 - 10; s += 26){ const a = mnAt(T, s, 0), W = mnHalf(T, s), ux = -Math.sin(a.th), uy = Math.cos(a.th), v = (lv[0] + (lv[1] - lv[0])*rr())*W*0.85, z = a.z - MN_PIT.d + 2, h = 34 + rr()*40, col = [0x6fe0c8, 0x9a7cff, 0x5fc6e0][Math.floor(rr()*3)];
     const x = a.x + ux*v, y = a.y + uy*v, w = 8 + rr()*6; Gl.quad([x - uy*w, y + ux*w, z], [x + uy*w, y - ux*w, z], [x + uy*w*0.2, y - ux*w*0.2, z + h], [x - uy*w*0.2, y + ux*w*0.2, z + h], col);
     Gl.quad([x + uy*w, y - ux*w, z], [x - uy*w, y + ux*w, z], [x - uy*w*0.2, y + ux*w*0.2, z + h], [x + uy*w*0.2, y - ux*w*0.2, z + h], col); } }
@@ -308394,7 +308440,7 @@ function mnLowBeamMesh(T, i){ return mnMesh('lowbeam' + i, (G, o) => { const M =
 function mnWarnDraw(T, S, now, put, mat){ const gb = mnMesh('glass', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MINE.glass)), ch = mnMesh('chain', (Mm, o) => Mm.box(o, -1.2, 1.2, -1.2, 1.2, 0, 1, 0x2e2a26)), fr = mnMesh('warnFrame2', (Mm, o) => { const K = 0x2e2a26; Mm.box(o, -11, 11, -11, 11, 20, 25, K); Mm.box(o, -11, 11, -11, 11, -24, -18, K); Mm.cyl(o, 0, 0, 24, 34, 14, 3, 4, K);
     for(const u of [-9.5, 9.5]) for(const v of [-9.5, 9.5]) Mm.box(o, u - 1.3, u + 1.3, v - 1.3, v + 1.3, -18, 20, K);   // (its four corner posts, as the wall lanterns have: Sir, 2026-12-31, "this lantern has lost detail as it gets close")
     for(const z of [-2, 4]) for(const sd of [-1, 1]){ Mm.box(o, -9.5, 9.5, sd*9.5 - 0.8, sd*9.5 + 0.8, z - 0.8, z + 0.8, K); Mm.box(o, sd*9.5 - 0.8, sd*9.5 + 0.8, -9.5, 9.5, z - 0.8, z + 0.8, K); } });   // (and its bands round the glass)
-  const gR = mnMesh('glassR', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MN_HAZ.red)), HZ = T.hz || (T.hz = [...T.beams.map(B => ({ s: B.s, r: 0 })), ...T.rocks.map(r => ({ s: r.s, r: 1 })), ...T.gaps.filter((g, i, A) => A.findIndex(h => h.s0 === g.s0) === i).map(g => ({ s: g.s0, r: 1 }))]);
+  const gR = mnMesh('glassR', (Mm, o) => Mm.box(o, -8, 8, -8, 8, -18, 22, MN_HAZ.red)), HZ = T.hz || (T.hz = [...T.beams.map(B => ({ s: B.s, r: 0 })), ...T.rocks.map(r => ({ s: r.s, r: 1 })), ...T.gaps.filter((g, i, A) => A.findIndex(h => h.s0 === g.s0) === i).map(g => ({ s: g.s0, r: 1 })), ...T.blocks.map(b => ({ s: b.s, r: 1 })), ...T.carts.map(c => ({ s: c.s0 + 500, r: 1 }))]);
   HZ.forEach((B, i) => { const q = B.s - (B.r ? MN_HAZ.lead : 300); if(q < S.s - 500 || q > S.s + 3000) return; const a = mnAt(T, q, 0), top = a.z + MINE.H*0.95, L = MINE.H*0.2, sw = 0.4*Math.sin(now/340 + i), ux = -Math.sin(a.th), uy = Math.cos(a.th), off = -mnHalf(T, q)*0.5;   // (hung high and off to one side of the line: the eye never goes through it)
     const x = a.x + ux*(off + Math.sin(sw)*L), y = a.y + uy*(off + Math.sin(sw)*L), z = top - Math.cos(sw)*L;
     put(ch, [1, 0, 0, 0, 0, 1, 0, 0, ux*Math.sin(sw)*L*-1, uy*Math.sin(sw)*L*-1, Math.cos(sw)*L, 0, x, y, z + 34, 1].map((v, k) => k >= 8 && k < 11 ? v*(L - 34)/L : v), 0);
@@ -308597,7 +308643,7 @@ function mnFailCard(scene, kind){
   card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'mnAgain')) close(false); });
   document.getElementById('mnAgain').onclick = () => close(true); }
 function mnRetry(scene){ const S = MN.st, T = mnTrack(), M = MINE, c = T.cps.filter(q => q <= S.s - 40).pop() || 0;
-  Object.assign(S, { s: c, v: M.v.cruise*0.5, z: 0, vz: 0, lat: 0, ko: null, duck: 0, tipT: 0, stage: 'run', fails: S.fails + 1 }); S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; MN.zh = []; }
+  Object.assign(S, { s: c, v: M.v.cruise*0.5, z: 0, vz: 0, lat: 0, ko: null, duck: 0, tipT: 0, stage: 'run', fails: S.fails + 1, colA: null, colF: null }); S.ln = mnAt(T, c, 0).w > 0.05 ? (S.ln || -1) : 0; MN.zh = []; }
 /* back out at the adit he went in by, on its pad */
 function mnQuit(scene){ MN.on = false; kgpShow(false); mnHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!MN.on && !KGV.on) cv.style.display = 'none'; }, 480); }
   if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
@@ -308632,7 +308678,7 @@ function mnStep(scene, dt, now){
   const brk = !!(KGP.brake || KGP.key.b), dk = !!(KGP.d || KGP.key.brake); S.look = kgpHas('look');
   S.duck = Math.max(0, Math.min(1, S.duck + (dk ? 1 : -1)*dt/(dk ? 120 : 170)));
   const want = brk ? M.v.brake : kgpHas('gas') ? M.v.gas : M.v.cruise, a = mnAt(T, S.s, S.ln);
-  S.v += Math.max(-M.v.ease*dt*1.6, Math.min(M.v.ease*dt, want - S.v)); if(S.z <= 0.01) S.v = Math.max(a.sl > 0 ? Math.min(S.v, 0.72) : 0.2, S.v - a.sl*M.v.slope*dt*8);   // (an uphill takes only a little off him, never below a steady climb: Sir, 2027-01-01, "the up hill shouldn't slow us down so much")
+  S.v += Math.max(a.speed && S.v > want ? 0 : -M.v.ease*dt*1.6, Math.min(M.v.ease*dt, want - S.v)); if(S.z <= 0.01) S.v = Math.max(a.sl > 0 ? Math.min(S.v, 0.72) : 0.2, S.v - a.sl*(a.speed && a.sl < 0 ? MN_SPEED.slope : M.v.slope)*dt*8); if(a.speed) S.v = Math.min(S.v, MN_SPEED.max);   // (a speed run: downhill he gathers past the gas, and nothing eases him back till its foot)   // (an uphill takes only a little off him, never below a steady climb: Sir, 2027-01-01, "the up hill shouldn't slow us down so much")
   const s0 = S.s; S.s += S.v*dt;
   /* the switch: the pad picks the branch on the way up to it */
   /* THE SWITCH (Sir, 2026-12-31: "he has to hit the switches we need to include him in that move"): a lever by the rails before each split. Left or right
@@ -308643,11 +308689,19 @@ function mnStep(scene, dt, now){
     const levT = lev - 15 - S.v*(MN_THR.grab + MN_THR.let)/2;   // (the throw starts early: level with the grip mid-snap)
     if(S.s < levT){ if(kgpHas('l')) S.want = -1; if(kgpHas('r')) S.want = 1; }   // (the pad as he sees it: +1 is the branch off to the right on screen -- Sir, 2026-12-31, the arrow and the track he took didn't match)
     if(s0 < levT && S.s >= levT && S.duck < 0.5){ if(S.want !== S.sw[fi]){ S.sw[fi] = S.want; S.thr = now; S.thrA = S.want; if(typeof sfxThump === "function") sfxThump(0.15); } else S.thr = now; }
-    S.ln = S.sw[fi]; mnPickBranch(S.ln); } else { S.ln = 0; S.want = null; }
+    S.ln = S.sw[fi]; if(fk.split) mnPickBranch(S.ln); } else { S.ln = 0; S.want = null; }
   /* the hop */
   const held = kgpHas('hop'); if(held && !S.was && S.z <= 0.01){ S.vz = M.hop.vz; if(typeof sfxThump === "function") sfxThump(0.1); } S.was = held;
   if(S.z > 0 || S.vz > 0){ S.vz -= M.hop.g*dt; S.z += S.vz*dt; if(S.z <= 0){ if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = Math.min(S.vz, -0.1); S.ko = { kind: 'gap', t1: now, sd: 1 }; return; } S.z = 0; S.vz = 0; S.land = now; if(typeof sfxThump === "function") sfxThump(0.12); } }
   else if(mnGapAt(T, S.s, S.ln)){ S.stage = 'fall'; S.t1 = now; S.vz = -0.05; S.ko = { kind: 'gap', t1: now, sd: 1 }; return; }
+  /* a closed line: the barricade across it (no hop clears it) */
+  for(const b of T.blocks) if(b.ln === S.ln && s0 <= b.s + 20 && S.s >= b.s - 24){ mnKo(S, 'block', now, 1); return; }
+  /* the runaway cart coming up his line */
+  for(const c of T.carts){ const cs = mnCartS(c, S.s); if(cs != null && c.ln === S.ln && cs > c.s0 + 150 && Math.abs(S.s - cs) < MN_CARTS.r){ mnKo(S, 'cart', now, 1); return; } }
+  /* the trestle falling in behind him */
+  for(const col of T.cols){ if(S.s > col.a && S.s < col.b && S.colA !== col.a){ S.colA = col.a; S.colF = col.a - MN_COL.lead; }
+    if(S.colA === col.a && S.colF < col.b + 60){ S.colF += MN_COL.v*dt; if(S.s < col.b && S.colF > S.s - MN_COL.tail && S.stage === 'run')   // (the front reaching the wagon's back wheels: down they all go)
+     { S.stage = 'fall'; S.t1 = now; S.vz = -0.05; S.ko = { kind: 'collapse', t1: now, sd: 1 }; return; } } }
   /* a rockfall on the rails, unless he is over it */
   for(const r of T.rocks) if(Math.abs(S.s - r.s) < M.rockR && r.ln === S.ln && S.z < M.rockZ){ mnKo(S, 'rock', now, (r.s*7) % 2 < 1 ? 1 : -1); return; }
   /* a tight bend too fast: tipped off */
@@ -308661,7 +308715,7 @@ function mnStep(scene, dt, now){
 function mnDraw(scene, dt, now){
   const gl = KGV.gl, cv = KGV.cv, T = mnTrack(), M = MINE, S = MN.st, C = M.cam, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(innerWidth*dpr), H = Math.round(innerHeight*dpr);
   if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; } gl.viewport(0, 0, W, H); gl.useProgram(MN.pr); const U = MN.u;
-  const me = mnAt(T, S.s, S.ln), lb = S.look && S.stage === 'run', back = mnAt(T, lb ? S.s + C.back : Math.max(-200, S.s - C.back), S.ln), ahead = mnAt(T, lb ? S.s - C.look : S.s + C.look, S.ln), sk = S.stage === 'crash' ? Math.sin(now/40)*6*Math.max(0, 1 - (now - S.t1)/500) : 0;
+  const me = mnAt(T, S.s, S.ln), lb = S.look && S.stage === 'run', back = mnAt(T, lb ? S.s + C.back : Math.max(-200, S.s - C.back), S.ln), ahead = mnAt(T, lb ? S.s - C.look : S.s + C.look, S.ln), sk = S.stage === 'crash' ? Math.sin(now/40)*6*Math.max(0, 1 - (now - S.t1)/500) : S.colF != null && S.s - S.colF < 700 && S.s - S.colF > 0 ? Math.sin(now/33)*3.5*(1 - (S.s - S.colF)/700) : 0;
   /* a little off to his left (C.side), never square behind: the build is painted as the city sees it, a side and his back, so the eye is put where
      that side is really in view (dead behind, the side it paints is folded away and shows as a sliver over his back) */
   const sx = -Math.sin(back.th)*C.side, sy = Math.cos(back.th)*C.side, E = [back.x + sk + sx, back.y + sy, Math.min(Math.max(back.z, me.z) + C.up + (S.stage === 'fall' ? 0 : S.z*0.5), back.z + M.H*0.72)], L = [ahead.x - sx*C.look/C.back, ahead.y - sy*C.look/C.back, ahead.z + C.lookZ + S.z*0.4];   // (him in the middle all the same)   // (the eye: Sir, 2026-12-31, uphill, "the roof hides our view" -- never above the roof over its own spot)
@@ -308669,7 +308723,7 @@ function mnDraw(scene, dt, now){
      right and looks square at him side-on, the track running across the screen, the gaps and the jumps over them laid out flat; it eases out
      and back over SIDE_EASE either end. Never in the drifts: there the rock is too close */
   { const ke = !lb && S.stage !== 'crash' ? mnTrack.sides.reduce((m, q) => Math.max(m, Math.min(1, (S.s - (q.a - 350))/350, ((q.b + 350) - S.s)/350)), 0) : 0, k = ke*ke*(3 - 2*ke);
-    if(k > 0){ const ux = -Math.sin(me.th), uy = Math.cos(me.th), c = Math.cos(me.th), n = Math.sin(me.th), Es = [me.x + ux*430 + c*40, me.y + uy*430 + n*40, me.z + 105 + S.z*0.6], Ls = [me.x + c*90, me.y + n*90, me.z + 55 + S.z*0.6];
+    if(k > 0){ const ux = -Math.sin(me.th), uy = Math.cos(me.th), c = Math.cos(me.th), n = Math.sin(me.th), cb = S.colF != null && S.s - S.colF < 900 && S.s - S.colF > 0 && mnColAt(T, S.s) ? -150 : 0, Es = [me.x + ux*470 + c*(40 + cb), me.y + uy*470 + n*(40 + cb), me.z + 105 + S.z*0.6], Ls = [me.x + c*(90 + cb), me.y + n*(90 + cb), me.z + 55 + S.z*0.6];   // (while the trestle falls behind him, the view slides back to take it in)
       for(let i = 0; i < 3; i++){ E[i] += (Es[i] - E[i])*k; L[i] += (Ls[i] - L[i])*k; } } }
   if(S.s - C.back < 0){ const a0 = mnAt(T, 0, 0); E[0] = a0.x + Math.cos(a0.th)*(S.s - C.back); E[1] = a0.y + Math.sin(a0.th)*(S.s - C.back); }
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
@@ -308688,7 +308742,7 @@ function mnDraw(scene, dt, now){
   for(let c = c0; c <= c1; c++){ if(!ch[c]){ if(built++ && c > Math.floor(S.s/M.chunk) + 1) continue; ch[c] = mnChunk(T, c); } put(ch[c].b, null, 0); if(ch[c].glow) put(ch[c].glow, null, 1, [0.85, 0.85, 0.85, 1]); }
   /* the low beams in sight, and the lanterns swinging before them */
   T.beams.forEach((B, i) => { if(B.s < S.s - M.behind || B.s > S.s + M.ahead || (S.s > B.s - 12 && S.s - MINE.cam.back < B.s + 30 && !S.look)) return; const a = mnAt(T, B.s, 0); put(mnLowBeamMesh(T, i), mat(a.x, a.y, a.z, a.th), 0); });
-  mnWarnDraw(T, S, now, put, mat); mnLeverDraw(T, S, now, put, mat);
+  mnWarnDraw(T, S, now, put, mat); mnLeverDraw(T, S, now, put, mat); mnSetDraw(T, S, now, put, mat);
   /* the rockfalls */
   const rk = mnMesh('rock', mnRockMesh); for(const q of T.rocks) if(q.s > S.s - 300 && q.s < S.s + M.ahead){ const a = mnAt(T, q.s, q.ln); put(rk, mat(a.x, a.y, a.z, a.th), 0); }
   /* the lanterns' glass: lights themselves; the daylight at each end */

@@ -7718,6 +7718,16 @@
 "status": "done",
 "note": "One clock a frame (races.md RK38): measured on uneven frames in all 17 kart races; the street rivals have it too.",
 "orig_group": "Robot races"
+},
+{
+"id": "mt-mine-long",
+"title": "Old Seam Mine: a run of about three minutes -- more switches (detours whose lines meet again, one barricaded or with a runaway cart coming up it), downhill speed runs, the trestle falling in behind him, the bridge out",
+"spec": "Sir, 2027-01-01: \"We need to make the course much longer and more fun some how\"; picked: more switches, set pieces, speed sections; about 3 minutes",
+"group": "mt",
+"deps": [
+"mt-mine-branch"
+],
+"status": "done"
 }
 ],
 "meta": {
