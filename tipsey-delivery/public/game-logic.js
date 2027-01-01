@@ -236546,10 +236546,15 @@ class WorldScene extends Phaser.Scene {
     if(Math.abs(this.camX - P.CX) + Math.abs(this.camY - P.CY) > (this.vpW() + this.vpH())/this.K + 2400) return;
     const quad = (pts, col, a) => { if(!this.ptsOnScreen(pts)) return; g.fillStyle(col, a == null ? 1 : a); g.fillPoints(pts, true); };
     const rect = (x0, x1, y0, y1, col, z) => quad([this.W(x0, y0, z), this.W(x1, y0, z), this.W(x1, y1, z), this.W(x0, y1, z)], col);
-    rect(P.X0, P.X1, P.Y0, P.Y1, 0xb3afa5, 0.5);                                         // the pad's edge band (under the fence)
-    rect(P.X0 + 40, P.X1 - 40, P.Y0 + 40, P.Y1 - 40, 0xcdcac2, 0.6);                     // the pad
-    rect(P.GX0, P.GX1, P.Y0, P.Y0 + 40, 0xcdcac2, 0.6); rect(P.GX0, P.GX1, P.Y1 - 40, P.Y1, 0xcdcac2, 0.6);   // through the gateways
-    this.slabRect(g, P.X0 + 40, P.Y0 + 40, P.X1 - 40, P.Y1 - 40, this.d, 0.6);           // the pad in slabs, the sidewalk's own (the bowl is cut over it)
+    /* ONE SMOOTH POUR (Sir, 2027-01-01: "I don't want the skate park to have stbs or messed up concrete. It should all be smooth concrete not
+       squares like the sidewalk"): inside the fence the floor is one solid sheet of the park's light concrete, laid opaque over whatever the
+       block's ground put there (its slabs, their cracks and heaves) -- no slab grid, no joints, no stains or patches; the pavement outside the
+       fence keeps its slabs */
+    const tiles = (x0, x1, y0, y1, col) => { const nx = Math.ceil((x1 - x0)/210), ny = Math.ceil((y1 - y0)/210);   // (laid in small pieces, so it bends with the city: BD4)
+      for(let i = 0; i < nx; i++) for(let j = 0; j < ny; j++) rect(x0 + (x1 - x0)*i/nx, x0 + (x1 - x0)*(i + 1)/nx, y0 + (y1 - y0)*j/ny, y0 + (y1 - y0)*(j + 1)/ny, col, 0); };
+    tiles(P.X0, P.X1, P.Y0, P.Y1, 0xc2beb5);                                             // the pad's edge band (under the fence)
+    tiles(P.FX0 + 6, P.FX1 - 6, P.FY0 + 6, P.FY1 - 6, 0xcdcac2);                         // the floor, fence to fence
+    rect(P.GX0, P.GX1, P.Y0, P.FY0 + 6, 0xcdcac2, 0); rect(P.GX0, P.GX1, P.FY1 - 6, P.Y1, 0xcdcac2, 0);   // through the gateways
     /* the bowl: rings (u 0 at the rim, 1 at the floor's edge) by n round */
     const B = P.BOWL, R = skBowlRim(), n = R.length, NR = 8, ring = [];
     for(let k = 0; k <= NR; k++){
