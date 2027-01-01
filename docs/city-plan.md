@@ -43,6 +43,12 @@ The hood close-ups (`plan_<Hood>.png`) come out with them.
   waves, compass rose, pelican fountain, arch, gelato stand and busker; Seafoam Tea Bar, Pier End Taffy and Dos Olas Cantina north of it, Windlass
   Oysters, Sunbrim Hats and Bella Riva Pizzeria south; each row fronts south onto its patio, which opens on the boardwalk; a car park behind each
   row off the coast street (mouths at y 38750 and 42600). The way from the street to the pier (y 40664, 320 each side) is kept clear.
+- **The south boardwalk**: the same walk along the city's south street, x 0 to the east edge, from Meridian Hts. to Palm Gardens.
+  Built 2027-01-01 (`SC`, the section THE SOUTH COAST in `game/index.html`). The deck, sand, sea, dune, Strand houses, lagoon and marsh were already
+  there and are kept; added: the rail, lamps, benches, bins, kiosks, palms and planters, platforms over the sand (cafe, gym, shade, hide,
+  lookout), a ramp or steps down to the sand every 1,564, rinse showers, and on the sand parasols, towels, volleyball, lifeguard towers,
+  boards, castles and cabanas. Each hood has its own look (`SC_HOODS`): Meridian Hts. glass and steel, Market Dist. teal pipe and strings of
+  bulbs, Little Harbor rope and driftwood with lookouts on the marsh, Palm Gardens white balusters, tile and palms. People by day.
 - **High-end shops**: the block behind Pier Plaza on University's side. Its fronts are one continuous row of boutiques with gold
   awnings, and a courtyard sits in the middle.
   Built: the 33 boutiques are `PLAN_SHOPS.luxe`; Goldleaf Row (2027-01-01, `pzRowBuild`, `pzAwning`) gave every front without one a gold awning,
