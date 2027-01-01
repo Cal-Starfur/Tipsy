@@ -126,7 +126,12 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     **Cablehouse Court** `plb16003,68699` (apartments, Meridian): white balconied flats round a pool court.
   - **Sugar Hill Fire Station** `plb37283,13582`, **University Police Station** `plb11098,45061` (both whole blocks, no housing garden planted on a civic site's block),
     **Meridian Post Office**, a plot (12289,67226) among `plb12173,66780`'s shops.
-  - **Still to build, free**: campus `plb9104,41458`, `plb11376,42478`, `plb13802,44448`, `plb16939,42371`; dorms `plb8322,37217`, `plb16315,45041`, `plb16902,39316`;
+  - **The rest of the college** (University): **Larkspur Theatre** and its art studios `plb9104,41458` (a round glass foyer, a boarded fly tower, an open-air stage);
+    **Fernhollow Botanic Garden** `plb11376,42478` (a glass dome between two glass ranges, palms and cactus seen through them, lily ponds, a rose walk);
+    **Ironwright Hall** `plb13802,44448` (engineering: a saw-tooth workshop, a gantry crane in the yard, a great cog); **Harefield Sports Hall** `plb16939,42371`
+    (a barrel roof, the playing field and its benches). Halls of residence: **Thistledown Hall** `plb8322,37217` (stepped gables round a garden court),
+    **Kestrel House** `plb16315,45041` (a round tower, its court), **Juniper Row** `plb16902,39316` (five boarded houses, vegetable plots).
+  - **Still to build, free**:
     apartments in Meridian `plb12056,72021`, `plb22154,66822`, `plb15675,64979`, `plb18555,74717`, `plb4989,60404`, `plb18730,78598`, `plb6390,63818`; mid-rises
     `plb55852,38047`, `plb74997,44292`, `plb34946,70620`, `plb64633,59966`, `plb76835,68608`, `plb56861,18602`, `plb25204,46251`, `plb10946,30095`,
     `plb3460,64268`, `plb7321,71255`; the other hoods' fire, police and post frontages (`PLAN_HOMES`' `hold`, `PLAN_SHOPS.svc`). To look at on the ground first (something
