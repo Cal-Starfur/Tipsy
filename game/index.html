@@ -223902,6 +223902,14 @@ const SHIFT_GANGS = (() => {
       { who: 'Lookout', base: 'woman', sex: 'f', takes: 'the keypad', how: 'watches the gate from the corner',
         wear: { shirt: C(0x5a1e22), pants: C(0x1a1a1e), uniform: { face: { k: 'hockey', c: 0xe8e4dc, c2: 0x1a1a1e }, hood: hood(0x5a1e22) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'pony' } } ],
       critters: [['raccoon', true]] },
+    hackers: { shift: 'nw-hackers', name: 'The hackers (drivers of the raid bots)', crew: [
+      { who: 'Ringleader', base: 'man', sex: 'm', takes: 'the bots\' route', how: 'drives the lead bot from the van, a headset on',
+        wear: { shirt: C(0x1e2024), pants: C(0x1a1a1e), uniform: { rubber: 'bala', rubC: 0x1a1a1e, hat: hat('headphones', 0x2a2c30) }, shoe: [0x1a1a1e, 'boot'], hair: 'buzz' } },
+      { who: 'Coder', base: 'woman', sex: 'f', takes: 'the gate\'s keypad', how: 'cracks it from a laptop on her knees',
+        wear: { shirt: C(0x2a2e36), pants: C(0x23304a), uniform: { hood: hood(0x2a2e36), mask: 0x1a1a1e, gaiter: true, glasses: 0x1c1e24 }, shoe: [0x1a1a1e, 'boot'], hair: 'long' } },
+      { who: 'Signal runner', base: 'teen', sex: 'm', takes: 'the bots\' signal', how: 'holds the antenna up on the van\'s roof',
+        wear: { shirt: C(0x3a3f2e), pants: C(0x2b2d33), uniform: { rubber: 'bala3', rubC: 0x2a2e24, beanie: C(0x1e2024) }, shoe: [0x1a1a1e, 'boot'], hair: 'crop' } } ],
+      bots: true, critters: [] },
     sunset: { shift: 'nw-sunset-terrace', name: 'Doorstep pirates', crew: [
       { who: 'Parcel grabber', base: 'man', sex: 'm', takes: 'a holiday parcel', how: 'runs up the path and off with it',
         wear: { shirt: C(0x2a2e36), pants: C(0x1a1a1e), uniform: { mask: 0x2a2c30, gaiter: true, hood: hood(0x2a2e36) }, shoe: [0xf6f6f2, 'sneaker'], hair: 'buzz' } },
@@ -223917,6 +223925,23 @@ const SHIFT_GANGS = (() => {
    people -- each member picks their own mask (with its gaiter), headwear (or none), extra (a vest, a chain, glasses, or none), top, trousers,
    shoes and body (the crew's bases and sexes), each pick on its own roll off the member's seed, so no two come out alike and a mask can be
    shared or not. Who they are and what they go for (crew[].who / takes / how) stays with the gang's jobs. */
+/* THE HACKERS' RAID BOTS (Sir, 2026-12-31: "a group of robots too that go on raids remote controlled by a group of hackers"): knock-offs of Tipsey's
+   own model (drawNpcRobotBody, a loadout as the rivals' and Silverline's), no two alike -- each rolled off the menu: a hull in a dull patched
+   paint (matte black, primer grey, rust, drab olive), scuffed (print 'weathered'), a hazard stripe of taped-on colour, a hacked eye (a visor
+   with one bar, green or amber: they are being driven, not thinking), a signal pennant, and now and then the scanner bar across the nose.
+   Their drivers are the hackers (SHIFT_GANGS.hackers); catching them is a later mission (build_queue 'nw-hackers-catch'). */
+const RAID_BOT_MENU = {
+  hulls: [[0x24262b, 0x1c1e22, 0x131417], [0x6a6e72, 0x585c60, 0x44474b], [0x5a3a26, 0x4a2f1f, 0x362217], [0x3e4230, 0x333727, 0x25281c]],
+  stripes: [0x9ac83a, 0xd8a81a, 0x3a9ad8, 0xc8c8c0], eyes: [0x6aff5a, 0xffb02e], pennants: [0x9ac83a, 0x1a1a1e, 0xd8a81a]
+};
+function raidBotSkin(seed){
+  const C = raidBotSkin.c || (raidBotSkin.c = {}); if(C[seed]) return C[seed];
+  let st = (Math.imul((seed + 0x51ed) ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1; const rnd = () => { st ^= st << 13; st >>>= 0; st ^= st >>> 17; st ^= st << 5; st >>>= 0; return st/4294967296; }; for(let k = 0; k < 4; k++) rnd();
+  const pick = a => a[Math.floor(rnd()*a.length) % a.length], M = RAID_BOT_MENU, H = pick(M.hulls), sc = pick(M.stripes), ey = pick(M.eyes);
+  return (C[seed] = { bodyTop: H[0], bodyRight: H[1], bodyLeft: H[2], outline: 0x08090b, stripe: sc, stripeDk: _pdk(sc, 0.7), lidInner: H[2], belly: 0x08090b,
+    wheel: 0x15171b, wheelDark: 0x0e0f12, wheelHubFace: 0x1c1f25, wheelHub: _pdk(sc, 0.8), visor: 0x0a0b0d, eye: ey, eyeAlert: 0xff4a3d,
+    flag: pick(M.pennants), flagPole: 0x2a2c30, print: 'weathered', eyeShape: 'visor', mouth: 'grille', mouthCol: 0x3a3c40, wheelStyle: 'disc', scanner: rnd() < 0.3 });
+}
 function shiftGangMenu(gid){
   const C = shiftGangMenu.c || (shiftGangMenu.c = {}); if(C[gid]) return C[gid];
   const G = SHIFT_GANGS[gid]; if(!G) return null;
@@ -253624,7 +253649,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const fz = z0 + (z1 - z0)*0.5, kc = HS ? HS.kc : build.heavy ? 0.92 : 0.78, tp = HS ? HS.top : 0.7, sR = r*hx*1.04, sC = z0 + sR*0.9, sph = zz => Math.sqrt(Math.max(0.03, 1 - Math.pow((zz - sC)/sR, 2))),   /* (a true ball: as tall as it is wide, its middle up off the neck -- it had been squeezed into the head's own height, a flattened circle: Sir, 2026-12-01) */ rAt = zz => FB ? FB.rAt(zz) + 0.4 : (HS && HS.sphere ? r*sph(zz) : zz <= zj ? r*(kc + (1 - kc)*Math.max(0, zz - z0)/(zj - z0)) : HS && HS.dome ? r*(tp + (1 - tp)*Math.sqrt(Math.max(0, 1 - Math.pow((zz - zj)/(z1 - zj), 2)))) : r*(1 - (1 - tp)*(zz - zj)/(z1 - zj)))*1.03;   // (the jaw in to the chin below, the crown in above)
       /* GIDEON'S HEADPHONES (gd4b), one side at a time: the cup and its half of the band. The FAR side goes down before the head (as the far ear does) so the head
          covers it; the near side over it */
-      const phones = (sd, part) => { const hz2 = fz - r*0.05, HC = RB.hatCol != null ? RB.hatCol : 0xd9892b, HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
+      const phones = (sd, part) => { const hz2 = fz - r*0.05, hcol = RB ? RB.hatCol : uniform && uniform.hat ? uniform.hat.col : null, HC = hcol != null ? hcol : 0xd9892b,   /* (a person's too: the hackers' headsets) */ HP = { c: HC, dk: _pdk(HC, 0.78) }, zt = z1,
           path = [[r*0.88 + 2.0, hz2 + r*0.4], [r*0.76 + 0.9, hz2 + r*0.74], [r*0.46, zt + 0.5], [0, zt + 0.9]], qc = (pts, c) => this.quadOn(g, pts, c);
         if(part !== 'high') prism(sd*(r*0.9 + 2.4), 0, 3.6, r*0.46, hz2 - r*0.46, hz2 + r*0.46, HP, { n: 8 });
         for(let k = 0; k < path.length - 1; k++){ if(part === 'high' ? k < 1 : k >= 1) continue;   // (the band's upper run goes down after the head, over the crown: drawn before it, the far half's tip was lost under the lid)
@@ -254020,7 +254045,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
           for(const [a0, a1] of [[-1.05, -0.6], [-0.2, 0.2], [0.6, 1.05]]) wrap(a0, a1, zA, zB, c, 0.6);
           for(const sd of [-1, 1]) wrap(sd*0.72, sd*1.08, zB - r*0.02, zB + r*0.26, c, 0.6);
           wrap(-0.6, 0.6, zB - r*0.07, zB, c, 0.6); wrap(-1.05, 1.05, zA - r*0.05, zA + r*0.02, c2 || 0xf6f6f2, 0.65); mEyes(ez); if(!gaiter) mMouth(); }
-        else if(k === 'hockey'){ wrap(-1.0, 1.0, fz - r*0.72, fz + r*0.56, c, 0.6); wrap(-0.12, 0.12, fz - r*0.72, fz + r*0.56, c2 || 0xc0281e, 0.65);   // a goalie's mask, its stripe
+        else if(k === 'hockey'){ wrap(-1.5, 1.5, fz - r*0.72, fz + r*0.6, c, 0.6); for(const sd of [-1, 1]) wrap(sd*1.5, sd*3.0, fz + r*0.2, fz + r*0.32, 0x2a2a2a, 0.55);   // (round to the ears, Sir, 2026-12-31: "not the whole face in profile"; its straps round the back)
+          wrap(-0.12, 0.12, fz - r*0.72, fz + r*0.56, c2 || 0xc0281e, 0.65);   // a goalie's mask, its stripe
           for(const sd of [-1, 1]){ wrap(sd*0.2, sd*0.56, ez - r*0.12, ez + r*0.12, ink, 0.7);
             for(const [ax, az] of [[0.3, -0.18], [0.5, -0.32], [0.3, -0.46], [0.66, -0.06]]) wrap(sd*ax - 0.04, sd*ax + 0.04, fz + r*az - 0.5, fz + r*az + 0.5, ink, 0.7); }   // its breathing holes
           mEyes(ez); }
@@ -254037,9 +254063,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
           wrap(-3.1, 3.1, ez + r*0.14, ez + r*0.2, ink, 0.7); if(!gaiter) mMouth(); }
         else if(k === 'welding'){   // a welder's shield down over the face, its dark lens, the headband
           wrap(-3.1, 3.1, z1 - r*0.3, z1 - r*0.18, _pdk(c, 0.6), 0.9);
-          wrap(-1.15, 1.15, fz - r*0.85, z1 - r*0.12, c, 1.2); wrap(-0.55, 0.55, ez - r*0.1, ez + r*0.12, 0x1a3a2a, 1.3); wrap(-0.5, 0.5, ez + r*0.04, ez + r*0.1, 0x3a6a5a, 1.35); }
+          wrap(-1.5, 1.5, fz - r*0.85, z1 - r*0.12, c, 1.2); wrap(-0.55, 0.55, ez - r*0.1, ez + r*0.12, 0x1a3a2a, 1.3); wrap(-0.5, 0.5, ez + r*0.04, ez + r*0.1, 0x3a6a5a, 1.35); }
         else if(k === 'tiki'){ const cv = c2 || _pdk(c, 0.7);   // a carved wooden party mask: a heavy brow, round eyes, a wide smile with its teeth, lines cut in the cheeks
-          wrap(-1.05, 1.05, fz - r*0.8, z1 - r*0.02, c, 0.6); wrap(-0.82, 0.82, ez + r*0.16, ez + r*0.26, cv, 0.65);
+          wrap(-1.45, 1.45, fz - r*0.8, z1 - r*0.02, c, 0.6); wrap(-0.82, 0.82, ez + r*0.16, ez + r*0.26, cv, 0.65);
           for(const sd of [-1, 1]){ wrap(sd*0.2, sd*0.54, ez - r*0.12, ez + r*0.12, ink, 0.7); wrap(sd*0.62, sd*0.74, fz - r*0.3, fz + r*0.1, cv, 0.65); }
           mEyes(ez); wrap(-0.62, 0.62, fz - r*0.56, fz - r*0.32, ink, 0.7); wrap(-0.52, 0.52, fz - r*0.46, fz - r*0.38, 0xf2ecd8, 0.75); }
         else if(k === 'respirator'){ wrap(-0.72, 0.72, fz - r*0.62, fz - r*0.04, c, 0.6); wrap(-3.1, 3.1, fz - r*0.1, fz - r*0.05, 0x2a2a2a, 0.55);   // a half-face respirator, its straps

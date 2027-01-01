@@ -7326,6 +7326,28 @@
 "deps": [],
 "status": "pending",
 "note": "Sir, 2027-01-01: \"What other hill side communities can we do ... some can even be remote also they can include fire watch stations and ranches\"; \"Yea add them then start to build them out\". Build order 8 of 8. On the real hills, never flat ground; landscaped tended by the house and natural further out."
+},
+{
+"id": "nw-hackers",
+"title": "The hackers and their raid bots: a gang that drives knock-off Tipsey-model bots on raids by remote from a van (SHIFT_GANGS.hackers, raidBotSkin) -- OPEN decision: their own shift (proposed at the Tipsey Fleet Heavy Yard, after the fleet's batteries) or a wildcard that hacks into the other shifts",
+"spec": "Sir, 2026-12-31: \"What about a group of robots too that go on raids remote controlled by a group of hackers\"; \"We can catch the hackers later in the game but let's build them out too.\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"t-watch"
+],
+"status": "blocked",
+"note": "Gang and bots drawn 2026-12-31 (line-up: node tools/review/shift_gangs.js --only hackers). The bots are netted or zapped one by one; the hackers never come near Tipsey."
+},
+{
+"id": "nw-hackers-catch",
+"title": "Catch the hackers: a later mission that finds the van and the hackers who drive the raid bots",
+"spec": "Sir, 2026-12-31: \"What about a group of robots too that go on raids remote controlled by a group of hackers\"; \"We can catch the hackers later in the game but let's build them out too.\"",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"nw-hackers"
+],
+"status": "pending",
+"note": "Sir, 2026-12-31: \"We can catch the hackers later in the game\". Its keepsake (trophies.md): the hackers' antenna or a cracked controller."
 }
 ],
 "meta": {
