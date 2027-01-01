@@ -375,6 +375,11 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Shop courtyards (2027-01-01; Sir, of blank spot 1: "1 looks like it should be a courtyard?")** (`PLAN_SHOP_YARDS`, `planShopYards`, `planShopYardPaint`). An open neck of a block with shop doors at
   both ends is paved as one place out to its street edges: a border, rings of setts round a small still fountain (`planCourtDraw`'s `fountain`), a planter or two, the doors' lanes clear, no benches.
   It replaces the forecourt of the shop it starts at; a fill that would hide it from the street is given up (`open`). First: Little Harbor, Mooring Garment to Fathom Seafood (spots 1 and 3).
+- **The flat iron (2027-01-01; Sir, of blank spot 2: "this can be our flat iron building with shops on the lowest level")** (`PLAN_IRON`, `planFlatIron`, `planIronDraw`). Little Harbor's wedge, Oyster Bed Guitars to Mooring
+  Garment: the shops and their strip band are its ground floor, the point's fill rounded out, one limestone tower over the whole. It is drawn in five slices, each with the piece it stands on (`roof.tower`), so it keeps
+  that piece's place in the order; slices lap 1.5 so no seam shows. `strip.top` is its real height (culls, x-ray).
+- **The paving round the corner piece (2027-01-01; Sir, of blank spot 4: "another tiny miss from the patio")** (`planCourtWrap`, `planInset`). A corner shop's forecourt follows the face of the fill beside it out to the
+  block's edge, one outline and one border (206 of 261 forecourts). `planInset` cuts the loops a drawn-in line makes at sharp points.
 - **The corner's forecourt (2026-12-31; Sir, the bare triangle before the door circled: "Each should also work out a way to do something with the corner that is showing")**
   (`PLAN_COURT`, `planCourt`, `planCourtPaint`, `planCourtDraw`). The triangle between a corner shop's front and its block's edges is the shop's own paving (border in its board's colour,
   courses fanning from its door), furnished by trade: `cafe` tables and a parasol, `stand` its goods, or `green` a tree in a ring seat, `clock`; tubs and a board besides, only where they stand well apart. Never crammed, no bench (Sir: "to much crammed into the space lose the bench"). The
