@@ -1345,12 +1345,12 @@
 "spec": "docs/city-plan.md (The edge lands), docs/kits/library.md",
 "group": "Season 4 -- Edge lands",
 "deps": [
-"edge-ground",
-"ul-s4"
+"edge-ground"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "Timberline (built 2027-01-01) climbs the hills behind it at x 81000-93300, its lane crossing the lawn at x 90200: along there the course keeps to the flat in front of the hills (y -2000--760)."
+"note": "Built ahead of its season (Sir, 2027-01-01: \"start building all the land marks and parks up in the city map\"): nine holes, not 18 -- the lawn is one hole deep and the hill homes stand behind it. Timberline (built 2027-01-01) climbs the hills behind it at x 81000-93300, its lane crossing the lawn at x 90200: along there the course keeps to the flat in front of the hills (y -2000--760).",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=79200,-1080&view=3&free=1"
 },
 {
 "id": "edge-homes",
