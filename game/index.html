@@ -67725,8 +67725,6 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('the-fence'), B = !R ? null : 
    Jules keeps the old wheel for nothing; he gives it to Tipsey: the keepsake (KEEPSAKES 'kerb-climb': 'skatewheel'). */
 const KC = { walk: null, declined: false };
 const KC_SHOP = 'Palmline Bikes';
-/* the bay on the skate park's street pavement, a little west of its gate (SK_PLAN.GX0..GX1 on the south fence), facing south as both stand */
-function kcBay(){ return kcBay.c || (kcBay.c = hospBay((SK_PLAN.GX0 + SK_PLAN.GX1)/2 - 150, SK_PLAN.Y1 + SIDEWALK_W*0.5)); }
 /* JULES IS THE TRIGGER, NOT A BAY (Sir, 2026-12-31: "Let's make Jules the trigger not this flag"): with the wheel aboard, Jules waits in the park
    just in from its street gate (JULES_WAIT, julesSpot), the beacon over him; Tipsey stopped on the pavement out in front of the gate (within
    KC_GATE.r of kcGateOut, the GPS's end) brings Jules out of the gate to him */
@@ -67819,11 +67817,13 @@ function kcFinish(scene){
   const R = FU.run; if(!R || R.id !== 'kerb-climb') return;
   hospSayCard(null); cineBars(false); fuNavClear(scene);
   if(KC.walk && KC.walk.leave == null) KC.walk.leave = scene.time.now;
-  /* Jules back to his spot and off skating the ledge (KC.after); his next story waits out its cool-down (KC_COOL) */
-  { const M = KC.J && KC.J.meet; if(M && M.leave == null) M.leave = scene.time.now; KC.after = M ? { M } : null; if(!M) KC.J = null; }
-  KC.L = null; kcIdea(null);
   const first = !kerbClimbHas();
-  if(first) kcCoolSave({ t: Date.now(), away: false });
+  /* Jules back to his spot; then, the Ollie not yet his, up the stairs and down them in a jump that snaps his board (THE SNAP: it opens the
+     Ollie, fv-ollie); otherwise off skating the ledge (KC.after) */
+  { const M = KC.J && KC.J.meet; if(M && M.leave == null) M.leave = scene.time.now;
+    if(M && !fuDone('fv-ollie')){ KC.after = null; KC.snap = { M, ph: 'back', at: null }; cineBars(true); }
+    else { KC.after = M ? { M } : null; if(!M) KC.J = null; } }
+  KC.L = null; kcIdea(null);
   R.stage = 'gone';
   missionComplete('kerb-climb');
   const shops = kerbStepShops();
@@ -67834,8 +67834,8 @@ function kcFinish(scene){
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);   // (Jules walks back in meanwhile)
 }
 function kcTick(scene, ow){
-  const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now); kcCoolTick(ow); kcAfterTick(scene, now);
-  if(!R){ if(KC.J && !KC.after && !FU.run){ const p = kcJulesAt(now); if(!p || !scene.visWorldPt(p.x, p.y, 80, 180)){ KC.J = null; KC.L = null; kcIdea(null); } } return; }   // (a run let go of: Jules gone once nobody sees)
+  const R = fbRun('kerb-climb'), now = scene.time.now; kcCallTick(scene, ow, now); kcAfterTick(scene, now); kcSnapTick(scene, ow, now);
+  if(!R){ if(KC.J && !KC.after && !KC.snap && !FU.run){ const p = kcJulesAt(now); if(!p || !scene.visWorldPt(p.x, p.y, 80, 180)){ KC.J = null; KC.L = null; kcIdea(null); } } return; }   // (a run let go of: Jules gone once nobody sees)
   if(R.stage === 'fb:show' || R.stage === 'fb:lesson' || R.stage === 'fb:stairs-show' || R.stage === 'fb:stairs'){ if(!ow || !ow.on || scene.state === "tipped" || scene._inside){ kcLessonAbort(scene); return; } }
   if(!ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.stage === 'fb:out'){ if(!JULES_WAIT.on || ow.py < SK_PLAN.FY1 || !kcStoppedNear(scene, ow, kcGateOut(), KC_GATE.r)) return;   // (Jules there, and him stopped out in front of the gate)
@@ -67860,8 +67860,8 @@ function kcTick(scene, ow){
      a shop's step in the town (KERB CLIMB BY HOLDING); not held, the ledge is a kerb to him (OW_CURB_BLOCK: the wheels stop) and Jules has a word
      (KC_SAYS.miss); up on its top, Jules cheers (kcTryTick). The button glows while a hold would climb.
    KC_WIN.need climbs win (he up on its top, twice, by himself; off it and round again is his own driving): Jules comes to him (meetWalk / meetTick),
-   his line, then kcFinish. After it he skates the ledge (KC.after) till nobody sees him, and his next story (fv-ollie, the snapped board) waits for
-   KC_COOL. Till he has Kerb Climb the ledge is solid to him outside the lesson (FU_DEFS 'kerb-climb'.solidAt); with it, it is a step as a shop's */
+   his line, then kcFinish. After it he rides up the stairs and jumps down them, and his board snaps (THE SNAP): that opens his next story there and
+   then (fv-ollie: Tipsey fetches him a new deck, and Jules teaches him the Ollie on the fun box). Till he has Kerb Climb the ledge is solid to him outside the lesson (FU_DEFS 'kerb-climb'.solidAt); with it, it is a step as a shop's */
 const KC_LEDGE = { x0: 17720, x1: 17920, y0: 20866, y1: 20916, H: 10, n: 3 };
 const KC_LANE = { tip: 17862, jul: 17758 };                    // (the run-up's lane for him, and Jules's own beside it)
 const KC_MAT = hospBay(KC_LANE.tip, 21060);
@@ -67882,7 +67882,7 @@ function kcHoldPose(H, moving){ if(H === KC_HOLDS.deck) return { lift: [0.06, 0.
 /* what Jules holds walking or standing (outside the lesson's riding): the snapped board from Kerb Climb till the Ollie; his board otherwise */
 function julesPose(moving){
   if(fbRun('kerb-climb')) return kcHoldPose(KC_HOLDS.deck, moving);
-  if(kerbClimbHas() && !fuDone('fv-ollie') && !KC.after){ const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:hop') return kcHoldPose(KC_HOLDS.snapped, moving); }
+  if(kerbClimbHas() && !fuDone('fv-ollie') && !KC.after && !fvoDecked()) return kcHoldPose(KC_HOLDS.snapped, moving);   // (the new deck his once Tipsey hands it over)
   return kcHoldPose(KC_HOLDS.deck, moving);
 }
 /* the ledge's height under a point: its top, a little lift just off its riser (a wheel coming up it), 0 elsewhere */
@@ -67893,19 +67893,6 @@ function kcLedgeZ(x, y){
   return 0;
 }
 function kcOnLedge(x, y, m){ const E = KC_LEDGE; m = m || 0; return x > E.x0 - m && x < E.x1 + m && y > E.y0 - m && y < E.y1 + m; }
-/* THE COOL-DOWN BEFORE THE SNAPPED BOARD (Sir, 2026-12-31: "there should be some sort of cool down so it doesn't fire automatically when we just
-   finish that first wheel delivery. Jules needs time to snap the board"): Kerb Climb won stamps the time (saved on the device, tpKcCool); the
-   Ollie's ask waits till KC_COOL.ms have passed AND, after that, he has been well away from the park (KC_COOL.away from its middle) -- he comes
-   back to find Jules there with the halves. No stamp (won before this, or a fresh device) is no wait.
-   Seed: localStorage.removeItem('tpKcCool') (no wait)  or  localStorage.setItem('tpKcCool', JSON.stringify({ t: Date.now(), away: false })) */
-const KC_COOL = { ms: 5*60*1000, away: 2400, key: 'tpKcCool' };
-function kcCoolRec(){ if(kcCoolRec.c !== undefined) return kcCoolRec.c; let r = null; try { r = JSON.parse(localStorage.getItem(KC_COOL.key) || 'null'); } catch(e){} return (kcCoolRec.c = r); }
-function kcCoolSave(r){ kcCoolRec.c = r; try { if(r) localStorage.setItem(KC_COOL.key, JSON.stringify(r)); else localStorage.removeItem(KC_COOL.key); } catch(e){} }
-function kcCoolOver(){ const r = kcCoolRec(); return !r || !!r.away; }
-function kcCoolTick(ow){
-  const r = kcCoolRec(); if(!r || r.away || !ow || Date.now() - r.t < KC_COOL.ms) return;
-  if(Math.hypot(ow.px - SK_PLAN.CX, ow.py - SK_PLAN.CY) > KC_COOL.away) kcCoolSave({ t: r.t, away: true });
-}
 /* JULES THROUGH THE LESSON (KC.J): a list of legs -- walk (a way, his board in his arms), ride (a way on his board), stand (on the board or by
    it) -- or a meeting (meet: meetWalk's, walked by hospWalkAt), or the loop he skates after (loop). Where he is now: x, y, z, th (the way he
    faces), moving, board (its tail's and nose's heights and heading) or null, pose */
@@ -67924,11 +67911,15 @@ function kcJulesAt(now){
   let L = J.legs[J.legs.length - 1];
   for(const l of J.legs) if(now < l.t0 + l.ms){ L = l; break; }
   const k = Math.max(0, now - L.t0);
-  if(L.k === 'walk'){ const q = kcRideAt(L.pts, k*PEOPLE_WALK_V, L.len), mv = k < L.ms; return { x: q.x, y: q.y, z: 0, th: q.hd, moving: mv, pose: kcHoldPose(KC_HOLDS.deck, mv) }; }
+  if(L.k === 'walk'){ const q = kcRideAt(L.pts, k*PEOPLE_WALK_V, L.len), mv = k < L.ms; return { x: q.x, y: q.y, z: 0, th: q.hd, moving: mv, pose: L.bare ? undefined : kcHoldPose(L.hold || KC_HOLDS.deck, mv) }; }
+  if(L.k === 'jump'){ const u = Math.min(1, k/L.ms), q = kcRideAt(L.pts, u*L.len, L.len), g0 = kcParkZ(q.x, q.y), hA = Math.max(g0, L.h0 + L.hop*4*u*(1 - u) - L.h0*u*u);   // (off the top step: up, over the flight, down past its foot -- THE SNAP)
+    return { x: q.x, y: q.y, z: hA, th: q.hd + Math.PI/2, moving: true, board: { hd: q.hd, z: hA }, ride: true, f: L.f, jump: { u, g0, zh: hA - g0 } }; }
+  if(L.k === 'snap'){ const e = Math.min(1, k/L.fall), s = e*(2 - e), mv = e < 1;   // (thrown off it: a stumble on, arms out, then turned back to what is left of it)
+    return { x: L.at.x + L.dx*s, y: L.at.y + L.dy*s, z: 0, th: mv ? Math.atan2(L.dy, L.dx) : L.look, moving: mv, pose: mv ? KC_SNAP.stumble : undefined }; }
   if(L.k === 'ride'){ const d = k*L.v, q = kcRideAt(L.pts, d, L.len), B = kcBoardAt(q.x, q.y, q.hd); return { x: q.x, y: q.y, z: B.z, th: q.hd + Math.PI/2, moving: k < L.ms, board: B, ride: true, d, f: L.f, kap: kcCurveAt(L.pts, d, L.len) }; }
   /* stand: on the board (its heading hd, he side-on to it, facing th) or with it lying beside him while he gets on (mount: how far on he is) */
   const B = L.board ? kcBoardAt(L.at.x, L.at.y, L.hd) : null;
-  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B, f: L.f, mount: B && isFinite(L.ms) && L.ms > 0 ? Math.min(1, k/L.ms) : null };
+  return { x: L.at.x, y: L.at.y, z: B ? B.z : 0, th: L.hd + Math.PI/2, moving: false, board: B, ride: !!B, f: L.f, mount: B && isFinite(L.ms) && L.ms > 0 ? Math.min(1, k/L.ms) : null, pose: !B && L.hold ? kcHoldPose(L.hold, false) : undefined };
 }
 /* DRAWN: Jules (and his board under him), keyed over the ledge while he is on or just off it */
 function kcLedgeKeys(){ const E = KC_LEDGE, w = (E.x1 - E.x0)/E.n, ym = (E.y0 + E.y1)/2, out = []; for(let i = 0; i < E.n; i++){ const xm = E.x0 + w*(i + 0.5); out.push({ i, x0: E.x0 + w*i, x1: E.x0 + w*(i + 1), xm, ym, key: xm + ym }); } return out; }
@@ -67940,20 +67931,23 @@ const KC_OLLIE = { pre: 60, post: 26, hop: 14, pop: 0.5, push: [300, 120] };
 /* how much a line turns at d along it (radians a unit: + toward the board's +b) */
 function kcCurveAt(pts, d, len){ const a = kcRideAt(pts, d - 10, len), b = kcRideAt(pts, d + 10, len); return Math.atan2(Math.sin(b.hd - a.hd), Math.cos(b.hd - a.hd))/20; }
 function kcOllieAt(x, y, hd){
-  const E = KC_LEDGE, O = KC_OLLIE, S = KC_STAIR; let s0, s1, at, H;
+  const E = KC_LEDGE, O = KC_OLLIE, S = KC_STAIR; let s0, s1, at, H, hop = O.hop, base = 0;
   if(Math.sin(hd) < -0.6 && x > E.x0 - 6 && x < E.x1 + 6){ s0 = E.y1 + O.pre; s1 = E.y1 - O.post; at = y; H = E.H; }   // (north up the ledge's riser)
   else if(Math.cos(hd) < -0.6 && y > S.y0 - 6 && y < S.y1 + 6){ s0 = S.xb + O.pre; s1 = kcStairTop() - O.post; at = x; H = S.n*S.rise; }   // (west up the stairs, all three in one pop)
+  else if(Math.cos(hd) > 0.6 && fvoLessonOn() && y > SK_PLAN.BOX.y0 + 10 && y < SK_PLAN.BOX.y1 - 10){ s0 = -FVO_BOX.pop; s1 = -(FVO_BOX.pop + FVO_BOX.span); at = -x; H = 0; hop = FVO_BOX.hop; base = SK_PLAN.BOX.H; }   // (east along the fun box's deck: an ollie on it, deck to deck -- THE OLLIE'S LESSON)
   else return null;
   if(at > s0 || at < s1) return null;
   const u = (s0 - at)/(s0 - s1), sm = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
   const tp = u < 0.5 ? O.pop*Math.sin(Math.PI*u/0.5) : u < 0.8 ? -0.07*Math.sin(Math.PI*(u - 0.5)/0.3) : 0;
-  return { tp, zh: H*sm((u - 0.3)/0.45) + O.hop*Math.sin(Math.PI*Math.min(1, u/0.88)) + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*Math.min(1, u/0.9)), u };
+  return { tp, zh: H*sm((u - 0.3)/0.45) + hop*Math.sin(Math.PI*Math.min(1, u/0.88)) + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*Math.min(1, u/0.9)), u, z0: base };
 }
 /* his stance: regular, so the pop up the ledge (north, up its riser) is ridden facing the camera (east), never his seed's roll turned away (Sir,
    2027-01-01, via the lesson: Jules faces the camera when he pops the ledge); a leg may set its own (f), as the stairs' (west: goofy, facing south) */
 const KC_JULES_F = 1;
 function kcRideState(p, L, now){
-  const hd = p.board.hd, Ol = p.ride && p.moving ? kcOllieAt(p.x, p.y, hd) : null, T = Ol ? { z: 0, p: 0, r: 0 } : skbTilt(kcParkZ, p.x, p.y, hd);
+  if(p.jump){ const J = p.jump, u = J.u, tp = u < 0.22 ? 0.42*Math.sin(Math.PI*u/0.22) : u > 0.66 ? -0.1*Math.sin(Math.PI*(u - 0.66)/0.34) : 0;   // (the pop, then the nose coming down)
+    return { x: p.x, y: p.y, z0: J.g0, th: p.board.hd, f: p.f || KC_JULES_F, look: L, blook: kcBoardLook(), sp: 0, sr: 0, tp, zh: J.zh + (tp > 0 ? SKB.truck*Math.sin(tp)*0.5 : 0), tuck: Math.sin(Math.PI*u), sway: now*0.0042 }; }
+  const hd = p.board.hd, Ol = p.ride && p.moving ? kcOllieAt(p.x, p.y, hd) : null, T = Ol ? { z: Ol.z0, p: 0, r: 0 } : skbTilt(kcParkZ, p.x, p.y, hd);
   const st = { x: p.x, y: p.y, z0: T.z, th: hd, f: p.f || KC_JULES_F, look: L, blook: kcBoardLook(), sp: T.p, sr: T.r, sway: now*0.0042, stand: !p.moving && p.mount == null };
   if(Ol){ st.tp = Ol.tp; st.zh = Ol.zh; st.tuck = Ol.tuck; return st; }
   if(p.mount != null){ st.push = p.mount < 0.5 ? 0.3 : 0.62 + 0.38*(p.mount - 0.5)/0.5; return st; }   // (stepping on: the front foot on, the back off the ground and onto the tail)
@@ -67964,8 +67958,8 @@ function kcRideState(p, L, now){
 }
 function kcDrawJules(scene, queuePerson, layerFor, p){
   if(!p || !scene.visProp("people", p.x, p.y, p.z || 0)) return;
-  const L = kcJulesLook(), base = p.x + p.y, near = kcOnLedge(p.x, p.y, 34), onS = (p.z || 0) > 8 && kcOnStair(p.x, p.y, 34);
-  const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : onS ? Math.max(base, Math.max(...kcStairKeys().map(q => q.key)) + 1) : base;   // (up on the stairs: over their pieces, under the rail)
+  const L = kcJulesLook(), base = p.x + p.y, near = kcOnLedge(p.x, p.y, 34), onS = (p.z || 0) > 8 && kcOnStair(p.x, p.y, 34), onB = (p.z || 0) > 2 && skRampAt(p.x, p.y) === 'box';
+  const d = near ? Math.max(base, Math.max(...kcLedgeKeys().map(q => q.key)) + 1) : onS ? Math.max(base, Math.max(...kcStairKeys().map(q => q.key)) + 1) : onB ? Math.max(base, skRampKey('box') + 1) : base;   // (up on the stairs: over their pieces, under the rail; on the fun box, over it)
   queuePerson(d/2, d/2, () => {
     const gg = layerFor(p.x, p.y);
     if(p.board){ skbRide(scene, gg, kcRideState(p, L, scene.time.now)); return; }   // (on his board: JULES ON HIS BOARD)
@@ -67974,7 +67968,11 @@ function kcDrawJules(scene, queuePerson, layerFor, p){
 }
 /* THE DEMO, SEEN (Sir, 2026-12-31: the lesson's demo clip did not show Jules: he rode the ledge off the top of view 1, the camera on Tipsey at the
    mat): while Jules shows him, the camera sits between Tipsey and the ledge, both in view */
-function kcCamLook(scene){ const R = fbRun('kerb-climb'); if(!R || scene._inside) return null; const E = KC_LEDGE, S = KC_STAIR;
+function kcCamLook(scene){ if(scene._inside) return null; const E = KC_LEDGE, S = KC_STAIR;
+  if(KC.snap && KC.snap.y) return { x: (scene.botX + S.xb + 40)/2, y: (scene.botY + KC.snap.y)/2, k: 1 };   // (THE SNAP: him and the flight)
+  { const O = fbRun('fv-ollie'); if(O && O.stage === 'fb:oshow'){ const X = SK_PLAN.BOX, p = kcJulesAt(scene.time.now), jx = p ? p.x : (X.r0 + X.r1)/2, jy = p ? p.y : (X.y0 + X.y1)/2;
+    return { x: (scene.botX + jx)/2, y: (scene.botY + jy)/2, k: 1 }; } }   // (THE OLLIE'S LESSON: him and Jules on the box)
+  const R = fbRun('kerb-climb'); if(!R) return null;
   if(R.stage === 'fb:show') return { x: (scene.botX + (E.x0 + E.x1)/2)/2, y: (scene.botY + (E.y0 + E.y1)/2)/2, k: 1 };
   if(R.stage === 'fb:stairs-show') return { x: (scene.botX + (S.xbk + S.xb)/2)/2, y: (scene.botY + (S.y0 + S.y1)/2)/2, k: 1 };
   return null; }
@@ -68123,6 +68121,62 @@ function kcAfterTick(scene, now){
   const p = kcJulesAt(now);
   if(p && !scene.visWorldPt(p.x, p.y, 80, 180) && !scene.visWorldPt(KC_JS.x, KC_JS.y, 300, 180)){ KC.after = null; KC.J = null; }
 }
+/* ---- THE SNAP (Sir, 2027-01-01: "Have him snap the board jumping down the stairs after the stair climb, giving us a mission to run in between the
+   lessons") ----
+   Kerb Climb won, Jules walks back from talking with him, steps on his board and rides up the stairs, turns on the deck and jumps the flight from
+   its top step; he comes down past its foot and the board snaps under him: the halves skid apart, he stumbles on, turns back ("Aw, my board!"),
+   walks over and picks them up. Then he comes to Tipsey with them (meetWalk: THE RULE) and the Ollie's ask is there and then (fv-ollie's fb:ask,
+   FV_OLLIE.d 'meet'): no call from the gate, no wait. Staged, not told. Tipsey is eased to a stop to watch (as for the stairs' demo), the camera
+   between him and the flight (kcCamLook). Up one half of the set and down the other (or off past its north-east corner), wherever lands farthest from him.
+   KC.snap: { M (the meet he walks back from), ph 'back' | 'go', at, y (the lane he jumps), halves { t0, x, y }, pickT } */
+const KC_SNAP = { hop: 14, v: 0.24, lanes: [20330, 20384], land: 76, fall: 700, slide: 560,
+  stumble: { armOut: [0.95, 0.95], lift: [0.55, 0.55], bend: [0.35, 0.35], gest: true } };   // (his arms out for balance: a gesture, P23)
+/* the two halves on the floor, skidding apart from where he came down (the tail's stops short, the nose's skips on), till he picks them up */
+function kcSnapHalves(now){
+  const S = KC.snap, H = S && S.halves; if(!H || now < H.t0 || (S.pickT != null && now >= S.pickT)) return null;
+  const e = Math.min(1, (now - H.t0)/KC_SNAP.slide), s = e*(2 - e), c = Math.cos(H.h || 0), n = Math.sin(H.h || 0), P = (f, l) => ({ x: H.x + c*f - n*l, y: H.y + n*f + c*l });   // (f along the jump, l to its right)
+  const a = P(-4 - 8*s, 3*s), b = P(6 + 50*s, 14*s);
+  return [{ x: a.x, y: a.y, th: (H.h || 0) + 0.5*s, cut: [-SKB.L, 2], zh: 0 },
+          { x: b.x, y: b.y, th: (H.h || 0) - 0.8*s, cut: [-2, SKB.L], zh: 9*Math.sin(Math.PI*Math.min(1, e/0.5)) }];
+}
+function kcSnapHalvesDraw(scene, queuePerson, layerFor){
+  const Q = kcSnapHalves(scene.time.now); if(!Q) return;
+  for(const h of Q){ if(!scene.visProp("people", h.x, h.y, 0)) continue; const d = h.x + h.y;
+    queuePerson(d/2, d/2, () => skbPaint(layerFor(h.x, h.y), skbFrame(scene, h.x, h.y, 0, h.th, 0, 0, 0, h.zh).pt, { look: kcBoardLook(), cut: h.cut })); }
+}
+function kcSnapTick(scene, ow, now){
+  const S = KC.snap; if(!S) return;
+  if(ow && ow.on && Math.abs(ow.vel || 0) > 0.002) ow.vel *= 0.9;   // (eased to a stop to watch, never stopped dead)
+  if(S.ph === 'back'){ const q = hospWalkAt(S.M, now); if(q){ S.at = { x: q.x, y: q.y }; return; }
+    const at = S.at || KC_SJS, T = KC_STAIR, top = kcStairTop() - 4, land = T.xb + KC_SNAP.land, [yA, yB] = KC_SNAP.lanes;
+    /* where he comes down: straight down either half of the flight, or down its north half and off past the set's north-east corner -- whichever
+       lands farthest from Tipsey (he is never jumped onto) */
+    const C = [{ yU: yB, T0: { x: top, y: yA }, L0: { x: land, y: yA } }, { yU: yA, T0: { x: top, y: yB }, L0: { x: land, y: yB } }, { yU: yB, T0: { x: top, y: T.y0 + 14 }, L0: { x: land + 20, y: T.y0 - 78 } }];
+    const dl = c => ow ? Math.hypot(ow.px - c.L0.x, ow.py - c.L0.y) : 1e9, c = C.reduce((m, q) => dl(q) > dl(m) + 1 ? q : m, C[0]);
+    const yU = c.yU, yJ = c.T0.y, sg = yJ > yU ? 1 : -1, L0 = c.L0, h = Math.atan2(L0.y - c.T0.y, L0.x - c.T0.x), ch = Math.cos(h), sh = Math.sin(h);
+    const F = (f, l) => ({ x: L0.x + ch*f + sh*l, y: L0.y + sh*f - ch*l });   // (f along his heading, l to his left)
+    const up = [at, { x: 17436, y: yU }, { x: 17326, y: yU }, { x: 17246, y: yU }, { x: 17206, y: yU + sg*10 }, { x: 17194, y: (yU + yJ)/2 }, { x: 17214, y: yJ - sg*8 }, { x: 17236, y: yJ }, c.T0];
+    const st = F(34, 12), pick = F(10, 14), mid = F(16, -6);
+    const face = ow ? Math.atan2(ow.py - pick.y, ow.px - pick.x) : Math.PI/2;
+    KC.J = kcLegs([{ k: 'stand', at, hd: Math.atan2(up[1].y - at.y, up[1].x - at.x), board: true, ms: 450, f: 1 }, { k: 'ride', v: KC_RIDE_V, pts: up, f: 1 },
+                   { k: 'jump', pts: [c.T0, L0], v: KC_SNAP.v, h0: T.n*T.rise, hop: KC_SNAP.hop, f: 1 },
+                   { k: 'snap', at: L0, dx: st.x - L0.x, dy: st.y - L0.y, fall: KC_SNAP.fall, look: Math.atan2(mid.y - st.y, mid.x - st.x), ms: KC_SNAP.fall + 650 },
+                   { k: 'walk', pts: [st, pick], bare: true },
+                   { k: 'stand', at: pick, hd: face - Math.PI/2, hold: KC_HOLDS.snapped }], now);
+    const Lg = KC.J.legs;
+    S.ph = 'go'; S.y = (yJ + L0.y)/2; S.halves = { t0: Lg[3].t0, x: L0.x, y: L0.y, h }; S.pickT = Lg[4].t0 + Lg[4].ms; S.cracked = S.said = false;
+    return; }
+  if(S.ph !== 'go' || !KC.J || !KC.J.legs) return;
+  if(!S.cracked && now >= S.halves.t0){ S.cracked = true; if(typeof sfxThump === "function") sfxThump(0.7); }
+  if(!S.said && now >= S.halves.t0 + 380){ S.said = true; kcJulesSay(scene, "Aw, my board!"); }
+  if(now < KC.J.last + 350) return;
+  /* the halves in his arms: he comes to Tipsey with them, and the Ollie's ask is there and then */
+  if(!ow || !ow.on || scene.state !== "play" || scene._inside || (FU.run && FU.run.stage !== 'gone')) return;
+  const p = kcJulesAt(now), at = { x: p.x, y: p.y }, D = FV_OLLIE.d, W2 = meetWalk(ow, at, now, meetSide(ow, at, scene) || 1, scene, kcStairAvoid());
+  Object.assign(D, { st: 'meet', W1: null, W2, called: true, linger: { x: at.x, y: at.y, th: p.th } });
+  FU.run = { id: 'fv-ollie', stage: 'fb:ask', t0: now, giver: W2, taker: null, snap: true };
+  KC.snap = null; KC.J = null; ow.vel = 0; cineBars(true);
+}
 /* ---- THE STAIRS (Sir, 2027-01-01: "It should just be part of what he's learning in this session, curb then stairs. Are there steps in the skate
    park they can go to next?") ----
    A classic skate-park set on Driftwood Skate Park's open middle floor (Sir, 2027-01-01: "The stairs are crammed in there isn't room there for
@@ -68151,7 +68205,7 @@ function kcStairZ(x, y){
   return x >= S.xd ? S.n*S.rise : S.n*S.rise*(x - S.xbk)/(S.xd - S.xbk);
 }
 /* the ground Jules's board rides: the ledge and the stairs */
-function kcParkZ(x, y){ return Math.max(kcLedgeZ(x, y), kcStairZ(x, y)); }
+function kcParkZ(x, y){ const X = SK_PLAN.BOX; return Math.max(kcLedgeZ(x, y), kcStairZ(x, y), y >= X.y0 && y <= X.y1 && x >= X.r0 && x <= X.r1 ? skZ(x, y) : 0); }   // (and the fun box: THE OLLIE'S LESSON)
 /* his height on the set: the tread his front wheels are meeting (12 ahead, west) on the steps and the deck, the bank as it is */
 function kcStairWant(x, y){ const S = KC_STAIR; if(y < S.y0 || y > S.y1 || x < S.xbk - 1 || x > S.xb + 12) return 0; return x < S.xd ? kcStairZ(x, y) : Math.max(kcStairZ(x, y), kcStairZ(x - 12, y)); }
 /* the steps as the hold knows them (nested: each from the deck's east part to its riser) */
@@ -68266,12 +68320,13 @@ function streetPadWant(s){
   { const rc = document.getElementById("tdReceipt"), hw = document.getElementById("heartWin"); if((rc && rc.classList.contains("show")) || (hw && !hw.classList.contains("hidden"))) return false; }   // (an end card up: DELIVERED, a story's, a trophy's)
   if(document.getElementById("kcIdea")) return false;
   { const R = fbRun('kerb-climb'); if(R && (R.stage === 'fb:show' || R.stage === 'fb:stairs-show' || R.stage === 'fb:win')) return false; }
+  { const R = fbRun('fv-ollie'); if(KC.snap || (R && (R.stage === 'fb:oshow' || R.stage === 'fb:owin'))) return false; }   // (THE SNAP and the Ollie's demo and its end have the screen)
   return true;
 }
 /* a button live or ghosted (visible, dimmed, does nothing) */
 function streetPadLive(k){
   if(k === 'gas') return kerbClimbHas() || kcLessonOn();
-  if(k === 'hop') return ollieHas();
+  if(k === 'hop') return ollieHas() || ollieLessonOn();   // (and through the Ollie's lesson: THE OLLIE'S LESSON)
   return true;
 }
 function streetPadBuild(){
@@ -68316,7 +68371,7 @@ function streetPadTick(scene, ow){
   if(e){
     if(STREET_PAD.on !== want){ STREET_PAD.on = want; e.classList.toggle("hidden", !want); document.body.classList.toggle("tpPad", want); if(!want){ STREET_PAD.brake = 0; STREET_PAD.climb = 0; for(const b of e.children) b.classList.remove("on"); } }
     const k = kgpScale().toFixed(3); if(STREET_PAD.k !== k){ STREET_PAD.k = k; e.style.setProperty("--k", k); document.body.style.setProperty("--kp", k); }
-    if(want) for(const b of e.children){ const kk = b.dataset.k; b.classList.toggle("ghost", !streetPadLive(kk)); b.classList.toggle("hot", kk === 'gas' && kerbClimbHot(scene, ow)); }
+    if(want) for(const b of e.children){ const kk = b.dataset.k; b.classList.toggle("ghost", !streetPadLive(kk)); b.classList.toggle("hot", (kk === 'gas' && kerbClimbHot(scene, ow)) || (kk === 'hop' && ollieLessonHot(scene, ow))); }
   }
   if(want && STREET_PAD.brake && ow && ow.on){   // (the races' brake: down to a stop, held against the stick)
     const now = scene.time.now, dt = Math.min(40, Math.max(0, now - (STREET_PAD.bt || now))); STREET_PAD.bt = now;
@@ -68410,29 +68465,35 @@ SEASON_HOOKS.queue.push(kcStairQueue);   // (THE STAIRS)
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return;
   { const p = kcDarioAt(scene.time.now), L = p && kcDarioLook(); if(L) fbPerson(scene, keyQueue, layerFor, p, L); }   // (Dario, out of his door: DARIO CALLS HIM OVER)
   { const p = kcJulesAt(scene.time.now); if(p) kcDrawJules(scene, queuePerson, layerFor, p); }   // (Jules in the lesson, and skating after it: THE LESSON)
+  kcSnapHalvesDraw(scene, queuePerson, layerFor);   // (his board in two on the floor: THE SNAP)
   if(!KC.walk) return; const p = walkPathAt(KC.walk, scene.time.now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(p.moving) }), kcJulesLook()); else KC.walk = null; });
-/* the beacon over Jules, never a bay: waiting in from the gate while the wheel is aboard, then by the ledge's run-up (THE LESSON) */
+/* the beacon over Jules, never a bay: waiting in from the gate while the wheel is aboard, then by the ledge's run-up (THE LESSON). Its icon is the
+   story's own keepsake, the wheel (KEEPSAKES 'kerb-climb'), drawn solid (Sir, 2027-01-01: "Get rid of the purple flag icon for Jules, it should be
+   something else"); the run won, fbRun is null and it is gone */
+const KC_ICON = 'skatewheel', FVO_ICON = 'skatesticker', BEACON_OVER_HEAD = 30;   // (and lifted clear of his head: the bays' lift)   // (Jules's two stories' keepsakes: Kerb Climb's wheel, the Ollie's sticker)
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('kerb-climb'); if(!R || scene._inside) return null;
-  if(R.stage === 'fb:out'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: 'flag', beaconOnly: true } : null; }
+  if(R.stage === 'fb:out'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: KC_ICON, beaconOnly: true, lift: BEACON_OVER_HEAD } : null; }
   if(R.stage === 'fb:ledge' || (R.stage === 'fb:lesson' && KC.L && KC.L.wins < KC_WIN.need && !kcOnLedge(scene.ow.px, scene.ow.py, 420))
      || (R.stage === 'fb:stairs' && KC.L && KC.L.wins < KC_WIN.stairs && !kcOnStair(scene.ow.px, scene.ow.py, 420))){   // (in a try: only once he is well off what he is climbing)
-    const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: 'flag', beaconOnly: true } : null; }
+    const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: KC_ICON, beaconOnly: true, lift: BEACON_OVER_HEAD } : null; }
   return null; });
 /* its beacon over the bike shop's door while it is his to start (found on the map and the street; Dario's call starts it) */
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || KC.d.st !== 'in' || !fuOffered('kerb-climb')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('kerb-climb', 'skatewheel'), beaconOnly: true } : null; });
 
 /* ---- FAVOUR: OLLIE (fv-ollie, docs/favours-plan.md; Sir, 2026-12-28: "after tipsy is on good terms with these people they see him and ask
    him in person ... These could also unlock a new skill"; and "Better he sends to pay to his house ... and make him a part of that family") ----
-   After Kerb Climb, Jules at Driftwood Skate Park knows him. Tipsey driving past the park's street gate in its hours brings Jules out of it onto
-   the pavement, calling to him (as Dario's call: kcCallTick); stopped, Jules walks up and meets him face to face: their board snapped. Jules is a
-   Hayashi (Jordan's sibling; the Hayashis' Butterfly Modern on Sunset Terrace 8,7, HYS_IN), and Dana presses decks in its garage: Tipsey goes to
-   the house for a new one. The house is open to him while the story sends him there (HOUSE_STORY_OPEN, H13); he drives in at its front door and
-   Dana, waiting in the kitchen (the story has them: fvoDanaAt), walks up and meets him face to face, and hands him a fresh deck. He takes it back
-   to the gate, where Jules walks out to meet him, takes it and shows him how: pop the tail, then jump. He tries it there and then (his first
-   ollie, on his own), and the Ollie is his (its record, missionsCompleted 'fv-ollie': ollieHas): a jump on demand off the Ollie button
-   (OLLIE_JUMP). Keepsake: Jules's skate sticker (KEEPSAKES 'fv-ollie': 'skatesticker'), the one on the board's grip.
+   Opened by THE SNAP, at the end of Kerb Climb's lesson (Sir, 2027-01-01: "Have him snap the board jumping down the stairs after the stair climb,
+   giving us a mission to run in between the lessons"): Jules's board snaps jumping down the park's stairs, and he comes to Tipsey with the halves:
+   their board snapped, the ask there and then (FV_OLLIE.d 'meet', R.snap: no "Not now"). After a reload with Kerb Climb done (or an ask let go),
+   Jules calls him over from the gate instead, in the park's hours (as Dario's call: kcCallTick). Jules is a Hayashi (Jordan's sibling; the
+   Hayashis' Butterfly Modern on Sunset Terrace 8,7, HYS_IN), and Dana presses decks in its garage: Tipsey goes to the house for a new one. The house
+   is open to him while the story sends him there (HOUSE_STORY_OPEN, H13); he drives in at its front door and Dana, waiting in the kitchen (the story
+   has them: fvoDanaAt), walks up and meets him face to face, and hands him a fresh deck. He takes it back to the park's gate, where Jules (waiting in
+   from it: the trigger) walks out to meet him and takes it; then THE OLLIE'S LESSON on the fun box, and the Ollie is his (its record,
+   missionsCompleted 'fv-ollie': ollieHas): a jump on demand off the street cluster's teal hop button (OLLIE_JUMP). Keepsake: Jules's skate sticker
+   (KEEPSAKES 'fv-ollie': 'skatesticker'), the one on the board's grip; its beacons over Jules are the sticker too.
    Phases of the call: FV_OLLIE.d.st 'in' | 'call' | 'meet' | 'back'. The run's stages: fb:ask, fb:deck (to the house), fb:dana (in it, Dana coming
-   up), fb:back (to the park), fb:meet, fb:hop */
+   up), fb:back (to the park), fb:meet; then THE OLLIE'S LESSON: fb:box, fb:oshow, fb:ollie, fb:owin */
 const FV_OLLIE = { walk: null, d: { st: 'in', W1: null, W2: null, called: false, nextT: 0, armed: true } };
 /* the gateway's line, as a door's: d (the gate's middle on the south fence), o (out, to the street) */
 function fvoGate(){ return { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1, ox: 0, oy: 1 }; }
@@ -68490,6 +68551,7 @@ function julesWaitTick(scene){
 function julesWaitAt(now){ return JULES_WAIT.on && !(KC.walk && walkPathAt(KC.walk, now)) && !kcJulesAt(now) && !(FV_OLLIE.walk && walkPathAt(FV_OLLIE.walk, now)) && !fvoJulesAt(now) ? julesSpot() : null; }   // (never two of him: kcJulesAt, Kerb Climb's lesson)
 function fvoJulesAt(now){
   const D = FV_OLLIE.d; if(D.st === 'in') return null;
+  if(D.st === 'linger') return D.linger ? { x: D.linger.x, y: D.linger.y, th: D.linger.th, moving: false } : null;   // (back where THE SNAP left him, till nobody sees)
   if(D.W2){ const p = hospWalkAt(D.W2, now); if(p) return p; }
   return D.W1 ? hospWalkAt(D.W1, now) : null;
 }
@@ -68540,14 +68602,16 @@ function fvoCallTick(scene, ow, now){
     const at = n => { const q = fvoJulesAt(n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; };
     fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board snapped.", btn: "I'll get you a new one!",
       ok: () => hospSayCard({ who: "Jules", say: "Dana's got decks at home.", btn: "Be right back!", at, ok: fvoAccept }),
-      no: { btn: "Not now", ok: fvoDecline } });
+      no: R.snap ? null : { btn: "Not now", ok: fvoDecline } });   // (straight after THE SNAP it is his to run; Jules's call at the gate can be let go)
     return;
   }
   if(D.st === 'back'){
     if(D.W2 && hospWalkAt(D.W2, now)) return;
     if(D.W1 && D.W1.leave == null) D.W1.leave = now;
-    if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = 'in'; D.W1 = D.W2 = null; }
+    if(!D.W1 || !hospWalkAt(D.W1, now)){ D.st = D.linger ? 'linger' : 'in'; D.W1 = D.W2 = null; }
+    return;
   }
+  if(D.st === 'linger'){ const L = D.linger; if(!L || !scene.visWorldPt(L.x, L.y, 60, 170)){ D.st = 'in'; D.linger = null; } }   // (gone once nobody sees: never popped)
 }
 /* IN THE HAYASHIS' HOUSE: he is in at the front door; he stops, and Dana walks up from the kitchen to stand beside him across the screen (the
    ban's choice of spot: in the open, nothing between it and the eye), face to face (meetWalk / meetTick) */
@@ -68575,22 +68639,104 @@ function fvoGotDeck(){
       const way = walkinPath(L, [m.a, m.b], post, walkinAvoid(L, s, bot, true)) || [post];
       Object.assign(FVO_DANA_BACK, { pk, Q: walkinPoly([[m.a, m.b]].concat(way)), t: sc.time.now + 400, face: R.dana.face }); } }
   R.stage = 'fb:back'; R.dana = null; if(typeof sfxThump === "function") sfxThump(0.25);
-  fuNav(sc, kcBay(), "Driftwood Skate Park");
+  fuNav(sc, kcGateOut(), "Driftwood Skate Park");   // (to the gate, where Jules waits in from it)
+}
+/* ---- THE OLLIE'S LESSON (Sir, 2027-01-01: "He can teach us to Ollie directly after that using the ramp?") ----
+   On the FUN BOX (SK_PLAN.BOX: a ramp up from the west, its deck 40 up, a ramp down to the east). The new deck given at the gate, Jules walks back
+   in with it, drops it and rides over to wait by the box's west run-up (FVO_BOX.jw: south of its lane, off the ramp's foot). Once the box and he
+   are on the screen, Tipsey in the park and off his line, and the park's line skater off the box, he shows him (fb:oshow): up the west ramp, an
+   ollie on the deck -- the tail popped, the board and he up, the nose down, landed on the deck -- down the east ramp and round to stand and watch
+   (FVO_BOX.js). Tipsey's idea over his head; then it is his (fb:ollie): the player drives him at the box, up its ramp, and pops on it with the
+   street cluster's HOP (the teal button; Shift) -- live for the lesson though the Ollie is not his yet, glowing while a pop would count (on the
+   box, rolling along it: ollieLessonHot); nothing drives him. A pop on the box landed clean counts (Jules: "Yes!"); a bad landing tips him and
+   counts nothing. FVO_BOX.need clean ones win: stopped off the box, Jules comes to him (meetWalk), his word, then fvoFinish: the Ollie his, its
+   end card, the teal button live from then on. Jules then skates the ledge (KC.after) till nobody sees him. While the lesson is on, the line
+   skater (who rides the box) waits on the flat north-east of it (skLessonHold) */
+const FVO_BOX = { need: 2, jw: { x: 17200, y: 20760 }, js: { x: 17730, y: 20785 }, pop: 17452, span: 92, hop: 18, watch: { x: 17310, y: 20820 }, near: 150 };   // (watch: where the GPS brings him, near enough that he and Jules share the screen)
+const FVO_DEMO = [FVO_BOX.jw, { x: 17168, y: 20700 }, { x: 17210, y: 20628 }, { x: 17300, y: 20620 }, { x: 17440, y: 20620 }, { x: 17600, y: 20620 }, { x: 17700, y: 20624 },
+                  { x: 17770, y: 20660 }, { x: 17784, y: 20730 }, FVO_BOX.js];
+function fvoLessonOn(){ const R = fbRun('fv-ollie'); return !!(R && (R.stage === 'fb:box' || R.stage === 'fb:oshow' || R.stage === 'fb:ollie' || R.stage === 'fb:owin')); }
+/* the new deck handed over: Jules has it (julesPose) from then on */
+function fvoDecked(){ return fvoLessonOn(); }
+/* the teal button is his through the lesson's trying (fb:ollie) */
+function ollieLessonOn(){ const R = fbRun('fv-ollie'); return !!(R && R.stage === 'fb:ollie'); }
+/* a pop now would count: rolling along the box, up on it */
+function ollieLessonHot(s, ow){
+  if(!ollieLessonOn() || !ow || !ow.on || ow.jump || s._inside || Math.abs(ow.vel || 0) < 0.04 || Math.abs(Math.cos(ow.yaw)) < 0.6) return false;
+  const X = SK_PLAN.BOX; return ow.px > X.r0 + 20 && ow.px < X.r1 - 20 && ow.py > X.y0 + 8 && ow.py < X.y1 - 8 && skZ(ow.px, ow.py) >= 12;
+}
+/* the box as the meet kit's cover (as kcStairAvoid): whoever comes up to him by it stands where it does not hide their feet */
+function fvoBoxAvoid(){ const X = SK_PLAN.BOX, out = []; for(let x = X.r0; x <= X.r1; x += 30) for(const y of [X.y0, (X.y0 + X.y1)/2, X.y1]) out.push({ x, y, z0: 0, z1: Math.max(4, skZ(x, (X.y0 + X.y1)/2)), w: 30 }); return out; }
+/* the line skater off the box and its run-up and run-out (the demo waits for them) */
+function fvoBoxClear(){ const L = SK_LIFE, i = SK_LINES.findIndex(q => q.k === 'line'), p = L.sk && i >= 0 ? skSkaterAt(i) : null, X = SK_PLAN.BOX;
+  return !p || p.x < X.r0 - 220 || p.x > X.r1 + 160 || p.y < X.y0 - 90 || p.y > X.y1 + 90; }
+/* the line skater waits on the flat north-east of the box while the lesson is on (held there as for Tipsey in the way) */
+function skLessonHold(i, S){ if(SK_LINES[i].k !== 'line' || !fvoLessonOn()) return false; const q = skLineAt(i, S.s); return q.x > 17650 && q.y > 20000 && q.y < 20250; }
+/* the deck given at the gate: Jules walks back in with it (FV_OLLIE.walk's way back), and the lesson starts at the box */
+function fvoDeckGiven(){
+  const sc = scn(), R = fbRun('fv-ollie'); if(!sc || !R) return;
+  hospSayCard(null); cineBars(false);
+  R.stage = 'fb:box'; R.idea = 0; R.shown = false; R.L = null;
+  if(FV_OLLIE.walk && FV_OLLIE.walk.leave == null) FV_OLLIE.walk.leave = sc.time.now;
+  KC.J = null; KC.after = null;
+  fuNav(sc, FVO_BOX.watch, "The fun box");
+}
+function fvoLessonTick(scene, ow, R, now){
+  if(!fvoLessonOn()) return;
+  /* his walk back in done: on his new deck inside the gate and over to the box's run-up */
+  if(!KC.J && !(FV_OLLIE.walk && walkPathAt(FV_OLLIE.walk, now))){ const S = julesSpot();
+    KC.J = kcLegs([{ k: 'stand', at: S, hd: -Math.PI/2, board: true, ms: 450 }, { k: 'ride', v: KC_RIDE_V, pts: [S, { x: 17190, y: 20860 }, FVO_BOX.jw] },
+                   { k: 'stand', at: FVO_BOX.jw, hd: -Math.PI/2, board: true }], now); }
+  if(R.stage === 'fb:box'){
+    if(!KC.J || !KC.J.legs || now < KC.J.last) return;
+    const P = SK_PLAN, inPark = ow.py < P.FY1 - 30 && ow.px > P.FX0 && ow.px < P.FX1;
+    if(R.shown){ if(inPark){ fuNavClear(scene); R.stage = 'fb:ollie'; R.L = R.L || { wins: 0 }; } return; }
+    const X = P.BOX, seen = scene.visWorldPt((X.r0 + X.r1)/2, (X.y0 + X.y1)/2, 0, 40) && scene.visWorldPt(FVO_BOX.jw.x, FVO_BOX.jw.y, 0, 60);
+    let clear = true; for(let i = 0; i + 1 < FVO_DEMO.length; i++) if(Math.hypot(ow.px - Math.max(Math.min(FVO_DEMO[i].x, FVO_DEMO[i + 1].x), Math.min(Math.max(FVO_DEMO[i].x, FVO_DEMO[i + 1].x), ow.px)),
+      ow.py - Math.max(Math.min(FVO_DEMO[i].y, FVO_DEMO[i + 1].y), Math.min(Math.max(FVO_DEMO[i].y, FVO_DEMO[i + 1].y), ow.py))) < 70){ clear = false; break; }   // (off his line: each leg's box, near enough)
+    if(!inPark || !seen || !clear || !fvoBoxClear() || scene.state !== "play" || Math.hypot(ow.px - FVO_BOX.watch.x, ow.py - FVO_BOX.watch.y) > FVO_BOX.near) return;   // (and near where the GPS brought him)
+    fuNavClear(scene); R.stage = 'fb:oshow'; R.idea = 0; cineBars(true);
+    KC.J = kcLegs([{ k: 'ride', v: KC_RIDE_V, pts: FVO_DEMO }, { k: 'stand', at: FVO_BOX.js, hd: Math.atan2(ow.py - FVO_BOX.js.y, ow.px - FVO_BOX.js.x) - Math.PI/2, board: true }], now + 500);
+    return;
+  }
+  if(R.stage === 'fb:oshow'){
+    kcIdeaPlace(scene); if(Math.abs(ow.vel || 0) > 0.002) ow.vel *= 0.9;   // (eased to a stop to watch)
+    const t = now - KC.J.last;
+    if(t > 400 && !R.idea){ R.idea = now; kcIdea("Ooh, I want to try!"); if(typeof sfxThump === "function") sfxThump(0.2); }
+    if(R.idea && now - R.idea > 1900){ kcIdea(null); cineBars(false); R.shown = true; R.stage = 'fb:ollie'; R.L = { wins: 0 }; }
+    return;
+  }
+  if(R.stage === 'fb:ollie'){
+    const L = R.L, j = ow.jump && ow.jump.type === 'ollie';
+    if(j && !L.air){ L.air = true; L.ok = !!L.hot; }                       // (popped: it counts if it was on the box)
+    if(!ow.jump && L.air){ L.air = false; if(L.ok && scene.state === "play"){ L.wins++; kcJulesSay(scene, KC_SAYS.climb[(L.wins - 1) % KC_SAYS.climb.length]); } }   // (down clean)
+    L.hot = ollieLessonHot(scene, ow);
+    if(L.wins >= FVO_BOX.need && !ow.jump && scene.state === "play" && Math.abs(ow.vel || 0) < 0.01 && !skRampAt(ow.px, ow.py)){   // (stopped off the box: Jules comes to him)
+      R.stage = 'fb:owin'; cineBars(true); const p = kcJulesAt(now), from = p ? { x: p.x, y: p.y } : FVO_BOX.js;
+      KC.J = { meet: meetWalk(ow, from, now, meetSide(ow, from, scene) || 1, scene, fvoBoxAvoid()) }; }
+    return;
+  }
+  if(R.stage === 'fb:owin'){
+    const M = KC.J && KC.J.meet; if(!M) return;
+    fbMeet(scene, ow, M, (W, n) => hospWalkAt(W, n), { who: "Jules", say: "That's an ollie!", btn: "Thanks, Jules!", ok: () => fvoFinish(scn()) });
+  }
 }
 /* the Ollie is his: the end card says what it does and what it opened */
 function fvoFinish(scene){
   const R = FU.run; if(!R || R.id !== 'fv-ollie') return;
   hospSayCard(null); cineBars(false); fuNavClear(scene);
   if(FV_OLLIE.walk && FV_OLLIE.walk.leave == null) FV_OLLIE.walk.leave = scene.time.now;
+  { const M = KC.J && KC.J.meet; if(M){ if(M.leave == null) M.leave = scene.time.now; KC.after = { M }; } }   // (Jules back to where he stood, then off skating the ledge: KC.after)
   const first = !ollieHas();
   R.stage = 'gone';
   missionComplete('fv-ollie');
-  tpDoneCard("Mission complete", "Ollie", "Tipsey can jump now: the Ollie button, while he drives",
+  tpDoneCard("Mission complete", "Ollie", "Tipsey can jump now: the teal hop button, while he drives",
     first ? "Open to you: up any kerb off the road, over bins and cones, the skate park's rail and up onto its fun box, onto a jump ramp from its side" : null);
   setTimeout(() => { if(FU.run === R) FU.run = null; }, 4000);
 }
 function fvoTick(scene, ow){
   const R = fbRun('fv-ollie'), now = scene.time.now; fvoCallTick(scene, ow, now);
+  if(R && R.L && scene.state !== "play") R.L.air = false;   // (tipped on landing: that pop counts nothing -- THE OLLIE'S LESSON)
   if(!R || !ow || !ow.on || scene.state !== "play" || !owTripMode(scene.mode)) return;
   if(R.stage === 'fb:deck'){ const pk = fvoHouse(), L = pk && pk._life, Dp = L && walkinDoorPlane(L); if(!pk || scene._inside !== pk || !Dp) return;
     /* (in at the door: carried on a few steps clear of the doorway and its open leaf, then Dana comes up: fvoDanaStart) */
@@ -68610,34 +68756,26 @@ function fvoTick(scene, ow){
       hospSayCard({ who: "Dana", say: "Fresh off the press.", btn: "Thank you, Dana!", at, ok: fvoGotDeck }); }
     return;
   }
-  if(R.stage === 'fb:back'){ const B = kcBay(); if(!fbArmed(scene, B)) return;
+  if(R.stage === 'fb:back'){ if(!JULES_WAIT.on || ow.py < SK_PLAN.FY1 || !kcStoppedNear(scene, ow, kcGateOut(), KC_GATE.r)) return;   // (Jules the trigger: waiting in from the gate, him stopped out in front of it)
     const gate = { x: (SK_PLAN.GX0 + SK_PLAN.GX1)/2, y: SK_PLAN.FY1 };
     R.stage = 'fb:meet'; ow.vel = 0; cineBars(true); fuNavClear(scene);
     FV_OLLIE.walk = fmMeetWalk(ow, [{ x: gate.x, y: gate.y - 170 }, gate, { x: gate.x - 60, y: gate.y + 60 }], now, meetSide(ow, gate, scene) || 1); return; }
   if(R.stage === 'fb:meet'){
-    const at = n => { const p = walkPathAt(FV_OLLIE.walk, n); return p ? { x: p.x, y: p.y, z: 0, h: 150 } : null; };
-    fbMeet(scene, ow, FV_OLLIE.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "A new deck! Thanks, Tipsey.",
-      ok: () => hospSayCard({ who: "Jules", btn: "Ooh, can I try?", at, say: "Pop the tail, then jump. That's an ollie.",
-        ok: () => { const sc = scn(); hospSayCard(null); R.stage = 'fb:hop'; R.hopT = sc.time.now + 350; R.hopped = false; } }) });
+    fbMeet(scene, ow, FV_OLLIE.walk, walkPathAt, { who: "Jules", btn: "Here you go!", say: "A new deck! Thanks, Tipsey.", ok: fvoDeckGiven });   // (then he shows him: THE OLLIE'S LESSON)
     return;
   }
-  if(R.stage === 'fb:hop'){   // (his first: up on the spot, Jules watching)
-    if(!R.hopped){ ow.vel = 0; if(now >= R.hopT){ R.hopped = ollieGo(scene, true); R.landT = null; } return; }
-    if(ow.jump){ return; }
-    if(R.landT == null) R.landT = now;
-    if(now - R.landT > 700) fvoFinish(scene);
-  }
+  fvoLessonTick(scene, ow, R, now);
 }
 FU_DEFS['fv-ollie'] = {
   name: 'Ollie', icon: 'skatesticker', giverName: "Jules", destName: "Driftwood Skate Park",
-  ready: () => kcCoolOver(),   // (not straight after Kerb Climb: its cool-down, and him away from the park and back -- KC_COOL)
-  start: () => null, dest: () => kcBay(),   // (Jules calls him over from the park's gate: fvoCallTick)
+  ready: () => !KC.snap,   // (opened by THE SNAP, there and then; after a reload, or an ask let go, Jules's call at the gate: fvoCallTick)
+  start: () => null, dest: () => kcGateOut(),   // (opened by THE SNAP, or Jules's call from the park's gate: fvoCallTick; Jules the trigger at the gate with the deck: kcGateOut)
 };
 MISSIONS['fv-ollie'] = { name: 'Ollie', giver: 'Jules, Driftwood Skate Park', window: 'any', needs: 'kerb-climb', places: ['Driftwood Skate Park', 'Hayashi House'],
   steps: ["Jules, at Driftwood Skate Park", "The Hayashi house", "Driftwood Skate Park"],
   reward: {}, busy: () => !!fbRun('fv-ollie'),
   item: () => { const R = fbRun('fv-ollie'); return R && (R.stage === 'fb:back' || R.stage === 'fb:meet') ? { id: 'skateboard', name: "A new deck", tip: 'crewReturns' } : null; },
-  next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:deck': 'The Hayashi house', 'fb:dana': 'Dana', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:hop': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
+  next: () => { const R = fbRun('fv-ollie'); return R ? ({ 'fb:ask': 'Hear Jules out', 'fb:deck': 'The Hayashi house', 'fb:dana': 'Dana', 'fb:back': 'Driftwood Skate Park', 'fb:meet': 'Jules', 'fb:box': 'The fun box', 'fb:oshow': 'Jules', 'fb:ollie': 'The fun box', 'fb:owin': 'Jules' })[R.stage] || 'Ollie' : "Jules, at Driftwood Skate Park"; },
   start: () => { const d = fvoStart(); return { x: d.x, y: d.y, name: 'Driftwood Skate Park' }; } };
 SEASON_HOOKS.tick.push(fvoTick);
 SEASON_HOOKS.tick.push(julesWaitTick);
@@ -68646,8 +68784,12 @@ SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(sce
   { const p = fvoJulesAt(now) || julesWaitAt(now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(!!p.moving) }), kcJulesLook()); }   // (Jules, out of the gate: JULES CALLS HIM OVER; the snapped board in his arms -- julesPose)
   if(!FV_OLLIE.walk) return; const p = walkPathAt(FV_OLLIE.walk, now); if(p) fbPerson(scene, keyQueue, layerFor, Object.assign({}, p, { pose: julesPose(p.moving) }), kcJulesLook()); else FV_OLLIE.walk = null; });
 SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-ollie'); if(!R) return null;
-  if(R.stage === 'fb:deck' && !scene._inside){ const B = fvoHouseBay(); return B ? { x: B.x, y: B.y, icon: 'flag', beaconOnly: true } : null; }
-  return R.stage === 'fb:back' ? Object.assign({}, kcBay(), { icon: 'flag' }) : null; });
+  if(R.stage === 'fb:deck' && !scene._inside){ const B = fvoHouseBay(); return B ? { x: B.x, y: B.y, icon: FVO_ICON, beaconOnly: true } : null; }
+  if(scene._inside) return null;
+  if(R.stage === 'fb:back'){ const S = julesSpot(); return JULES_WAIT.on ? { x: S.x, y: S.y, icon: FVO_ICON, beaconOnly: true, lift: BEACON_OVER_HEAD } : null; }   // (over Jules, waiting in from the gate: he is the trigger)
+  if(R.stage === 'fb:box' || (R.stage === 'fb:ollie' && R.L && R.L.wins < FVO_BOX.need && Math.hypot(scene.ow.px - (SK_PLAN.BOX.r0 + SK_PLAN.BOX.r1)/2, scene.ow.py - (SK_PLAN.BOX.y0 + SK_PLAN.BOX.y1)/2) > 520)){
+    const p = kcJulesAt(scene.time.now); return p ? { x: p.x, y: p.y, icon: FVO_ICON, beaconOnly: true, lift: BEACON_OVER_HEAD } : null; }   // (over Jules at the box while he is not by it)
+  return null; });
 /* its beacon over the park's street gate while it is his to start (Jules's call starts it), in the park's hours (Jules is home otherwise) */
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_OLLIE.d.st !== 'in' || !fuOffered('fv-ollie') || !fvoJulesPark()) return null; const d = fvoStart(); return { x: d.x, y: d.y, icon: storyIcon('fv-ollie', 'skatesticker'), beaconOnly: true }; });
 
@@ -68682,7 +68824,7 @@ function ollieRaceOn(){
 /* the button's place: he is driving freely, on the ground */
 function ollieCan(s){
   const ow = s && s.ow;
-  if(!ow || !ow.on || !ollieHas() || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
+  if(!ow || !ow.on || !(ollieHas() || ollieLessonOn()) || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
   if(fleetCur() || ow.deck || ow.lift || ow.scoot || ow.spin || ow.rescue || ow.splash || ow.cliff || ow.ovp || ow.climbZ || pocketAt(ow.px, ow.py)) return false;
   if(document.body.classList.contains("tpPanelOpen")) return false;
   { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }   // (somebody talking to him)
@@ -211579,7 +211721,7 @@ function skLifeTick(scene, now, dt){
   if(L.sk) L.sk.forEach((S, i) => {
     if(S.knock) return;                                                 // (down off the board: held where they fell -- SK_KO)
     const a = skLineAt(i, S.s + 70);
-    S.held = Math.hypot(a.x - bx, a.y - by) < 92;
+    S.held = Math.hypot(a.x - bx, a.y - by) < 92 || skLessonHold(i, S);   // (or off the fun box while the Ollie's lesson is on it)
     if(!S.held) skRideStep(S, i, now, dt);                              // (riding as a rider does: THE SKATERS RIDE)
   });
   /* who stands where, solid to him */
@@ -225920,6 +226062,32 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
       open(); const q = at();
       if(!FU.run && Math.hypot(s.ow.px - q.x, s.ow.py - q.y) > 320) owStandUpAt(s, q.x, q.y, q.yaw);
       if(++n < 8){ setTimeout(tick, 500); return; }
+    } catch(e){ setTimeout(tick, 250); }
+  };
+  setTimeout(tick, 250);
+})();
+/* A LINK STRAIGHT TO THE OLLIE'S LESSON (Sir, 2027-01-01: "He can teach us to Ollie directly after that using the ramp?"): ?test=ollie-lesson, or
+   #ollie-lesson -- Kerb Climb counted done for the session (not saved here), the park's district open, the new deck already handed over (fv-ollie at
+   fb:box: THE OLLIE'S LESSON), Jules on it by the fun box's run-up, Tipsey just in from the park's gate: Jules shows him once both are in view, then
+   the teal hop button is his on the box. The skill is saved once won (clear: tpProfile.missionsCompleted.delete('fv-ollie'); tpSaveProfile()) */
+(function(){
+  let on = false; try { on = new URLSearchParams(location.search).get('test') === 'ollie-lesson' || location.hash === '#ollie-lesson'; } catch(e){}
+  if(!on) return;
+  const open = () => { try { if(tpProfile && tpProfile.missionsCompleted) tpProfile.missionsCompleted.add('kerb-climb'); } catch(e){}
+    HOOD_LOCK.owned.add(hoodCellAt((SK_PLAN.GX0 + SK_PLAN.GX1)/2, SK_PLAN.Y1).idx); };
+  const at = () => ({ x: 17330, y: 20990, yaw: -Math.PI/2 });   // (just short of where the GPS brings him: drive up to it and Jules shows him)
+  window.TIPSEY_BOOT_LINK = (s) => { open(); const q = at(); if(s.ow) owStandUpAt(s, q.x, q.y, q.yaw); };
+  const t0 = Date.now();
+  const tick = () => {
+    if(Date.now() - t0 > 120000) return;
+    try {
+      const s = typeof game !== 'undefined' && game.scene && game.scene.getScene('world');
+      if(!(s && s.route && s.ow && s.ow.on && s.state === 'play')){ setTimeout(tick, 250); return; }
+      if(window.garageClose && document.body.classList.contains('tpGarage')) window.garageClose();
+      open();
+      if(!FU.run && !fuDone('fv-ollie')){ const q = at(); owStandUpAt(s, q.x, q.y, q.yaw);
+        FU.run = { id: 'fv-ollie', stage: 'fb:box', t0: s.time.now, giver: null, taker: null, idea: 0, shown: false, L: null };
+        KC.J = kcLegs([{ k: 'stand', at: FVO_BOX.jw, hd: -Math.PI/2, board: true }], s.time.now); }
     } catch(e){ setTimeout(tick, 250); }
   };
   setTimeout(tick, 250);
@@ -244098,7 +244266,7 @@ class WorldScene extends Phaser.Scene {
         hazVQ.push({ depth: B.x + B.y - T2, fn: (gg, tt) => { if(!pv) this.drawPickupBayCached(layerFor(B.x, B.y), B.ax, B.ay, B.dv, B.rv, null, false);
           this.drawMatHighlight(this.g, B.ax, B.ay, B.dv, B.rv, 0, 0, hl, tt); } });
       }
-      if(B && !B.noBeacon && !B.own && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon); }
+      if(B && !B.noBeacon && !B.own && this.visProp("chargestation", B.x, B.y)) queueBeacon(B.x, B.y, B.icon, B.lift ? { s: 1, a: 1, dz: B.lift, spin: 0, shA: 1, shX: B.x, shY: B.y } : null); }   // (lift: over a person's head, never on it -- Jules's beacons)
     { const B = ssBayNow(this);
       if(B && B.mat && this.visProp("chargestation", B.x, B.y)){
         const hl = matHighlightState(this, B.mat, this.mode);
