@@ -303708,6 +303708,7 @@ function mnChunk(T, c){
       /* the mist lying on the lake, in sheets */
       if(A.a.cave > 0.5 && rr() < 0.55){ const v = rr()*1.6 - 0.8, h = 30 + rr()*90, z = wz(A) + h, L = 180 + rr()*200, Wd = 90 + rr()*110, P = fl(A, v, z), ca = Math.cos(A.a.th), sa = Math.sin(A.a.th);
         Mi.quad([P[0] - ca*L + sa*Wd, P[1] - sa*L - ca*Wd, z], [P[0] + ca*L + sa*Wd, P[1] + sa*L - ca*Wd, z], [P[0] + ca*L - sa*Wd, P[1] + sa*L + ca*Wd, z], [P[0] - ca*L - sa*Wd, P[1] - sa*L + ca*Wd, z], 0xffffff); } } }
+  for(const g of T.gaps) if(g.s0 >= s0 && g.s0 < s1 && !mnAt(T, g.s0, 0).bridge) mnPitEnds(T, G, Gl, g, rr);   // (a pit's lips and foot, built with the chunk its start is in)
   /* the track: ties a little out of true and of their own wood, two rails a lane, none over a gap; the ballast's stones round them */
   const lanes = s => mnAt(T, s, 0).w > 0.02 ? [1, -1] : [0];
   for(let s = Math.ceil(s0/40)*40; s < s1; s += 40) for(const ln of lanes(s)){ if(mnGapAt(T, s, ln)) continue; const a = mnAt(T, s, ln), q = Math.floor(s/40), j = i => paveRoll(q, ln + 3 + i*5, 83), dl = (j(2) - 0.5)*10;
@@ -303750,7 +303751,28 @@ function mnChunk(T, c){
     G.box(o, -3, 3, -36, 36, 0, 46, 0xe8b41e); const P = G.at(o), d = -sd; for(const v0 of [-22, 4]){ const t = v => v0 + (d > 0 ? v : 18 - v); G.quad(P(-3.5, t(0), 38), P(-3.5, t(7), 38), P(-3.5, t(18), 23), P(-3.5, t(11), 23), 0x1c1c1c); G.quad(P(-3.5, t(11), 23), P(-3.5, t(18), 23), P(-3.5, t(7), 8), P(-3.5, t(0), 8), 0x1c1c1c); } }
   return { b: kgvBuf(G), glow: Gl.a.length ? kgvBuf(Gl) : null, wat: Wt.a.length ? kgvBuf(Wt) : null, mist: Mi.a.length ? kgvBuf(Mi) : null }; }
 /* a pit where the floor has fallen in: its sides going down into the dark */
-function mnPit(G, A, B, v0, v1){ const e = (q, v, z) => [q.a.x - Math.sin(q.a.th)*v*q.W, q.a.y + Math.cos(q.a.th)*v*q.W, q.a.z + z]; for(const v of [v0, v1]) G.quad(e(A, v, -14), e(B, v, -14), e(B, v, -420), e(A, v, -420), 0x2a241f); }
+/* A PIT'S SIDES (Sir, 2027-01-01: "the pitfalls need some help, they just look like black"): its walls in the rock's own bands, lit at the lip and
+   going dark down, the rubble floor far below (mnPitEnds: its lips, broken rails, end walls and the crystals' glow at its foot) */
+const MN_PIT = { d: 420, bands: [[-14, -24, 0x8a7358], [-24, -70, 0x5a4a3a], [-70, -150, 0x46392d], [-150, -270, 0x342a22], [-270, -420, 0x241d18]] };
+function mnPit(G, A, B, v0, v1){ const e = (q, v, z) => [q.a.x - Math.sin(q.a.th)*v*q.W, q.a.y + Math.cos(q.a.th)*v*q.W, q.a.z + z];
+  for(const v of [v0, v1]) for(const [z0, z1, c] of MN_PIT.bands) G.quad(e(A, v, z0), e(B, v, z0), e(B, v, z1), e(A, v, z1), c);
+  G.quad(e(A, v0, -MN_PIT.d), e(B, v0, -MN_PIT.d), e(B, v1, -MN_PIT.d), e(A, v1, -MN_PIT.d), 0x2a221c); }
+/* its ends: the rock faces at each end in the same bands, rubble piled on the lip, the rails broken off and bent down over it with a split tie
+   hanging, and down at its foot a scatter of glowing crystals so the depth reads */
+function mnPitEnds(T, G, Gl, g, rr){ const M = MINE, lv = g.ln === 0 ? [-1, 1] : g.ln > 0 ? [0.05, 1] : [-1, -0.05];
+  for(const [sE, dir] of [[g.s0, 1], [g.s1, -1]]){ const a = mnAt(T, sE, 0), W = mnHalf(T, sE), ux = -Math.sin(a.th), uy = Math.cos(a.th), c = Math.cos(a.th), n = Math.sin(a.th);
+    const P = (u, v, z) => [a.x + c*u + ux*v, a.y + n*u + uy*v, a.z + z];
+    for(const [z0, z1, col] of MN_PIT.bands) G.quad(P(0, lv[0]*W, z0), P(0, lv[1]*W, z0), P(0, lv[1]*W, z1), P(0, lv[0]*W, z1), col);
+    for(let i = 0; i < 9; i++){ const v = (lv[0] + (lv[1] - lv[0])*rr())*W*0.95, r = 6 + rr()*10, o = { x: a.x - c*dir*(4 + rr()*14) + ux*v, y: a.y - n*dir*(4 + rr()*14) + uy*v, z: a.z - 14, yaw: rr()*3 };
+      G.ball(o, 0, 0, r*0.3, r, mnShade(MINE_STRATA[Math.floor(rr()*6)], 1 + rr()*0.2), r*0.6, 5); }
+    const lns = g.ln === 0 ? [0] : [g.ln];
+    for(const ln of lns){ const q = mnAt(T, sE, ln), qx = -Math.sin(q.th), qy = Math.cos(q.th), R = (u, v, z) => [q.x + c*u + qx*v, q.y + n*u + qy*v, q.z + z];
+      for(const sd of [-1, 1]){ const v = sd*M.gauge, L = 16 + rr()*10, dn = 10 + rr()*16;   // (the rail's end, broken and bent down past the lip)
+        G.quad(R(-dir*2, v - 3, 0), R(dir*L*0.55, v - 3, -dn*0.2), R(dir*L, v - 3, -dn), R(-dir*2, v - 3, -6), M.rail); G.quad(R(-dir*2, v - 3, 0), R(dir*L*0.55, v - 3, -dn*0.2), R(dir*L*0.55, v + 3, -dn*0.2), R(-dir*2, v + 3, 0), M.railTop); }
+      G.box({ x: q.x + c*dir*10, y: q.y + n*dir*10, z: q.z - 30, yaw: q.th + dir*0.5 }, -6, 6, -M.gauge - 8, M.gauge - 14, 0, 6, MINE_TIES[Math.floor(rr()*4)]); } }   // (a split tie hanging in the hole)
+  for(let s = g.s0 + 20; s < g.s1 - 10; s += 26){ const a = mnAt(T, s, 0), W = mnHalf(T, s), ux = -Math.sin(a.th), uy = Math.cos(a.th), v = (lv[0] + (lv[1] - lv[0])*rr())*W*0.85, z = a.z - MN_PIT.d + 2, h = 34 + rr()*40, col = [0x6fe0c8, 0x9a7cff, 0x5fc6e0][Math.floor(rr()*3)];
+    const x = a.x + ux*v, y = a.y + uy*v, w = 8 + rr()*6; Gl.quad([x - uy*w, y + ux*w, z], [x + uy*w, y - ux*w, z], [x + uy*w*0.2, y - ux*w*0.2, z + h], [x - uy*w*0.2, y + ux*w*0.2, z + h], col);
+    Gl.quad([x + uy*w, y - ux*w, z], [x - uy*w, y + ux*w, z], [x - uy*w*0.2, y + ux*w*0.2, z + h], [x + uy*w*0.2, y - ux*w*0.2, z + h], col); } }
 /* the moving parts, built once each */
 function mnMesh(k, f){ return MN.meshes[k] || (MN.meshes[k] = (() => { const M = kgvMesh(); f(M, { x: 0, y: 0, z: 0, yaw: 0 }); return kgvBuf(M); })()); }
 /* the run's lights: the lanterns' glass and glow, its lamp */
