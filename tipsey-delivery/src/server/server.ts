@@ -762,6 +762,8 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'center-ring': 'Center Ring',
   'dorm-drill': 'Dorm Drill',
   'vet-school': 'Vet School',
+  'showtime': 'Showtime',
+  'loose-pony': 'Loose Pony',
   'teaching-hospital': 'Teaching Hospital',
   'svl-run1': 'First Bump',
   'svl-run2': 'Two on One',
