@@ -7439,11 +7439,11 @@
 },
 {
 "id": "josie-ring-art",
-"title": "Center Ring art pass: the audience, the fire, the ring curb",
+"title": "Center Ring art pass: the audience, the fire, the ring curb, the characters",
 "deps": [
 "josie-ring-animals"
 ],
-"note": "\"We need a pass on the art. The audience first they seem generic\" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Then \"Let's work on the fire in the rings I do t like when it gets to small and just the look of it in general\": built, one living fire round the whole rim. Then \"Let's not have that race barrier around the ring let's do something else\": built, a circus ring's padded curb (red velvet, blue panels with gold stars, lit posts). Next: the rest of the ring's art, when Sir says what.",
+"note": "\"We need a pass on the art. The audience first they seem generic\" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Then \"Let's work on the fire in the rings I do t like when it gets to small and just the look of it in general\": built, one living fire round the whole rim. Then \"Let's not have that race barrier around the ring let's do something else\": built, a circus ring's padded curb (red velvet, blue panels with gold stars, lit posts). Then \"Let's do a pass on our characters the animals clowns the main character\": built, Josie, the clowns, the jugglers, the ringmaster, the tamer, the lion, the zebras and the elephants made again (real faces, costumes, a flowing mane, clean stripes, circus dress). Next: the rest of the ring's art, when Sir says what.",
 "group": "Season 1: to build -- Edge lands",
 "orig_group": "Edge lands",
 "status": "built"
@@ -7745,7 +7745,9 @@
 "title": "Dead Air: the hackers themselves in the 3D yard (at the van's open door at their screens, and driving it off at six)",
 "spec": "follow-up of dead-air (the gang is drawn in 2D: SHIFT_GANGS.hackers)",
 "group": "Night Watch shifts in the new hoods",
-"deps": ["dead-air"],
+"deps": [
+"dead-air"
+],
 "status": "pending",
 "note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
 }
