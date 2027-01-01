@@ -290146,8 +290146,12 @@ function kglClubSite(id){ const T = KGL_CLUB[id]; if(T.site !== undefined) retur
     for(let a0 = 560; a0 < f.len - 820; a0 += 40){ if(near.some(q => q.al > a0 - 250 && q.al < a0 + 680 && q.lat < 330)) continue; let ok = true; for(let u = -520; u <= 760 && ok; u += 80) for(const l of [40, 180, 320]){ const q = at(a0 + u, l); if(!/sidewalk|curb/.test(planSurface(P, q.x, q.y) || '') || fleetPlanOnDrive(P, q.x, q.y)){ ok = false; break; } } if(ok){ best = { d, f, a0 }; break; } } } }
   if(!best){ console.error("no place for the club:", id); return (T.site = null); }
   const { f, a0 } = best, W = (a, l, th) => { const p = edgePt(f, a0 + a, l); return th == null ? { x: p.x, y: p.y } : { x: p.x, y: p.y, th }; }, A = Math.atan2(f.dv.y, f.dv.x), N = Math.atan2(f.rv.y, f.rv.x), al = (x, y) => (x - f.ox)*f.dv.x + (y - f.oy)*f.dv.y - a0, lat = (x, y) => (x - f.ox)*f.rv.x + (y - f.oy)*f.rv.y;
-  return (T.site = { host: Object.assign(W(-190, 200), { leave: 240 }), ax: W(190, 42, N), from: W(200, 122, A), top: W(500, 122, A), topAt: W(500, 42, N), gid: W(40, 110, A), gate: W(-430, 170), in: [W(-1150, 170), W(-800, 170)], out: [W(-800, 170), W(-1500, 170)], off: W(-40, 200),
-    ok: (x, y) => { const a = al(x, y), l = lat(x, y); return a > -480 && a < 90 && l > 50 && l < 330; }, back: { ms: KGL_BACK.ms, ...W(330, 250), gid: W(150, 235), ax: W(520, 225) }, way: W(420, 225) }); }
+  T.site = { host: Object.assign(W(-190, 200), { leave: 240 }), ax: W(190, 42, N), from: W(200, 122, A), top: W(500, 122, A), topAt: W(500, 42, N), gid: W(40, 110, A), gate: W(-430, 170), in: [W(-1150, 170), W(-800, 170)], out: [W(-800, 170), W(-1500, 170)], off: W(-40, 200),
+    ok: (x, y) => { const a = al(x, y), l = lat(x, y); return a > -480 && a < 90 && l > 50 && l < 330; }, back: { ms: KGL_BACK.ms, ...W(330, 250), gid: W(150, 235), ax: W(520, 225) }, way: W(420, 225)  }; kglClubView(g, T.site); return T.site; }
+/* no street tree between the eye and a club's start, its people or its karts (Sir, 2026-12-31: "The trigger is hiding behind this tree"): the kerb is on the eye's side of every one of these frontages, so a palm
+   planted there stands over what is behind it. Taken out of the street's own list, so it is gone from the map and the road too */
+function kglClubView(g, S){ const F = plFurniture(g), at = [S.host, S.ax, S.from, S.top, S.topAt, S.gid], over = t => /^palm/.test(t.type) && at.some(q => { const dx = t.wx - q.x, dy = t.wy - q.y, f = (dx + dy)/Math.SQRT2; return Math.abs(dx - dy)/Math.SQRT2 < 200 && f > 0 && f < 720; });
+  for(const L of [F.list, ...F.H.values()]) for(let i = L.length - 1; i >= 0; i--) if(over(L[i])) L.splice(i, 1); }
 const _kglPads = {}; function kglPad(id){ const H = kglSiteOf(id || kglRid()).host, k = H.x + '|' + H.y; return _kglPads[k] || (_kglPads[k] = hospBay(H.x, H.y)); }
 function kglAxAt(now){ if(KGL.ax){ const p = hospWalkAt(KGL.ax, now); if(p) return p; KGL.ax = null; } const A = kglSite().ax; return { x: A.x, y: A.y, th: A.th, moving: false, work: true }; }
 function kglAxBy(px, py){ return KGL.ax ? KGL.ax.to : { x: px + MEET.gap/Math.SQRT2, y: py - MEET.gap/Math.SQRT2 }; }      // (where he stands to talk to someone there)
@@ -290931,6 +290935,12 @@ function kgvTown(F, far, G){
         out.push({ n: nm, lod, x: o[0], y: o[1], yaw, cx: (c[0][0] + c[2][0])/2, cy: (c[0][1] + c[2][1])/2, r: Math.hypot(d.w, d.d)/2 }); u += d.w + (n % 5 ? gap : 420); } } };
   row(KGV_TOWN.front, 1110, 6, 1100, 0, 0); row(KGV_TOWN.back, 1760, 40, 1700, 60, 0); row(KGV_TOWN.back, 3100, 260, 2900, 250, 5); row(KGV_TOWN.front, 4700, 180, 4300, 250, 9);
   return out; }
+/* A RACE'S PICTURES ARE LET GO when he is away from it (Sir, 2026-12-31: "Something forced a reload of the page"): every track raced kept its ground, town and karts in the graphics memory for good, some 20 to 55 MB
+   each, and a phone's browser reloads a page that holds too much. Called a few seconds after he leaves a race, and when another track's is built */
+function kgvLetGo(){ const gl = KGV.cv && KGV.cv.getContext('webgl'); if(!gl) return; const seen = new Set(), go = (o, d) => { if(!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if(o instanceof WebGLBuffer){ gl.deleteBuffer(o); return; } if(d > 0) for(const v of Array.isArray(o) ? o : Object.values(o)) go(v, d - 1); };
+  for(const S of Object.values(KGV.scenes)) for(const v of Object.values(S)) go(v, 3);
+  for(const k of ['meshes', 'karts', 'live']) for(const v of Object.values(KGV[k] || {})) go(v, 2);
+  KGV.scenes = {}; KGV.meshes = {}; KGV.karts = null; KGV.live = null; }
 function kgvBuf(M){ const gl = KGV.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.STATIC_DRAW); return { b, n: M.a.length/10 }; }
 /* the street's lamp in the round (LAMP: its sizes and colors), its arm out along q.a; its light and pool are the night's (kgvDraw) */
 function kgvLamp(M, q){ const L = LAMP, o = { x: q.x, y: q.y, yaw: q.a }, H = L.height; M.box(o, -10, 10, -10, 10, 0, 3, L.base); M.cyl(o, 0, 0, 3, 14, 9.5, 8.5, 8, L.base); M.cyl(o, 0, 0, 14, 17, 9, 9, 8, L.base); M.cyl(o, 0, 0, 17, H + 3, 8, 6.5, 8, L.pole); M.cyl(o, 0, 0, H + 3, H + 7, 7.2, 3.5, 8, L.pole);
@@ -291029,7 +291039,7 @@ function kgvDress(P, T, G, M, U, K, dot){ const ss = P.ss, N = P.N, H = P.half, 
     const E = [[0, 214], [16, 212], [32, 202], [43, 184], [48, 158], [47, 124], [43, 90], [36, 56]]; for(let k = 0; k < E.length - 1; k++) U.quad(pt(2, E[k][1]), pt(E[k][0], E[k][1]), pt(E[k + 1][0], E[k + 1][1]), pt(2, E[k + 1][1]), k % 3 === 2 ? 0xf6f2e8 : k > 3 ? _pdk(c, 0.92) : c); P.posts.push([p[0], p[1], 14]); dot(p[0] + 6, p[1] - 18, 12, 34, 0x10131a, 0.16); } }
 /* a layout's own scene: the ground (laid in order), and all that stands */
 function kgvScene(id){
-  if(KGV.scenes[id]) return KGV.scenes[id]; if(KGT[id].free) return (KGV.scenes[id] = kgvFreeScene(id));
+  if(KGV.scenes[id]) return KGV.scenes[id]; for(const k in KGV.scenes) if(k !== id){ kgvLetGo(); break; } if(KGT[id].free) return (KGV.scenes[id] = kgvFreeScene(id));
   const P = kgPlan(id), T = KGT[id], G = kgvMesh(), M = kgvMesh(), U = kgvMesh() /* (what is lit already: drawn as it is) */, N = kgvMesh() /* (the fence's netting, seen through: after all that stands) */, F = P.F, rr = mulberry32(0x5a17), O = { x: 0, y: 0 }, dot = (x, y, rx, ry, c, a) => { const Q = []; for(let i = 0; i < 16; i++) Q.push([x + Math.cos(i/16*6.2832)*rx, y + Math.sin(i/16*6.2832)*ry]); G.fan(Q, c, a); };
   const far = (x, y) => { let m = 1e9; for(let i = 0; i < F.length; i++){ const p = F[i], q = F[(i + 1) % F.length], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0])*dx + (y - p[1])*dy)/(dx*dx + dy*dy || 1))); m = Math.min(m, Math.hypot(x - p[0] - dx*t, y - p[1] - dy*t)); } return m; };
   G.fan([[8000, -12000], [58000, -12000], [58000, 40000], [8000, 40000]], 0xa9a79e);
@@ -291702,7 +291712,7 @@ function kgvInit(){ if(!KGV.tap){ KGV.tap = true; for(const k of ['pointerdown',
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, KGV_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, KGV_FS)); gl.linkProgram(pr); gl.useProgram(pr);
   KGV.u = {}; for(const k of ['V', 'M', 'lit', 'T', 'F', 'N', 'G', 'H', 'Z']) KGV.u[k] = gl.getUniformLocation(pr, k); KGV.at = ['p', 'n', 'c'].map(k => gl.getAttribLocation(pr, k)); KGV.at.forEach(i => gl.enableVertexAttribArray(i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
-  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); KGV.gl = null; KGV.karts = KGV.live = null; KGV.scenes = {}; KGV.meshes = {}; c.remove(); KGV.cv = null; });
   document.body.appendChild(c); KGV.cv = c; KGV.gl = gl;
   const st = document.createElement('style'); st.textContent = "body.kgvMode #zoomBtn,body.kgvMode #dbgBtn,body.kgvMode #globalSearch,body.kgvMode #globalAvatar,body.kgvMode #battBtn,body.kgvMode #sndBtn,body.kgvMode #miniMap{visibility:hidden!important}"; document.head.appendChild(st);
   return true; }
@@ -291784,7 +291794,7 @@ function kgpTick(ow, dt, now){ const x = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 
 /* every frame, in the city's place (true: the city is not drawn) */
 function kgvFrame(scene, dt){
   if(((KGL.on && RK.stage === 'lineup') || (KGL.gid && RK.talk && RK_RACES[RK.talk].racer)) && kgvInit()) kgvWarm();   // (or while they talk: Gideon's cuts straight to it)
-  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); } return false; }
+  if(!kgvWant()){ kgpShow(false); if(KGV.on){ KGV.on = false; KGV.cv && (KGV.cv.style.transition = 'opacity .35s', KGV.cv.style.opacity = 0); document.body.classList.remove('kgvMode'); setTimeout(() => { if(!KGV.on && KGV.cv) KGV.cv.style.display = 'none'; }, 380); clearTimeout(KGV.goT); KGV.goT = setTimeout(() => { if(KGV.on || KGL.on || RK.talk || !KGV.cv) return; kgvLetGo(); KGV.cv.width = KGV.cv.height = 1; }, 5000); } return false; }
   if(!kgvInit()) return false;
   const ow = scene.ow, now = scene.time.now;
   if(!KGV.on){ KGV.on = true; KGV.t0 = now; for(const k in KGV.karts || {}) KGV.karts[k].n = 0; KGV.yaw = ow.yaw; KGV.puffs = []; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = KGL.cut ? 'none' : 'opacity .35s'; KGV.cut = KGL.cut ? 2 : 0; KGL.cut = false; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); }
