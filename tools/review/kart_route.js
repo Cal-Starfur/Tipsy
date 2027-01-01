@@ -3,7 +3,7 @@ const [,,S,ID]=process.argv,fs=require('fs');const H=require('./harness.js');
 (async()=>{const h=await H.open({devvit:true});await h.boot();const p=h.page;await p.waitForTimeout(800);
 /* LINE="x,y x,y ...": a line of its own, corner to corner by the streets, in place of the layout's. M: how far round it the picture shows */
 const r=await p.evaluate(([ID,VIA,LINE,M0])=>{const P=scn().route.grid.plan,T=KGL_CLUB[ID]||{},src=(KGT[ID]||T).src,L=LINE.length?LINE:src.pts,n=L.length,C=50,M=M0;const x0=Math.min(...L.map(q=>q[0]))-M,y0=Math.min(...L.map(q=>q[1]))-M,x1=Math.max(...L.map(q=>q[0]))+M,y1=Math.max(...L.map(q=>q[1]))+M,w=Math.ceil((x1-x0)/C),hh=Math.ceil((y1-y0)/C);
-const R=new Float32Array(w*hh);for(let j=0;j<hh;j++)for(let i=0;i<w;i++)R[j*w+i]=/road|street|cross/.test(String(planSurface(P,x0+(i+.5)*C,y0+(j+.5)*C)))?1e6:0;
+const R=new Float32Array(w*hh);for(let j=0;j<hh;j++)for(let i=0;i<w;i++)R[j*w+i]=/road|street|cross/.test(String(planSurface(P,x0+(i+.5)*C,y0+(j+.5)*C)))||spOverIn(P,x0+(i+.5)*C,y0+(j+.5)*C,0)?1e6:0;/* (an overpass's ramps and deck are road too) */
 const s2=Math.SQRT2*C;for(let j=1;j<hh;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(R[k])R[k]=Math.min(R[k],R[k-1]+C,R[k-w]+C,R[k-w-1]+s2,R[k-w+1]+s2)}for(let j=hh-2;j>=0;j--)for(let i=w-2;i>0;i--){const k=j*w+i;if(R[k])R[k]=Math.min(R[k],R[k+1]+C,R[k+w]+C,R[k+w+1]+s2,R[k+w-1]+s2)}
 const cl=(x,y)=>{const u=(x-x0)/C-.5,v=(y-y0)/C-.5,i=Math.max(0,Math.min(w-2,Math.floor(u))),j=Math.max(0,Math.min(hh-2,Math.floor(v))),a=u-i,b=v-j,k=j*w+i;return (R[k]*(1-a)+R[k+1]*a)*(1-b)+(R[k+w]*(1-a)+R[k+w+1]*a)*b};
 const D=[];for(let i=0;i<n;i++){const a=L[i],b=L[(i+1)%n];for(let t=0;t<3;t++)D.push([a[0]+(b[0]-a[0])*t/3,a[1]+(b[1]-a[1])*t/3])}

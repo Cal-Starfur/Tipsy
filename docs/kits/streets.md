@@ -219,9 +219,11 @@ The street plan and the curved river load in every game; `?streets=0` brings bac
 
 ## SP17: an overpass asked for (Sir, 2027-01-01, the Sugar Hill race's bridge: "If not let's place one in the real city there")
 `OVERPASS.sites` lists the ones put up besides the plan's own choosing: `{ at, feet }`, a street up over the avenue it crosses (the first at [35353, 3136], by the drive-in).
+  `{ at, dir, flat }` (Sir, 2027-01-01, the night races' bridges: Old Town, the University, Sunset, Meridian, the Market, the Harbor): `dir` the heading of the street that goes over (any street or avenue), `flat` how long its
+  deck is level, its ramps as steep as they need be (1300 long at the least, `OVERPASS_FOOT.short`) so the junctions either side stay open. The cut in its street never moves a block (`split`, `plFaces`).
 - **Nothing else moves.** It goes up over the finished plan (`spOverSite`): choosing it in `streetPlan` merged the drive-in's and the nursery's blocks and re-rolled shops and homes across the hood. The
   street stays in the graph under its ramps, cut at points it already has and marked `under` (no traffic, no paint); check the blocks and homes before and after: 0 gone, 0 new.
-- Its crossing is `over`; a side street that met it at a ramp is `ovT`: it ends as any dead end does, never run into the wall (Sir, 2027-01-01): cut back to a round, kerbed end with the pavement across in front of the ramp (`ovWallEnds`, once the blocks are dealt, as the fairgrounds' streets are).
+- Its crossing is `over`; a side street that met it at a ramp is `ovT`: only one too near for the ramp to come down short of it (`flat` sites), and it ends as any dead end does, never run into the wall (Sir, 2027-01-01): cut back to a round, kerbed end with the pavement across in front of the ramp (`ovWallEnds`, once the blocks are dealt, as the fairgrounds' streets are).
 - `feet`: how far in from each end of its span the ramps start, to clear a bend (a barrier goes jagged round a tight one) or a driveway.
 - Cars: where the deck lies only on the loop round the whole town (left out), the shortest way round over it, each way, is a loop of its own (`ovDeckLoop`).
 
