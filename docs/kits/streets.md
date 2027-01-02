@@ -448,6 +448,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   again after the rows have run through; a sliver narrower than `PLAN_THROUGH.spire` never goes up as a tower, the low shop beside it has it; "on the street" allows a curve
   (`PLAN_THROUGH.near`). A side wall slanting across open ground is built square to its shop, same street front, as deep as the shop
   (Sir, a florist's askew side and back circled: "I'm still seein a bad angle"); one with a neighbour along any of it keeps its line. All in `planThrough`.
+- **The end of a long row under one roof (2027-01-02; Sir, five roofs and the wedges between them circled by the flat iron: "This still looks sloppy")** (`PLAN_STRIP.ends`). A row too long
+  for a strip (`most`) keeps its own roofs, but the shops that wrap its end can be named here and share one, the ground shut in between their backs built over (`fill`, pieces with no inward
+  corner: one tears the roof). A thin spur left past a neighbour's corner is cut off square everywhere (`planSpurs`).
 - **Where every shop stands (2027-01-02)** (`PLAN_SEATS`): the deal is written down, block by block, so a street moved in one place never changes a shop in another (three
   straightened kerbs had re-dealt twelve blocks: shops on four stations, the flat iron and the courtyard gone). `planShops` seats these; on a changed outline each that still fits stays and only
   the ground left over is dealt; a block not listed is dealt from its own sequence. `was`: a block whose shops face ground the kerb has since taken back keeps the outline they were built to.
