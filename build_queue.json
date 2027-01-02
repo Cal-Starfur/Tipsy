@@ -624,6 +624,16 @@
 "note": "Needs from Sir: does he still race Officer Bolt, on the twin machine beside him, with Power Steering as the prize (both from the old garage race)?"
 },
 {
+"id": "space-cats",
+"title": "SPACE CATS: a 3D space flight on a cabinet in High Tide Arcade -- two wormholes, then Captain Chonkers, and home to Perth",
+"spec": "Sir, 2027-01-02: \"Can we get the game space cars in the arcade to be like one of our 3d missions you can pull from the space cats repo to see the direction I was going\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=space-cats"
+},
+{
 "id": "rr-harbor",
 "title": "Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip",
 "spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
