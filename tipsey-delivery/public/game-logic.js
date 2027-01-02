@@ -312504,7 +312504,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
   const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [0.8, -sd*0.5, -0.3] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
-  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; if(!near && dz > 0){ bodyUp(); if(-sd === eyeY && A >= 0.35) frontArm(); } reach(false); if(!near) head(); S._mnReach = null; }   /* (stood up out of the box in a side view, all of him above the rim comes after the open lid behind him -- Sir, 2027-01-02) */ : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
+  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; if(!near && dz > 0){ reach(false); bodyUp(); if(-sd === eyeY && A >= 0.35) frontArm(); } else reach(false);   /* (in profile the far arm goes behind his body: one shoulder seen -- Sir, 2027-01-02) */ if(!near) head(); S._mnReach = null; }   /* (stood up out of the box in a side view, all of him above the rim comes after the open lid behind him -- Sir, 2027-01-02) */ : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
   const late = !!S._mnReach;
   const shut = o.world || A < 0.35;   // (lid mostly down: he is under it, no arms out; on his own feet: his arms are wArm's)
   const fNear = -sd === eyeY;   // (the rim arm's side turned to the eye: it is drawn after his body)
@@ -312515,7 +312515,9 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const mark = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
   const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
   const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
-  const beam = () => { if(cut) return; const L0 = [10.5, sw, zc + 33.5], ends = [[52, sw - 13, zc + 24], [52, sw + 13, zc + 24]]; S.quadOn(g, [P3(...L0), P3(...ends[0]), P3(...ends[1])], 0xfff0b8, 0.16); S.quadOn(g, [P3(...L0), P3(32, sw - 5, zc + 28), P3(32, sw + 5, zc + 28)], 0xfff6d0, 0.22); };
+  const beam = () => { if(cut) return; const L0 = [12.5, sw + (o.askew ? 3.5 : 0), zc + 33.5];   /* (a cone: fanned across and up and down, so it reads from behind and in profile alike -- Sir, 2027-01-02, "his helmet light looks silly") */
+    for(const [a, b] of [[[52, sw - 13, zc + 25], [52, sw + 13, zc + 25]], [[52, sw, zc + 17], [52, sw, zc + 33]]]) S.quadOn(g, [P3(...L0), P3(...a), P3(...b)], 0xfff0b8, 0.13);
+    S.quadOn(g, [P3(...L0), P3(30, sw, zc + 25), P3(30, sw, zc + 32)], 0xfff6d0, 0.18); };
   /* ON HIS OWN FEET (o.world: mnRustyDraw, at the adit): his shadow, two jointed legs with dark boots (far one first, the stride from o.walk),
      his arms down at his sides swinging opposite them -- one up and waving (o.wave: its side), or forward with its hand on his cart's rim (o.rest)
      -- the far arm before his body, the near one after */
@@ -312549,8 +312551,11 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
   if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
   else if(vis(0, 1, 0) || vis(0, -1, 0)){ const y = vis(0, 1, 0) ? 8.05 : -8.05; dot(0, sw + y, zc + 22, 1.6, R.dark[1]); }   // (his ear bolt)
-  const ha = o.askew ? 3.5 : 0; pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
-  if(front){ pc(1.8, 3.2, 9.6, sw + ha, zc + 30.5, zc + 36.5, R.dark); dot(11.5, sw + ha, zc + 33.5, 2.4, 0xfff2b0); dot(11.6, sw + ha, zc + 33.5, 1.3, 0xffffff); beam(); } };
+  const ha = o.askew ? 3.5 : 0, lamp = () => { pc(2.4, 2.6, 9.6, sw + ha, zc + 31.6, zc + 35.6, R.dark, 1.6); pc(0.5, 2.1, 12.3, sw + ha, zc + 32.1, zc + 35.1, [0xfff6d0, 0xffe9a0, 0xe0c070], 1.2); };
+  if(!front) lamp();   // (his back to the eye: the helmet over it)
+  pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
+  /* the lamp: a squat round can on the helmet's brow, its lit lens at the front -- a solid, so it reads from any side */
+  if(front){ lamp(); dot(12.9, sw + ha, zc + 33.6, 1.2, 0xffffff); beam(); } };
   head(); }
 /* RUSTY'S BOT (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange, no lid, on rail
    wheels, broken down at the river lookout's adit (mnCartWorld). Its wagon is what Tipsey tows (Sir: "Rusty's bot needs a wagon that we will tow to
