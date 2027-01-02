@@ -641,7 +641,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs; he walks the woods on the D-pad, and the animals graze, listen and bolt",
+"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs; he walks the woods on the D-pad, and the animals graze, listen and bolt; the deer, elk and bear go like Carousel Square's ribbon horse, in one skin from rump to poll and down each leg",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
@@ -738,7 +738,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park, Sugar Switchback, Cobble River (Old Town), Kickstand Cross (Scooter Row), Roundabout Run (University). The other seven of the Midnight Racing Club have their real streets, trestles, road, kerbs and a start line of their own (kart-real-streets); each still gets its own look-over, one by one with Sir, in order: club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm. Then the cup tracks: cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism. Done with it (Sir, 2026-12-31): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33); hands empty while they wait, headsets on all of them, PIT LANE on the road. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
+"note": "Done: Picnic Park, Sugar Switchback, Cobble River (Old Town), Kickstand Cross (Scooter Row), Roundabout Run (University), Freight Line (Warehouse Dist.). The other six of the Midnight Racing Club have their real streets, trestles, road, kerbs and a start line of their own (kart-real-streets); each still gets its own look-over, one by one with Sir, in order: club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm. Then the cup tracks: cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism. Done with it (Sir, 2026-12-31): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33); hands empty while they wait, headsets on all of them, PIT LANE on the road. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
 },
 {
 "id": "picnic-park-land",
@@ -7867,7 +7867,7 @@
 {
 "id": "animal-steps",
 "title": "Every animal's legs",
-"spec": "Every four-legged animal (dogs, cats, wild and farm animals, ponies, horses, zebras, elephants, lions, the small critters, Jackson) walks, trots and runs on jointed legs whose feet stay where they are put; Buck Ridge's deer, elk and bear have hocks, elbows and level hooves and paws.",
+"spec": "Every four-legged animal (dogs, cats, wild and farm animals, ponies, horses, zebras, elephants, lions, the small critters, Jackson) walks, trots and runs on jointed legs whose feet stay where they are put; Buck Ridge's deer, elk and bear: their own one-skin legs (see buck-ridge).",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
 "status": "done",
@@ -8165,8 +8165,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Sir, 2027-01-02: \"Look over all the for lease depots and see if this could help them\"."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Look over all the for lease depots and see if this could help them\". Five grown; 1,4 left (the Kart Works' practice loop fills its yard)."
 },
 {
 "id": "depot-empty-blocks",
@@ -8177,6 +8177,15 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "blocked",
 "note": "Waiting on Sir: growing the depot does not help, there is nothing beside it to meet; each wants a building round it, as Pennyweight Market. plb36847,33545 and plb32037,75449 are also proposed fleet sites (fleet-housing-by-slice)."
+},
+{
+"id": "missions-no-flag",
+"title": "Missions: the purple flag gone from every beacon -- each mission's start and steps float its own keepsake (KEEPSAKES) or award (AWARDS)",
+"spec": "docs/kits/trophies.md (TR11)",
+"group": "Season 1: to build -- Season One: The Flats (build in order)",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-02: \"Get rid of the purple flag icon ... it should be something else\". missionIcon(id) names the item; every mission already had one, so no new item was drawn. The 'flag' and 'story' violet pennants are out of SHOP_ICONS; Old Seam's start had been showing the violet pennant and now floats the miner's lamp. The Lighthouse Run's beacon over Tipsey is lifted clear of his head (lift). The Purple Flag keepsake (KEY_ITEMS, later) stays, given by nothing."
 }
 ],
 "meta": {
