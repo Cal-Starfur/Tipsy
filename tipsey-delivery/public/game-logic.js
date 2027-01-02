@@ -312887,11 +312887,32 @@ function daFence(M, S, a, b, h, gap){ const d = Math.hypot(b[0] - a[0], b[1] - a
   for(let i = 0; i <= n; i++){ const p = at(i/n); M.cyl(o, p[0], p[1], 0, h + 4, 3.4, 3.4, 6, 0x8f999d); }
   kgvBar(M, [a[0], a[1], h], [b[0], b[1], h], 4, 0x9aa4a8); S.quad([a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], h], [a[0], a[1], h], 0x9aa6ab, 0.16); }
 /* a plain vehicle along yaw (x forward): body, cab, glass, wheels */
-function daVehicle(M, Gl, o, L, W, H, col, van){ const P = M.at(o); M.box(o, -L/2, L/2, -W/2, W/2, 16, H*0.62, col, 2); if(van) M.box(o, -L/2, L*0.22, -W/2 + 1, W/2 - 1, H*0.62, H, col, 4); M.box(o, L*0.05, L*0.42, -W/2 + 3, W/2 - 3, H*0.62, H*(van ? 0.98 : 0.92), mnShade(col, 0.96), 6);
-  M.quad(P(L*0.42 + 0.5, -W/2 + 6, H*0.66), P(L*0.42 + 0.5, W/2 - 6, H*0.66), P(L*0.3 + 0.5, W/2 - 8, H*(van ? 0.95 : 0.9)), P(L*0.3 + 0.5, -W/2 + 8, H*(van ? 0.95 : 0.9)), 0x1b2128);
-  for(const sd of [-1, 1]) M.quad(P(L*0.1, sd*(W/2 - 2.6), H*0.66), P(L*0.36, sd*(W/2 - 2.6), H*0.66), P(L*0.34, sd*(W/2 - 2.6), H*0.88), P(L*0.1, sd*(W/2 - 2.6), H*0.88), 0x1f262d);
-  for(const u of [-L*0.32, L*0.3]) for(const v of [-W/2 + 6, W/2 - 6]) M.wheel(o, u, v, 16, 16, 10, 0x1c1d20, 0x9aa0a4);
-  for(const v of [-W*0.32, W*0.32]) Gl.box(o, L/2, L/2 + 1.5, v - 6, v + 6, 34, 42, 0xfff1c4); }
+/* THE STATION'S VAN AND PICKUP (art pass, Sir 2027-01-02: "These vehicles look bad"), each along its yaw (u its nose's way, v across), from the hackers' van's kit (daHVan): a body on a dark
+   chassis, glass laid over dark, wheels under flares, lights that shine, bumpers and mirrors. The van: KTDE's cream remote van, its teal band and name down both sides, a folded mast, a dish and an amber
+   beacon on its roof. The pickup: the station's teal truck, its cab, hood and grille, the bed with a toolbox across it and a cable reel in it */
+function daCarBits(M, Gl, o, u0, u1, hw, wb, hz){ const B = (...a) => M.box(o, ...a), DK = 0x24272b;
+  B(u0 + 6, u1 - 6, -hw + 3, hw - 3, 12, 26, DK); B(u1 - 2, u1 + 5, -hw, hw, 16, 32, 0x9aa4a8, 1); B(u0 - 5, u0 + 2, -hw, hw, 16, 30, DK, 1);
+  for(const u of wb) for(const sd of [-1, 1]){ M.wheel(o, u, sd*(hw - 7), 17, 17, 12, 0x1a1b1e, 0xb8c0c4); B(u - 24, u + 24, sd > 0 ? hw - 1 : -hw - 1.5, sd > 0 ? hw + 1.5 : -hw + 1, 30, 38, DK); }
+  for(const sd of [-1, 1]){ Gl.box(o, u1 + 0.5, u1 + 2, sd*hw*0.62 - 8, sd*hw*0.62 + 8, 40, 50, 0xfff1c4); Gl.box(o, u0 - 2, u0 - 0.5, sd*(hw - 8) - 4, sd*(hw - 8) + 4, 38, hz, 0xd8281e); Gl.box(o, u1 - 1, u1 + 1.2, sd*(hw - 2) - 3, sd*(hw - 2) + 3, 44, 48, 0xffa92e); } }
+function daStVan(M, Gl, o){ const B = (...a) => M.box(o, ...a), P = M.at(o), WH = 0xf1ecde, TL = 0x1f7f86, GL = 0x1e2a33, DK = 0x24272b, yw = o.yaw || 0, side = sd => [-Math.sin(yw)*sd, Math.cos(yw)*sd];
+  B(-100, 42, -45, 45, 24, 138, WH, 3); B(42, 70, -45, 45, 24, 122, WH, 2); B(70, 100, -45, 45, 24, 70, WH, 5); B(44, 66, -43, 43, 122, 126, WH, 2);
+  M.quad(P(71, -41, 71), P(71, 41, 71), P(57, 39, 119), P(57, -39, 119), GL); M.quad(P(71.4, -34, 76), P(71.4, -10, 76), P(58.6, -9, 113), P(58.6, -33, 113), 0x3a4c58);
+  for(const sd of [-1, 1]){ const v = sd*45.3; M.quad(P(46, v, 76), P(68, v, 76), P(60, v, 116), P(46, v, 116), GL); M.quad(P(-10, v, 80), P(34, v, 80), P(34, v, 120), P(-10, v, 120), GL); B(44, 48, sd > 0 ? 45 : -53, sd > 0 ? 53 : -45, 86, 100, DK);
+    B(-100, 100, sd > 0 ? 45 : -45.8, sd > 0 ? 45.8 : -45, 48, 60, TL); M.quad(P(-14, v + sd*0.4, 26), P(-12, v + sd*0.4, 26), P(-12, v + sd*0.4, 136), P(-14, v + sd*0.4, 136), 0xcfc8b6); M.quad(P(40, v + sd*0.4, 26), P(42, v + sd*0.4, 26), P(42, v + sd*0.4, 120), P(40, v + sd*0.4, 120), 0xcfc8b6);
+    const c = P(-44, sd*46.2, 0); kgvWord(M, [c[0], c[1]], side(sd), 92, 66, 78, "KTDE 98.1", TL); }
+  B(100, 101.4, -26, 26, 38, 60, DK); for(let z = 42; z < 60; z += 5) B(100.6, 101.8, -24, 24, z, z + 1.6, 0x9aa4a8); M.quad(P(-100.5, -36, 64), P(-100.5, 36, 64), P(-100.5, 36, 112), P(-100.5, -36, 112), 0xe4dece); M.quad(P(-100.7, -1, 30), P(-100.7, 1, 30), P(-100.7, 1, 134), P(-100.7, -1, 134), 0xcfc8b6);
+  for(const v of [-30, 30]) B(-86, 30, v - 2, v + 2, 138, 142, 0x8e979c); B(-80, 24, -8, 8, 142, 150, 0xb8c0c4); M.cyl(o, -86, 0, 138, 156, 7, 6, 10, 0x8e979c); kgvBar(M, P(-86, 0, 150), P(22, 0, 150), 5, 0xd6dcde); daDishAt(M, o, -50, 24, 152, 15, 1.2, 0.85);
+  M.cyl(o, 56, 0, 126, 129, 7, 7, 10, DK); daCarBits(M, Gl, o, -100, 100, 45, [-62, 66], 80); Gl.ball(o, 56, 0, 132, 5, 0xffa92e, 4, 8); }
+function daPickup(M, Gl, o){ const B = (...a) => M.box(o, ...a), P = M.at(o), TL = 0x2f8a86, TD = mnShade(0x2f8a86, 0.8), GL = 0x1e2a33, DK = 0x24272b, yw = o.yaw || 0;
+  B(-95, -14, -43, 43, 26, 32, TD); B(-95, -14, -43, -37, 32, 62, TL, 1); B(-95, -14, 37, 43, 32, 62, TL, 1); B(-95, -89, -37, 37, 32, 60, TD, 1); B(-89, -20, -37, 37, 32, 33, 0x2b2e33);
+  B(-14, 48, -43, 43, 26, 70, TL, 2); B(-10, 38, -41, 41, 70, 108, TL, 4); B(48, 95, -43, 43, 26, 66, TL, 5);
+  M.quad(P(48.5, -38, 68), P(48.5, 38, 68), P(36, 36, 106), P(36, -36, 106), GL); M.quad(P(-10.5, 30, 76), P(-10.5, -30, 76), P(-10.5, -28, 102), P(-10.5, 28, 102), GL);
+  for(const sd of [-1, 1]){ const v = sd*41.3; M.quad(P(-6, v, 74), P(34, v, 74), P(34, v, 104), P(-6, v, 104), GL); M.quad(P(17, sd*43.3, 28), P(18.5, sd*43.3, 28), P(18.5, sd*43.3, 70), P(17, sd*43.3, 70), 0x246e6b); B(40, 44, sd > 0 ? 43 : -50, sd > 0 ? 50 : -43, 80, 92, DK); B(24, 32, sd > 0 ? 43 : -44, sd > 0 ? 44 : -43, 56, 58, 0x9aa4a8); }
+  B(94.6, 96, -28, 28, 36, 60, DK); for(let z = 40; z < 58; z += 6) B(95.4, 96.6, -26, 26, z, z + 2, 0xb8c0c4);
+  B(-30, -16, -42, 42, 62, 74, 0xb8c0c4, 1); for(let u = -28; u < -17; u += 3) B(u, u + 1.4, -42.4, 42.4, 64, 72, 0x9aa4a8);
+  M.wheel({ x: P(-58, 0, 0)[0], y: P(-58, 0, 0)[1], yaw: yw + Math.PI/2 }, 0, 0, 52, 20, 30, 0x6b5440, 0x3a3f44); M.wheel({ x: P(-58, 0, 0)[0], y: P(-58, 0, 0)[1], yaw: yw + Math.PI/2 }, 0, 0, 52, 14, 26, 0x1d2023, 0x1d2023);
+  daCarBits(M, Gl, o, -95, 95, 43, [-60, 62], 56); }
+function daDishAt(M, o, u, v, z, R, az, el){ const p = M.at(o)(u, v, z); daDish(M, p[0], p[1], p[2], R, (o.yaw || 0) + az, el, 0xe6e8e4); }
 /* THE YARD, as the site is (ED_BUILD.radiomast): b the lit mesh, glow what shines, see what is seen through (fence mesh) */
 function daSite(){ return DAS.meshes.site || (DAS.meshes.site = (() => {
   const M = kgvMesh(), Gl = kgvMesh(), S = kgvMesh(), o = { x: 0, y: 0, yaw: 0 }, m = DA.mast, rr = mulberry32(0xda51), Lt = DA.lot, TL = 0x1f7f86;
@@ -312935,7 +312956,7 @@ function daSite(){ return DAS.meshes.site || (DAS.meshes.site = (() => {
   for(const [x, y, R, az] of [[111830, 75520, 96, 1.05], [111830, 75860, 78, 1.2]]){ M.cyl(o, x, y, 0, 10, R*0.5, R*0.5, 18, 0xb4b1a6); M.cyl(o, x, y, 10, R + 26, 11, 8, 10, 0x9aa4a8); daDish(M, x, y, R + 30, R, az, 0.72, 0xeceee9); }
   { const a = 111240, b = 111400, c = 76010, d = 76090; M.box(o, a - 10, b + 10, c - 8, d + 8, 0, 8, 0xb4b1a6); M.box(o, a, b, c, d, 8, 84, 0x4f7f6a, 2); for(let u = a + 12; u < a + 92; u += 9) M.quad([u, d + 0.6, 24], [u + 5, d + 0.6, 24], [u + 5, d + 0.6, 70], [u, d + 0.6, 70], 0x2f4f42);
     M.cyl(o, a + 26, c + 24, 84, 112, 5, 5, 8, 0x2b2e33); Gl.box(o, b - 40, b - 24, d + 0.6, d + 1.2, 50, 64, 0xf2c62e); }
-  daVehicle(M, Gl, { x: 110920, y: 75900, yaw: -Math.PI/2 }, 200, 90, 118, 0xcdb88c, true); daVehicle(M, Gl, { x: 110760, y: 75900, yaw: -Math.PI/2 }, 190, 86, 84, 0x2f8a86, false);
+  daStVan(M, Gl, { x: 110920, y: 75900, yaw: -Math.PI/2 }); daPickup(M, Gl, { x: 110760, y: 75900, yaw: -Math.PI/2 });
   for(const [x, y, d] of [[110620, 76300, 1], [111100, 75700, 1], [111700, 76060, -1]]){ M.box(o, x - 10, x + 10, y - 10, y + 10, 0, 9, 0xa9a79e); M.cyl(o, x, y, 9, 262, 5, 3.6, 8, 0x8e979c); kgvBar(M, [x, y, 258], [x + d*32, y, 264], 4, 0x8e979c); M.box(o, x + d*36 - 15, x + d*36 + 15, y - 9, y + 9, 250, 268, 0x5a6268); Gl.box(o, x + d*36 - 12, x + d*36 + 12, y - 7, y + 7, 248, 250, 0xfff6d8); }
   { const x = 110800, y = 76210; for(const v of [-90, 90]) M.box(o, x + v - 4, x + v + 4, y - 4, y + 4, 0, 90, 0x5a6268); M.box(o, x - 125, x + 125, y - 5, y + 5, 88, 216, TL); kgvWord(Gl, [x, y + 5.5], [0, 1], 220, 164, 206, "KTDE 98.1", 0xfff4de); kgvWord(Gl, [x, y + 5.5], [0, 1], 150, 104, 140, "THE TIDE", 0xf2d06a); }
   for(const [x, y, h, sp] of [[110560, 73800, 0.5, 'o'], [110570, 74500, 0.5, 'o'], [110560, 75200, 0.46, 'o'], [111960, 73790, 0.9, 'c'], [111980, 75240, 0.86, 'c'], [111960, 76560, 0.9, 'd'], [111560, 76900, 0.8, 'o'], [110900, 76920, 0.66, 'o'], [111960, 76950, 0.9, 'c'], [112300, 74200, 1, 'c'], [112400, 76000, 1.1, 'c'], [112250, 77500, 0.9, 'c'], [110900, 77600, 1, 'c'], [111600, 77800, 0.9, 'c']]){
