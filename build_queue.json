@@ -8011,8 +8011,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth. Built: races.md RK42. Test: ?go=away&run=dinosaur."
 },
 {
 "id": "bike-away-sky",
