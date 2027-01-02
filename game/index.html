@@ -220359,7 +220359,7 @@ function defFire(scene, kind){
     if(typeof sfxThump === "function") sfxThump(0.35);
   } else if(kind === 'marbles'){
     /* (spilled behind him: a little back along his way, where they come from) */
-    const vs = vrnSpill(ow), sg = Math.sign(ow.vel) || 1, bx = vs ? vs.x : ow.px - Math.cos(ow.yaw)*sg*45, by = vs ? vs.y : ow.py - Math.sin(ow.yaw)*sg*45;   // (at Vernon, who comes from in front: vrnSpill)
+    const vs = vrnSpill(ow) || jksMarbleAt(ow), sg = Math.sign(ow.vel) || 1, bx = vs ? vs.x : ow.px - Math.cos(ow.yaw)*sg*45, by = vs ? vs.y : ow.py - Math.sin(ow.yaw)*sg*45;   // (at Vernon, who comes from in front: vrnSpill; at Jackson, far enough out that he is on them before he can leap: jksMarbleAt)
     DEF_RT.marbles.push({ x: bx, y: by, t0: now, seed: (now*104729) >>> 0 });
     if(typeof sfxThump === "function") sfxThump(0.2);
   }
@@ -228223,7 +228223,8 @@ function jksLeave(scene, now){ jksFlee(scene, now); JKS.st = 'leave'; }
 /* smoke, marbles or the taser on him */
 function jksStop(scene, kind){ const now = scene.time.now; jksSet('def', now); JKS.def = kind; if(kind === 'smoke') jksSay(scene, 'sneeze', 1500); else { jksSay(scene, 'yelp', 1300); sfxBark(2); } }
 function jksDef(scene, kind){ if(jksHot()) jksStop(scene, kind); }
-function jksMarbles(scene, now){ if(JKS.st === 'chase' && defMarbleHit(JKS.x, JKS.y, now, JKS)) jksStop(scene, 'slip'); }
+function jksMarbleAt(ow){ if(!jksHot()) return null; const dx = JKS.x - ow.px, dy = JKS.y - ow.py, d = Math.hypot(dx, dy) || 1, k = Math.min(85, d*0.7)/d; return { x: ow.px + dx*k, y: ow.py + dy*k }; }
+function jksMarbles(scene, now){ if((JKS.st === 'chase' || JKS.st === 'crouch' || JKS.st === 'miss') && defMarbleHit(JKS.x, JKS.y, now, JKS)) jksStop(scene, 'slip'); }
 /* A TREAT FOR HIM: tossed to where he is coming from, a little to the side; he goes to it, eats it, and has no more quarrel with anyone */
 function jksTreat(scene){
   const V = JKS, ow = scene.ow, now = scene.time.now, d = Math.hypot(V.x - ow.px, V.y - ow.py) || 1, k = Math.min(0.6, 110/d);
