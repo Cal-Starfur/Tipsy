@@ -31671,7 +31671,7 @@ function clawGame(onDone){
     if(stroke){ ctx.lineWidth = size*0.18; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); } ctx.fillStyle = col; ctx.fillText(s, x, y); };
   const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI*2); ctx.fill(); };
   /* the eye leans after the claw; SIDE swings it round the case's middle; the claw swings on its cable */
-  function eye(dt){ if(!R) return; const c = C(), k = 1 - Math.exp(-dt*3.5); SC.t += dt; SC.side += ((SC.on && G.st === 'play' ? 1 : 0) - SC.side)*(1 - Math.exp(-dt*6)); SC.x += (c.x*0.32 - SC.x)*k;
+  function eye(dt){ if(!R) return; const c = C(), k = 1 - Math.exp(-dt*3.5); SC.t += dt; SC.side += ((SC.on && G.st === 'play' ? 1 : 0) - SC.side)*(1 - Math.exp(-dt*6)); SC.x += (c.x*0.07 - SC.x)*k;
     const mx = (c.x - SC.lx)/Math.max(dt, 1e-3), mz = (c.z - SC.lz)/Math.max(dt, 1e-3); SC.lx = c.x; SC.lz = c.z; for(const [s, v, m] of [['sx', 'vx', mx], ['sz', 'vz', mz]]){ SC[v] += (-60*SC[s] - 3.2*SC[v] - m*3.2)*Math.min(dt, 0.033); SC[s] = Math.max(-0.5, Math.min(0.5, SC[s] + SC[v]*Math.min(dt, 0.033))); }
     const idle = G.st === 'title' ? Math.sin(SC.t*0.5)*0.24 : 0, a = SC.side*1.12 + idle, cz = (Z0 + Z1)/2, D = cz - CAM_Z, x = SC.x*(1 - SC.side); R.e = [x - Math.sin(a)*D, CAM_Y + 0.08*SC.side - c.drop*0.12, cz - Math.cos(a)*D]; R.yaw = a - x*0.35; }
   const toyAt = (p, x, y, z, s) => arcAt(x, y, z, p.r*(s || 1), p.yaw, p.rx, p.rz);
