@@ -205,7 +205,7 @@
 "spec": "docs/plan-shops.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. Ask Sir: Pier Plaza's six shops (tables before every door, no room for a mat); real street names for the plan; the share of Flats orders that go to the new hoods (3 in 10 now)."
+"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. 1 in 10 Flats orders go to the new hoods (Sir, 2027-01-02). Pier Plaza's six: pier-plaza-orders."
 },
 {
 "id": "sp-stray-kerbs",
@@ -631,7 +631,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02)",
+"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02); the races' D-pad and four buttons with all his game's functions on tap and hold (Fire; Boost; Rockets / Plasma; Roll / Autopilot)",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=space-cats"
 },
 {
@@ -8036,6 +8036,46 @@
 "status": "done",
 "note": "Done 2027-01-01 (races.md RK40): the start (held after it +226 MB before, +66 after) and mid race (a racer at the lens was 24 MB a painting; karts repaint into the memory they have). Waiting on his iPhone to confirm. Then all 17 races run through (2027-01-01): freezes as buildings came into view fixed, only what is in sight drawn.",
 "orig_group": "Robot races"
+},
+{
+"id": "plan-street-names",
+"title": "Every street past the Flats gets its own name in its hood's theme: on the corner signs and in addresses",
+"spec": "docs/kits/streets.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Name them all\"."
+},
+{
+"id": "flats-seam-stops",
+"title": "Stop signs on the plan street's side where it meets the Flats' all-way stops (about 25; never at a roundabout)",
+"spec": "docs/kits/streets.md (SP23)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Add stop signs\"."
+},
+{
+"id": "pier-plaza-orders",
+"title": "Pier Plaza's six shops: how they give orders (one shared mat on the plaza, the row set back, or none)",
+"spec": "docs/city-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Waiting on Sir, 2027-01-02: \"That will need to be seen visually to make a call\". Pictures of each choice to be sent."
+},
+{
+"id": "depot-corners",
+"title": "The charge depots on the shop blocks (about 35 corners past the Flats) built into their corner: no gap either side, one building with the row, the depot's door, sign and room unchanged",
+"spec": "docs/kits/library.md (ROUND THE CHARGE DEPOTS, CD_SITES)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02, University's plb24253,34724 circled: \"This is a mess\". Then, a line drawn round the corner from the one shop's front to the other's: \"Boost the depot to fill the area\": the depot itself grows, not shops beside it. The backs run together in its yard are mended by the City shops session's inside corners (its branch, not landed yet)."
 }
 ],
 "meta": {
