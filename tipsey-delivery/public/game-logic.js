@@ -19531,7 +19531,7 @@ function planLifeHidden(P, x, y){
   return false;
 }
 function planLifeDoor(grid, h, b){
-  const e0 = h.e, dv = e0.dv, rv = e0.rv, ent = LIB.get(h.lib); let a, back = 0; if(!ent) return null;
+  const e0 = h.e, dv = e0.dv, rv = e0.rv, ent = LIB.get(h.lib); let a, back = 0; if(!ent || h.elbow) return null;   // (an elbow's own front is indoors: planElbows)
   let labA = 0;
   if(h.shop){ if(!(LIB.doorOf(h.lib) || []).length) return null;                                // (no door the kit can open: no pickup, as the Flats' -- hoodExtraPickups)
     const W = ent.ww || 230, r = LIB.doorNear(h.lib, W/2), SC = ent.sc || 1; if(!r || r.bay) return null;
@@ -250752,6 +250752,7 @@ class WorldScene extends Phaser.Scene {
       if(this.visWorldPt(h.cx, h.cy, h.u.w + h.sh.dd*h.sc, h.strip && h.strip.top ? h.strip.top + 200 : 420)) see(h);
       if(h.wings) for(const w of h.wings) if(this.visWorldPt(w.x, w.y, w.r*2, Math.max(420, (w.tall || w.h) + 60))){ see(w); w.of = h; }
       if(h.court) for(const p of h.court.pieces) if(this.visWorldPt(p.x, p.y, 120, p.h)){ see(p); p.at = h; }
+      if(h.gates) for(const p of h.gates) if(this.visWorldPt(p.x, p.y, p.w, 340)) see(p);
       if(!h.yard) continue; yards.push(h);
       for(const p of h.yard.runs) if(this.visWorldPt(p.x, p.y, 160, 160)) see(p);
       for(const p of h.yard.pieces) if(this.visWorldPt(p.x, p.y, 160, p.h + 80)) see(p);
@@ -250762,6 +250763,7 @@ class WorldScene extends Phaser.Scene {
         if(d > 0 && p.key > bd - 0.5) p.key = bd - 0.5 + (p.key - bd)*1e-5; else if(d < 0 && p.key < bd + 0.5) p.key = bd + 0.5 + (p.key - bd)*1e-5; else continue; fix.set(p, 1); }
       if(fix.size) planSettle(near, fix, 12, new Set(near)); }
     for(const w of near) if(w.of) vq.push({ depth: w.key, fn: g => this.bcDraw(this.propLayer(g, w.x, w.y), "plw|" + w.tag, w.x, w.y, gg => { planWingDraw(this, gg, w.of, w); if(w.roof){ planStripRoof(this, gg, w.of, w.roof, w.h, w.seed); if(w.roof.tower) planIronDraw(this, gg, w.of, w.roof); } }) });   // (the corner kit's wings)
+    for(const p of near) if(p.hood && p.dx !== undefined) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plg|" + Math.round(p.x) + "," + Math.round(p.y), p.x, p.y, gg => planGateDraw(this, gg, p)) });   // (the gates between the shops)
     for(const p of near) if(p.at) vq.push({ depth: p.key, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), "plc|" + p.at.shop.name + "|" + p.k + Math.round(p.x) + "," + Math.round(p.y), p.x, p.y, gg => planCourtDraw(this, gg, p.at, p)) });   // (a corner's forecourt)
     for(const h of near){ if(!h.lib) continue;
       const { e, ux, uy } = h, G = (a, b, z) => this.W(ux + e.dv.x*a + e.rv.x*b, uy + e.dv.y*a + e.rv.y*b, z);
@@ -305085,6 +305087,82 @@ function planShopFills(got, { b, inB, P, apart, taken, base }, slots){   // (slo
   for(const c of [true, false]) for(const h of got) if(!!h.corner === c) for(const side of [1, 0]) if(!(h.did && h.did[side])) grow(h, side, C.reach);
   for(const c of [true, false]) for(const h of got) if(!!h.corner === c) grow(h, 2);
 }
+/* THE ELBOWS (Sir, 2027-01-02, an inside corner circled: "these buildings look a mess ... looks like it should be in a shop but we gotta figure out how to make
+   these shops make more sense"). Where a street turns INTO its block, the shop that faced the bend stood back in a pocket of bare ground, with its
+   neighbours' wedges and a side front looking at walls. Now the bend is one building: the shop comes out to the street line both ways, its front following the
+   bend, a door at the turn, the wedges beside it its own, one roof over all of it (planStrips). The pocket is what can be seen of the block's ground
+   from the bend itself, to the first wall each way, cut in two from the bend to the shop (so each half keeps its own depth).
+   h.elbow: its old front is indoors: no forecourt, no order handed over at it */
+const PLAN_ELBOW = { turn: 0.35, near: 520, reach: 640, cleft: 62, in: 2, door: 84, back: 34, deep: 200, take: 3, alone: 240 };
+function planElbows(got, { b, taken, apart, inside, inB }){
+  const C = PLAN_ELBOW, P = b.poly, n = P.length, seg = (a, c) => [a[0], a[1], c[0], c[1]], line = (x, y) => { let d = Infinity; for(let i = 0; i < n; i++) d = Math.min(d, volSegDist(x, y, seg(P[i], P[(i + 1) % n])).d); return d; };
+  const box = h => { const D = h.sh.dd*h.sc; return [[0, 0], [h.u.w, 0], [h.u.w, -D], [0, -D]].map(([a, c]) => [h.ux + h.e.dv.x*a + h.e.rv.x*c, h.uy + h.e.dv.y*a + h.e.rv.y*c]); };
+  const fronts = w => w.quad.map((q, i) => [q, w.quad[(i + 1) % w.quad.length], w.tags && w.tags[i]]).filter(e => e[2] === "s"), onLine = (w, m) => fronts(w).some(([p, q]) => line((p[0] + q[0])/2, (p[1] + q[1])/2) < m);
+  const drop = (h, f) => { for(const w of (h.wings || []).filter(f)){ h.wings.splice(h.wings.indexOf(w), 1); const i = taken.indexOf(w.quad); if(i >= 0) taken.splice(i, 1); } };
+  /* (a shop front deep in the block, looking at the backs of the row across the yard: the yard stays a yard) */
+  for(const h of got) drop(h, w => w.fill && !onLine(w, C.deep));
+  let ar = 0; P.forEach((p, i) => { const q = P[(i + 1) % n]; ar += p[0]*q[1] - q[0]*p[1]; }); const O = ar > 0 ? P : P.slice().reverse(), done = new Set();
+  for(let i = 0; i < n; i++){ const a = O[(i + n - 1) % n], v = O[i], c = O[(i + 1) % n], l0 = Math.hypot(v[0] - a[0], v[1] - a[1]), l1 = Math.hypot(c[0] - v[0], c[1] - v[1]); if(l0 < 150 || l1 < 150) continue;
+    const d0 = [(v[0] - a[0])/l0, (v[1] - a[1])/l0], d1 = [(c[0] - v[0])/l1, (c[1] - v[1])/l1], t = Math.atan2(d0[0]*d1[1] - d0[1]*d1[0], d0[0]*d1[0] + d0[1]*d1[1]); if(t > -C.turn) continue;
+    /* V: the bend, a hair in from the line; the front runs out from it each way */
+    const nx = -d0[1] - d1[1], ny = d0[0] + d1[0], nl = Math.hypot(nx, ny), k = C.in/Math.cos(t/2), V = [v[0] + nx/nl*k, v[1] + ny/nl*k];
+    const h = got.filter(h => h.corner && !done.has(h)).map(h => { const m = [h.ux + h.e.dv.x*h.u.w/2, h.uy + h.e.dv.y*h.u.w/2], d = Math.hypot(m[0] - V[0], m[1] - V[1]); return { h, m, d, f: ((V[0] - m[0])*h.e.rv.x + (V[1] - m[1])*h.e.rv.y)/(d || 1) }; }).filter(q => q.d < C.near && (q.f > 0.3 || q.d < 30)).sort((p, q) => p.d - q.d)[0]; if(!h) continue;
+    const S = h.h, was = (S.wings || []).slice(), at0 = [S.ux, S.uy, S.e.dv, S.e.rv, S.cx, S.cy], T0 = taken.find(Q => Math.hypot(Q[0][0] - S.ux - S.e.dv.x, Q[0][1] - S.uy - S.e.dv.y) < 2), was0 = T0 && T0.map(q => q.slice()), back = () => { [S.ux, S.uy, S.e.dv, S.e.rv, S.cx, S.cy] = at0; S.e.ox = S.ux; S.e.oy = S.uy; if(T0){ was0.forEach((q, j) => { T0[j] = q; }); T0.m = null; } S.wings = was; for(const w of was) if(!taken.includes(w.quad)) taken.push(w.quad); }; drop(S, w => w.skin || !onLine(w, 12));
+    /* (it stands a little back from the bend, so its front there is a room and not a skin: moved only where there is ground behind it) */
+    { const now = (V[0] - h.m[0])*S.e.rv.x + (V[1] - h.m[1])*S.e.rv.y, T = taken.find(Q => Math.hypot(Q[0][0] - S.ux - S.e.dv.x, Q[0][1] - S.uy - S.e.dv.y) < 2), Oth = taken.filter(Q => Q !== T && !(S.wings || []).some(w => w.quad === Q) && Math.hypot(Q[0][0] - V[0], Q[0][1] - V[1]) < 1500);
+      if(now < C.back && T){ let to = null; for(const bk of [C.back, 26, 19, 13, 8]){ if(to || bk <= now) break; for(const th of [0, 0.08, -0.08, 0.16, -0.16, 0.26, -0.26, 0.38, -0.38]){ if(to) break; for(const sd of [0, 15, -15, 30, -30, 50, -50, 75, -75]){
+          const c = Math.cos(th), sn = Math.sin(th), dv = { x: S.e.dv.x*c - S.e.dv.y*sn, y: S.e.dv.x*sn + S.e.dv.y*c }, rv = { x: dv.y, y: -dv.x }, w = S.u.w, D = S.sh.dd*S.sc, ux = V[0] - rv.x*bk - dv.x*(w/2 + sd), uy = V[1] - rv.y*bk - dv.y*(w/2 + sd), N = [[1, 0], [w - 1, 0], [w - 1, -D], [1, -D]].map(([a, q]) => [ux + dv.x*a + rv.x*q, uy + dv.y*a + rv.y*q]);
+          if(inside(N) && !Oth.some(Q => !apart(Q, N))){ to = { dv, rv, ux, uy, N, w, D }; break; } } } }
+        if(!to && now < 8){ back(); continue; }
+        if(to){ to.N.forEach((q, j) => { T[j] = q; }); T.m = null; S.ux = S.e.ox = to.ux; S.uy = S.e.oy = to.uy; S.e.dv = to.dv; S.e.rv = to.rv; S.cx = to.ux + to.dv.x*to.w/2 - to.rv.x*to.D/2; S.cy = to.uy + to.dv.y*to.w/2 - to.rv.y*to.D/2; h.m = [to.ux + to.dv.x*to.w/2, to.uy + to.dv.y*to.w/2]; } } }
+    /* every wall near it, by whose it is */
+    const W = []; for(const g of got){ if(Math.hypot(g.cx - V[0], g.cy - V[1]) > 1500) continue; box(g).forEach((p, j, Q) => W.push([p, Q[(j + 1) % 4], g === S ? "m" : "n", g, j === 0])); for(const w of g.wings || []) w.quad.forEach((p, j, Q) => W.push([p, Q[(j + 1) % Q.length], g === S ? "m" : "n", w])); }
+    for(const Q of taken) if(!got.some(g => (g.wings || []).some(w => w.quad === Q)) && Math.hypot(Q[0][0] - V[0], Q[0][1] - V[1]) < 1500 && !got.some(g => Math.hypot(Q[0][0] - g.ux - g.e.dv.x, Q[0][1] - g.uy - g.e.dv.y) < 2)) Q.forEach((p, j) => W.push([p, Q[(j + 1) % Q.length], "o", null]));
+    /* (a street with no wall along it that way: its own end wall, square to the front) */
+    const shut = (x, y, sx, sy) => { const p = [V[0] + x*C.alone, V[1] + y*C.alone]; W.push([p, [p[0] + sx*340, p[1] + sy*340], "o", "end"]); };
+    const ray = (x, y) => { let best = null, bd = C.reach; for(const e of W){ const [p, q] = e, ex = q[0] - p[0], ey = q[1] - p[1], D = x*ey - y*ex; if(Math.abs(D) < 1e-9) continue; const r = ((p[0] - V[0])*ey - (p[1] - V[1])*ex)/D, u = ((p[0] - V[0])*y - (p[1] - V[1])*x)/D; if(r > 1 && r < bd && u > -1e-6 && u < 1 + 1e-6){ bd = r; best = e; } } return best ? { x: V[0] + x*bd, y: V[1] + y*bd, e: best, d: bd } : null; };
+    if(!ray(d1[0], d1[1])) shut(d1[0], d1[1], -d1[1], d1[0]); if(!ray(-d0[0], -d0[1])) shut(-d0[0], -d0[1], -d0[1], d0[0]);
+    const A0 = Math.atan2(d1[1], d1[0]), span = Math.PI - t, rel = (x, y) => { let q = Math.atan2(y - V[1], x - V[0]) - A0; while(q < 0) q += Math.PI*2; return q; }, at = q => ray(Math.cos(A0 + q), Math.sin(A0 + q)), mR = [[-S.e.rv.x, -S.e.rv.y], [h.m[0] - V[0], h.m[1] - V[1]]].map(u => rel(V[0] + u[0], V[1] + u[1])), mid = mR.find(q => { const r = q < span && at(q); return r && r.e[2] === "m" && r.e[3] === S; }) ?? mR[1];   // (straight back to the shop's own front, or to its middle)
+    const Ang = [0, span, mid]; for(const [p] of W) if(Math.hypot(p[0] - V[0], p[1] - V[1]) < C.reach + 20){ const q = rel(p[0], p[1]); for(const e of [-2e-4, 2e-4]) if(q + e > 0 && q + e < span) Ang.push(q + e); } Ang.sort((p, q) => p - q);
+    let H = Ang.map(q => { const r = at(q); return r && Object.assign(r, { q }); }); const ends = [H[0], H[H.length - 1]], M = H.find(r => r && r.q === mid);
+    if(!ends[0] || !ends[1] || !M || M.e[3] !== S){ back(); continue; }
+    H = H.filter(Boolean);
+    /* (a slit between two walls is no room: straight across its mouth) */
+    for(let p = 0; p < H.length - 1; p++) for(let q = Math.min(H.length - 1, p + 14); q > p + 1; q--){ const g = Math.hypot(H[p].x - H[q].x, H[p].y - H[q].y); let L = 0; for(let j = p; j < q; j++) L += Math.hypot(H[j + 1].x - H[j].x, H[j + 1].y - H[j].y); if(g < C.cleft && L > g*1.25 + 4 && !H.slice(p + 1, q).includes(M)){ H.splice(p + 1, q - p - 1); break; } }
+    const tag = (p, q) => p.e === q.e ? p.e[2] : "o", half = (L, k) => { let R = L.filter((p, j) => !j || Math.hypot(p.x - L[j - 1].x, p.y - L[j - 1].y) > 1.5);   // (straight runs of one wall: their ends alone)
+      for(let j = 1; j < R.length - 1; ) if(R[j - 1].e === R[j].e && R[j].e === R[j + 1].e) R.splice(j, 1); else j++;
+      const Q = [V.slice()].concat(R.map(p => [p.x, p.y])), T = ["m"].concat(R.slice(0, -1).map((p, j) => tag(p, R[j + 1])), "m"); if(k) T[T.length - 1] = "s"; else T[0] = "s";
+      return { Q, T }; };
+    const cut = H.indexOf(M), two = [half(H.slice(0, cut + 1), 0), half(H.slice(cut), 1)], area = Q => Math.abs(Q.reduce((r, p, j) => { const q = Q[(j + 1) % Q.length]; return r + p[0]*q[1] - q[0]*p[1]; }, 0))/2;
+    /* (a bend with no room for a building: a front too short to be one, or a wall that would stand out past the block) */
+    const out = Q => Q.some((p, j) => { const q = Q[(j + 1) % Q.length]; for(let u = 0; u < 1; u += 0.1){ const x = p[0] + (q[0] - p[0])*u, y = p[1] + (q[1] - p[1])*u; if(!inB(x, y) && line(x, y) > 5) return true; } return false; });
+    if(two.some(w => w.Q.length < 3 || out(w.Q)) || [two[0].Q[1], two[1].Q[two[1].Q.length - 1]].some(q => Math.hypot(q[0] - V[0], q[1] - V[1]) < 60) || area(two[0].Q) + area(two[1].Q) < 2500){ back(); continue; }
+    /* (the pocket left between its own side and the row behind it: a back room, where walls close it in) */
+    const rooms = []; for(const w of two) for(let j = 0; j < w.Q.length; j++){ if(w.T[j] !== "o") continue; const p = w.Q[j], q = w.Q[(j + 1) % w.Q.length], B = box(S), K = [p, q].find(c => B.slice(0, 2).some(z => Math.hypot(z[0] - c[0], z[1] - c[1]) < 3)); if(!K) continue;
+      const Z = K === p ? q : p, side = B.slice(0, 2).findIndex(z => Math.hypot(z[0] - K[0], z[1] - K[1]) < 3), bk = B[3 - side], a0 = Math.atan2(Z[1] - K[1], Z[0] - K[0]), wr = a => Math.atan2(Math.sin(a), Math.cos(a)), sp = wr(Math.atan2(bk[1] - K[1], bk[0] - K[0]) - a0); if(Math.abs(sp) < 0.1) continue;
+      const see = (x, y) => { let best = null, bd = 430; for(const e of W){ if(e[2] === "m" && e[3] === S) continue; const [p, q] = e, ex = q[0] - p[0], ey = q[1] - p[1], D = x*ey - y*ex; if(Math.abs(D) < 1e-9) continue; const r = ((p[0] - K[0])*ey - (p[1] - K[1])*ex)/D, u = ((p[0] - K[0])*y - (p[1] - K[1])*x)/D; if(r > 4 && r < bd && u > -1e-6 && u < 1 + 1e-6){ bd = r; best = e; } } return best && [K[0] + x*bd, K[1] + y*bd, best]; };
+      const A = [1e-3, Math.abs(sp) - 1e-3]; for(const [c] of W){ const l = Math.hypot(c[0] - K[0], c[1] - K[1]); if(l < 4 || l > 440) continue; const q = wr(Math.atan2(c[1] - K[1], c[0] - K[0]) - a0)*Math.sign(sp); for(const e of [-3e-4, 3e-4]) if(q + e > 1e-3 && q + e < Math.abs(sp) - 1e-3) A.push(q + e); } A.sort((a, b) => a - b);
+      const R = A.map(a => see(Math.cos(a0 + a*Math.sign(sp)), Math.sin(a0 + a*Math.sign(sp)))); if(R.some(c => !c)) continue;
+      const Y = [Z.slice()].concat(R, [bk.slice()]); for(let p = 0; p < Y.length - 1; p++) for(let q = Y.length - 1; q > p + 1; q--){ const g = Math.hypot(Y[p][0] - Y[q][0], Y[p][1] - Y[q][1]); let L = 0; for(let m = p; m < q; m++) L += Math.hypot(Y[m + 1][0] - Y[m][0], Y[m + 1][1] - Y[m][1]); if(g < C.cleft && L > g*1.25 + 4){ Y.splice(p + 1, q - p - 1); break; } }
+      for(let m = 1; m < Y.length; ) if(Math.hypot(Y[m][0] - Y[m - 1][0], Y[m][1] - Y[m - 1][1]) < 2) Y.splice(m, 1); else m++; for(let m = 1; m < Y.length - 1; ) if(volSegDist(Y[m][0], Y[m][1], seg(Y[m - 1], Y[m + 1])).d < 0.6) Y.splice(m, 1); else m++;
+      let Q = [K.slice()].concat(Y.map(c => [c[0], c[1]])), T = ["m"].concat(Y.slice(1).map(() => "n"), "m"); if(Q.length < 3) continue; let ar = 0; Q.forEach((c, m) => { const d = Q[(m + 1) % Q.length]; ar += c[0]*d[1] - c[1]*d[0]; }); if(ar < 0){ Q = Q.reverse(); T = ["m"].concat(Q.slice(2).map(() => "n")); T = Q.map((c, m) => c[0] === K[0] && c[1] === K[1] || Q[(m + 1) % Q.length][0] === K[0] && Q[(m + 1) % Q.length][1] === K[1] ? "m" : "n"); }
+      if(area(Q) < 900 || area(Q) > 70000) continue; w.T[j] = "m"; rooms.push({ Q, T }); }
+    if((S.wings || []).some(w => fronts(w).some(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 60 && line((p[0] + q[0])/2, (p[1] + q[1])/2) > 30))){ back(); continue; }   // (its other side already turns its front to the bend, round a point: that stays the building there)
+    /* the door, at the turn: on the front that is seen, else on the longer of the two */
+    const len = two.map((w, k) => { const q = k ? w.Q[w.Q.length - 1] : w.Q[1]; return Math.hypot(q[0] - V[0], q[1] - V[1]); }), sees = [d1, d0].map((d, k) => d[1] - d[0] > 0.1 && len[k] > 130), dk = sees[0] !== sees[1] ? (sees[0] ? 0 : 1) : len[0] >= len[1] ? 0 : 1, far = sees[dk] && len[dk] < 260, f = far ? 1 - C.door/len[dk] : Math.min(0.9, C.door/len[dk]), w = two[dk];   // (far: a short front, its turn behind the other half's roof: the door at its outer end)
+    if(dk){ const q = w.Q[w.Q.length - 1]; w.Q.push([V[0] + (q[0] - V[0])*f, V[1] + (q[1] - V[1])*f]); w.T.push("d"); if(far) w.T.splice(-2, 2, "d", "s"); } else { const q = w.Q[1]; w.Q.splice(1, 0, [V[0] + (q[0] - V[0])*f, V[1] + (q[1] - V[1])*f]); w.T[0] = "d"; w.T.splice(1, 0, "s"); if(far) w.T.splice(0, 2, "s", "d"); }
+    S.wings = S.wings || []; S.elbow = true; done.add(S); const own = [];
+    two.forEach((w, k) => { const Q = w.Q, x = Q.reduce((r, q) => r + q[0], 0)/Q.length, y = Q.reduce((r, q) => r + q[1], 0)/Q.length, r = Math.max(...Q.map(q => Math.hypot(q[0] - x, q[1] - y))), d = k ? d0 : d1; if(area(Q) < 400) return; Q.m = [x, y, r]; taken.push(Q);
+      const g = { quad: Q, tags: w.T, fill: true, elbow: true, dv: { x: d[0], y: d[1] }, rv: { x: d[1], y: -d[0] }, len: len[k], free: true, side: k, h: planRoofOf(S)[0]*PLAN_WING.z, x, y, r, area: area(Q), look: (hashStr(S.shop.name) + k) % 3, seed: hashStr(S.shop.name + "|e" + k) >>> 0, tag: S.shop.name + "|e" + k }; S.wings.push(g); own.push(g); });
+    rooms.forEach(({ Q, T }, k) => { const x = Q.reduce((r, q) => r + q[0], 0)/Q.length, y = Q.reduce((r, q) => r + q[1], 0)/Q.length, r = Math.max(...Q.map(q => Math.hypot(q[0] - x, q[1] - y))); Q.m = [x, y, r]; taken.push(Q);
+      S.wings.push({ quad: Q, tags: T, fill: true, dv: S.e.dv, rv: S.e.rv, len: r, free: true, side: 2, h: planRoofOf(S)[0]*PLAN_WING.z, x, y, r, area: Math.min(44000, area(Q)), look: 0, seed: hashStr(S.shop.name + "|r" + k) >>> 0, tag: S.shop.name + "|r" + k }); });
+    /* the wedges that carry its front on along the same street are its own too */
+    for(let m = 0; m < own.length && own.length < 2 + C.take; m++) for(const g of got){ if(g === S || g.corner || own.length >= 2 + C.take) continue; for(const w of (g.wings || []).slice()){ if(own.length >= 2 + C.take || w.skin || !w.fill || !onLine(w, 12)) continue;
+      const nigh = own[m].quad.some((p, j, Q) => { const q = Q[(j + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); let on = 0; for(let u = 0.1; u < 1; u += 0.2) if(w.quad.some((c, z) => volSegDist(p[0] + (q[0] - p[0])*u, p[1] + (q[1] - p[1])*u, seg(c, w.quad[(z + 1) % w.quad.length])).d < 6)) on++; return on*l/5 > 50; }); if(!nigh) continue;
+      g.wings.splice(g.wings.indexOf(w), 1); w.tags = w.tags.map(t => t === "m" ? "n" : t); w.h = planRoofOf(S)[0]*PLAN_WING.z; S.wings.push(w); own.push(w); if(g.join) g.join = null; } }
+    S.join = null; S.wr = Math.max(S.wr || 0, ...S.wings.map(w => Math.hypot(w.x - S.cx, w.y - S.cy) + w.r));
+  }
+}
 /* THE STRIPS (Sir, 2026-12-31, a block end of shops and their fills circled: "This should be a strip mall right it's filling every thing so it should
    share a roof let's put that in for this and little strips"). Two to PLAN_STRIP.most low shops that touch, by themselves or through their fills, are
    one strip: a roof over all of it at one height (PLAN_STRIP.up over the tallest), one deck, one band round its streets in the anchor's trim, no edge where two
@@ -305098,7 +305176,7 @@ function planStrips(got, env){
   const low = got.filter(h => { const r = planRoofOf(h)[0], sh = LIB.get(h.lib); return r <= C.low && Math.max(LIB.vol(h.lib).h || 0, sh.xh || 0) <= r + 24; }), parts = new Map(low.map(h => [h, [box(h)].concat((h.wings || []).filter(w => !w.skin).map(w => w.quad))])), seen = new Set();
   for(const h0 of low){ if(seen.has(h0)) continue; const S = [h0]; seen.add(h0);
     for(let i = 0; i < S.length; i++) for(const k of low) if(!seen.has(k) && parts.get(S[i]).some(A => parts.get(k).some(B => near(A, B, C.slot)))){ seen.add(k); S.push(k); }
-    if(S.length < 2 || S.length > C.most) continue;
+    const sets = S.length > C.most ? S.filter(h => h.elbow).map(h => [h]) : S.length < 2 && !S[0].elbow ? [] : [S]; for(const S of sets){   // (an elbow is a strip by itself, when its row is too long for one: planElbows)
     const a = S.slice().sort((p, q) => (q.corner ? 1 : 0) - (p.corner ? 1 : 0) || q.u.w - p.u.w || p.ua - q.ua)[0], deck = ["#b9b6ac", "#a9adaf", "#b5aa98", "#9fa6a2"][hashStr(a.shop.name) % 4];
     const st = { z: Math.max(...S.map(h => Math.max(planRoofOf(h)[0] + C.up, planRoofOf(h)[2] + 2)))*Z, deck, band: a.shop.paint[1], n: S.length }; planShopFills(got, env, S);
     const all = []; for(const h of S){ h.strip = st; h.roofs = { Q: box(h), T: ["s", "o", "o", "o"] }; all.push(h.roofs); for(const w of h.wings || []){ if(w.skin) continue; w.roof = { Q: w.quad, T: w.tags || (w.side ? ["s", "n", "o", "m"] : ["s", "m", "o", "n"]) }; all.push(w.roof); } }
@@ -305115,7 +305193,7 @@ function planStrips(got, env){
       /* (its edge out over the street fronts, mitred) */
       r.out = E.map((e, i) => { const f = E[(i + n - 1) % n], c = f.dx*e.dy - f.dy*e.dx, fx = e.p[0] + f.dy*f.o, fy = e.p[1] - f.dx*f.o, ex = e.p[0] + e.dy*e.o, ey = e.p[1] - e.dx*e.o; if(Math.abs(c) < 0.05) return e.o > f.o ? [ex, ey] : [fx, fy];
         const k = ((ex - fx)*e.dy - (ey - fy)*e.dx)/c, x = fx + f.dx*k, y = fy + f.dy*k, d = Math.hypot(x - e.p[0], y - e.p[1]), m = C.lip*3; return d > m ? [e.p[0] + (x - e.p[0])*m/d, e.p[1] + (y - e.p[1])*m/d] : [x, y]; }); }
-  }
+  } }
 }
 /* a piece of a strip topped out: from its own roof (z0) up to the strip's, laid over whatever its own had */
 function planStripRoof(s, g, h, r, z0, seed){
@@ -305377,6 +305455,66 @@ function planCourtDraw(s, g, h, p){
   if(p.k === "board"){ const near = c - sn > 0 ? 1 : -1, P = (u, z, e) => W(u, near*e*(1 - z/66)*15, z); s.quadOn(g, [P(-19, 0, -1), P(19, 0, -1), P(19, 64, -1), P(-19, 64, -1)], _pdk(wood, 0.6)); const sd = c + sn > 0 ? 19 : -19;
     s.quadOn(g, [P(-19, 0, 1), P(19, 0, 1), P(19, 64, 1), P(-19, 64, 1)], wood); s.quadOn(g, [P(-16, 8, 1), P(16, 8, 1), P(16, 60, 1), P(-16, 60, 1)], 0x2c332f); for(const [z, l] of [[50, 11], [40, 13], [32, 9], [22, 12]]) s.quadOn(g, [P(-l, z, 1), P(l, z, 1), P(l, z + 3, 1), P(-l, z + 3, 1)], z === 50 ? 0xf2c86a : 0xe8e4d8); }
 }
+/* THE GATES BETWEEN THE SHOPS (Sir, 2027-01-02: "The shops in the flats have gates between them, we didn't carry that over? I think in each hood the gates would
+   look different"). Every gap left along a shop block's street between two buildings (PLAN_GATES.least to most wide) is shut by a gate, as the Flats' alleys
+   are (drawAlleyGate: its height, kick panel, posts), set flush with whichever front stands further back. Each hood has its own (PLAN_GATES.looks: the post, the
+   frame, the infill, the kick panel, a light touch, and `k`, how it is made: planGateDraw). Shut and solid, as the Flats' are with nobody let in: an image each.
+   h.gates = [{ p, q, x, y, quad, w, hood }] on the shop before the gap */
+const PLAN_GATES = { least: 16, most: 330, high: 300, deep: 48, looks: {
+  "Sunset Terrace": { k: "sun", post: 0x4a2f52, frame: 0xf4c04e, bar: 0xf0a93a, kick: 0x5d3a66, lit: 0xfbe3a0 },
+  "Old Town": { k: "scroll", post: 0x23262a, frame: 0x2c3034, bar: 0x2c3034, kick: 0x1d2023, lit: 0xc9a24a },
+  "Meridian Hts.": { k: "slat", post: 0x3a4148, frame: 0x596570, bar: 0x8d99a3, kick: 0x3a4148, lit: 0xbfe6ef },
+  "Market Dist.": { k: "lattice", post: 0x2f5d43, frame: 0x3f7a58, bar: 0x4f9269, kick: 0x2f5d43, lit: 0xe8c65a },
+  "Little Harbor": { k: "plank", post: 0xe9e4d6, frame: 0xe9e4d6, bar: 0x2f5878, kick: 0x24435a, lit: 0xd9c08a },
+  "The Bluffs": { k: "brace", post: 0x8d8678, frame: 0x6f5238, bar: 0x94714e, kick: 0x7d5e40, lit: 0x4a4038 },
+  "Palm Gardens": { k: "deco", post: 0xf3ece0, frame: 0xe98aa0, bar: 0x58b7ad, kick: 0x3f9a92, lit: 0xf3ece0 },
+  "Scooter Row": { k: "check", post: 0x26282c, frame: 0xf0b429, bar: 0x3a3d42, kick: 0xf4efe2, lit: 0x26282c },
+  "Warehouse Dist.": { k: "mesh", post: 0x777d80, frame: 0x8f9699, bar: 0xa5acaf, kick: 0xe3b32e, lit: 0x2a2c2e },
+  "University": { k: "crest", post: 0x8f4436, frame: 0x24382f, bar: 0x24382f, kick: 0x1c2c25, lit: 0xd8b657 },
+  "Sugar Hill": { k: "heart", post: 0xf7efe6, frame: 0xf7efe6, bar: 0xf7efe6, kick: 0xe79bb0, lit: 0xd9657f } } };
+function planShopGates(got, { at, LEN, inB, b, P }, hood){
+  const C = PLAN_GATES; if(!C.looks[hood] || !got.length) return;
+  const Bs = []; for(const h of got){ const D = h.sh.dd*h.sc; Bs.push({ h, Q: [[0, 0], [h.u.w, 0], [h.u.w, -D], [0, -D]].map(([a, c]) => [h.ux + h.e.dv.x*a + h.e.rv.x*c, h.uy + h.e.dv.y*a + h.e.rv.y*c]) }); for(const w of h.wings || []) Bs.push({ h, Q: w.quad }); }
+  for(const o of Bs){ const X = o.Q.map(q => q[0]), Y = o.Q.map(q => q[1]); o.bb = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; }
+  const hit = (x, y) => Bs.find(o => x >= o.bb[0] && x <= o.bb[2] && y >= o.bb[1] && y <= o.bb[3] && indIn(o.Q, x, y));
+  const spot = (u, d) => { const p = at(u), q = at(u + 2), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let nx = -(q[1] - p[1])/l, ny = (q[0] - p[0])/l; if(!indIn(b.poly, p[0] + nx*12, p[1] + ny*12)){ nx = -nx; ny = -ny; } return [p[0] + nx*d, p[1] + ny*d]; };
+  const on = (u, d) => hit(...spot(u, d)), st = 4, n = Math.floor(LEN/st), F = Array.from({ length: n }, (_, i) => !!on(i*st, C.deep)), s0 = F.indexOf(true); if(s0 < 0) return;
+  for(let k = 1, a = -1; k <= n; k++){ const i = (s0 + k) % n; if(!F[i]){ if(a < 0) a = s0 + k; continue; } if(a < 0) continue; let u0 = a*st, u1 = (s0 + k)*st; a = -1; if(u1 - u0 > C.most + 20) continue;
+    /* how far back each neighbour's front is, and the gap's two sides at the further one */
+    const back = u => { for(let d = 2; d < C.deep; d += 2) if(on(u, d)) return d; return C.deep; }, d = Math.max(back(u0 - st - 2), back(u1 + 2)) + 5; while(u0 > a && !on(u0, d) && u1 - u0 < C.most + 40) u0 -= 1; while(!on(u1, d) && u1 - u0 < C.most + 40) u1 += 1;
+    let p = spot(u0, d), q = spot(u1, d); const A = on(u0, d), Z = on(u1, d), w = Math.hypot(q[0] - p[0], q[1] - p[1]); if(!A || !Z || w < C.least || w > C.most) continue;
+    /* (nothing in the gap, all the way across and a way in; not on a forecourt, nor where the block's ground is not its own) */
+    let ok = true; for(let j = 1; j < 8 && ok; j++){ const x = p[0] + (q[0] - p[0])*j/8, y = p[1] + (q[1] - p[1])*j/8; ok = inB(x, y) && !planSurface(P, x, y) && !(w > 24 && hit(x, y)) && !got.some(h => h.court && indIn(h.court.poly, x, y)); } if(!ok) continue;
+    let dx = (q[0] - p[0])/w, dy = (q[1] - p[1])/w; const c = spot((u0 + u1)/2, d + 60), m = [(p[0] + q[0])/2, (p[1] + q[1])/2]; if((c[0] - m[0])*dy - (c[1] - m[1])*dx > 0){ [p, q] = [q, p]; dx = -dx; dy = -dy; }   // (its face out over the street: rv = { dy, -dx }, as a shop's)
+    const h = A.h, x = m[0], y = m[1], g = { p, q, x, y, dx, dy, w, hood, quad: [[p[0] + dx*2, p[1] + dy*2], [q[0] - dx*2, q[1] - dy*2], [q[0] - dx*2 - dy*4, q[1] - dy*2 + dx*4], [p[0] + dx*2 - dy*4, p[1] + dy*2 + dx*4]] };
+    (h.gates || (h.gates = [])).push(g); h.wr = Math.max(h.wr || 0, Math.hypot(x - h.cx, y - h.cy) + w); }
+}
+function planGateDraw(s, g, G){
+  const C = PLAN_GATES.looks[G.hood], H = PLAN_GATES.high, W = G.w, post = Math.max(3.5, Math.min(C.k === "crest" || C.k === "brace" ? 16 : 9, W*0.13)), K = 70, Pt = (a, z) => s.W(G.p[0] + G.dx*a, G.p[1] + G.dy*a, z), poly = (L, c, al) => s.quadOn(g, L.map(q => Pt(q[0], q[1])), c, al === undefined ? 1 : al), Q = (a, b, z0, z1, c) => poly([[a, z1], [b, z1], [b, z0], [a, z0]], c);
+  const bar = (a, za, b, zb, t, c) => { const l = Math.hypot(b - a, zb - za) || 1, x = -(zb - za)/l*t/2, y = (b - a)/l*t/2; poly([[a + x, za + y], [b + x, zb + y], [b - x, zb - y], [a - x, za - y]], c); };
+  const ring = (a, z, r, t, c, k0, k1) => { const n = 14, b0 = k0 === undefined ? 0 : k0, b1 = k1 === undefined ? Math.PI*2 : k1; for(let i = 0; i < n; i++){ const u = b0 + (b1 - b0)*i/n, v = b0 + (b1 - b0)*(i + 1)/n; poly([[a + Math.cos(u)*r, z + Math.sin(u)*r], [a + Math.cos(v)*r, z + Math.sin(v)*r], [a + Math.cos(v)*(r - t), z + Math.sin(v)*(r - t)], [a + Math.cos(u)*(r - t), z + Math.sin(u)*(r - t)]], c); } };
+  const disc = (a, z, r, c) => poly(Array.from({ length: 16 }, (_, i) => [a + Math.cos(i/8*Math.PI)*r, z + Math.sin(i/8*Math.PI)*r]), c);
+  const a0 = post, a1 = W - post, wide = W > 150, mid = W/2, leaves = wide ? [[a0, mid], [mid, a1]] : [[a0, a1]], bars = (l0, l1, gap, t, z0, top) => { const n = Math.max(1, Math.round((l1 - l0)/gap)); for(let i = 0; i <= n; i++){ const a = l0 + (l1 - l0)*i/n; Q(a - t/2, a + t/2, z0, typeof top === "function" ? top(a) : top, C.bar); } return n; };
+  const seen = G.dy - G.dx > 0, lo = _pdk(C.kick, 0.8);
+  for(const [l0, l1] of leaves){ const L = l1 - l0, m = (l0 + l1)/2, R = Math.min(L*0.5, 60);
+    const kick = z => { Q(l0, l1, 4, z, C.kick); Q(l0, l1, z - 5, z, lo); }, rail = (z, t, c) => Q(l0, l1, z - t, z, c === undefined ? C.frame : c);
+    if(C.k === "sun"){ kick(K); const r = Math.min(L/2, 92), zs = H - 14 - r; bars(l0, l1, 15, 4, K, zs); rail(zs + 4, 8); for(let i = 0; i <= 6; i++){ const u = Math.PI*i/6; bar(m + Math.cos(u)*r*0.3, zs + Math.sin(u)*r*0.3, m + Math.cos(u)*r, zs + Math.sin(u)*r, 3.6, C.bar); } ring(m, zs, r, 7, C.frame, 0, Math.PI); ring(m, zs, r*0.34, r*0.34, C.lit, 0, Math.PI); }
+    else if(C.k === "scroll"){ kick(K); const crown = a => H - 26 + 26*Math.sin((a - l0)/L*Math.PI), n = bars(l0, l1, 14, 3.6, K, crown); rail(170, 6); rail(236, 5); for(let i = 0; i <= n; i++){ const a = l0 + L*i/n, z = crown(a); poly([[a - 4, z], [a, z + 17], [a + 4, z], [a, z - 4]], C.lit); } const r = Math.min(13, L/5); for(const q of L > 60 ? [-1, 1] : [0]){ ring(m + q*r*1.05, 203, r, 3.4, C.frame); disc(m + q*r*1.05, 203, r*0.34, C.lit); } }
+    else if(C.k === "slat"){ Q(l0, l1, 4, H - 20, C.kick); for(let z = 16; z < H - 34; z += 20) Q(l0 + 2, l1 - 2, z, z + 14, z > 170 && z < 190 ? C.lit : C.bar); rail(H - 14, 8); }
+    else if(C.k === "lattice"){ kick(56); const z0 = 56, z1 = H - 22, D = Math.max(18, L/Math.max(1, Math.round(L/30))); for(let a = -(z1 - z0); a < L; a += D) for(const f of [0, 1]){ let u0 = a, v0 = z0, u1 = a + z1 - z0, v1 = z1; if(u0 < 0){ v0 -= u0; u0 = 0; } if(u1 > L){ v1 -= u1 - L; u1 = L; } if(u1 - u0 < 2) continue; bar(f ? l1 - u0 : l0 + u0, v0, f ? l1 - u1 : l0 + u1, v1, 3.8, f ? C.frame : C.bar); } rail(z1 + 8, 8); Q(l0, l0 + 4, 56, z1, C.frame); Q(l1 - 4, l1, 56, z1, C.frame); rail(64, 5, C.lit); }
+    else if(C.k === "plank"){ const n = Math.max(2, Math.round(L/17)), top = a => 250 + 34*Math.pow(Math.abs(a - m)/(L/2), 2); for(let i = 0; i < n; i++){ const a = l0 + L*i/n, b = l0 + L*(i + 1)/n - 1; poly([[a, top(a)], [b, top(b)], [b, 4], [a, 4]], i % 2 ? C.bar : _pdk(C.bar, 1.1)); } rail(66, 10); rail(214, 10); const r = Math.min(20, L*0.3); disc(m, 158, r, C.lit); disc(m, 158, r*0.68, 0x9fc0cc); ring(m, 158, r*0.68, 2, _pdk(C.lit, 0.7)); }
+    else if(C.k === "brace"){ const n = Math.max(2, Math.round(L/19)); for(let i = 0; i < n; i++){ const a = l0 + L*i/n, b = l0 + L*(i + 1)/n - 1.4, z = 238 + (i*37 % 5)*7; Q(a, b, 6, z, _pdk(C.bar, 0.92 + (i*53 % 4)*0.05)); } rail(70, 12); rail(212, 12); bar(l0 + 3, 66, l1 - 3, 204, 11, C.frame); for(const z of [64, 206]) Q(l0, l0 + Math.min(24, L*0.5), z - 3, z + 3, C.lit); }
+    else if(C.k === "deco"){ kick(60); Q(l0, l1, 60, 66, C.frame); const n = Math.max(1, Math.round(L/40)), d = L/n, rows = Math.max(1, Math.round(190/d)), dz = 190/rows; for(let j = 0; j < rows; j++) for(let i = 0; i < n; i++){ const a = l0 + d*(i + 0.5), z = 66 + dz*(j + 0.5), r = Math.min(d, dz)/2; ring(a, z, r, 4, (i + j) % 2 ? C.frame : C.bar); if(r > 9) ring(a, z, r*0.5, 3, C.lit); } rail(264, 8); Q(l0 + L*0.14, l1 - L*0.14, 264, 274, C.bar); Q(l0 + L*0.3, l1 - L*0.3, 274, 284, C.frame); Q(l0, l0 + 3, 60, 260, C.bar); Q(l1 - 3, l1, 60, 260, C.bar); }
+    else if(C.k === "check"){ const n = Math.max(2, Math.round(L/16)), d = L/n; for(let j = 0; j < 4; j++) for(let i = 0; i < n; i++) Q(l0 + d*i, l0 + d*(i + 1), 4 + j*17, 21 + j*17, (i + j) % 2 ? C.kick : C.lit); rail(80, 8); bars(l0, l1, 15, 5, 80, H - 30); rail(H - 22, 10); if(L > 24){ const r = Math.min(26, L*0.36); disc(m, 180, r, C.frame); disc(m, 180, r*0.62, C.lit); for(let i = 0; i < 3; i++){ const u = Math.PI*(0.5 + i*2/3); bar(m, 180, m + Math.cos(u)*r*0.8, 180 + Math.sin(u)*r*0.8, 3.6, C.frame); } } }
+    else if(C.k === "mesh"){ const z0 = 40, z1 = H - 30; for(let a = -(z1 - z0); a < L; a += 13) for(const f of [0, 1]){ let u0 = a, v0 = z0, u1 = a + z1 - z0, v1 = z1; if(u0 < 0){ v0 -= u0; u0 = 0; } if(u1 > L){ v1 -= u1 - L; u1 = L; } if(u1 - u0 > 2) bar(f ? l1 - u0 : l0 + u0, v0, f ? l1 - u1 : l0 + u1, v1, 1.5, C.bar); } Q(l0, l1, 4, 40, C.kick); for(let a = 0; a < L; a += 24){ const b = Math.min(L, a + 12), c = Math.min(L, a + 24); poly([[l0 + a, 4], [l0 + b, 4], [l0 + c, 40], [l0 + b, 40]], C.lit); } for(const z of [46, 166, H - 24]) rail(z, 6); Q(l0, l0 + 4, 40, z1, C.frame); Q(l1 - 4, l1, 40, z1, C.frame); for(const z of [H - 14, H - 5]) Q(l0, l1, z - 1.2, z + 1.2, C.post); }
+    else if(C.k === "crest"){ kick(K); bars(l0, l1, 15, 4, K, H - 20); rail(206, 6); rail(H - 20, 8); const r = Math.min(22, L*0.4); poly([[m - r, 176 + r*0.7], [m + r, 176 + r*0.7], [m + r, 176], [m, 176 - r*1.1], [m - r, 176]], C.lit); poly([[m - r*0.76, 176 + r*0.48], [m + r*0.76, 176 + r*0.48], [m + r*0.76, 176], [m, 176 - r*0.8], [m - r*0.76, 176]], C.post); Q(m - 1.6, m + 1.6, 176 - r*0.5, 176 + r*0.4, C.lit); }
+    else if(C.k === "heart"){ kick(K); bars(l0, l1, 16, 4, K, a => 226 + 30*Math.sin((a - l0)/L*Math.PI)); rail(160, 5); const n = 12; for(let i = 0; i < n; i++){ const u = i/n, v = (i + 1)/n, y = t => 226 + 30*Math.sin(t*Math.PI); bar(l0 + L*u, y(u), l0 + L*v, y(v), 7, C.frame); } const r = Math.min(15, L*0.26); poly(Array.from({ length: 22 }, (_, i) => { const t = i/22*Math.PI*2; return [m + 16*Math.pow(Math.sin(t), 3)*r/14, 196 + (13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t))*r/14]; }), C.lit); } }
+  if(wide && C.k !== "slat") Q(mid - 3.5, mid + 3.5, 4, H - 40, C.frame);
+  /* the lock, and a post each side with its cap */
+  const la = wide ? mid - 14 : a1 - Math.min(13, W*0.2), lw = Math.min(8, W*0.12); Q(la - lw, la + lw, 112, 136, 0x8d949a); Q(la - lw*0.4, la + lw*0.4, 118, 130, 0x3b4045);
+  for(const [x0, x1] of [[0, post], [W - post, W]]){ Q(x0, x1, 0, H + 2, C.post); Q(x0, x0 + (x1 - x0)*0.3, 0, H + 2, _pdk(C.post, seen ? 1.12 : 0.9)); Q(x0 - 1, x1 + 1, H + 2, H + 9, _pdk(C.post, 0.8));
+    if(C.k === "crest") for(let z = 16; z < H; z += 16) Q(x0, x1, z, z + 1.6, _pdk(C.post, 1.3)); if(C.k === "brace") for(let z = 34; z < H; z += 34) Q(x0, x1, z, z + 2, _pdk(C.post, 0.72)); if(post > 6 && (C.k === "scroll" || C.k === "crest" || C.k === "heart")) disc((x0 + x1)/2, H + 15, Math.min(8, post*0.7), C.lit); }
+}
 function planShops(P, out, recs, { apart, parks, held }){
   const PS = PLAN_SHOPS, byHood = new Map(), all = Object.keys(PS.kits).filter(k => LIB.get(k)), used = new Set();
   const svc = PS.svc.map(([x, y, l]) => { const r = l/2 + 20; return [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]]; });
@@ -305420,7 +305558,7 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
-      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); planFlatIron(got, b); out.push(...got);
+      planShopFills(got, env); planCornerWings(got, env, true); planElbows(got, env); planStrips(got, env); for(const h of got) if(h.corner && !h.elbow) planCourt(h); planShopYards(got, b); planFlatIron(got, b); planShopGates(got, env, hood); out.push(...got);
       if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
@@ -305674,6 +305812,7 @@ function planOrder(homes, plants){
     const eb = h.e.rv.x + h.e.rv.y, k0 = h.ux + h.uy, k1 = k0 + (h.e.dv.x + h.e.dv.y)*h.u.w; h.key = eb > 0 ? Math.min(h.cx + h.cy, k0, k1) : Math.max(h.cx + h.cy, k0, k1); h.big = 1; I.push(h);
     if(h.yard) for(const p of h.yard.runs.concat(h.yard.pieces)){ p.key = p.x + p.y; I.push(p); }
     if(h.wings) for(const p of h.wings){ p.key = p.x + p.y; I.push(p); }
+    if(h.gates) for(const p of h.gates){ p.key = p.x + p.y; I.push(p); }
     if(h.court) for(const p of h.court.pieces){ p.key = p.x + p.y; I.push(p); } }
   for(const p of plants){ p.quad = [[p.x - 8, p.y - 8], [p.x + 8, p.y - 8], [p.x + 8, p.y + 8], [p.x - 8, p.y + 8]]; p.key = p.x + p.y; I.push(p); }
   for(const p of I){ p.front = []; p.back = []; p.qr = Math.max(...p.quad.map(q => Math.hypot(q[0] - p.quad[0][0], q[1] - p.quad[0][1]))); }
@@ -305737,7 +305876,7 @@ function planHomeSolidAt(grid, x, y, R){
   for(const rec of N) for(const p of rec.plants) if(Math.hypot(x - p.x, y - p.y) < R + p.R) return PLAN_HOME_PLANT;   // (the shared garden's trunks and shrubs)
   for(const rec of N) for(const h of rec.homes){ if(!h.yard || Math.hypot(x - h.cx, y - h.cy) > h.r + h.yard.deep + 40) continue;   // (a yard's fence and what stands in it)
     for(const q of h.yard.solids) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
-  for(const rec of N) for(const h of rec.homes){ if(h.wings && planWingAt(h, x, y, R)) return h.blk; if(h.court) for(const q of h.court.sol) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
+  for(const rec of N) for(const h of rec.homes){ if(h.wings && planWingAt(h, x, y, R)) return h.blk; if(h.gates) for(const q of h.gates) if(volSegDist(x, y, [q.p[0], q.p[1], q.q[0], q.q[1]]).d < R + 4) return h.blk; if(h.court) for(const q of h.court.sol) if(volSegDist(x, y, q).d < R + q[4]) return h.blk; }
   return planHomeAt(grid, x, y, R, (h, sh, v, q) => volBlockedAt(v, q.a, q.b, R/q.SC, true) ? h.blk : null);
 }
 const PLAN_HOME_PLANT = { type: "housing", plant: true };
