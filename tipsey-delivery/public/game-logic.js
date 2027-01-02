@@ -8216,7 +8216,7 @@ function owBuildWorld(route){
      can reach now (commercialScatterOf) */
   if(g2 && typeof commercialScatterOf === 'function')
     for(const blk of g2.blocks) if(blk.type === 'commercial') for(const sp of commercialScatterOf(g2, blk)) PO.push(sp);
-  /* ...and the Ferris Taylor monument's plinth, as three posts along it */
+  /* ...and the foot of Carousel Square's merry-go-round, as four posts */
   { const fm = g2 && typeof ferrisMonumentOf === 'function' ? ferrisMonumentOf(g2) : null;
     if(fm) for(const q of fm.posts) PO.push({ kind:"monument", x: q.x, y: q.y }); }
   /* ...and Veterans Memorial Park's trees and shrubs along the trail */
@@ -8255,8 +8255,7 @@ const OW_HZ_R = {
   /* scatter-only kinds: the route never spawns these two, so they had
      no entry until street furniture became solid */
   bench: 30, cone: 18,
-  /* the Ferris Taylor monument's plinth: three of these along its 470 x 260
-     step (see ferrisMonumentOf) */
+  /* the foot of Carousel Square's merry-go-round: four of these (see ferrisMonumentOf) */
   monument: 125,
   /* Veterans Memorial Park (see vetTrailOf): a trunk, and a shrub's body */
   parktree: 26, shrub: 30,
@@ -21231,14 +21230,10 @@ const HOUSE_WALKINS = [
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
 function houseWalkinGarage(name){ return HOUSE_WALKINS.some(w => w.garage === name); }
-/* THE FERRIS TAYLOR MONUMENT, in Ferris Field: the middle of the park's
-   open grass, the 8,2 cell (8,3 is Ferris Taylor Cottages). An equestrian
-   bronze (Sir, 2026-09-29: "make it twice as big i want Taylor on a
-   hourse") on a long granite plinth, in a round paved plaza -- no benches.
-   Worked out once per grid; the park draws it (queueFerrisMonument) and
-   the world collides the plinth (owBuildWorld's posts: three along its
-   length). null if the park is not both cells. */
-const FERRIS_MONUMENT = { plaza: 500, M: 142, plinthA: 235, plinthB: 130 };   // M: world units a metre, twice life
+/* CAROUSEL SQUARE'S MIDDLE: the middle of the park's open grass, the 8,2 cell (8,3 is Ferris Taylor Cottages), in a round paved
+   plaza -- no benches. The equestrian bronze of Ferris Taylor stood here until Sir, 2027-01-02 ("Replace it"); the kinetic merry-go-round
+   does now (FLAT_MOVE.carousel). Worked out once per grid; the park draws the plaza (queueFerrisPlaza) and the world's people are kept off
+   the foot by four posts (owBuildWorld's; Tipsey by flatSolidAt). null if the park is not both cells. */
 function ferrisMonumentOf(grid){
   if(!grid || !grid.blockByIJ) return null;
   if(grid._ferrisMon !== undefined) return grid._ferrisMon;
@@ -21251,15 +21246,10 @@ function ferrisMonumentOf(grid){
      middle, clear of the cottages' lot. It first stood on the line
      between the two cells, which is that lot's edge. */
   const x = (a.x0 + a.x1)/2, y = (a.y0 + a.y1)/2;
-  /* the horse walks along +x, square to the streets: the camera sees its
-     near flank (+y) and its chest (+x), so the bronze reads as a solid.
-     h along it, s across it (toward the camera). */
-  const h = { x: 1, y: 0 }, sv = { x: 0, y: 1 };
-  const posts = [-150, 0, 150].map(t => ({ x: x + h.x*t, y: y + h.y*t }));
-  return (grid._ferrisMon = { anchor: a, x, y, h, s: sv, posts });
+  const posts = [[-70, -70], [70, -70], [-70, 70], [70, 70]].map(([u, v]) => ({ x: x + u, y: y + v }));
+  return (grid._ferrisMon = { anchor: a, x, y, plaza: 500, posts });
 }
-/* THE BRONZE (the Ferris Taylor monument's cast palette, shared: the memorial's flame bowl, seal and finials are the
-   same metal -- one kit, FERRIS_BRONZE) */
+/* THE BRONZE: the memorial's flame bowl, seal and finials (one cast palette, FERRIS_BRONZE) */
 const FERRIS_BRONZE = { face: 0x8f6e40, top: 0xa3804c, side: 0x6b5130, under: 0x4f3b22, line: 0x3f2f1b };
 const _bronzeCss = n => '#' + ((1 << 24) + n).toString(16).slice(1);
 /* ==================== THE VETERANS MEMORIAL (the Flats build order, area 4, "Veterans Park heart"; 2026-11-01) ====================
@@ -249481,183 +249471,14 @@ class WorldScene extends Phaser.Scene {
       }});
     }
   }
-  /* THE FERRIS TAYLOR MONUMENT (see ferrisMonumentOf). The plaza is ground,
-     keyed under everything near it; plinth, horse and rider are one body
-     on the centre. There is no horse anywhere else in the game, so the
-     bronze is built here from oriented blocks in the monument's own frame
-     -- a along the horse, b across it (toward the camera), z up, metres
-     times M -- the way drawPersonHull builds a person: each block draws
-     only the faces that turn toward the camera, and the blocks go down
-     far to near. A walking horse with its near foreleg raised, Taylor
-     upright in the saddle with the near arm up, hat on. */
-  queueFerrisMonument(vq, m){
-    const FM = FERRIS_MONUMENT, R = FM.plaza, N = 48, x = m.x, y = m.y, h = m.h, sv = m.s;
-    const ring = (r, z) => Array.from({ length: N }, (_, k) => { const t = k/N*Math.PI*2; return this.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z); });
-    /* (an image each, as any building: the bronze drew 15,000 commands every frame it was in sight -- 2026-12-26, by Marina General's car park) */
-    const cached = (k, body) => g => this.bcDraw(g, "ferris|" + k, x, y, body);
-    vq.push({ depth: x + y - R*2, fn: cached('plaza', (g) => {
+  /* CAROUSEL SQUARE'S PLAZA (see ferrisMonumentOf): ground, keyed under everything near it. What stands on it is the merry-go-round (FLAT_MOVE.carousel, flatArts) */
+  queueFerrisPlaza(vq, m){
+    const R = m.plaza, N = 48, x = m.x, y = m.y, ring = (r, z) => Array.from({ length: N }, (_, k) => { const t = k/N*Math.PI*2; return this.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z); });
+    vq.push({ depth: x + y - R*2, fn: g0 => this.bcDraw(g0, "ferris|plaza", x, y, (g) => {
       this.quadOn(g, ring(R, 0.4), 0xb9ae98);                     // the kerb of the plaza
       this.quadOn(g, ring(R - 22, 0.5), 0xd3cab8);                // its paving
-      this.quadOn(g, ring(R*0.62, 0.6), 0xc4b9a4);                // the inner circle, round the plinth
+      this.quadOn(g, ring(R*0.62, 0.6), 0xc4b9a4);                // the inner circle, round the foot
     }) });
-    vq.push({ depth: x + y, fn: cached('bronze', (g) => {
-      const Wp = (a, b, z) => this.W(x + h.x*a + sv.x*b, y + h.y*a + sv.y*b, z);
-      const parts = [];
-      /* one block: centre (a, b, z), half sizes, tipped by `pitch` in the
-         a-z plane (positive lifts its +a end); colours top, side, end */
-      const blk = (ca, cb, cz, ha, hb, hz, pitch, top, side, end) => {
-        const c = Math.cos(pitch || 0), sn = Math.sin(pitch || 0);
-        const V = (ua, ub, uz) => { const la = ua*ha, lz = uz*hz;
-          return [ca + la*c - lz*sn, cb + ub*hb, cz + la*sn + lz*c]; };
-        const N3 = (na, nz) => [na*c - nz*sn, na*sn + nz*c];
-        const faces = [
-          [[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]].map(v => V(...v)).concat([N3(1,0), 0, end]),
-          [[-1,-1,-1],[-1,1,-1],[-1,1,1],[-1,-1,1]].map(v => V(...v)).concat([N3(-1,0), 0, end]),
-          [[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]].map(v => V(...v)).concat([[0,0], 1, side]),
-          [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(v => V(...v)).concat([[0,0], -1, side]),
-          [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(v => V(...v)).concat([N3(0,1), 0, top]),
-          [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]].map(v => V(...v)).concat([N3(0,-1), 0, top])];
-        const wx = h.x*ca + sv.x*cb, wy = h.y*ca + sv.y*cb;
-        parts.push({ key: wx + wy + cz*0.35, draw: () => {
-          for(const f of faces){
-            const [na, nz] = f[4], nb = f[5];
-            /* world normal toward the camera: its x + y, and up counts */
-            const nx = h.x*na + sv.x*nb, ny = h.y*na + sv.y*nb;
-            if(nx + ny + nz*1.2 <= 0.02) continue;
-            this.quadOn(g, f.slice(0, 4).map(q => Wp(q[0], q[1], q[2])), f[6]);
-          }
-        }});
-      };
-      const M = FM.M, A = FM.plinthA, B = FM.plinthB;
-      /* THE PLINTH, granite, long along the horse */
-      const gr = (ha, hb, z0, z1, t, s2, e) => blk(0, 0, (z0 + z1)/2, ha, hb, (z1 - z0)/2, 0, t, s2, e);
-      gr(A, B, 0, 30, 0xa8a399, 0x8f8b82, 0x7d7971);                 // the step
-      gr(A - 32, B - 28, 30, 250, 0xbdb8ae, 0xb4afa6, 0x979388);     // the die
-      gr(A - 16, B - 12, 250, 278, 0xcac5bb, 0xa9a49a, 0x96918a);    // the cornice
-      const plinth = parts.splice(0);
-      const Z = 278 + 10;                                            // the bronze stands here
-      const BZ = [0x9a7a48, 0x7d6036, 0x5f482a], BD = [0x8a6a3e, 0x6b5030, 0x523e24];
-      const br = (ca, cb, cz, ha, hb, hz, pitch, dark) => { const k = dark ? BD : BZ;
-        blk(ca*M, cb*M, Z + cz*M, ha*M, hb*M, hz*M, pitch, k[0], k[1], k[2]); };
-      br(0, 0, -0.035, 1.25, 0.45, 0.035, 0, true);                  // the bronze's own base plate
-      /* (the horse is not sculpted pieces any more: drawHorseHull, below, lofted as the dogs are) */
-      parts.sort((p1, p2) => p1.key - p2.key);
-      for(const p of plinth) p.draw();
-      /* the plaque, on the long face toward the street */
-      const Pq = (da, z) => Wp(da, B - 28 + 0.6, z);
-      this.quadOn(g, [Pq(-70, 190), Pq(70, 190), Pq(70, 100), Pq(-70, 100)], 0x6e5430);
-      this.quadOn(g, [Pq(-64, 184), Pq(64, 184), Pq(64, 106), Pq(-64, 106)], 0x8c6c3e);
-      for(const z of [170, 156, 142, 128, 116]) this.quadOn(g, [Pq(-50, z + 3), Pq(50, z + 3), Pq(50, z), Pq(-50, z)], 0x5b4527);
-      for(const p of parts) p.draw();
-      this.drawHorseHull(g, x, y, Z, M);
-      /* TAYLOR, FRESH (Sir, 2026-11-05: "get rid of the whole statue and build it fresh using our people redesign"): the game's
-         own body (drawPersonHullBody -- the one every person on the street is drawn with) in bronze, twice life size to go with
-         the horse (the projection scaled about his own feet), sat astride it, hips on the saddle, the near arm flung forward
-         and up, the off hand low on the reins, a cap on his head. Drawn last, so his near leg is over the horse's flank */
-      { const S2 = 1.75, rx = x + h.x*0.02*M, ry = y + h.y*0.02*M, sitH = 40, z0 = Z + 1.76*M - sitH*S2;
-        const shadeHex = (c, k) => { const r = Math.min(255, ((c >> 16) & 255)*k)|0, g2 = Math.min(255, ((c >> 8) & 255)*k)|0, b2 = Math.min(255, (c & 255)*k)|0; return (r << 16) | (g2 << 8) | b2; };
-        const bz = (c, extra) => Object.assign({ c, dk: shadeHex(c, 0.78) }, extra || {});
-        const skin = bz(0xa88458), shirt = bz(0x9c7a4c), pants = bz(0x8f6e40), hair = bz(0x6b5030, { style: 'part' }), shoe = bz(0x5f482a, { kind: 'dress' });
-        const uniform = null;
-        const pose = { sit: sitH, astride: true, lift: [0.6, 0.6], bend: [0.95, 0.95] };
-        const W0 = this.W, ownW = Object.prototype.hasOwnProperty.call(this, 'W');
-        this.W = (px, py, pz) => W0.call(this, rx + (px - rx)*S2, ry + (py - ry)*S2, z0 + (pz - z0)*S2);
-        try { this.drawPersonHullBody(g, rx, ry, z0, -Math.PI/2, PEOPLE_BUILD[0], skin, shirt, pants, hair, shoe, 0, false, 0, 0, null, uniform, false, pose); }
-        finally { if(ownW) this.W = W0; else delete this.W; }
-      }
-      this.drawHorseHull(g, x, y, Z, M, 'hat');
-    }) });
-  }
-  /* THE HORSE, FRESH (Sir, 2026-11-05: "get rid of the whole statue and build it fresh ... I meant the horse too"): built the way the
-     dogs are (drawDogHull) and the people -- lofted rings along a path (a body from rump to chest, the neck, the head, each
-     leg, the tail), each face drawn only when it is toward the eye, toned by which way it faces on the people's own ramp
-     (hullSteps), the silhouette filled first so no seam shows. One bronze. Metres times M; a forward (+x), b across (+y, toward
-     the camera), h up; a walking horse with its near foreleg raised, saddled, bridled, its tail and mane flowing. */
-  drawHorseHull(g, ax, ay, z, M, mode){
-    const G = (a, b, h) => this.W(ax + a*M, ay + b*M, z + h*M);
-    const O3 = G(0,0,0), A3 = G(1,0,0), B3 = G(0,1,0), H3 = G(0,0,1);
-    const ux3 = [A3.x - O3.x, B3.x - O3.x, H3.x - O3.x], uy3 = [A3.y - O3.y, B3.y - O3.y, H3.y - O3.y];
-    let eyeV = [ux3[1]*uy3[2] - ux3[2]*uy3[1], ux3[2]*uy3[0] - ux3[0]*uy3[2], ux3[0]*uy3[1] - ux3[1]*uy3[0]];
-    if(eyeV[2] < 0) eyeV = eyeV.map(v => -v);
-    const eL = Math.hypot(eyeV[0], eyeV[1], eyeV[2]) || 1; eyeV = eyeV.map(v => v/eL);
-    const sees = n => n[0]*eyeV[0] + n[1]*eyeV[1] + n[2]*eyeV[2] > 0;
-    const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (p, q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
-    const norm = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0]/l, p[1]/l, p[2]/l]; }, dot = (p, q) => p[0]*q[0] + p[1]*q[1] + p[2]*q[2];
-    /* rings square to the path with their width always along b (every limb of a horse runs in the a-z plane), so a vertical leg and a level body twist no ring */
-    const basis = u => { const d = u[1]; let v = [-d*u[0], 1 - d*u[1], -d*u[2]]; v = norm(v); return [v, norm(cross(u, v))]; };
-    const ring = (c, u, rv, rw, n) => { const [v, w] = basis(u), pts = []; for(let i = 0; i < n; i++){ const th = (i + 0.5)/n*Math.PI*2, cc = Math.cos(th)*rv, ss = Math.sin(th)*rw;
-      pts.push([c[0] + v[0]*cc + w[0]*ss, c[1] + v[1]*cc + w[1]*ss, c[2] + v[2]*cc + w[2]*ss]); } return pts; };
-    const centre = r => r.reduce((c, p) => [c[0] + p[0]/r.length, c[1] + p[1]/r.length, c[2] + p[2]/r.length], [0, 0, 0]);
-    const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*n[2] + 0.08*n[1])); return ST[Math.round((1 - lit)*8)]; };
-    const STC = new Map(), ramp = pair => { const k = pair.c + "|" + pair.dk; let r = STC.get(k); if(!r){ r = hullSteps(pair.c, pair.dk); STC.set(k, r); } return r; };
-    const loft = (rings, pair, o = {}) => {
-      const ST = ramp(pair), n = rings[0].length, S = rings.map(r => r.map(p => G(p[0], p[1], p[2])));
-      const all = []; S.forEach(r => all.push(...r)); this.quadOn(g, convexHull(all), ST[3]);
-      const C = rings.map(centre);
-      for(let k = 0; k < rings.length - 1; k++){
-        const cm = [(C[k][0] + C[k + 1][0])/2, (C[k][1] + C[k + 1][1])/2, (C[k][2] + C[k + 1][2])/2];
-        for(let i = 0; i < n; i++){ const j = (i + 1) % n, q0 = rings[k][i], q1 = rings[k][j], q2 = rings[k + 1][j], q3 = rings[k + 1][i];
-          let nn = norm(cross(sub(q1, q0), sub(q3, q0)));
-          const fc = [(q0[0] + q2[0])/2, (q0[1] + q2[1])/2, (q0[2] + q2[2])/2];
-          if(dot(nn, sub(fc, cm)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
-          if(!sees(nn)) continue;
-          const Q = [S[k][i], S[k][j], S[k + 1][j], S[k + 1][i]], cx = (Q[0].x + Q[1].x + Q[2].x + Q[3].x)/4, cy = (Q[0].y + Q[1].y + Q[2].y + Q[3].y)/4;
-          this.quadOn(g, Q.map(p => { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1; return { x: p.x + dx/d*0.6, y: p.y + dy/d*0.6 }; }), shade(nn, ST)); }
-      }
-      if(o.cap1){ const u = norm(sub(C[C.length - 1], C[C.length - 2])); if(sees(u)) this.quadOn(g, S[S.length - 1], shade(u, ST)); }
-      if(o.cap0){ const u = norm(sub(C[0], C[1])); if(sees(u)) this.quadOn(g, S[0], shade(u, ST)); }
-    };
-    /* a path of [a, b, h, lateral radius, vertical radius] stations, rings square to it */
-    const path = (st, pair, o = {}) => {
-      const n = o.n || 10, rings = st.map((p, i) => { const q0 = st[Math.max(0, i - 1)], q1 = st[Math.min(st.length - 1, i + 1)], u = norm(sub(q1, q0));
-        return ring([p[0], p[1], p[2]], u, p[3], p[4] == null ? p[3] : p[4], n); });
-      /* a segment at a time: the silhouette fill is the convex hull of what it lofts, which for a bent limb would fill the angle between its joints */
-      for(let k = 0; k < rings.length - 1; k++) loft([rings[k], rings[k + 1]], pair, { cap0: k === 0 && o.cap0 !== false, cap1: k === rings.length - 2 && o.cap1 !== false }); };
-    const ball = (c, r, pair, o = {}) => { const K = o.K || 5, rings = [];
-      for(let k = 0; k < K; k++){ const ph = -1.25 + 2.5*k/(K - 1), rr = r*Math.cos(ph); rings.push(ring([c[0], c[1], c[2] + r*Math.sin(ph)*(o.rh || 1)], [0, 0, 1], rr*(o.rb || 1), rr*(o.ra || 1), o.n || 8)); }
-      loft(rings, pair, { cap0: true, cap1: true }); };
-    const BODY = { c: 0x8f6e40, dk: 0x5f482a }, DARK = { c: 0x5f482a, dk: 0x3f2f1b }, LEATHER = { c: 0x6b5030, dk: 0x3f2f1b }, HOOF = { c: 0x4a3822, dk: 0x2b2012 };
-    /* the legs: a limb of stations, a joint ball at the knee and fetlock, a hoof */
-    const leg = (b, pts, pair) => { path(pts.map(([a, h, r]) => [a, b, h, r*0.92, r]), pair, { n: 8 });
-      for(const k of [Math.floor(pts.length/2), pts.length - 2]) if(pts[k]) ball([pts[k][0], b, pts[k][1]], pts[k][2]*1.12, pair, { n: 8, K: 4 });
-      const e = pts[pts.length - 1]; ball([e[0] + 0.02, b, e[1] + 0.02], e[2]*1.25, HOOF, { rh: 0.7, n: 8, K: 4 }); };
-    const foreS = [[0.5, 1.2, 0.13], [0.52, 0.9, 0.095], [0.53, 0.62, 0.065], [0.54, 0.34, 0.05], [0.55, 0.16, 0.052], [0.57, 0.05, 0.062]];
-    const foreUp = [[0.5, 1.2, 0.13], [0.62, 1.02, 0.1], [0.82, 0.96, 0.07], [0.8, 0.74, 0.056], [0.72, 0.6, 0.052], [0.7, 0.54, 0.06]];
-    const hindS = [[-0.72, 1.3, 0.17], [-0.84, 1.0, 0.115], [-0.98, 0.7, 0.065], [-0.9, 0.38, 0.05], [-0.88, 0.16, 0.052], [-0.87, 0.05, 0.062]];
-    const parts = [
-      () => leg(-0.18, hindS.map(([a, h, r]) => [a + 0.08, h, r]), DARK),                 // far hind
-      () => leg(-0.17, foreS, DARK),                                                      // far fore
-      () => path([[-1.0, 0, 1.5, 0.05, 0.05], [-1.2, 0.04, 1.44, 0.08, 0.09], [-1.34, 0.06, 1.22, 0.1, 0.1], [-1.4, 0.04, 0.92, 0.09, 0.09], [-1.38, 0.0, 0.62, 0.05, 0.05]], DARK, { n: 8 }),   // the tail
-      () => path([[-1.04, 0, 1.3, 0.2, 0.26], [-0.86, 0, 1.38, 0.28, 0.37], [-0.55, 0, 1.42, 0.3, 0.38], [-0.1, 0, 1.35, 0.29, 0.37], [0.3, 0, 1.36, 0.3, 0.4], [0.58, 0, 1.42, 0.27, 0.4], [0.78, 0, 1.52, 0.21, 0.32]], BODY, { n: 14 }),   // the body
-      () => { const hp = hindS; path(hp.map(([a, h, r]) => [a, 0.19, h, r*0.9, r]), BODY, { n: 8 });                   // near hind: thigh, hock, cannon, hoof
-              ball([-0.78, 0.2, 1.22], 0.2, BODY, { n: 10, K: 6, rb: 0.8 }); ball([hp[2][0], 0.19, hp[2][1]], hp[2][2]*1.15, BODY, { n: 8, K: 4 });
-              ball([hp[5][0] + 0.02, 0.19, hp[5][1] + 0.02], hp[5][2]*1.25, HOOF, { rh: 0.7, n: 8, K: 4 }); },
-      () => { path(foreUp.map(([a, h, r]) => [a, 0.19, h, r*0.9, r]), BODY, { n: 8 });                                  // near fore, raised and folded
-              ball([0.5, 0.2, 1.24], 0.17, BODY, { n: 10, K: 6, rb: 0.8 }); ball([foreUp[2][0], 0.19, foreUp[2][1]], 0.08, BODY, { n: 8, K: 4 });
-              ball([foreUp[5][0] + 0.02, 0.19, foreUp[5][1] - 0.02], 0.07, HOOF, { rh: 0.7, n: 8, K: 4 }); },
-      () => path([[0.58, 0, 1.52, 0.2, 0.26], [0.76, 0, 1.78, 0.17, 0.24], [0.92, 0, 2.02, 0.13, 0.2], [1.04, 0, 2.2, 0.11, 0.16]], BODY, { n: 12 }),   // the neck, arched
-      () => path([[0.62, 0, 1.66, 0.04, 0.06], [0.8, 0, 1.94, 0.045, 0.06], [0.95, 0, 2.2, 0.04, 0.05], [1.04, 0, 2.28, 0.035, 0.05]], DARK, { n: 6 }),     // the mane, along the crest
-      () => { path([[1.04, 0, 2.22, 0.11, 0.13], [1.16, 0, 2.1, 0.115, 0.15], [1.3, 0, 1.96, 0.095, 0.14], [1.46, 0, 1.82, 0.07, 0.1], [1.57, 0, 1.72, 0.06, 0.07]], BODY, { n: 10 });   // the head: poll, long face, muzzle
-              path([[1.5, 0.0, 1.64, 0.05, 0.05], [1.4, 0, 1.6, 0.05, 0.05]], DARK, { n: 6 });                                         // the chin
-              for(const s of [-1, 1]) path([[1.05, s*0.07, 2.28, 0.035, 0.04], [1.07, s*0.075, 2.46, 0.012, 0.014]], DARK, { n: 5 });  // the ears
-              ball([1.25, 0.105, 2.03], 0.03, DARK, { n: 6, K: 4 }); ball([1.57, 0.045, 1.74], 0.022, DARK, { n: 6, K: 4 });            // the eye, the nostril
-              path([[1.08, 0, 2.18, 0.118, 0.14], [1.22, 0, 2.02, 0.098, 0.14]], LEATHER, { n: 10, cap0: false, cap1: false });        // the browband and cheek strap
-              path([[1.5, 0, 1.76, 0.062, 0.075], [1.52, 0, 1.73, 0.064, 0.075]], LEATHER, { n: 8, cap0: false, cap1: false }); },      // the noseband
-      () => { ball([-0.02, 0, 1.7], 0.32, LEATHER, { rh: 0.3, ra: 1.25, rb: 1.05, n: 10, K: 5 });                                  // the saddle cloth, its seat
-              ball([-0.02, 0, 1.76], 0.25, DARK, { rh: 0.28, ra: 1.3, n: 10, K: 5 });
-              path([[0.08, 0.31, 1.6, 0.02, 0.025], [0.12, 0.33, 1.4, 0.02, 0.02]], LEATHER, { n: 5 });                                // the stirrup leather
-              ball([0.14, 0.34, 1.36], 0.055, DARK, { rh: 0.5, n: 8, K: 4 }); },                                                       // and its iron
-      () => path([[0.99, 0.2, 2.7, 0.012, 0.012], [0.8, 0.17, 2.5, 0.012, 0.012], [0.64, 0.14, 2.33, 0.012, 0.012], [0.9, 0.09, 2.1, 0.012, 0.012], [1.22, 0.07, 1.94, 0.012, 0.012], [1.5, 0.055, 1.77, 0.012, 0.012]], LEATHER, { n: 4, cap0: false })   // the reins, hand to bit
-    ];
-    if(mode === 'hat'){                                                   // (drawn over the rider: a cowboy hat, brim curled at the sides, a creased crown and a band)
-      const HAT = { c: 0x7d6036, dk: 0x4a3822 }, BAND = { c: 0x4a3822, dk: 0x2b2012 }, ha = 0.04, hh = 2.5;
-      ball([ha, 0, hh], 0.27, HAT, { rh: 0.11, rb: 1.12, n: 12, K: 5 });
-      for(const s2 of [-1, 1]) ball([ha - 0.01, s2*0.25, hh + 0.05], 0.08, HAT, { rh: 0.6, n: 8, K: 4 });          // the brim turned up at each side
-      path([[ha, 0, hh + 0.02, 0.135, 0.14], [ha, 0, hh + 0.08, 0.13, 0.135]], BAND, { n: 12 });                   // the band
-      path([[ha, 0, hh + 0.08, 0.125, 0.13], [ha, 0, hh + 0.2, 0.108, 0.115], [ha, 0, hh + 0.26, 0.075, 0.09]], HAT, { n: 12 });   // the crown, pinched in at the top
-      return;
-    }
-    for(const fn of parts) fn();
   }
   queueParkBlock(vq, blk){
     /* ---- THE LANDMARK CHECK, FIRST ----
@@ -249948,7 +249769,7 @@ class WorldScene extends Phaser.Scene {
     /* the Ferris Taylor monument, from its park's first cell (see
        ferrisMonumentOf) -- permanent, so above the scatter guard */
     { const fm = this.route && ferrisMonumentOf(this.route.grid);
-      if(fm && fm.anchor === blk) this.queueFerrisMonument(vq, fm); }
+      if(fm && fm.anchor === blk) this.queueFerrisPlaza(vq, fm); }
     /* Veterans Memorial Park's planting, each cell its own share (see
        vetTrailOf) -- permanent, so above the scatter guard too */
     { const vt = this.route && vetTrailOf(this.route.grid);
@@ -303450,7 +303271,7 @@ const SHB_LOOKS = new Map(), shbLook = (kind, i, bed) => { const k = kind + i + 
 /* where its parts are, as the hull has them (a forward, b across, h up): for what goes on over it */
 function shbParts(L, eat){ if(L.B.hull){ const H = pnHead(eat || 0, L.lie), q = H.at(0.42); return { l: DOG.len*L.B.size, legH: 34, body: 23.2, chest: 23, bw: 0.77, r: 11, ra: -36, ca: 30, ch: 53.3, ha: q[0], hh: q[1], top: [H.p[0] - 1, H.p[1] + 6.5] }; } const B = L.B, l = L.L, D = DOG, legH = D.legH*l*B.leg, body = 5*l*B.girth, chest = 5.6*l*B.girth, r = D.headR*l*B.head, ca = 6*l*B.body, ch = legH + body*0.72, e = eat || 0; return { l, legH, body, chest, r, ra: -9*l*B.body, ca, ch, ha: ca + 3.5*l*(B.neckA || 1) + e*3.5*l, hh: (ch + 6.2*l*(B.neckH || 1) + r*0.35)*(1 - e) + r*1.15*e }; }
 /* THE PONY (Sir, 2027-01-01: "Let's do an art pass in the horse in the yard it's not quit there"): a horse of its own, no longer the dog's hull drawn long. Lofted as
-   drawHorseHull's bronze is (rings along each limb, only the faces the eye sees, the people's own tones), at any heading and in any pose: a deep barrel with a croup and
+   the old Carousel Square bronze was (rings along each limb, only the faces the eye sees, the people's own tones), at any heading and in any pose: a deep barrel with a croup and
    withers, a crested neck that comes down from the shoulder to graze, a long wedge of a head with its cheek, muzzle and nostril, legs with a knee, hock and fetlock in
    their right places on black hooves, mane, forelock and tail in locks. PN: the stations, [a forward, h up, half width, half depth], withers 80 */
 const PN = {
@@ -304629,16 +304450,18 @@ const PK_MOVE = {
 };
 /* ==================== (end: kinetic art in the parks) ==================== */
 /* ==================== KINETIC ART IN THE FLATS (streets.md SP23) ====================
-   Sir, 2027-01-02: "What about in the flats?" The five lawn islands the Veterans Memorial Park's trail turns round at (they stood empty), and Cove Grove's eight still sculptures on its plaza, each made again so the wind moves it: the same spot, footprint and
+   Sir, 2027-01-02: "What about in the flats?" The five lawn islands the Veterans Memorial Park's trail turns round at (they stood empty), Carousel Square's merry-go-round ("Replace it": the equestrian bronze), and Cove Grove's eight still sculptures on its plaza, each made again so the wind moves it: the same spot, footprint and
    color, the same thing (an arc, a stack, a ring ...). Made and drawn as the parks' are (PK_MOVE, monuMove), `z` the ground it stands on (the plaza's podium) */
 const FLAT_TRAIL = { "1564,1564": "surf", "7820,14076": "kites", "17204,14076": "colors", "20332,17204": "pelican", "8540,20332": "palm" };
 let FLAT_ARTS = null;
 function flatArts(){ const s = scn(), G = s && s.route && s.route.grid; if(!G || !G.blockByIJ) return []; if(FLAT_ARTS && FLAT_ARTS.of === G) return FLAT_ARTS; const L = [], V = vetTrailOf(G), put = (id, x, y, k, z, r, t0) => L.push({ id, A: FLAT_MOVE[id], x, y, k, z, r, t0, v: 0 });
   if(V) for(const n of V.nodes) if(n.end){ const id = FLAT_TRAIL[Math.round(n.x) + "," + Math.round(n.y)]; if(id) put(id, n.x, n.y, 1.12, 0, 84, n.x*0.013); }
+  const fm = ferrisMonumentOf(G); if(fm) put('carousel', fm.x, fm.y, 1, 0, 226, 0);
   for(const q of COVE.sculptures) put('cg_' + q.kind, q.x, q.y, q.r/80, COVE.H*1.5, q.r, q.x*0.017); L.of = G; return (FLAT_ARTS = L); }
-function flatQueue(scene, vq){ if(scene._inside) return; for(const m of flatArts()){ if(!scene.visWorldPt(m.x, m.y, 260, 640)) continue; const d = m.x + m.y;
+function flatQueue(scene, vq){ if(scene._inside) return; for(const m of flatArts()){ if(!scene.visWorldPt(m.x, m.y, m.r > 200 ? 340 : 260, m.r > 200 ? 980 : 640)) continue; const d = m.x + m.y;
     vq.push({ depth: d, fn: g => scene.bcDraw(g, "flat|" + m.id, m.x, m.y, gb => scene.hillLift(m.z, () => { const f = pkF(scene, gb, m.x, m.y, monuYaw(scene, m.x, m.y), m.k); m.A.base(f, monuMesh(f)); })) });
-    vq.push({ depth: d + 1, fn: g => scene.hillLift(m.z, () => monuMove(scene, g, m)) }); } }
+    vq.push({ depth: d + 1, fn: g => scene.hillLift(m.z, () => monuMove(scene, g, m)) });
+    if(m.A.lights){ const nl = nightLevel(); if(nl > 0.02) vq.push({ depth: d + 1.5, fn: () => pkLights(scene, m, nl) }); } } }
 /* (the trail's: Cove Grove's are the landmark's own solids) */
 function flatSolidAt(x, y, R){ for(const m of flatArts()) if(!m.z && Math.hypot(x - m.x, y - m.y) < m.r + R) return FU_BLK; return null; }
 const FLAT_MOVE = {
@@ -304665,6 +304488,24 @@ const FLAT_MOVE = {
     move: (f, M, t) => { const g = 0.55*MONU_SIN(t*0.55) + 0.25*MONU_SIN(t*1.4) + 0.45, X = q => g*92*q*q - 14*q, Z = q => 22 + 290*q - g*g*16*q*q, n = 15; for(let i = 0; i < n; i++){ const q = i/n, p = (i + 0.9)/n, r = 19 - 7*q; const a = Array.from({ length: 10 }, (_, k) => [MONU_COS(k*0.62832), MONU_SIN(k*0.62832)]); M.loft(a.map(([x, y]) => [X(q) + x*r*0.72, y*r*0.72, Z(q)]), a.map(([x, y]) => [X(p) + x*r*1.12, y*r*1.12, Z(p)]), i % 2 ? 0xc8925a : 0xa9713f, { sh: 0.2, cap: 0xe0b27c }); M.flush(); }
       const cx = X(1), cz = Z(1), F = []; for(let i = 0; i < 11; i++){ const a = i/11*6.28319 + 0.2; F.push([a, MONU_SIN(a), i]); } F.sort((p, q) => p[1] - q[1]); let hub = false; const nut = () => { hub = true; for(const [x, y] of [[-12, 4], [11, 7], [0, 13]]) M.ball(cx + x, y, cz - 8, 11, 0x8a5a2e, 5, { sh: 0.5 }); M.flush(); };
       for(const [a, sn, i] of F){ if(sn > 0.2 && !hub) nut(); const fl = 0.3*MONU_SIN(t*2.1 + i*1.3), L = 158, c = MONU_COS(a), col = [0x2f9a57, 0x49b56a, 0x1f7f5a][i % 3]; const at = q => [cx + c*L*q*(1 - 0.16*q) + g*44*q*q, sn*L*0.9*q*(1 - 0.16*q), cz + 74*q - (150 + 40*fl - (c > 0 ? 40*g : -22*g))*q*q]; M.sheet(monuLine(9, q => { const p = at(q), w = 17*MONU_SIN(0.25 + q*2.85), d = 9*MONU_SIN(0.25 + q*2.85); return [[p[0] - sn*w, p[1] + c*w, p[2] - d], p, [p[0] + sn*w, p[1] - c*w, p[2] - d]]; }), (q, k) => k > 0.6 ? col : _pmix(col, 0xffffff, 0.16), { back: _pdk(col, 0.82), sh: 0.4 }); M.flush(); } if(!hub) nut(); } },
+  /* Carousel Square, The Merry-Go-Round: a fairground ride taken apart by the wind: eleven free blades curling off a gold crown, opening and shutting, and under them ten leaps, each a ribbon (a tail, a back, a neck, a head), rising and falling the other way round; the blades' tips lit after dark */
+  carousel: { h: 900, mass: [[0, 0, 150, 760]], lights: t => Array.from({ length: 11 }, (_, i) => { const a = i/11*6.28319 - t*0.176 - 1.55, op = 0.5 + 0.5*MONU_SIN(t*0.7 - i*1.1424); return [MONU_COS(a)*280, MONU_SIN(a)*280, 682 + 70*op, 13, [0xffb0a0, 0xffe9b8, 0xffd27a][i % 3]]; }).concat([[0, 0, 815, 24, 0xffd27a]]),
+    base: (f, M) => { monuFoot(M, 226, 44, 0xd9cdb6); M.lathe(0, 0, [[186, 44], [186, 54, 0xc8503c], [178, 60, 0xf3ead2], [0, 60, 0xe9dcc0]], 0xc8503c, 40); M.flush(); },
+    move: (f, M, t) => { const w = t*0.22, H = [[0xe2553f, 0xf7b79c], [0x2f8fa3, 0x9fdce0], [0xf0b135, 0xfbe6a6], [0x7a5aa8, 0xc9b2e6], [0x3f9a6c, 0xabe0b8]], n = 10, L = [];
+      for(let i = 0; i < n; i++){ const a = i/n*6.28319 + w; L.push([a, MONU_SIN(a), i]); } L.sort((p, q) => p[1] - q[1]);
+      const heart = () => { M.lathe(0, 0, [[46, 60], [30, 92], [20, 150]], 0xd9a93c, 16, { sh: 0.7 }); for(let k = 0; k < 9; k++){ const b = k/9*6.28319 - w*1.6; M.sheet(monuLine(12, q => { const r = 15 + 34*MONU_SIN(Math.min(1, q*1.25)*3.1416)*(1 - 0.3*q), e = b + q*3.2; return [-0.2, 0.2].map(d => [MONU_COS(e + d)*r, MONU_SIN(e + d)*r, 150 + 650*q]); }), k % 3 ? 0xe4b94e : 0xf8ecc8, { back: 0xa97c26, sh: 0.8 }); } M.flush(); };
+      let hub = false; for(const [a, sn, i] of L){ if(sn > 0 && !hub){ heart(); hub = true; } const R0 = 176, z = 268 + 84*MONU_SIN(t*1.25 + i*2.5133), dz = MONU_COS(t*1.25 + i*2.5133), px = MONU_COS(a)*R0, py = MONU_SIN(a)*R0, [c, b] = H[i % 5];
+        M.tube([[px, py, 60], [px, py, 160], [px, py, z + 6]], 3, 0xe7c673, false, 6, { ref: [0, 1, 0.01], sh: 0.6, up: -6 });
+        /* (along its way round, and up: the tail, the rump, the back, the neck, the head) */
+        const K = [[-92, 22, 3], [-76, 40, 9], [-54, 34, 17], [-30, 20, 24], [-4, 10, 22], [20, 14, 23], [40, 38, 21], [54, 68, 16], [68, 82, 13], [86, 68, 8], [98, 52, 4]], row = ([u, v, h]) => { const q = a + u/R0, e = 1 + 0.02*MONU_SIN(t*2 + u*0.05), V = v + u*0.2*dz; return [q, e*R0, z + V, h]; };
+        for(const o of [-5, 5]) M.sheet(K.map(k => { const [q, r, zz, h] = row(k), rr = r + o*Math.min(1, h/14); return [[MONU_COS(q)*rr, MONU_SIN(q)*rr, zz - h], [MONU_COS(q)*rr, MONU_SIN(q)*rr, zz + h*0.1], [MONU_COS(q)*rr, MONU_SIN(q)*rr, zz + h]]; }), (q, k) => k > 0.6 ? b : c, { back: _pmix(c, b, 0.4), sh: 0.5 });
+        M.sheet(K.map(k => { const [q, r, zz, h] = row(k), m = Math.min(1, h/14)*5; return [-m, m].map(o => [MONU_COS(q)*(r + o), MONU_SIN(q)*(r + o), zz + h]); }), b, { back: c, up: 2 });
+        /* (two legs thrown forward, two back, a ribbon each) */
+        for(const [u0, u1, v1] of [[34, 78, -34], [26, 52, -52], [-44, -92, -30], [-36, -66, -52]]) M.sheet(monuLine(4, q => { const u = u0 + (u1 - u0)*q, v = 4 + (v1 - 4)*Math.pow(q, 0.8) + 16*MONU_SIN(q*3.1416), e = a + u/R0, g = 7.5*(1 - 0.72*q); return [-g, g].map(d => [MONU_COS(e + d/R0)*R0, MONU_SIN(e + d/R0)*R0, z + v + u*0.2*dz]); }), c, { back: _pdk(c, 0.84), sh: 0.4 });
+        M.flush(); } if(!hub) heart();
+      /* the canopy: eleven free blades off the crown, each a long curl, tipping open and shut one after another: sky between them */
+      const B = 11; for(let i = 0; i < B; i++){ const a0 = i/B*6.28319 - w*0.8, op = 0.5 + 0.5*MONU_SIN(t*0.7 - i*1.1424), [b, c] = [[0xe2553f, 0xffb59e], [0xf7efdb, 0xd9a93c], [0xf0b135, 0xfff0c0], [0xe2553f, 0xffb59e], [0xf7efdb, 0xd9a93c], [0xe2553f, 0xffb59e], [0xf0b135, 0xfff0c0], [0xf7efdb, 0xd9a93c], [0xe2553f, 0xffb59e], [0xf0b135, 0xfff0c0], [0xf7efdb, 0xd9a93c]][i]; M.sheet(monuLine(15, q => { const r = 18 + 262*Math.pow(q, 0.9), e = a0 - q*1.55, z = 800 - 96*q*q - 60*q + (38 + 70*op)*q*q*q, wd = (8 + 34*MONU_SIN(0.15 + q*2.8)), T = 0.25 + 0.75*op*q; return [-1, 0, 1].map(k => { const d = wd*k*MONU_COS(T); return [MONU_COS(e)*r - MONU_SIN(e)*d, MONU_SIN(e)*r + MONU_COS(e)*d, z + wd*k*MONU_SIN(T) + (k ? 0 : 5)]; }); }), (q, k) => k > 0.6 ? _pmix(c, b, 0.35) : c, { back: b, sh: 0.6 }); } M.flush();
+      M.lathe(0, 0, [[20, 786], [26, 806], [14, 826], [4, 838], [2, 890], [0, 900]], 0xe7c673, 14, { sh: 0.9 }); M.flush(); } },
   /* ---- Cove Grove's eight ---- */
   /* the red arc: five arcs, one inside another, each rocking on its foot a beat after the last */
   cg_arc: { h: 260, base: (f, M) => { pkFoot(M, 78, 12, 0xd9ccb4); },
