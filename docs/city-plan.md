@@ -175,6 +175,14 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     whitewashed mill, coloured cloth in its drying loft, a banded chimney, vats of indigo, weld and madder); **Frangipani House** `plb96658,70372` (Palm Gardens: three painted timber
     houses, a verandah to every floor, a garden with a thatched round house and hammocks); **Skerry Light** `plb92088,35376` (The Bluffs: slate-blue boards over fieldstone, a banded
     light tower over the depot whose beam turns at night, a compass in the garden).
+  - **Built round the lone depots** (Sir, 2027-01-02, nine of the eleven lease depots that stood by themselves on an empty block; the section THE LONE DEPOTS, `CD_LONE`; each block laid
+    and planted to its edge, the depot unchanged). Warehouse Dist., five works: **Hawser Row** `plb44986,52186` (ropemakers: a plum-brick store with hoists, a dock, a long tarred ropewalk);
+    **Frostline Cold Store** `plb32560,47477` (glass and ash offices, a store banded in ice blues, reefer trucks at six sealed doors); **The Barleycorn** `plb31428,41733` (a maltings: buff brick,
+    a hoist tower, silos, cowled kilns, hops); **Heartwood Timber** `plb41667,33659` (black boards and honey timber, a saw mill, a racked yard, three vaulted sheds); **Tallboy** `plb46058,48509`
+    (a furniture store in cream fluted concrete, lock-ups with coloured doors, removal vans). University: **Almagest Court** `plb18912,45417` (honey limestone and slate round a garden, a copper
+    observatory dome over the depot, a sundial). Little Harbor: **Windrush Yard** `plb60875,57930` (boatbuilders: silver shingle, an oxide-red shed with a hull in frame, boats ashore, a hoist) and
+    **The Silver Darling** `plb60526,73340` (a smokehouse: whitewashed brick, tarred boards, pantiles, smoke vents, fish on racks). Scooter Row: **Turkey Trot Lanes** `plb105818,22700` (a 1950s
+    bowling alley, a giant pin over the depot, a car park, crazy golf with a windmill). `plb36847,33545` and `plb32037,75449` stay empty for the truck fleet.
   - **The Flats' depots the same** (Sir, 2027-01-02: "Look over all the for lease depots and see if this could help them"; `dcrFlat`): blocks 2,8, 7,4, 8,1, 4,7 and 1,6 run from the
     shop on their left to the one behind them on the side street; the fenced slot and its alley gate are gone (`commercialEdgeGatesOf`), and the crew who fetch Tipsey out of the yard go in by
     the block's open neck (`dcrNecks`). Left as they were: 2,0, his own garage, and 1,4, whose yard is the Kart Works' practice loop.
