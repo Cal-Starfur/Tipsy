@@ -7942,8 +7942,8 @@
 "bike-run-sugar",
 "bike-run-oldtown"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged."
+"status": "built",
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Flurry the yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1."
 },
 {
 "id": "bike-run-tricks2",
@@ -7968,8 +7968,8 @@
 "bike-run-palm",
 "bike-run-bluffs"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\"."
+"status": "built",
+"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\". Built: races.md RK42. Test: ?go=away (once a run of the six is in)."
 },
 {
 "id": "bike-away-volcano",
