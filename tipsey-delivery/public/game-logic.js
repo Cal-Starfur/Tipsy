@@ -225794,7 +225794,7 @@ function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 
               "Jackson took the order!"), no crew pass spent on it -- the porch pirates' way, _pprTook. Gideon's lid latch holds against
               a dog (LID LOCK): he gets a sniff and no more
      flee     off with it, or off in a fright; gone once out of sight, and not about again for gapMs
-   WHAT STOPS HIM: a DOG TREAT (jksTreat: the button comes up with the defences) -- he would rather have that, and lets him be; SMOKE -- a
+   WHAT STOPS HIM: a DOG TREAT (jksTreat: the button comes up with the defences) -- he would rather have that, lets him be, and does tricks for him (JKS_TRICKS); SMOKE -- a
    sneeze, and the scent is gone; MARBLES -- legs every way; the TASER fires itself on the leap: up in the air, his bones lit through him (jksDrawXray), a yelp and away. He is never hurt.
    Tipsey as himself, out on the street only, never in a story, a run or with a lost dog in tow (jksOk), nor while anyone else is after him.
    Live (he moves), one dog. Console: jksNow() sets him down close by. Link: ?jackson=1 the same, with a bag of treats */
@@ -225865,12 +225865,57 @@ function jksTreat(scene){
   jksSet('treat', now); V.treat = { x, y, x0: ow.px, y0: ow.py, t0: now, eatT: 0 }; jksSay(scene, 'sniff', 1100); if(typeof sfxThump === "function") sfxThump(0.15);
   defSyncUi(scene, true); return null;
 }
+/* TRICKS FOR A TREAT (Sir, 2027-01-02: "It should ask him to do tricks"): the treat eaten, he sits and looks up at Tipsey, and Tipsey's asks come up under the
+   two of them (#jksAsk, his answers' own look): one tapped, he says it and Jackson does it, then sits for the next. Each once; off he goes, friends, when they
+   are all done, when he is left waiting, or when Tipsey drives on. side: turned side on to the eye for it; the drawing is drawDogHull's P.roll, P.beg, P.shut */
+const JKS_ASK = { waitMs: 9000, far: 330, turnMs: 320 };
+const JKS_TRICKS = { spin: { say: "Spin!", ms: 1500 }, roll: { say: "Roll over!", ms: 1500, side: true }, beg: { say: "Beg!", ms: 2200 }, dead: { say: "Play dead!", ms: 3400, side: true } };
+function jksAskDo(k){ const V = JKS, s = scn(); if(!s || V.st !== 'ask' || V.trick || V.did.includes(k)) return; const now = s.time.now;
+  V.trick = { k, t0: now, th: null }; V.did.push(k); jksTipSay(s, JKS_TRICKS[k].say, 1100); jksAskUi(s); }
+function jksTipSay(scene, text, ms){ if(scene.npcSay) scene.npcSay("jksTip", () => ({ x: scene.botX, y: scene.botY, z: scene.botZ || 0, h: 105, keep: true }), text, ms); }
+function jksAskTick(scene, now, d, dt){
+  const V = JKS, ow = scene.ow, T = V.trick;
+  if(!jksOk(scene) || d > JKS_ASK.far || d < 40){ V.trick = null; jksLeave(scene, now); return; }
+  if(!T){ V.sit = true; V.mv = 0; jksFace(ow.px, ow.py, dt); if(now > V.askT){ if(V.did.length < 4) jksSay(scene, 'happy', 1200); jksLeave(scene, now); } return; }
+  const K = JKS_TRICKS[T.k], e = now - T.t0 - JKS_ASK.turnMs;
+  if(T.th == null){ const a = Math.atan2(ow.py - V.y, ow.px - V.x), C = Math.PI/4;
+    T.th = K.side ? (Math.cos(a) - Math.sin(a) >= 0 ? -C : 3*C) : T.k === 'beg' ? C + Math.max(-1.1, Math.min(1.1, owWrapAngle(a - C))) : a; }   // (begging: to him, but never with his back to the eye)
+  V.sit = T.k === 'beg';
+  if(e < 0){ V.th += owWrapAngle(T.th - V.th)*Math.min(1, dt*0.014); return; }
+  const u = Math.min(1, e/K.ms);
+  if(T.k === 'spin'){ V.th = T.th + Math.PI*4*u*u*(3 - 2*u); V.z = 5*Math.abs(Math.sin(u*Math.PI*6)); } else V.th = T.th;
+  if(T.k === 'dead' && !T.thump && u > 0.12){ T.thump = true; if(typeof sfxThump === "function") sfxThump(0.2); }
+  if(u >= 1){ V.trick = null; V.z = 0; V.sit = true; const all = V.did.length >= 4; V.askT = now + (all ? 2200 : JKS_ASK.waitMs); sfxBark(1); jksTipSay(scene, all ? "Good boy, Jackson!" : "Good boy!", all ? 2000 : 1100); }
+}
+/* his pose in a trick, for jksQueue: over and up again (roll), down on his back and still, then up (dead), up on his haunches (beg) */
+function jksTrickPose(now){ const T = JKS.st === 'ask' && JKS.trick; if(!T) return null; const K = JKS_TRICKS[T.k], e = now - T.t0 - JKS_ASK.turnMs; if(e < 0) return null;
+  const u = Math.min(1, e/K.ms), sm = q => { q = Math.max(0, Math.min(1, q)); return q*q*(3 - 2*q); };
+  if(T.k === 'spin') return { ag: { p: (e/330) % 1, w: 1, g: 1, leap: 0 }, walkAmt: 1, walkPhase: 0 };
+  if(T.k === 'roll') return { roll: Math.PI*2*sm(u) };
+  if(T.k === 'beg') return { beg: sm(Math.min(u/0.16, (1 - u)/0.14)), t: now };
+  return { roll: Math.PI*(sm(u/0.16) + sm((u - 0.84)/0.16)), shut: u > 0.14 && u < 0.84 }; }
+/* his asks, under the lower of the two: those not done yet, gone while he does one */
+function jksAskUi(scene){
+  const V = JKS, ow = scene.ow, card = document.getElementById("docCard"), on = V.st === 'ask' && !V.trick && V.did.length < 4 && scene.state === 'play' && ow && ow.on && !scene._garage
+    && !(typeof tpMapUp === "function" && tpMapUp()) && !(card && !card.classList.contains("hidden"));
+  let el = jksAskUi.el; if(!on){ if(el) el.style.display = "none"; return; }
+  if(!el){ el = jksAskUi.el = document.createElement("div"); el.id = "jksAsk"; for(const k in JKS_TRICKS){ const b = document.createElement("button"); b.textContent = JKS_TRICKS[k].say; b.dataset.k = k; b.onclick = ev => { ev.stopPropagation(); jksAskDo(k); }; el.appendChild(b); } document.body.appendChild(el); }
+  for(const b of el.children) b.style.display = V.did.includes(b.dataset.k) ? "none" : "";
+  el.style.display = "flex";
+  const cv = scene.game.canvas.getBoundingClientRect(), kx = cv.width/scene.scale.width, ky = cv.height/scene.scale.height, A = scene.W(scene.botX, scene.botY, scene.botZ || 0), B = scene.W(V.x, V.y, 0), vw = window.innerWidth, vh = window.innerHeight;
+  const x = cv.left + (A.x + B.x)/2*kx, y = cv.top + Math.max(A.y, B.y)*ky + 12 + 28*scene.K*ky, hud = [...document.querySelectorAll("#tpPad .b, #miniMap")].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  const hit = (l, t, w, h) => t + h > vh - 8 || hud.some(r => l < r.right + 6 && l + w > r.left - 6 && t < r.bottom + 6 && t + h > r.top - 6);
+  /* (clear of the round buttons and the map: in a row, else two and two slid along, else over both their heads and their bubbles) */
+  let at = null; for(const mw of ["", "236px"]){ if(at) break; el.style.maxWidth = mw; const w = el.offsetWidth, h = el.offsetHeight, c = l => Math.max(8, Math.min(vw - 8 - w, l)); for(const dy of [0, -10, -20]) for(const dx of [0, -40, 40, -80, 80, -120, 120]){ const l = c(x - w/2 + dx); if(!at && !hit(l, y + dy, w, h)) at = [l, y + dy]; } }
+  if(!at){ const w = el.offsetWidth; at = [Math.max(8, Math.min(vw - 64 - w, x - w/2)), Math.max(8, cv.top + Math.min(scene.W(scene.botX, scene.botY, (scene.botZ || 0) + 105).y, scene.W(V.x, V.y, 62).y)*ky - 42 - el.offsetHeight)]; }
+  el.style.left = Math.round(at[0]) + "px"; el.style.top = Math.round(at[1]) + "px";
+}
 /* the test link, once he is on the street */
 function jksLink(scene, now){ const L = jksLink; if(L.done) return; if(L.on == null){ try { L.on = new URLSearchParams(location.search).get('jackson') === '1'; } catch(e){ L.on = false; } }
   if(!L.on){ L.done = true; return; } if(!jksOk(scene)){ L.t = 0; return; } if(!L.t) L.t = now; if(now - L.t > 2500){ defGive('treat', 1); L.done = jksNow(); } }
 /* EVERY FRAME, Tipsey up or over */
 function jksTick(scene, now){
-  const V = JKS, C = JKS_CFG, ow = scene.ow, dt = Math.min(50, Math.max(0, now - (V.lastT || now))); V.lastT = now;
+  const V = JKS, C = JKS_CFG, ow = scene.ow, dt = Math.min(50, Math.max(0, now - (V.lastT || now))); V.lastT = now; jksAskUi(scene);
   if(scene._lidFlung && V.st !== 'raid' && scene.state === 'play'){ scene._lidFlung = false; V.spill = null; }
   if(!ow || !ow.on || !ow.world || scene._slAPI || !owTripMode(scene.mode)){ if(V.st !== 'wait'){ jksSet('wait', now); V.nextT = now + C.farMs; } return; }
   jksLink(scene, now);
@@ -225923,8 +225968,9 @@ function jksTick(scene, now){
       if(q > 1) V.th = Math.atan2(T.y - V.y, T.x - V.x); V.mv = 0; T.eatT = now; jksSay(scene, 'crunch', C.eatMs); return; }
     if(now - T.eatT > C.eatMs && !T.done){ T.done = true; V.sit = true; jksSay(scene, 'happy', 1500); sfxBark(1); }
     if(T.done) jksFace(bx, by, dt);
-    if(now - T.eatT > C.eatMs + 2600){ V.treat = null; jksLeave(scene, now); }
+    if(now - T.eatT > C.eatMs + 1000){ V.treat = null; jksSet('ask', now); V.sit = true; V.trick = null; V.did = []; V.askT = now + JKS_ASK.waitMs; }
     return; }
+  if(V.st === 'ask'){ jksAskTick(scene, now, d, dt); return; }
   if(V.st === 'def'){
     if(V.def === 'smoke'){ V.sit = el > 500; V.th += Math.sin(el*0.006)*0.0022*dt; if(el > 2200) jksLeave(scene, now); return; }
     if(V.def === 'slip'){ if(el < 1100){ V.th += dt*0.014*(1 - el/1100); V.ph += dt*0.05; V.mv = 1; V.v = C.v; V.z = 9*Math.abs(Math.sin(el*0.012))*(1 - el/1100); } else { V.mv = 0; V.z = 0; V.sit = true; } if(el > 1900) jksFlee(scene, now); return; }
@@ -226030,6 +226076,7 @@ function jksQueue(scene, t, queuePerson, layerFor){
   const eat = dig >= 0 ? (V.take ? 0.7 : 0.5)*nod(dig, D.digMs) : T && T.eatT && !T.done ? nod(now - T.eatT, D.eatMs) : st === 'idle' && V.sniff && !V.go && !V.sit ? 0.8*nod(now - V.sitT, 1200) : st === 'crouch' ? 0.35*Math.min(1, el/120) : 0;
   const snap = st === 'leap' ? 1 : st === 'chase' ? 0.35 + 0.35*Math.max(0, Math.sin(now*0.02)) : st === 'spot' ? 0.3 : st === 'crouch' ? 0.45 : 0;
   const P = { t: now, leap: st === 'leap' ? 1 : 0, walkPhase: V.ph, walkAmt: V.mv ? (run ? 1.7 : 1) : 0, sit: V.sit, tr: 0, eat, mouth: V.bag ? 0 : snap, bag: V.bag, bagSw: V.bag && V.mv ? Math.sin(V.ph)*0.9 : 0, startle: st === 'def' && V.def !== 'smoke' && el < 700 ? 1 : 0 };
+  { const tp = jksTrickPose(now); if(tp) Object.assign(P, tp); }
   const z = V.z, zap = st === 'def' && V.def === 'zap' && el < DEF.zapMs, bones = zap && Math.floor(el/75) % 2 === 0;   // (bones and dog by turns: defXrayFrame's beat)
   queuePerson(x, y, (g, tt) => { if(bones){ jksDrawXray(scene, layerFor(x, y), x, y, z, V.th, tt || now, el); return; } scene.drawDogHull(layerFor(x, y), x, y, z, V.th, jksLook(), P); if(zap) defDrawArc(scene, scene.g, scene.W(x, y, z + 24), tt || now); });
 }
@@ -262531,7 +262578,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      After it (it opens a segment), draw into this.g. P.live: always live (one with more drawn over it in the same item: the wagon's dog) */
   dogSprite(x, y, z, th, look, P){
     const bc = this._bc;
-    if(P.live || P.leap > 0 || P.eat > 0 || P.mouth > 0 || P.bag || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
+    if(P.live || P.roll || P.beg > 0 || P.shut || P.leap > 0 || P.eat > 0 || P.mouth > 0 || P.bag || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
        || (this._waK && this._waK < 0.999) || this._turnAll || Object.prototype.hasOwnProperty.call(this, 'W') || Object.prototype.hasOwnProperty.call(this, 'quadOn')) return false;
     const A2 = Math.PI*2, q = this.turnAt(x, y), qx = q.x, qy = q.y;
     let a = th, sl = "", gx = 0, gy = 0;
@@ -262570,16 +262617,21 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const D = DOG, B = look.B, coat = look.coat, blindSide = look.blindSide, L = look.L;
     const { walkPhase, walkAmt, sit, t } = P, tr = B.tremble ? (P.tr || 0) : 0, tailCurlNow = P.tailCurl == null ? D.tailCurl : P.tailCurl, startle = P.startle || 0;
     const cs = Math.cos(thW), sn = Math.sin(thW);
-    const G = (a, b, h) => this.W(ax + a*cs - b*sn, ay + a*sn + b*cs, z + h);
-    const depthAt = (a, b, h) => (ax + a*cs - b*sn) + (ay + a*sn + b*cs) + h*0.4;
+    /* P.roll: over about his own length (a trick's roll, or flat on his back at PI), resting on whatever of him is lowest; P.beg 0..1 (sitting): up on his haunches, forepaws hung before him;
+       P.shut: eyes shut (JKS_TRICKS) */
+    const rl = P.roll || 0, rc = Math.cos(rl), rs = Math.sin(rl), beg = P.beg || 0, rH = (D.legH*B.leg + 5*B.girth*0.72)*L, rZ = rl ? Math.max(5.6*L*B.girth, rH*rc + 2.9*L*B.girth*Math.abs(rs)) : rH, rB = -0.5*rH*rs;
+    const G0 = (a, b, h) => this.W(ax + a*cs - b*sn, ay + a*sn + b*cs, z + h);
+    const G = rl ? (a, b, h) => G0(a, rB + b*rc - (h - rH)*rs, rZ + b*rs + (h - rH)*rc) : G0;
+    const depthAt = (a, b, h) => { if(rl){ const q = h - rH; h = rZ + b*rs + q*rc; b = rB + b*rc - q*rs; } return (ax + a*cs - b*sn) + (ay + a*sn + b*cs) + h*0.4; };
     const jb = tr * (Math.sin(t*0.052) + Math.sin(t*0.083)*0.5) * 0.28 * L;
     const jh = tr * Math.sin(t*0.097) * 0.18 * L;
     /* the eye, read off the projection (as drawPersonHull's sees3) */
-    const O3 = G(0,0,0), A3 = G(1,0,0), B3 = G(0,1,0), H3 = G(0,0,1);
+    const O3 = G0(0,0,0), A3 = G0(1,0,0), B3 = G0(0,1,0), H3 = G0(0,0,1);
     const ux3 = [A3.x - O3.x, B3.x - O3.x, H3.x - O3.x], uy3 = [A3.y - O3.y, B3.y - O3.y, H3.y - O3.y];
     let eyeV = [ux3[1]*uy3[2] - ux3[2]*uy3[1], ux3[2]*uy3[0] - ux3[0]*uy3[2], ux3[0]*uy3[1] - ux3[1]*uy3[0]];
     if(eyeV[2] < 0) eyeV = eyeV.map(v => -v);
     const eL = Math.hypot(eyeV[0], eyeV[1], eyeV[2]) || 1; eyeV = eyeV.map(v => v/eL);
+    if(rl) eyeV = [eyeV[0], eyeV[1]*rc + eyeV[2]*rs, eyeV[2]*rc - eyeV[1]*rs];   // (rolled: the eye as his own frame has it)
     const sees = n => n[0]*eyeV[0] + n[1]*eyeV[1] + n[2]*eyeV[2] > 0;
     /* vectors, rings, lofts */
     const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (p, q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
@@ -262588,7 +262640,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const ring = (c, u, rv, rw, n = 10) => { const [v, w] = basis(u), pts = []; for(let i = 0; i < n; i++){ const th = (i + 0.5)/n*Math.PI*2, cc = Math.cos(th)*rv, ss = Math.sin(th)*rw;
       pts.push([c[0] + v[0]*cc + w[0]*ss, c[1] + v[1]*cc + w[1]*ss, c[2] + v[2]*cc + w[2]*ss]); } return pts; };
     const ramp = pair => hullSteps(pair.c, pair.dk);
-    const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*n[2] + 0.06*Math.abs(n[0]))); return ST[Math.round((1 - lit)*8)]; };
+    const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*(rl ? n[1]*rs + n[2]*rc : n[2]) + 0.06*Math.abs(n[0]))); return ST[Math.round((1 - lit)*8)]; };
     const centre = r => r.reduce((c, p) => [c[0] + p[0]/r.length, c[1] + p[1]/r.length, c[2] + p[2]/r.length], [0, 0, 0]);
     /* loft(rings, pair, o): side faces between rings, o.over [{ ST, test(n, k) }] faces in another tone, o.cap0 / o.cap1 the
        ends closed, o.ring no silhouette fill (a collar round a neck) */
@@ -262626,18 +262678,18 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const rearA  = (sit ? -8*L  : -9*L)*B.body;
     const AG = P.ag || (walkAmt > 0 ? { p: walkPhase/(Math.PI*2), w: Math.min(1, walkAmt), g: walkAmt > 1.4 ? 2 : 1, leap: P.leap || 0 } : P.leap ? Object.assign({}, AG_STEADY, { leap: P.leap }) : AG_STEADY), legT = legH + bodyR*0.72, AB = agBody(AG);
     const rearH  = (sit ? bodyR*0.95 : legH + bodyR*0.72 + (B.rumpUp || 0)*L) + (AB.bob - AB.pit)*legT;   // (rumpUp: a raccoon's high hindquarters -- WILD_BREEDS)
-    const chestA = (sit ? 4.5*L : 6*L)*B.body;
-    const chestH = (sit ? legH + chestR*0.85 : legH + bodyR*0.72) + (AB.bob + AB.pit)*legT;
+    const chestA = (sit ? (4.5 - 6.7*beg)*L : 6*L)*B.body;
+    const chestH = (sit ? (legH + chestR*0.85)*(1 - beg) + (bodyR*0.95 + 11.3*L)*beg : legH + bodyR*0.72) + (AB.bob + AB.pit)*legT;
     const eat = P.eat || 0;   // (its head down at a treat on the ground: TREAT)
     const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15 + eat*3.5*L;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
-    const headH  = (chestH + 6.2*L*(B.neckH || 1) + headR*0.35)*(1 - eat) + headR*1.15*eat + jh;
+    const headH  = (chestH + 6.2*L*(B.neckH || 1) + headR*0.35)*(1 - eat) + headR*1.15*eat + jh - (rl ? (1 - rc)/2*(6.2*L + headR*0.35 - 1.5*L) : 0);
     const EY = B.egg ? [0.5, 0.6, 0.34] : [0.52, 0.36, 0.12], eyK = B.egg ? 0.72 : 1;   // (the eye's place on the head: high and to the side on an egg head -- JKS_BREED)
     const px = r => r * this.K * 1.12;
     const legSp = 2.9*L*B.girth, legR = L*(0.85 + 0.3*Math.max(0, B.size - 0.8))*(B.legR || 1);
 
     /* ---- shadow (scaled by K like every other part; anchored on VIEW 1) ---- */
     const shK = this.K / ZOOM_K[0];
-    const sh = G((rearA + chestA)/2, 0, 0);
+    const sh = G0((rearA + chestA)/2, 0, 0);
     g.fillStyle(D.shadow, 0.13);
     g.fillEllipse(sh.x, sh.y + 1, (sit ? 34 : 40)*L*B.body * shK, 14*L*B.girth * shK);
 
@@ -262650,6 +262702,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const hump = (B.hump || 0)*L, tuck = B.tuck || 1, deep = B.deep || 1;
       const rings = [[rearA - bodyR*0.55, rearH, 0.55, 1, 1], [rearA, rearH, 1, 1, 1], [(rearA + chestA)/2, (rearH + chestH)/2 + hump, 1.02, tuck, tuck*deep], [chestA, chestH, chestR/bodyR, 1, deep], [chestA + chestR*0.55, chestH - chestR*0.05, chestR/bodyR*0.7, 1, deep]]
         .map(([a0, h0, k, kw, kh]) => ring([a0, 0, h0 - (kh - 1)*bodyR*k*0.35], AX, bodyR*k*kw, bodyR*k*kh, 12));
+      if(beg > 0){ const u = norm([chestA - rearA, 0, chestH - rearH]), M = Math.hypot(chestA - rearA, chestH - rearH);   // (up on his haunches: the rings across his own length)
+        rings.splice(0, 5, ...[[-bodyR*0.55, 0.55], [0, 1], [M/2, 1.02], [M, chestR/bodyR], [M + chestR*0.5, chestR/bodyR*0.7]].map(([m, k]) => ring([rearA + u[0]*m, 0, rearH + u[2]*m], u, bodyR*k, bodyR*k, 12))); }
       const over = [];
       if(B.belly) over.push({ ST: ramp(CHEST), test: n => n[2] < -0.3 });   // (belly: a pale underside -- the deer's, the coyote's)
       if(B.saddle) over.push({ ST: ramp(P3(B.saddle, _pdk(B.saddle, 0.75))), test: (n, k) => k >= 1 && k <= 2 && n[2] > 0.1 });   // the shepherd's saddle: the back's own faces
@@ -262667,8 +262721,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const leg = (a0, s, i) => () => {
       const F = i < 2, H0 = (sit ? legH + chestR*0.85 : legT) - 0.6*L, top = [a0, (F ? chestH : rearH) - 0.6*L], f = agFoot(AG, i, H0), h0 = 1.2*L, dl = H0*(F ? 0.25 : 0.33), T = H0 - h0;
       const foot = [a0 + (F ? 0.3*L : -0.02*H0) + f[0], h0 + f[1]], psi = (F ? 0.04 : 0.4) + f[2], J = agLeg(top, foot, psi, T*(F ? 0.4 : 0.41), T*(F ? 0.42 : 0.38), dl, F ? -1 : 1);
+      if(F && beg > 0){ const wv = Math.sin((P.t || 0)*0.014 + s*0.5)*0.8*L*beg, J1 = [[3, -1], [6, -4.6], [10, -2.6], [11.2, -5]]; J.forEach((q, n) => { J[n] = [q[0]*(1 - beg) + (chestA + J1[n][0]*L)*beg, q[1]*(1 - beg) + (chestH + J1[n][1]*L)*beg + (n > 1 ? wv : 0)]; }); }
       const r0 = legR*(F ? 1.75 : 2.3), r1 = legR*(F ? 1.15 : 1.3), r2 = legR*(B.legTaper || 0.85)*1.02, r3 = legR*(B.legTaper || 0.85)*0.95, b0 = legB(s), b1 = (b0 + s*legSp)/2, b2 = s*legSp, Q = [[J[0][0], b0, J[0][1]], [J[1][0], b1, J[1][1]], [J[2][0], b2, J[2][1]], [J[3][0], b2, J[3][1]]], up = B.legC ? BODY : LB;
-      const pw = B.paw || 1, paw = () => sphere([Q[3][0] + 0.6*L*pw*Math.cos(Math.min(0, psi)), Q[3][1], 0.9*L*pw + f[1] + 0.5*L*pw*Math.sin(Math.min(0, f[3] ? psi : 0))*0.6], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
+      const pw = B.paw || 1, paw = () => sphere([Q[3][0] + 0.6*L*pw*Math.cos(Math.min(0, psi)), Q[3][1], (F && beg > 0 ? Q[3][2] - 0.3*L : 0.9*L*pw + f[1]) + 0.5*L*pw*Math.sin(Math.min(0, f[3] ? psi : 0))*0.6], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
       if(!F || sees([1, 0, 0])) paw();
       tube(Q[2], Q[3], r2, r3, LB, { cap0: true, cap1: true }); sphere(Q[2], r2*1.08, LB, { K: 4, n: 8 });
       tube(Q[1], Q[2], r1, r2, LB); sphere(Q[1], r1*1.02, LB, { K: 4, n: 8 });
@@ -262747,6 +262802,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const eye = s => () => {                      // the eye and its glint
       if(!sees(B.egg ? [0.45, s*0.85, 0.3] : [0.78, s*0.55, 0.2])) return;
       const c = G(headA + headR*EY[0], jb + s*headR*EY[1], headH + headR*EY[2]);
+      if(P.shut){ const e0 = G(headA + headR*(EY[0] + 0.2), jb + s*headR*EY[1]*0.9, headH + headR*(EY[2] - 0.1)), e1 = G(headA + headR*(EY[0] - 0.2), jb + s*headR*EY[1]*1.05, headH + headR*(EY[2] - 0.06)); g.lineStyle(Math.max(1, px(headR*0.09)), D.eye, 1); g.lineBetween(e0.x, e0.y, e1.x, e1.y); return; }
       if(P.shine){ g.fillStyle(0xf6ffe6, 1); g.fillCircle(c.x, c.y, px(headR*0.24)); return; }   // (caught by a camera's light at night: the eyes shine -- WILD_BREEDS)
       if(B.eyeC){ g.fillStyle(B.eyeC, 1); g.fillCircle(c.x, c.y, px(headR*0.22));                    // (a cat's: the iris in colour, a slit)
         g.fillStyle(D.eye, 1); g.fillEllipse(c.x, c.y, px(headR*0.09), px(headR*0.36)); }
@@ -262837,7 +262893,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(P.bag) parts.push({ d: depthAt(bagAt[0], bagAt[1], bagAt[2] - 6), fn: mouthBag });
     if(B.antler && !P.eat) for(const sd of [1, -1]) parts.push({ d: depthAt(headA - headR*0.15, sd*headR*0.7, headH + headR*1.2) + (sees([0, 0, 1]) ? 0.6 : 0), fn: antler(sd) });
     /* legs: front pair always; rear pair standing, haunches sitting. Side on, the near ones stand out over the body (their shoulder and thigh seen), the far ones behind it */
-    { const dB = depthAt(rearA, 0, rearH), dF = depthAt(chestA + chestR*0.45, 0, chestH - chestR*0.3), at = (a0, s, i) => { let d = depthAt(a0, s*legSp, legH*0.4); if(legSide && !B.wool) d = s === legNear ? Math.max(d, (i < 2 ? Math.max(dB, dF) : dB) + 0.02) : Math.min(d, dB - 0.02); parts.push({ d, fn: leg(a0, s, i) }); };
+    { const dB = depthAt(rearA, 0, rearH), dF = depthAt(chestA + chestR*0.45, 0, chestH - chestR*0.3), at = (a0, s, i) => { let d = depthAt(a0, s*legSp, legH*0.4); if(legSide && !B.wool) d = s === legNear ? Math.max(d, (i < 2 ? Math.max(dB, dF) : dB) + 0.02) : Math.min(d, dB - 0.02); if(rl && eyeV[2] < 0 || beg > 0.4 && i < 2 && eyeV[0] > 0) d = Math.max(dB, dF) + (s === legNear ? 0.03 : 0.02); parts.push({ d, fn: leg(a0, s, i) }); };
       at(chestA + 0.5*L, 1, 0); at(chestA + 0.5*L, -1, 1);
       if(sit){ parts.push({ d: depthAt(rearA + 0.5*L,  bodyR*0.72, bodyR), fn: haunch(1) }); parts.push({ d: depthAt(rearA + 0.5*L, -bodyR*0.72, bodyR), fn: haunch(-1) }); }
       else { at(rearA + 1*L, 1, 2); at(rearA + 1*L, -1, 3); } }

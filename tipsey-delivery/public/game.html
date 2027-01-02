@@ -1165,6 +1165,11 @@
   #docReply.below{transform:translate(-50%,0);} #docNo.below{transform:translate(-100%,0);}
   #docReply.below::after{bottom:auto;top:-8px;border-top:0;border-bottom:8px solid #ff7a1a;}
   #docReply:active::after{border-top-color:#b8222c;}
+  #jksAsk{position:fixed;display:none;z-index:29;flex-wrap:wrap;justify-content:center;gap:8px;max-width:min(440px,calc(100vw - 16px));width:max-content;}
+  #jksAsk button{flex:0 0 auto;width:auto;border:0;border-radius:14px;padding:11px 15px;background:#ff7a1a;color:#fff;font:800 16px/1.1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap;}
+  #jksAsk button:active{background:#b8222c;}
+  @media (max-width:480px){ #jksAsk{gap:6px;} #jksAsk button{font-size:14px;padding:12px 11px;} }
+  body.tpGarage #jksAsk{display:none !important;}
   #docReply .drTap{display:block;font-size:10px;font-weight:700;opacity:.8;letter-spacing:.06em;text-transform:uppercase;margin-top:1px;}
   @keyframes dcNudge{0%,100%{margin-top:0;}50%{margin-top:-4px;}}
   /* THE HEART RUN'S ENDING (hospThanksStart): letterbox bars, a fade to
@@ -1810,6 +1815,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=da251d1cefe9"></script>
+<script src="game-logic.js?v=13056a2e447c"></script>
 </body>
 </html>
