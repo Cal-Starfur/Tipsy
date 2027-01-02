@@ -226250,7 +226250,8 @@ function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 
      crouch   within leapR: down on his haunches a moment -- the warning
      leap     at him, off the ground, jaws open. Touching him (reach) over he goes (_kickTip, tipCause 'jackson'); a miss, or Tipsey over
               him in a jump, and he skids (miss) and comes again
-     raid     an order aboard: round to the fallen lid, his head in it, and up with the bag in his jaws. The order is lost (the LOST card:
+     raid     an order aboard: the lid flies open as Tipsey goes down and the bag tumbles out of it onto the pavement (jksSpill, Sir,
+              2027-01-02); round to it, nose down, and up with it in his jaws. The order is lost (the LOST card:
               "Jackson took the order!"), no crew pass spent on it -- the porch pirates' way, _pprTook. Gideon's lid latch holds against
               a dog (LID LOCK): he gets a sniff and no more
      flee     off with it, or off in a fright; gone once out of sight, and not about again for gapMs
@@ -226259,7 +226260,7 @@ function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 
    Tipsey as himself, out on the street only, never in a story, a run or with a lost dog in tow (jksOk), nor while anyone else is after him.
    Live (he moves), one dog. Console: jksNow() sets him down close by. Link: ?jackson=1 the same, with a bag of treats */
 const JKS_CFG = { R0: 800, R1: 1900, firstMs: 60000, gapMs: 150000, farMs: 15000, far: 3600, patch: 240, see: 480, seeFood: 700, spotMs: 750, v: 0.245, trotV: 0.1, idleV: 0.055,
-  lose: 1000, maxMs: 16000, leapR: 135, crouchMs: 300, leapMs: 360, leapV: 0.46, leapZ: 30, reach: 54, missMs: 620, digMs: 950, r: 13, near: 50, barkMs: [900, 1900], fleeMs: 14000, eatMs: 1500 };
+  lose: 1000, maxMs: 16000, leapR: 135, crouchMs: 300, leapMs: 360, leapV: 0.46, leapZ: 30, reach: 54, missMs: 620, digMs: 950, spillMs: 680, r: 13, near: 50, barkMs: [900, 1900], fleeMs: 14000, eatMs: 1500 };
 const JKS_SAY = { spot: ["Grrrrr...", "Grrr-RRRR!"], bark: ["WOOF!", "WOOF! WOOF!", "RUFF! RUFF!", "GRRR-WOOF!"], win: ["Woof!", "Arf! Arf!"], yelp: ["Yipe!", "Yip! Yip!"], sneeze: ["*ACHOO!*", "*snort* *sneeze*"],
   crunch: ["*crunch crunch*"], happy: ["Woof.", "*happy snort*"], quit: ["*pant pant*", "Hmph."], sniff: ["*sniff sniff*"] };
 const JKS = { st: 'wait', x: 0, y: 0, th: 0, z: 0, t0: 0, nextT: null, lastT: 0, mv: 0, v: 0, ph: 0, sit: false, hx: 0, hy: 0, go: null, side: 1, barkT: 0, huntT: 0, dx: 0, dy: 0, take: false, bag: false, treat: null, def: null, fx: 0, fy: 0, near: false };
@@ -226324,6 +226325,7 @@ function jksLink(scene, now){ const L = jksLink; if(L.done) return; if(L.on == n
 /* EVERY FRAME, Tipsey up or over */
 function jksTick(scene, now){
   const V = JKS, C = JKS_CFG, ow = scene.ow, dt = Math.min(50, Math.max(0, now - (V.lastT || now))); V.lastT = now;
+  if(scene._lidFlung && V.st !== 'raid' && scene.state === 'play'){ scene._lidFlung = false; V.spill = null; }
   if(!ow || !ow.on || !ow.world || scene._slAPI || !owTripMode(scene.mode)){ if(V.st !== 'wait'){ jksSet('wait', now); V.nextT = now + C.farMs; } return; }
   jksLink(scene, now);
   if(V.nextT == null) V.nextT = now + C.firstMs;
@@ -226359,11 +226361,14 @@ function jksTick(scene, now){
     if(el < 220) jksStep(scene, V.x + V.dx*50, V.y + V.dy*50, C.leapV*0.5*(1 - el/220) + 0.01, dt, true); else { V.mv = 0; jksFace(bx, by, dt); }
     if(el > C.missMs) jksSet('chase', now);
     return; }
-  if(V.st === 'raid'){ const q = V.sp, L = Math.hypot(q.x - V.x, q.y - V.y);   // (round to the lid, head in, up with the bag)
-    if(!V.digT){ if(L <= 3 && V.sp2){ V.sp = V.sp2; V.sp2 = null; return; }
-      if(L > 3 && el < 2400){ const s = Math.min(L, 0.14*dt); V.x += (q.x - V.x)/L*s; V.y += (q.y - V.y)/L*s; V.mv = 1; V.v = C.trotV; V.ph += s*0.2; V.th = Math.atan2(q.y - V.y, q.x - V.x); return; } V.digT = now; V.mv = 0; if(!V.take) jksSay(scene, 'sniff', 1000); }
-    jksFace(bx, by, dt); const e = now - V.digT;
-    if(V.take && !V.bag && e > C.digMs*0.75){ V.bag = true; }
+  if(V.st === 'raid'){ const q = V.sp, L = Math.hypot(q.x - V.x, q.y - V.y);   // (round to the bag, nose down to it, up with it)
+    if(V.take && !V.spill && (scene.tipT > 0.6 || el > 900)) jksSpill(scene, now);
+    if(!V.digT){ if(L <= 3 && V.path.length){ V.sp = V.path.shift(); return; }
+      if(L > 3 && el < 4000){ const s = Math.min(L, 0.19*dt); V.x += (q.x - V.x)/L*s; V.y += (q.y - V.y)/L*s; V.mv = 1; V.v = C.trotV; V.ph += s*0.2; V.th = Math.atan2(q.y - V.y, q.x - V.x); return; }
+      V.mv = 0; if(V.take && now - V.spill.t0 < C.spillMs){ jksFace(V.spill.x1, V.spill.y1, dt); return; }
+      V.digT = now; if(!V.take) jksSay(scene, 'sniff', 1000); }
+    if(V.take) jksFace(V.spill.x1, V.spill.y1, dt*1.6); else jksFace(bx, by, dt); const e = now - V.digT;
+    if(V.take && !V.bag && e > C.digMs*0.75){ V.bag = true; V.spill.got = true; }
     if(e > C.digMs + 450){ if(V.take){ jksFlee(scene, now); } else { jksSay(scene, 'quit', 1200); jksLeave(scene, now); } }
     return; }
   if(V.st === 'treat'){ const T = V.treat, q = Math.hypot(T.x - V.x, T.y - V.y), off = 15*jksLook().L;
@@ -226389,18 +226394,49 @@ function jksHit(scene, now, bx, by){
   const V = JKS, ow = scene.ow;
   if(defTaserFire(scene, null)){ jksStop(scene, 'zap'); return; }
   V.take = orderAboard(scene) && !lidLockHas();
-  if(V.take){ scene._pprTook = true; scene.bagOnBoard = false; }              // (nothing of it spills: it comes out in his jaws -- spillCargo)
+  if(V.take){ scene._pprTook = true; scene.bagOnBoard = false; }              // (the bag he spills is jksSpill's, for Jackson to take: none of spillCargo's)
+  V.spill = null; scene._lidFlung = V.take;
   scene._kickTip = Math.sign(V.dx*(by - V.y) - V.dy*(bx - V.x)) || 1; scene._kickU = scene.tipPushU(bx - V.x, by - V.y); scene._kickCause = "jackson";
   scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS); scene.speed *= 0.6;
   if(typeof sfxThump === "function") sfxThump(0.6);
   jksSay(scene, 'win', 1000); V.digT = 0; jksSet('raid', now);
-  /* (his place at the lid: Tipsey falls away from the leap, so it is on the far side of him from there -- round by the camera's side, clear of the
-     hull, and his nose back to it; no ground there, the camera's side itself) */
-  const r = JKS_CFG.r, cam = k => ({ x: bx + 52*Math.SQRT1_2*k, y: by + 52*Math.SQRT1_2*k }), q = Math.round(Math.atan2(V.dy, V.dx)/(Math.PI/4))*(Math.PI/4), lid = { x: bx + Math.cos(q)*78 + 14, y: by + Math.sin(q)*78 + 14 };
-  V.sp = twkBlocked(scene, cam(1).x, cam(1).y, r) ? cam(-1) : cam(1); V.sp2 = twkBlocked(scene, lid.x, lid.y, r) ? null : lid;
+  /* (round by the camera's side, wide of the hull and its open lid; then on to the bag, where jksSpill says) */
+  const c = (V.take ? 105 : 52)*Math.SQRT1_2, cam = k => ({ x: bx + c*k, y: by + c*k });
+  V.sp = twkBlocked(scene, cam(1).x, cam(1).y, JKS_CFG.r) ? cam(-1) : cam(1); V.path = [];
+}
+/* THE ORDER OUT OF THE LID (Sir, 2027-01-02: "The lid should have opens and silled the objec Jackson grabbed"): the bag goes from the open lid, the
+   way he fell, over once and down on its side on clear ground; Jackson's place is beside it, seen side on, off from Tipsey */
+function jksSpill(scene, now){
+  const V = JKS, bx = scene.botX, by = scene.botY, lo = scene.T(0, 0, BODY.z0), m = scene.T(0, 0, LID.z0 + 4), a = Math.atan2(m.y - lo.y, m.x - lo.x);
+  /* (falling away from the eye, the open lid would hide it: it rolls out to the near side of him instead) */
+  const h = Math.SQRT1_2, away = (Math.cos(a) + Math.sin(a))*h < 0.3, D = away ? 75 : 112, N = away ? 85*h : 0;
+  let L = null; for(const f of [1, 0.88]) for(const k of [0, 0.35, -0.35, 0.7, -0.7]){ const x = bx + Math.cos(a + k)*D*f + N*f, y = by + Math.sin(a + k)*D*f + N*f; if(!L && !twkBlocked(scene, x, y, 12)) L = { x, y }; }
+  if(!L) L = { x: bx + Math.cos(a)*92, y: by + Math.sin(a)*92 };
+  V.spill = { x0: bx + m.x, y0: by + m.y, z0: Math.max(8, m.z), x1: L.x, y1: L.y, a: Math.atan2(L.y - by - m.y, L.x - bx - m.x), t0: now };
+  const off = 15*jksLook().L + 3, at = (x, y) => ({ x: L.x + x*off, y: L.y + y*off }), s = (L.x - bx) - (L.y - by) >= 0 ? 1 : -1;
+  const ok = q => !twkBlocked(scene, q.x, q.y, JKS_CFG.r), wide = { x: L.x + h*42, y: L.y + h*42 }, to = [at(h*s, -h*s), at(h, h), at(-h*s, h*s)].find(ok) || at(h, h);
+  V.path = ok(wide) ? [wide, to] : [to];
+  if(typeof sfxThump === "function") sfxThump(0.25);
+}
+/* where the bag is, e ms out: thrown, a low hop, still */
+function jksSpillAt(S, now){
+  const u = Math.min(1, (now - S.t0)/JKS_CFG.spillMs), k = 0.72, f = u < k ? 0.82*u/k : 0.82 + 0.18*(u - k)/(1 - k), v = u < k ? u/k : (u - k)/(1 - k);
+  return { u, x: S.x0 + (S.x1 - S.x0)*f, y: S.y0 + (S.y1 - S.y0)*f, z: u < k ? S.z0*(1 - v) + 4*26*v*(1 - v) : u < 1 ? 4*6*v*(1 - v) : 0, r: Math.PI/2 + Math.PI*2*Math.min(1, u/0.85) };
+}
+/* the bag in the air or on its side: the one he carries off (drawDogHull's mouthBag), its size and papers; only its faces toward the eye */
+function jksBagDraw(scene, g, S, now){
+  const q = jksSpillAt(S, now), w = 4.2, d = 6.4, h = 8.5, c = Math.cos(q.r), n = Math.sin(q.r), ca = Math.cos(S.a), sa = Math.sin(S.a);
+  const lift = Math.abs(c)*h + Math.abs(n)*w, V3 = (x, y, z) => { const a = x*c + z*n, zz = z*c - x*n; return [a*ca - y*sa, a*sa + y*ca, zz]; };
+  const P = (x, y, z) => { const v = V3(x, y, z); return scene.W(q.x + v[0], q.y + v[1], q.z + lift + v[2]); };
+  const sh = scene.W(q.x, q.y, 0.3), K = scene.kScale ? scene.kScale() : 1; g.fillStyle(SKIN.shadow, 0.16*(1 - Math.min(0.6, q.z/60))); g.fillEllipse(sh.x, sh.y, 24*K, 12*K);
+  const face = (N, pts, col) => { const v = V3(...N); if(v[0] + v[1] + v[2] <= 0) return; const lit = v[2]*0.5 + v[1]*0.25 + 0.5; scene.quadOn(g, pts.map(p => P(...p)), col || _pmix(0x9c7848, 0xdcb684, Math.max(0, Math.min(1, lit)))); };
+  for(const e of [-1, 1]){ face([e, 0, 0], [[e*w, -d, -h], [e*w, d, -h], [e*w, d, h], [e*w, -d, h]]); face([0, e, 0], [[-w, e*d, -h], [w, e*d, -h], [w, e*d, h], [-w, e*d, h]]); }
+  face([0, 0, -1], [[-w, -d, -h], [w, -d, -h], [w, d, -h], [-w, d, -h]]); face([0, 0, 1], [[-w, -d, h], [w, -d, h], [w, d, h], [-w, d, h]], 0x6e5232);
+  g.lineStyle(Math.max(1, 1.3*K), 0x8a6236, 1); for(const e of [-1, 1]){ const A = P(0, e*3, h + 4), B = P(-w, e*3, h), C = P(w, e*3, h); g.lineBetween(B.x, B.y, A.x, A.y); g.lineBetween(A.x, A.y, C.x, C.y); }
 }
 function jksQueue(scene, t, queuePerson, layerFor){
   const V = JKS; if(V.st === 'wait' || scene._inside) return;
+  const S = V.spill; if(S && !S.got){ const q = jksSpillAt(S, scene.time.now); if(scene.visProp("dog", q.x, q.y)) queuePerson(q.x, q.y, g => jksBagDraw(scene, layerFor(q.x, q.y), S, scene.time.now)); }
   const T = V.treat; if(T && !T.done && scene.visProp("dog", T.x, T.y)) queuePerson(T.x - 12, T.y - 12, (g, tt) => treatDraw(scene, layerFor(T.x - 12, T.y - 12), T, scene.time.now));
   if(!scene.visProp("dog", V.x, V.y)) return;
   const now = scene.time.now, el = now - V.t0, x = V.x, y = V.y, st = V.st, run = V.mv && V.v > 0.15, dig = st === 'raid' && V.digT ? now - V.digT : -1, D = JKS_CFG;
@@ -269099,6 +269135,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
          tipDir>=0: opens and stays open (original behavior). Confirmed
          in-game 2026-07-10 — first guess had this backwards. */
       if(lidShut) this.lidAng = Phaser.Math.Linear(this.lidAng, 0, 0.2);
+      else if(this._lidFlung) this.lidAng = Phaser.Math.Linear(this.lidAng, this.tipT > 0.3 ? 1.75 : 0, 0.14);   // (Jackson's: flung wide, the order out of it, and left hanging till the crew right him)
       else if(this.tipDir < 0 || (this.tipU && this.tipU.a)){                       // (a pitch lands neither hinge edge down: it pops and shuts)
         if(this.spilled) this.postSpillMs = (this.postSpillMs || 0) + dt;
         const closing = this.spilled && this.postSpillMs > 400;
