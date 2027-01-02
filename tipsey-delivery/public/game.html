@@ -1083,8 +1083,6 @@
     background:rgba(20,16,30,.7);border:3px solid #ffd34a;touch-action:none;}
   #brGame .brKnob{position:absolute;left:40px;top:40px;width:44px;height:44px;border-radius:22px;background:#e2483d;box-shadow:0 3px 0 #8a2a20,0 6px 14px rgba(0,0,0,.4);pointer-events:none;}
   #brGame .brDrop{background:#e2483d;color:#fff6e4;box-shadow:0 4px 0 #8a2a20,0 8px 20px rgba(0,0,0,.4);font-size:18px;}
-  #brGame .arcO{pointer-events:auto;}
-  #brGame .arcSide{position:absolute;right:calc(128px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:72px;height:72px;padding:0;border-radius:36px;background:#3a3f5a;color:#fff6e4;font-size:13px;line-height:1.1;box-shadow:0 4px 0 #1f2238,0 8px 20px rgba(0,0,0,.4);}
   #brGame .hidden{display:none;}
   /* WHAT SOMEONE TELLS HIM (hospSayCard): the doctor, the officer -- who, what, a code, got it */
   /* A SPEECH BUBBLE NOW (Sir, 2026-10-12: "can we get this dialog to be like
@@ -1137,28 +1135,20 @@
     font:800 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);}
   #twkFight .tfFoes{display:flex;gap:8px;}
   #twkFight .tfBar span{display:block;margin:0 0 4px 2px;}
-  #twkFight .tfBar i{display:block;width:calc(150px*var(--k));height:14px;border-radius:7px;background:rgba(20,22,28,.75);border:2px solid rgba(255,255,255,.85);overflow:hidden;}
-  #twkFight .tfFoe i{width:calc(92px*var(--k));height:11px;}
+  #twkFight .tfBar i{display:block;width:150px;height:14px;border-radius:7px;background:rgba(20,22,28,.75);border:2px solid rgba(255,255,255,.85);overflow:hidden;}
+  #twkFight .tfFoe i{width:92px;height:11px;}
   #twkFight .tfBar b{display:block;height:100%;width:100%;background:linear-gradient(#7fe08a,#3fae4f);transition:width .15s;}
   #twkFight .tfFoe b{background:linear-gradient(#ff8a5a,#d4452a);}
-  /* (four in a diamond -- Sir, 2026-12-01: "it should be 4 butons in the shpae of a diamond": Grab on top, Block left, Punch right, Kick below)
-     THE STREET CLUSTER'S OWN (Sir, 2027-01-02: "Can I see the buttons Gideon gets when he's fighting the teekers? I want to make them match our game"):
-     the cluster's box, size, places and look (TWK_FIGHT_BTN on KGP_BTN's places, KGP_ROUND: the white rim, the shadow, the press), each its sign, not a word;
-     the movement pad down the left (Sir, 2027-01-02: "He should get the [d] pad when fighting": the races' KGP_DPAD, where the races have it). Sized and
-     placed by twkFightUi (its --k, kgpScale) */
-  #twkFight{--k:1;}
-  body.twkFightUp #miniMap{display:none !important;}   /* (the map's corner is the pad's) */
-  /* (and the top corners' chips away, as the 3D games put them away (kgvMode): the bars run over them on a phone, and the fight holds the view) */
-  body.twkFightUp #zoomBtn,body.twkFightUp #dbgBtn,body.twkFightUp #globalSearch,body.twkFightUp #globalAvatar,body.twkFightUp #battBtn,body.twkFightUp #sndBtn{visibility:hidden !important;}
-  #twkFight .tfBtns{position:fixed;z-index:61;right:calc(max(14px,env(safe-area-inset-right)) + 4px);bottom:calc(34px + env(safe-area-inset-bottom));width:calc(292px*var(--k));height:calc(320px*var(--k));pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  #twkFight .tfBtns button{position:absolute;padding:0;margin:0;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;appearance:none;-webkit-appearance:none;}
-  #twkFight .tfT{position:absolute;white-space:nowrap;width:calc(110px*var(--k));text-align:center;color:#fff;font:800 calc(8px + 10px*var(--k))/1 system-ui;text-shadow:0 1px 5px #000,0 0 3px #000;pointer-events:none;transition:opacity .9s ease-out;}
-  #twkFight.go .tfT{opacity:0;}
-  #twkFight .tfPad{position:fixed;z-index:61;left:calc(max(20px,env(safe-area-inset-left)) + 8px);bottom:calc(34px + env(safe-area-inset-bottom));width:calc(230px*var(--k));height:calc(230px*var(--k));touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  #twkFight .tfPad svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 0 rgba(20,22,30,.35));}
-  #twkFight .tfPad path{transition:fill .06s;}
-  #twkFight .tfPad .on{fill:#e0401f;}
-  #twkFight .tfMash{display:none;position:fixed;right:calc(max(14px,env(safe-area-inset-right)) + 4px);bottom:calc(34px + env(safe-area-inset-bottom) + 320px*var(--k) + 6px);z-index:61;width:calc(292px*var(--k));text-align:center;
+  /* (four in a diamond -- Sir, 2026-12-01: "it should be 4 butons in the shpae of a diamond": Grab on top, Block left, Punch right, Kick below) */
+  #twkFight .tfBtns{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:61;display:grid;grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px);gap:4px;}
+  #twkFight .tfBtns button{width:84px;height:84px;border-radius:50%;border:3px solid rgba(255,255,255,.9);color:#fff;font:900 17px/1 system-ui,-apple-system,sans-serif;letter-spacing:.03em;
+    box-shadow:0 4px 12px rgba(0,0,0,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer;}
+  #twkFight .tfBtns [data-k=grab]{background:#2f9a55;grid-column:2;grid-row:1;}
+  #twkFight .tfBtns [data-k=punch]{background:#e0453a;grid-column:3;grid-row:2;}
+  #twkFight .tfBtns [data-k=kick]{background:#ff7a1a;grid-column:2;grid-row:3;}
+  #twkFight .tfBtns [data-k=block]{background:#3b6fd0;grid-column:1;grid-row:2;}
+  #twkFight .tfBtns button.on{transform:scale(.92);filter:brightness(.85);}
+  #twkFight .tfMash{display:none;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 272px);z-index:61;width:260px;text-align:center;
     font:900 18px/1 system-ui,-apple-system,sans-serif;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.8);pointer-events:none;}
   #twkFight.held .tfMash{display:block;animation:tfMash .3s ease-in-out infinite alternate;}
   @keyframes tfMash{from{transform:scale(1);}to{transform:scale(1.12);}}
@@ -1175,11 +1165,6 @@
   #docReply.below{transform:translate(-50%,0);} #docNo.below{transform:translate(-100%,0);}
   #docReply.below::after{bottom:auto;top:-8px;border-top:0;border-bottom:8px solid #ff7a1a;}
   #docReply:active::after{border-top-color:#b8222c;}
-  #jksAsk{position:fixed;display:none;z-index:29;flex-wrap:wrap;justify-content:center;gap:8px;max-width:min(440px,calc(100vw - 16px));width:max-content;}
-  #jksAsk button{flex:0 0 auto;width:auto;border:0;border-radius:14px;padding:11px 15px;background:#ff7a1a;color:#fff;font:800 16px/1.1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap;}
-  #jksAsk button:active{background:#b8222c;}
-  @media (max-width:480px){ #jksAsk{gap:6px;} #jksAsk button{font-size:14px;padding:12px 11px;} }
-  body.tpGarage #jksAsk{display:none !important;}
   #docReply .drTap{display:block;font-size:10px;font-weight:700;opacity:.8;letter-spacing:.06em;text-transform:uppercase;margin-top:1px;}
   @keyframes dcNudge{0%,100%{margin-top:0;}50%{margin-top:-4px;}}
   /* THE HEART RUN'S ENDING (hospThanksStart): letterbox bars, a fade to
@@ -1825,6 +1810,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=d824deee9c70"></script>
+<script src="game-logic.js?v=ecde91adbaf1"></script>
 </body>
 </html>
