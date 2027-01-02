@@ -226303,7 +226303,8 @@ function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 
    sneeze, and the scent is gone; MARBLES -- legs every way; the TASER fires itself on the leap. He is never hurt: a yelp and away.
    Tipsey as himself, out on the street only, never in a story, a run or with a lost dog in tow (jksOk), nor while anyone else is after him.
    Live (he moves), one dog. Console: jksNow() sets him down close by. Link: ?jackson=1 the same, with a bag of treats */
-const JKS_CFG = { R0: 800, R1: 1900, firstMs: 60000, gapMs: 150000, farMs: 15000, far: 3600, patch: 240, see: 480, seeFood: 700, spotMs: 750, v: 0.245, trotV: 0.1, idleV: 0.055,
+/* how often (Sir, 2027-01-02, "That seems to often"): not in the first five minutes, twelve between run-ins, five after he is passed by unseen or left behind */
+const JKS_CFG = { R0: 800, R1: 1900, firstMs: 300000, gapMs: 720000, farMs: 300000, far: 3600, patch: 240, see: 480, seeFood: 700, spotMs: 750, v: 0.245, trotV: 0.1, idleV: 0.055,
   lose: 1000, maxMs: 16000, leapR: 135, crouchMs: 300, leapMs: 360, leapV: 0.46, leapZ: 30, reach: 54, missMs: 620, digMs: 950, spillMs: 680, r: 13, near: 50, barkMs: [900, 1900], fleeMs: 14000, eatMs: 1500 };
 const JKS_SAY = { spot: ["Grrrrr...", "Grrr-RRRR!"], bark: ["WOOF!", "WOOF! WOOF!", "RUFF! RUFF!", "GRRR-WOOF!"], win: ["Woof!", "Arf! Arf!"], yelp: ["Yipe!", "Yip! Yip!"], sneeze: ["*ACHOO!*", "*snort* *sneeze*"],
   crunch: ["*crunch crunch*"], happy: ["Woof.", "*happy snort*"], quit: ["*pant pant*", "Hmph."], sniff: ["*sniff sniff*"] };
