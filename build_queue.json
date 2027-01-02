@@ -696,12 +696,12 @@
 },
 {
 "id": "alien-raid",
-"title": "ALIEN RAID in 3D: a hover tank behind four walls, five waves and the mothership",
-"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run",
+"title": "ALIEN RAID in 3D: a light gun shooter on rails through a base the aliens have taken",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run; then (Sir, 2027-01-02): \"Make alien raid a shooter like Area 51\"",
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "the front row's cabinet; Fire, Rockets, Hop, Shield; 1 credit a go, a best score, no trophy",
+"note": "the front row's cabinet; gate, hangar, corridor, lab, then the mothership in the silo; tap to shoot or the D-pad and Fire, Grenade, Reload, Duck; people not to be hit; replaces the hover tank and its five waves, which never landed; 1 credit a go, a best score, no trophy",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=alien-raid"
 },
 {
