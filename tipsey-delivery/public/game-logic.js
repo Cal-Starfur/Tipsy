@@ -306819,17 +306819,40 @@ const PLAN_HOMES = { bow: 34, flyover: 150, cornerBow: 300, gap: [40, 110], step
 "strands87838":[1279135455,[61,1,2,0,880022,820650,0,3,0],[56,1,2,0,897254,820650,0,0,0],[13,1,1,0,913964,820650,0,3,0],[61,1,2,0,924455,820650,0,1,0],[56,1,2,1,941916,820650,0,2,0],[62,0,0,0,958416,820650,0,1,0]] } };/*<PLAN_HOME_BAKE*/
 /* a kit house's livery in a hood's paint: the kit's own keys, so every drawer takes it; what is stone, iron, floor or a bloom stays */
 const _planLiv = new Map();
+/* EVERYDAY COLOURS (Sir, 2027-01-02: "I think the color themes are to strict"): about half of a hood's houses and shops keep its own six paints, the rest
+   take one of these, so a street reads as its hood without being all one family. Each takes, of four it might, the one furthest from the walls near it.
+   light: a hood whose own paints run dark (Scooter Row, The Bluffs) takes only the light ones. Dealt after the lots, so no lot or baked record moves.
+   Pier Plaza and Josie Bellamy's cottage keep their own. */
+const PLAN_MIX = { own: 0.5, near: 1100, dark: 112, trim: "#f7f5ef",
+  homes: [ { wall: "#f1ece0", alt: "#d9cfb8", door: "#8a2f2c", roof: "#5a5a5e" }, { wall: "#a5452f", alt: "#e8dcc4", door: "#23402f", roof: "#4f4a48" }, { wall: "#a3acb0", alt: "#e6e8e6", door: "#c9a02c", roof: "#4a5056" },
+           { wall: "#d9c39a", alt: "#f6eeda", door: "#2f5a6a", roof: "#6a5a4c" }, { wall: "#9db294", alt: "#f0ecd8", door: "#7a3a2a", roof: "#555a50" }, { wall: "#44617c", alt: "#dde4e6", door: "#d8a53a", roof: "#454c54" },
+           { wall: "#f0dc9a", alt: "#fff8e2", door: "#3a6a8a", roof: "#7a6a58" }, { wall: "#c07f66", alt: "#f2e2cc", door: "#2a4a52", roof: "#5e4e48" }, { wall: "#a9c4d0", alt: "#f6f6f0", door: "#a83a3a", roof: "#566470" },
+           { wall: "#e6b8a0", alt: "#fbf0e2", door: "#3a5a4a", roof: "#6e564c" } ],
+  shops: [ ["#a5452f", "#efe2ca", "#26332c", "#f2d79a"], ["#efe8d8", "#3a4a52", "#2c3b44", "#f6e6c0"], ["#a3acb0", "#f2f0ea", "#30363c", "#ffe2a0"], ["#3a5878", "#ece6d6", "#1a2a3c", "#f2d79a"], ["#8aa583", "#f4eeda", "#2c4232", "#f6e6b0"],
+           ["#d8b06a", "#fbf3de", "#5a2f24", "#fff0cc"], ["#c98a72", "#fbf0e0", "#44302a", "#ffe6c4"], ["#b8cdd2", "#fbf8ee", "#274a5a", "#fff2d4"], ["#e8d9a8", "#fffaf0", "#3f5a48", "#fbeec8"], ["#8a6f5c", "#efe4cc", "#33271f", "#f4d898"] ] };
+const planLuma = c => { const v = parseInt(c.slice(1), 16); return 0.299*(v >> 16) + 0.587*(v >> 8 & 255) + 0.114*(v & 255); };
+function planMixPaint(list, own, shop){
+  const M = PLAN_MIX, wallOf = p => shop ? p[0] : p.wall, all = shop ? M.shops : M.homes, dark = own.reduce((t, p) => t + planLuma(wallOf(p)), 0)/own.length < M.dark;
+  const pool = all.map((p, i) => i).filter(i => !dark || planLuma(wallOf(all[i])) > 150), done = [], far = (a, b) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return Math.abs((p >> 16) - (q >> 16)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)); };
+  let host = null;
+  for(const h of list){ if(!shop && h.host){ if(host) h.paint = host.paint; continue; }   // (a garage wears its house's: it is always the lot's next)
+    const R = mulberry32((Math.imul(Math.round(h.ux), 7919) ^ Math.imul(Math.round(h.uy), 104729) ^ 0x3c19) >>> 0), jo = !shop && h.lib === JOSIE_HOME.lib && h.blk.key === JOSIE_HOME.key; R(); host = h;
+    if(!jo && R() >= M.own){ const by = done.filter(q => Math.hypot(q[0] - h.cx, q[1] - h.cy) < M.near); let best = -1, bd = -1;
+      for(let t = 0; t < 4; t++){ const i = pool[Math.floor(R()*pool.length)], d = by.length ? Math.min(...by.map(q => far(q[2], wallOf(all[i])))) : 0; if(d > bd){ bd = d; best = i; } }
+      if(shop){ const c = all[best]; h.shop.paint = c; h.shop.board = c[2]; h.shop.ink = c[3]; } h.paint = own.length + best; }
+    done.push([h.cx, h.cy, shop ? h.shop.paint[0] : wallOf(h.paint < own.length ? own[h.paint] : all[h.paint - own.length])]); }
+}
 /* the kit houses whose body goes by another name than wall: which of a paint's colours each key takes */
 const PLAN_HOME_BODY = { "Dockside Container House": { a: "wall", b: "alt", c: "door" }, "Taos Earthship": { earth: "wall" }, "Glass Pavilion": { core: "wall", slab: "trim" }, "Solstice Eco House": { clad: "wall" },
   "Maple Split-Level": { brick: "alt" }, "Oia Cycladic House": { blue: "door" }, "Marrakech Riad": { tile1: "door", dome: "roof" }, "Butterfly Modern": { edge: "door" }, "Starlite Googie": { edge: "door" }, "Oaxaca Casa de Colores": { tile: "alt" } };
 function planHomeLiv(lib, hood, k){
   const H = PLAN_HOMES.hoods[hood], e = LIB.get(lib); if(!H || !e || !e.liv) return null;
   const key = lib + "|" + hood + "|" + k; let L = _planLiv.get(key); if(L) return L;
-  const c = H.paint[k % H.paint.length], to = { wall: c.wall, upper: c.alt, gable: c.alt, accent: c.door, band: c.door, shut: c.door, leaf: c.door, roof: c.roof, top: c.roof, trim: H.trim };
+  const mix = k >= H.paint.length, c = mix ? PLAN_MIX.homes[(k - H.paint.length) % PLAN_MIX.homes.length] : H.paint[k], T = mix ? PLAN_MIX.trim : H.trim, to = { wall: c.wall, upper: c.alt, gable: c.alt, accent: c.door, band: c.door, shut: c.door, leaf: c.door, roof: c.roof, top: c.roof, trim: T };
   L = Object.assign({}, e.liv[k % e.liv.length]); for(const q in to) if(L[q] !== undefined) L[q] = to[q];
   if(L.brick !== undefined && L.wall === undefined) L.brick = c.wall;             // (a brick house: its brick is its body)
   if(L.stucco !== undefined) L.stucco = c.alt;
-  const more = PLAN_HOME_BODY[lib]; if(more) for(const q in more) L[q] = c[more[q]] || H[more[q]];
+  const more = PLAN_HOME_BODY[lib]; if(more) for(const q in more) L[q] = c[more[q]] || (more[q] === "trim" ? T : H[more[q]]);
   _planLiv.set(key, L); return L;
 }
 /* fn with a kit house wearing a hood's paint (put back after: the Flats' houses are the same entries) */
@@ -307523,6 +307546,7 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
+      if(!lux) planMixPaint(got, S.paint, true);   // (before the strips: their band is the anchor's trim)
       planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); planFlatIron(got, b); stnTake(got); out.push(...got);   // (the shops a station stands in the place of: STN)
      
       if(got.length){ const rec = { b, hood, homes: got, plants: [], units: stnUnits(b), dress: () => { rec.dress = null; planOrder(got, [], rec.units); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
@@ -307604,7 +307628,7 @@ function planHomes(grid){
     const sig = planHomeSig(b, near, over, S, PO.overs), B = PLAN_HOME_BAKE.lots[b.key]; let lots0 = B && B[0] === sig ? B.slice(1).map(q => [libs[q[0]]].concat(q.slice(1))) : null;
     if(!lots0){ P._homeMiss = (P._homeMiss || 0) + 1; let best = null; for(let k = 0; k < HM.deals; k++){ const D = deal(mulberry32((seed + k*7919) >>> 0)); if(!best || D.cover > best.cover) best = D; } if(!b.strand) best.corners(); lots0 = best.got; }
     const rec = { b, hood, sig, lots: lots0, homes: [], plants: [], dress: null }, takenAll = near.slice(); for(const q of lots0){ const L = lotOf(q); L.put(rec.homes); takenAll.push(...L.Q); }
-    out.push(...rec.homes); recs.push(rec);
+    planMixPaint(rec.homes, S.paint); out.push(...rec.homes); recs.push(rec);
     /* (its yards, its garden and its draw order: when he first comes near it, planDress) */
     rec.dress = () => { rec.dress = null; const got = rec.homes;
     planYards(got, takenAll, inside, apart, S, mulberry32(seed ^ 0x7a2d));

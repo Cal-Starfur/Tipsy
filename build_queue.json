@@ -8175,8 +8175,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "blocked",
-"note": "Waiting on Sir: growing the depot does not help, there is nothing beside it to meet; each wants a building round it, as Pennyweight Market. plb36847,33545 and plb32037,75449 are also proposed fleet sites (fleet-housing-by-slice)."
+"status": "pending",
+"note": "Sir, 2027-01-02: go, nine of them; plb36847,33545 and plb32037,75449 kept for the fleet. Growing the depot does not help, there is nothing beside it to meet; each wants a building round it, as Pennyweight Market. plb36847,33545 and plb32037,75449 are also proposed fleet sites (fleet-housing-by-slice)."
 },
 {
 "id": "missions-no-flag",
@@ -8194,7 +8194,7 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "blocked",
+"status": "built",
 "note": "Sir, 2027-01-02: \"I think the color themes are to strict\". Today every building in a hood wears one of six paints. Before and after pictures sent; waiting on Sir's go. The everyday set to be lighter than the mock-up's (its browns and navies run dark in The Bluffs and Scooter Row)."
 },
 {
@@ -8204,8 +8204,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "blocked",
-"note": "Found looking the city over for Sir, 2027-01-02 (\"what other fixes can you find in the city\"). Waiting on Sir's go."
+"status": "pending",
+"note": "Found looking the city over for Sir, 2027-01-02 (\"what other fixes can you find in the city\"). Sir, 2027-01-02: go."
 },
 {
 "id": "plan-walk-furniture",
@@ -8214,8 +8214,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "blocked",
-"note": "Found looking the city over for Sir, 2027-01-02. Waiting on Sir's go."
+"status": "pending",
+"note": "Found looking the city over for Sir, 2027-01-02. Sir, 2027-01-02: go."
 },
 {
 "id": "flats-jam-6-4",

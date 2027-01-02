@@ -1,6 +1,6 @@
 # The shops past the Flats
 
-1,108 shops in 11 hoods, 81 trades. A trade may stand in several hoods; no name is used twice, and each hood has its own names and colours.
+1,108 shops in 11 hoods, 81 trades. A trade may stand in several hoods; no name is used twice, and each hood has its own names and colours. About half the shops wear everyday colours instead (`PLAN_MIX`).
 Made from the game (`PLAN_SHOPS`, `planShops`), 2026-12-31. They have no rooms yet. Sugar Hill's and University's give orders (below, "How they come to life"); the other hoods' are fronts for now.
 37 of the 1,145 first laid were given up for the hoods' fire stations, police stations and post offices (`STN`, `PLAN_SHOPS.gone`; `docs/city-plan.md`): taken out after all are dealt, so no other changed.
 Bare ground still to cover along their blocks: `node tools/review/shop_gaps.js` (queue `ul-shop-gaps`).

@@ -392,6 +392,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   square to the frontages that bend gently; cottages (the same kit houses at scale 1.0, doors true size) where a full lot does not fit; corner houses facing
   out of a corner or bend; shared gardens in what is left. A garage takes only its own depth. Each hood has its own houses and its own paint,
   never the Flats' colours; a new hood is a line in `PLAN_HOMES.hoods`. Blocks the city plan map gives to a school, campus or dorms are in `keep`.
+- **Everyday colours (2027-01-02; Sir: "I think the color themes are to strict")** (`PLAN_MIX`, `planMixPaint`). About half of a hood's houses and shops keep its own six paints;
+  the rest take everyday ones (cream, brick, grey, sand, sage, slate blue), each the one of four furthest from the walls near it. A hood whose own paints run dark takes only the light
+  ones. Dealt after the lots, so no baked lot moves. Pier Plaza, the edge homes and Josie Bellamy's cottage keep their own.
 - **Kin (2026-12-31; Sir: "clustered in groups not all identical on a block but similar")** (`PLAN_HOMES.hoods[..].kin`, `planKin`). A block's houses are all of one kin, never all one
   style, and a kin's blocks lie together: Sugar Hill Victorian, Southern and country; University New England, Craftsman and old world. All 19 traditional styles are used; the
   other 39 (modern, beach, Spanish and Mediterranean, desert, tropical, mid-century) are kept for the later hoods.
