@@ -400,6 +400,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   ones. Dealt after the lots, so no baked lot moves. Pier Plaza, the edge homes and Josie Bellamy's cottage keep their own.
   **Institutions are exempt (2027-01-02; Sir, Sugar Hill's pink bank circled: "Any institutions need to be exempt")** (`PLAN_CIVIC`, `STN_LOOK`): banks are stone; police, fire and post stations, schools,
   the hospital, City Hall and libraries are brick, stone or plain render wherever they stand, never a hood's theme colours. A new one follows this.
+  **To scale (2027-01-02; Sir: "Go through and find any builds that don't match scale and fix them"):** a person is 124 and a door 184. A floor with a door in it is 200 at least (shops and offices 280-320 with their sign); a school's or hospital's
+  upper floors 180-200, a flat's or office's over a tall ground floor 106-150. A canopy clears 170, a garage door is 210. A bench's seat is 36 up and its back 69 (`BENCH_ART`). Look at a new build beside a person and its own door before it lands.
 - **Kin (2026-12-31; Sir: "clustered in groups not all identical on a block but similar")** (`PLAN_HOMES.hoods[..].kin`, `planKin`). A block's houses are all of one kin, never all one
   style, and a kin's blocks lie together: Sugar Hill Victorian, Southern and country; University New England, Craftsman and old world. All 19 traditional styles are used; the
   other 39 (modern, beach, Spanish and Mediterranean, desert, tropical, mid-century) are kept for the later hoods.
@@ -488,6 +490,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Ground with no pavement (the Fairgrounds, 2026-12-31):** a ground over several blocks and the streets between them is made after the blocks are dealt (`fairMark`,
   from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
   street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.
+  A yard need not be one plain shape: `planYardGrow` joins further pieces on (round a neighbour's corner, down a bend of the block, its garage with someone close
+  behind it) and the fence runs round the whole. Left out on purpose: ground nearer an unfenced house, a shop or a station (that is theirs), and strips under 130
+  wide. The fence stops at the garage's own walls and is open across its drive. 210 of 218 garages are inside; the other 8 have another building between.
 
 ## SP24: every street has its own name (Sir, 2027-01-02: "Name them all")
 Every street gets its own name in its hood's theme, shown on the signs and in addresses. All of it is one section, THE STREETS' NAMES (`PL_NAMES`, `plStreetNames`):
