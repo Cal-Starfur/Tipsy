@@ -631,8 +631,18 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02); the races' D-pad and four buttons with all his game's functions on tap and hold (Fire; Boost; Rockets / Plasma; Roll / Autopilot)",
+"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02); the races' D-pad and four buttons with all his game's functions on tap and hold (Fire; Boost; Rockets / Plasma; Roll / Autopilot); Chonkers as his own game draws him, and the landing at Perth at the end",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=space-cats"
+},
+{
+"id": "buck-ridge",
+"title": "BUCK RIDGE in 3D: the arcade's hunting game rebuilt like the 3D side games -- three stands, the 3D pad, real animals and woods",
+"spec": "Sir, 2027-01-02: \"I want to do a pass on the hunting game in the arcade and make it more inline with our 3d side games\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same rules, guns and best score as before; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
 "id": "rr-harbor",
@@ -728,7 +738,7 @@
 "status": "pending",
 "group": "Season 1: to build -- Robot races",
 "orig_group": "Robot races",
-"note": "Done: Picnic Park, Sugar Switchback, Cobble River (Old Town), Kickstand Cross (Scooter Row). The other eight of the Midnight Racing Club have their real streets, trestles, road, kerbs and a start line of their own (kart-real-streets); each still gets its own look-over, one by one with Sir, in order: club-univ, club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm. Then the cup tracks: cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism. Done with it (Sir, 2026-12-31): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33); hands empty while they wait, headsets on all of them, PIT LANE on the road. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
+"note": "Done: Picnic Park, Sugar Switchback, Cobble River (Old Town), Kickstand Cross (Scooter Row), Roundabout Run (University). The other seven of the Midnight Racing Club have their real streets, trestles, road, kerbs and a start line of their own (kart-real-streets); each still gets its own look-over, one by one with Sir, in order: club-ware, club-sunset, club-bluffs, club-meridian, club-market, club-harbor, club-palm. Then the cup tracks: cup-cove, cup-crate, cup-breakfast, cup-moon, cup-prism. Done with it (Sir, 2026-12-31): every track's crew busy at their posts, a tool chest and a number to each box, nobody parked there in a race (RK33); hands empty while they wait, headsets on all of them, PIT LANE on the road. No made-up towers behind any of the eleven. All karts a tenth faster (Sir, 2027-01-01)."
 },
 {
 "id": "picnic-park-land",
@@ -7834,6 +7844,16 @@
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
+"id": "flats-art",
+"title": "The Flats: kinetic art",
+"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, and Cove Grove's eight still plaza sculptures made again to move.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-ring-cars",
 "title": "Streets: cars go round the roundabouts",
 "spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",
@@ -7943,8 +7963,19 @@
 "bike-run-sugar",
 "bike-run-oldtown"
 ],
+"status": "built",
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Flurry the yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1."
+},
+{
+"id": "bike-run-tricks2",
+"title": "Bigger bike tricks for the big jumps, on every run: truckdriver, 720, bike flip, double backflip and more",
+"spec": "docs/kits/races.md RK37, RK41",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-champion"
+],
 "status": "pending",
-"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged."
+"note": "The owner, 2027-01-02: \"Let's add tricks like truck driver 720 and other big hill jumps like a bike flip\"."
 },
 {
 "id": "bike-runs-away",
@@ -7958,8 +7989,8 @@
 "bike-run-palm",
 "bike-run-bluffs"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\"."
+"status": "built",
+"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\". Built: races.md RK42. Test: ?go=away (once a run of the six is in)."
 },
 {
 "id": "bike-away-volcano",

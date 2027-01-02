@@ -492,3 +492,13 @@ They are kinetic sculptures, not big objects (Sir, 2027-01-02: "I want them to b
 - The fountains, lighthouses, anchors, the bell, the cable car (`PK_STAY`) and the founder's and the provost's statues stay.
 - A plaza is still laid from the room its old centrepiece took (`PK_ART` keeps that as a bare `{ r, h }`), so changing a park's art never moves its walks, benches or trees. `pkCpOf` reads that roll without laying the park.
 - `lights(t)` is what shines after dark: `[u, v, z, radius, color]`, moving with the piece.
+
+## SP23: kinetic art in the Flats (Sir, 2027-01-02: "What about in the flats?")
+
+The Flats is the lattice, so its art is a list of its own (`flatArts`), made and drawn as SP22's (`FLAT_MOVE`, `monuMove`), with `z` the ground it stands on.
+
+- The five lawn islands the Veterans Memorial Park's trail turns round at (`FLAT_TRAIL`, by the island's middle; they stood empty): `surf` Set Coming In (surfboards, a swell through them), `kites` Tug of War, `colors` Homecoming
+  (red, white and blue hoops round a mast), `pelican` The Long Glide, `palm` Trade Wind. An island is 100 round, so a foot is 84 at most. Solid: `flatSolidAt`.
+- Cove Grove's plaza: its eight still sculptures (`COVE.sculptures`) each made again to move, on the same spot, footprint and color (`cg_arc`, `cg_cubes`, `cg_ring`, `cg_twist`, `cg_sphere`, `cg_spire`, `cg_fins`, `cg_stones`), up on
+  the podium. They are drawn in the world, not by the landmark's entry; they stay the landmark's own solids.
+- Left as they are: Carousel Square's horse, the Veterans Memorial, and the parks given over to a yard, a landmark or a race.
