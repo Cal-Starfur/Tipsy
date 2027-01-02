@@ -8216,7 +8216,7 @@ function owBuildWorld(route){
      can reach now (commercialScatterOf) */
   if(g2 && typeof commercialScatterOf === 'function')
     for(const blk of g2.blocks) if(blk.type === 'commercial') for(const sp of commercialScatterOf(g2, blk)) PO.push(sp);
-  /* ...and the Ferris Taylor monument's plinth, as three posts along it */
+  /* ...and the foot of Carousel Square's merry-go-round, as four posts */
   { const fm = g2 && typeof ferrisMonumentOf === 'function' ? ferrisMonumentOf(g2) : null;
     if(fm) for(const q of fm.posts) PO.push({ kind:"monument", x: q.x, y: q.y }); }
   /* ...and Veterans Memorial Park's trees and shrubs along the trail */
@@ -8255,8 +8255,7 @@ const OW_HZ_R = {
   /* scatter-only kinds: the route never spawns these two, so they had
      no entry until street furniture became solid */
   bench: 30, cone: 18,
-  /* the Ferris Taylor monument's plinth: three of these along its 470 x 260
-     step (see ferrisMonumentOf) */
+  /* the foot of Carousel Square's merry-go-round: four of these (see ferrisMonumentOf) */
   monument: 125,
   /* Veterans Memorial Park (see vetTrailOf): a trunk, and a shrub's body */
   parktree: 26, shrub: 30,
@@ -21231,14 +21230,10 @@ const HOUSE_WALKINS = [
 /* (a house walk-in's line by its own entry's name, or its garage's) */
 function houseWalkinOf(name){ return HOUSE_WALKINS.find(w => w.name === name) || null; }
 function houseWalkinGarage(name){ return HOUSE_WALKINS.some(w => w.garage === name); }
-/* THE FERRIS TAYLOR MONUMENT, in Ferris Field: the middle of the park's
-   open grass, the 8,2 cell (8,3 is Ferris Taylor Cottages). An equestrian
-   bronze (Sir, 2026-09-29: "make it twice as big i want Taylor on a
-   hourse") on a long granite plinth, in a round paved plaza -- no benches.
-   Worked out once per grid; the park draws it (queueFerrisMonument) and
-   the world collides the plinth (owBuildWorld's posts: three along its
-   length). null if the park is not both cells. */
-const FERRIS_MONUMENT = { plaza: 500, M: 142, plinthA: 235, plinthB: 130 };   // M: world units a metre, twice life
+/* CAROUSEL SQUARE'S MIDDLE: the middle of the park's open grass, the 8,2 cell (8,3 is Ferris Taylor Cottages), in a round paved
+   plaza -- no benches. The equestrian bronze of Ferris Taylor stood here until Sir, 2027-01-02 ("Replace it"); the kinetic merry-go-round
+   does now (FLAT_MOVE.carousel). Worked out once per grid; the park draws the plaza (queueFerrisPlaza) and the world's people are kept off
+   the foot by four posts (owBuildWorld's; Tipsey by flatSolidAt). null if the park is not both cells. */
 function ferrisMonumentOf(grid){
   if(!grid || !grid.blockByIJ) return null;
   if(grid._ferrisMon !== undefined) return grid._ferrisMon;
@@ -21251,15 +21246,10 @@ function ferrisMonumentOf(grid){
      middle, clear of the cottages' lot. It first stood on the line
      between the two cells, which is that lot's edge. */
   const x = (a.x0 + a.x1)/2, y = (a.y0 + a.y1)/2;
-  /* the horse walks along +x, square to the streets: the camera sees its
-     near flank (+y) and its chest (+x), so the bronze reads as a solid.
-     h along it, s across it (toward the camera). */
-  const h = { x: 1, y: 0 }, sv = { x: 0, y: 1 };
-  const posts = [-150, 0, 150].map(t => ({ x: x + h.x*t, y: y + h.y*t }));
-  return (grid._ferrisMon = { anchor: a, x, y, h, s: sv, posts });
+  const posts = [[-70, -70], [70, -70], [-70, 70], [70, 70]].map(([u, v]) => ({ x: x + u, y: y + v }));
+  return (grid._ferrisMon = { anchor: a, x, y, plaza: 500, posts });
 }
-/* THE BRONZE (the Ferris Taylor monument's cast palette, shared: the memorial's flame bowl, seal and finials are the
-   same metal -- one kit, FERRIS_BRONZE) */
+/* THE BRONZE: the memorial's flame bowl, seal and finials (one cast palette, FERRIS_BRONZE) */
 const FERRIS_BRONZE = { face: 0x8f6e40, top: 0xa3804c, side: 0x6b5130, under: 0x4f3b22, line: 0x3f2f1b };
 const _bronzeCss = n => '#' + ((1 << 24) + n).toString(16).slice(1);
 /* ==================== THE VETERANS MEMORIAL (the Flats build order, area 4, "Veterans Park heart"; 2026-11-01) ====================
@@ -249481,183 +249471,14 @@ class WorldScene extends Phaser.Scene {
       }});
     }
   }
-  /* THE FERRIS TAYLOR MONUMENT (see ferrisMonumentOf). The plaza is ground,
-     keyed under everything near it; plinth, horse and rider are one body
-     on the centre. There is no horse anywhere else in the game, so the
-     bronze is built here from oriented blocks in the monument's own frame
-     -- a along the horse, b across it (toward the camera), z up, metres
-     times M -- the way drawPersonHull builds a person: each block draws
-     only the faces that turn toward the camera, and the blocks go down
-     far to near. A walking horse with its near foreleg raised, Taylor
-     upright in the saddle with the near arm up, hat on. */
-  queueFerrisMonument(vq, m){
-    const FM = FERRIS_MONUMENT, R = FM.plaza, N = 48, x = m.x, y = m.y, h = m.h, sv = m.s;
-    const ring = (r, z) => Array.from({ length: N }, (_, k) => { const t = k/N*Math.PI*2; return this.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z); });
-    /* (an image each, as any building: the bronze drew 15,000 commands every frame it was in sight -- 2026-12-26, by Marina General's car park) */
-    const cached = (k, body) => g => this.bcDraw(g, "ferris|" + k, x, y, body);
-    vq.push({ depth: x + y - R*2, fn: cached('plaza', (g) => {
+  /* CAROUSEL SQUARE'S PLAZA (see ferrisMonumentOf): ground, keyed under everything near it. What stands on it is the merry-go-round (FLAT_MOVE.carousel, flatArts) */
+  queueFerrisPlaza(vq, m){
+    const R = m.plaza, N = 48, x = m.x, y = m.y, ring = (r, z) => Array.from({ length: N }, (_, k) => { const t = k/N*Math.PI*2; return this.W(x + Math.cos(t)*r, y + Math.sin(t)*r, z); });
+    vq.push({ depth: x + y - R*2, fn: g0 => this.bcDraw(g0, "ferris|plaza", x, y, (g) => {
       this.quadOn(g, ring(R, 0.4), 0xb9ae98);                     // the kerb of the plaza
       this.quadOn(g, ring(R - 22, 0.5), 0xd3cab8);                // its paving
-      this.quadOn(g, ring(R*0.62, 0.6), 0xc4b9a4);                // the inner circle, round the plinth
+      this.quadOn(g, ring(R*0.62, 0.6), 0xc4b9a4);                // the inner circle, round the foot
     }) });
-    vq.push({ depth: x + y, fn: cached('bronze', (g) => {
-      const Wp = (a, b, z) => this.W(x + h.x*a + sv.x*b, y + h.y*a + sv.y*b, z);
-      const parts = [];
-      /* one block: centre (a, b, z), half sizes, tipped by `pitch` in the
-         a-z plane (positive lifts its +a end); colours top, side, end */
-      const blk = (ca, cb, cz, ha, hb, hz, pitch, top, side, end) => {
-        const c = Math.cos(pitch || 0), sn = Math.sin(pitch || 0);
-        const V = (ua, ub, uz) => { const la = ua*ha, lz = uz*hz;
-          return [ca + la*c - lz*sn, cb + ub*hb, cz + la*sn + lz*c]; };
-        const N3 = (na, nz) => [na*c - nz*sn, na*sn + nz*c];
-        const faces = [
-          [[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]].map(v => V(...v)).concat([N3(1,0), 0, end]),
-          [[-1,-1,-1],[-1,1,-1],[-1,1,1],[-1,-1,1]].map(v => V(...v)).concat([N3(-1,0), 0, end]),
-          [[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]].map(v => V(...v)).concat([[0,0], 1, side]),
-          [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]].map(v => V(...v)).concat([[0,0], -1, side]),
-          [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(v => V(...v)).concat([N3(0,1), 0, top]),
-          [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]].map(v => V(...v)).concat([N3(0,-1), 0, top])];
-        const wx = h.x*ca + sv.x*cb, wy = h.y*ca + sv.y*cb;
-        parts.push({ key: wx + wy + cz*0.35, draw: () => {
-          for(const f of faces){
-            const [na, nz] = f[4], nb = f[5];
-            /* world normal toward the camera: its x + y, and up counts */
-            const nx = h.x*na + sv.x*nb, ny = h.y*na + sv.y*nb;
-            if(nx + ny + nz*1.2 <= 0.02) continue;
-            this.quadOn(g, f.slice(0, 4).map(q => Wp(q[0], q[1], q[2])), f[6]);
-          }
-        }});
-      };
-      const M = FM.M, A = FM.plinthA, B = FM.plinthB;
-      /* THE PLINTH, granite, long along the horse */
-      const gr = (ha, hb, z0, z1, t, s2, e) => blk(0, 0, (z0 + z1)/2, ha, hb, (z1 - z0)/2, 0, t, s2, e);
-      gr(A, B, 0, 30, 0xa8a399, 0x8f8b82, 0x7d7971);                 // the step
-      gr(A - 32, B - 28, 30, 250, 0xbdb8ae, 0xb4afa6, 0x979388);     // the die
-      gr(A - 16, B - 12, 250, 278, 0xcac5bb, 0xa9a49a, 0x96918a);    // the cornice
-      const plinth = parts.splice(0);
-      const Z = 278 + 10;                                            // the bronze stands here
-      const BZ = [0x9a7a48, 0x7d6036, 0x5f482a], BD = [0x8a6a3e, 0x6b5030, 0x523e24];
-      const br = (ca, cb, cz, ha, hb, hz, pitch, dark) => { const k = dark ? BD : BZ;
-        blk(ca*M, cb*M, Z + cz*M, ha*M, hb*M, hz*M, pitch, k[0], k[1], k[2]); };
-      br(0, 0, -0.035, 1.25, 0.45, 0.035, 0, true);                  // the bronze's own base plate
-      /* (the horse is not sculpted pieces any more: drawHorseHull, below, lofted as the dogs are) */
-      parts.sort((p1, p2) => p1.key - p2.key);
-      for(const p of plinth) p.draw();
-      /* the plaque, on the long face toward the street */
-      const Pq = (da, z) => Wp(da, B - 28 + 0.6, z);
-      this.quadOn(g, [Pq(-70, 190), Pq(70, 190), Pq(70, 100), Pq(-70, 100)], 0x6e5430);
-      this.quadOn(g, [Pq(-64, 184), Pq(64, 184), Pq(64, 106), Pq(-64, 106)], 0x8c6c3e);
-      for(const z of [170, 156, 142, 128, 116]) this.quadOn(g, [Pq(-50, z + 3), Pq(50, z + 3), Pq(50, z), Pq(-50, z)], 0x5b4527);
-      for(const p of parts) p.draw();
-      this.drawHorseHull(g, x, y, Z, M);
-      /* TAYLOR, FRESH (Sir, 2026-11-05: "get rid of the whole statue and build it fresh using our people redesign"): the game's
-         own body (drawPersonHullBody -- the one every person on the street is drawn with) in bronze, twice life size to go with
-         the horse (the projection scaled about his own feet), sat astride it, hips on the saddle, the near arm flung forward
-         and up, the off hand low on the reins, a cap on his head. Drawn last, so his near leg is over the horse's flank */
-      { const S2 = 1.75, rx = x + h.x*0.02*M, ry = y + h.y*0.02*M, sitH = 40, z0 = Z + 1.76*M - sitH*S2;
-        const shadeHex = (c, k) => { const r = Math.min(255, ((c >> 16) & 255)*k)|0, g2 = Math.min(255, ((c >> 8) & 255)*k)|0, b2 = Math.min(255, (c & 255)*k)|0; return (r << 16) | (g2 << 8) | b2; };
-        const bz = (c, extra) => Object.assign({ c, dk: shadeHex(c, 0.78) }, extra || {});
-        const skin = bz(0xa88458), shirt = bz(0x9c7a4c), pants = bz(0x8f6e40), hair = bz(0x6b5030, { style: 'part' }), shoe = bz(0x5f482a, { kind: 'dress' });
-        const uniform = null;
-        const pose = { sit: sitH, astride: true, lift: [0.6, 0.6], bend: [0.95, 0.95] };
-        const W0 = this.W, ownW = Object.prototype.hasOwnProperty.call(this, 'W');
-        this.W = (px, py, pz) => W0.call(this, rx + (px - rx)*S2, ry + (py - ry)*S2, z0 + (pz - z0)*S2);
-        try { this.drawPersonHullBody(g, rx, ry, z0, -Math.PI/2, PEOPLE_BUILD[0], skin, shirt, pants, hair, shoe, 0, false, 0, 0, null, uniform, false, pose); }
-        finally { if(ownW) this.W = W0; else delete this.W; }
-      }
-      this.drawHorseHull(g, x, y, Z, M, 'hat');
-    }) });
-  }
-  /* THE HORSE, FRESH (Sir, 2026-11-05: "get rid of the whole statue and build it fresh ... I meant the horse too"): built the way the
-     dogs are (drawDogHull) and the people -- lofted rings along a path (a body from rump to chest, the neck, the head, each
-     leg, the tail), each face drawn only when it is toward the eye, toned by which way it faces on the people's own ramp
-     (hullSteps), the silhouette filled first so no seam shows. One bronze. Metres times M; a forward (+x), b across (+y, toward
-     the camera), h up; a walking horse with its near foreleg raised, saddled, bridled, its tail and mane flowing. */
-  drawHorseHull(g, ax, ay, z, M, mode){
-    const G = (a, b, h) => this.W(ax + a*M, ay + b*M, z + h*M);
-    const O3 = G(0,0,0), A3 = G(1,0,0), B3 = G(0,1,0), H3 = G(0,0,1);
-    const ux3 = [A3.x - O3.x, B3.x - O3.x, H3.x - O3.x], uy3 = [A3.y - O3.y, B3.y - O3.y, H3.y - O3.y];
-    let eyeV = [ux3[1]*uy3[2] - ux3[2]*uy3[1], ux3[2]*uy3[0] - ux3[0]*uy3[2], ux3[0]*uy3[1] - ux3[1]*uy3[0]];
-    if(eyeV[2] < 0) eyeV = eyeV.map(v => -v);
-    const eL = Math.hypot(eyeV[0], eyeV[1], eyeV[2]) || 1; eyeV = eyeV.map(v => v/eL);
-    const sees = n => n[0]*eyeV[0] + n[1]*eyeV[1] + n[2]*eyeV[2] > 0;
-    const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (p, q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
-    const norm = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0]/l, p[1]/l, p[2]/l]; }, dot = (p, q) => p[0]*q[0] + p[1]*q[1] + p[2]*q[2];
-    /* rings square to the path with their width always along b (every limb of a horse runs in the a-z plane), so a vertical leg and a level body twist no ring */
-    const basis = u => { const d = u[1]; let v = [-d*u[0], 1 - d*u[1], -d*u[2]]; v = norm(v); return [v, norm(cross(u, v))]; };
-    const ring = (c, u, rv, rw, n) => { const [v, w] = basis(u), pts = []; for(let i = 0; i < n; i++){ const th = (i + 0.5)/n*Math.PI*2, cc = Math.cos(th)*rv, ss = Math.sin(th)*rw;
-      pts.push([c[0] + v[0]*cc + w[0]*ss, c[1] + v[1]*cc + w[1]*ss, c[2] + v[2]*cc + w[2]*ss]); } return pts; };
-    const centre = r => r.reduce((c, p) => [c[0] + p[0]/r.length, c[1] + p[1]/r.length, c[2] + p[2]/r.length], [0, 0, 0]);
-    const shade = (n, ST) => { const lit = Math.max(0, Math.min(1, 0.52 + 0.46*n[2] + 0.08*n[1])); return ST[Math.round((1 - lit)*8)]; };
-    const STC = new Map(), ramp = pair => { const k = pair.c + "|" + pair.dk; let r = STC.get(k); if(!r){ r = hullSteps(pair.c, pair.dk); STC.set(k, r); } return r; };
-    const loft = (rings, pair, o = {}) => {
-      const ST = ramp(pair), n = rings[0].length, S = rings.map(r => r.map(p => G(p[0], p[1], p[2])));
-      const all = []; S.forEach(r => all.push(...r)); this.quadOn(g, convexHull(all), ST[3]);
-      const C = rings.map(centre);
-      for(let k = 0; k < rings.length - 1; k++){
-        const cm = [(C[k][0] + C[k + 1][0])/2, (C[k][1] + C[k + 1][1])/2, (C[k][2] + C[k + 1][2])/2];
-        for(let i = 0; i < n; i++){ const j = (i + 1) % n, q0 = rings[k][i], q1 = rings[k][j], q2 = rings[k + 1][j], q3 = rings[k + 1][i];
-          let nn = norm(cross(sub(q1, q0), sub(q3, q0)));
-          const fc = [(q0[0] + q2[0])/2, (q0[1] + q2[1])/2, (q0[2] + q2[2])/2];
-          if(dot(nn, sub(fc, cm)) < 0) nn = [-nn[0], -nn[1], -nn[2]];
-          if(!sees(nn)) continue;
-          const Q = [S[k][i], S[k][j], S[k + 1][j], S[k + 1][i]], cx = (Q[0].x + Q[1].x + Q[2].x + Q[3].x)/4, cy = (Q[0].y + Q[1].y + Q[2].y + Q[3].y)/4;
-          this.quadOn(g, Q.map(p => { const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1; return { x: p.x + dx/d*0.6, y: p.y + dy/d*0.6 }; }), shade(nn, ST)); }
-      }
-      if(o.cap1){ const u = norm(sub(C[C.length - 1], C[C.length - 2])); if(sees(u)) this.quadOn(g, S[S.length - 1], shade(u, ST)); }
-      if(o.cap0){ const u = norm(sub(C[0], C[1])); if(sees(u)) this.quadOn(g, S[0], shade(u, ST)); }
-    };
-    /* a path of [a, b, h, lateral radius, vertical radius] stations, rings square to it */
-    const path = (st, pair, o = {}) => {
-      const n = o.n || 10, rings = st.map((p, i) => { const q0 = st[Math.max(0, i - 1)], q1 = st[Math.min(st.length - 1, i + 1)], u = norm(sub(q1, q0));
-        return ring([p[0], p[1], p[2]], u, p[3], p[4] == null ? p[3] : p[4], n); });
-      /* a segment at a time: the silhouette fill is the convex hull of what it lofts, which for a bent limb would fill the angle between its joints */
-      for(let k = 0; k < rings.length - 1; k++) loft([rings[k], rings[k + 1]], pair, { cap0: k === 0 && o.cap0 !== false, cap1: k === rings.length - 2 && o.cap1 !== false }); };
-    const ball = (c, r, pair, o = {}) => { const K = o.K || 5, rings = [];
-      for(let k = 0; k < K; k++){ const ph = -1.25 + 2.5*k/(K - 1), rr = r*Math.cos(ph); rings.push(ring([c[0], c[1], c[2] + r*Math.sin(ph)*(o.rh || 1)], [0, 0, 1], rr*(o.rb || 1), rr*(o.ra || 1), o.n || 8)); }
-      loft(rings, pair, { cap0: true, cap1: true }); };
-    const BODY = { c: 0x8f6e40, dk: 0x5f482a }, DARK = { c: 0x5f482a, dk: 0x3f2f1b }, LEATHER = { c: 0x6b5030, dk: 0x3f2f1b }, HOOF = { c: 0x4a3822, dk: 0x2b2012 };
-    /* the legs: a limb of stations, a joint ball at the knee and fetlock, a hoof */
-    const leg = (b, pts, pair) => { path(pts.map(([a, h, r]) => [a, b, h, r*0.92, r]), pair, { n: 8 });
-      for(const k of [Math.floor(pts.length/2), pts.length - 2]) if(pts[k]) ball([pts[k][0], b, pts[k][1]], pts[k][2]*1.12, pair, { n: 8, K: 4 });
-      const e = pts[pts.length - 1]; ball([e[0] + 0.02, b, e[1] + 0.02], e[2]*1.25, HOOF, { rh: 0.7, n: 8, K: 4 }); };
-    const foreS = [[0.5, 1.2, 0.13], [0.52, 0.9, 0.095], [0.53, 0.62, 0.065], [0.54, 0.34, 0.05], [0.55, 0.16, 0.052], [0.57, 0.05, 0.062]];
-    const foreUp = [[0.5, 1.2, 0.13], [0.62, 1.02, 0.1], [0.82, 0.96, 0.07], [0.8, 0.74, 0.056], [0.72, 0.6, 0.052], [0.7, 0.54, 0.06]];
-    const hindS = [[-0.72, 1.3, 0.17], [-0.84, 1.0, 0.115], [-0.98, 0.7, 0.065], [-0.9, 0.38, 0.05], [-0.88, 0.16, 0.052], [-0.87, 0.05, 0.062]];
-    const parts = [
-      () => leg(-0.18, hindS.map(([a, h, r]) => [a + 0.08, h, r]), DARK),                 // far hind
-      () => leg(-0.17, foreS, DARK),                                                      // far fore
-      () => path([[-1.0, 0, 1.5, 0.05, 0.05], [-1.2, 0.04, 1.44, 0.08, 0.09], [-1.34, 0.06, 1.22, 0.1, 0.1], [-1.4, 0.04, 0.92, 0.09, 0.09], [-1.38, 0.0, 0.62, 0.05, 0.05]], DARK, { n: 8 }),   // the tail
-      () => path([[-1.04, 0, 1.3, 0.2, 0.26], [-0.86, 0, 1.38, 0.28, 0.37], [-0.55, 0, 1.42, 0.3, 0.38], [-0.1, 0, 1.35, 0.29, 0.37], [0.3, 0, 1.36, 0.3, 0.4], [0.58, 0, 1.42, 0.27, 0.4], [0.78, 0, 1.52, 0.21, 0.32]], BODY, { n: 14 }),   // the body
-      () => { const hp = hindS; path(hp.map(([a, h, r]) => [a, 0.19, h, r*0.9, r]), BODY, { n: 8 });                   // near hind: thigh, hock, cannon, hoof
-              ball([-0.78, 0.2, 1.22], 0.2, BODY, { n: 10, K: 6, rb: 0.8 }); ball([hp[2][0], 0.19, hp[2][1]], hp[2][2]*1.15, BODY, { n: 8, K: 4 });
-              ball([hp[5][0] + 0.02, 0.19, hp[5][1] + 0.02], hp[5][2]*1.25, HOOF, { rh: 0.7, n: 8, K: 4 }); },
-      () => { path(foreUp.map(([a, h, r]) => [a, 0.19, h, r*0.9, r]), BODY, { n: 8 });                                  // near fore, raised and folded
-              ball([0.5, 0.2, 1.24], 0.17, BODY, { n: 10, K: 6, rb: 0.8 }); ball([foreUp[2][0], 0.19, foreUp[2][1]], 0.08, BODY, { n: 8, K: 4 });
-              ball([foreUp[5][0] + 0.02, 0.19, foreUp[5][1] - 0.02], 0.07, HOOF, { rh: 0.7, n: 8, K: 4 }); },
-      () => path([[0.58, 0, 1.52, 0.2, 0.26], [0.76, 0, 1.78, 0.17, 0.24], [0.92, 0, 2.02, 0.13, 0.2], [1.04, 0, 2.2, 0.11, 0.16]], BODY, { n: 12 }),   // the neck, arched
-      () => path([[0.62, 0, 1.66, 0.04, 0.06], [0.8, 0, 1.94, 0.045, 0.06], [0.95, 0, 2.2, 0.04, 0.05], [1.04, 0, 2.28, 0.035, 0.05]], DARK, { n: 6 }),     // the mane, along the crest
-      () => { path([[1.04, 0, 2.22, 0.11, 0.13], [1.16, 0, 2.1, 0.115, 0.15], [1.3, 0, 1.96, 0.095, 0.14], [1.46, 0, 1.82, 0.07, 0.1], [1.57, 0, 1.72, 0.06, 0.07]], BODY, { n: 10 });   // the head: poll, long face, muzzle
-              path([[1.5, 0.0, 1.64, 0.05, 0.05], [1.4, 0, 1.6, 0.05, 0.05]], DARK, { n: 6 });                                         // the chin
-              for(const s of [-1, 1]) path([[1.05, s*0.07, 2.28, 0.035, 0.04], [1.07, s*0.075, 2.46, 0.012, 0.014]], DARK, { n: 5 });  // the ears
-              ball([1.25, 0.105, 2.03], 0.03, DARK, { n: 6, K: 4 }); ball([1.57, 0.045, 1.74], 0.022, DARK, { n: 6, K: 4 });            // the eye, the nostril
-              path([[1.08, 0, 2.18, 0.118, 0.14], [1.22, 0, 2.02, 0.098, 0.14]], LEATHER, { n: 10, cap0: false, cap1: false });        // the browband and cheek strap
-              path([[1.5, 0, 1.76, 0.062, 0.075], [1.52, 0, 1.73, 0.064, 0.075]], LEATHER, { n: 8, cap0: false, cap1: false }); },      // the noseband
-      () => { ball([-0.02, 0, 1.7], 0.32, LEATHER, { rh: 0.3, ra: 1.25, rb: 1.05, n: 10, K: 5 });                                  // the saddle cloth, its seat
-              ball([-0.02, 0, 1.76], 0.25, DARK, { rh: 0.28, ra: 1.3, n: 10, K: 5 });
-              path([[0.08, 0.31, 1.6, 0.02, 0.025], [0.12, 0.33, 1.4, 0.02, 0.02]], LEATHER, { n: 5 });                                // the stirrup leather
-              ball([0.14, 0.34, 1.36], 0.055, DARK, { rh: 0.5, n: 8, K: 4 }); },                                                       // and its iron
-      () => path([[0.99, 0.2, 2.7, 0.012, 0.012], [0.8, 0.17, 2.5, 0.012, 0.012], [0.64, 0.14, 2.33, 0.012, 0.012], [0.9, 0.09, 2.1, 0.012, 0.012], [1.22, 0.07, 1.94, 0.012, 0.012], [1.5, 0.055, 1.77, 0.012, 0.012]], LEATHER, { n: 4, cap0: false })   // the reins, hand to bit
-    ];
-    if(mode === 'hat'){                                                   // (drawn over the rider: a cowboy hat, brim curled at the sides, a creased crown and a band)
-      const HAT = { c: 0x7d6036, dk: 0x4a3822 }, BAND = { c: 0x4a3822, dk: 0x2b2012 }, ha = 0.04, hh = 2.5;
-      ball([ha, 0, hh], 0.27, HAT, { rh: 0.11, rb: 1.12, n: 12, K: 5 });
-      for(const s2 of [-1, 1]) ball([ha - 0.01, s2*0.25, hh + 0.05], 0.08, HAT, { rh: 0.6, n: 8, K: 4 });          // the brim turned up at each side
-      path([[ha, 0, hh + 0.02, 0.135, 0.14], [ha, 0, hh + 0.08, 0.13, 0.135]], BAND, { n: 12 });                   // the band
-      path([[ha, 0, hh + 0.08, 0.125, 0.13], [ha, 0, hh + 0.2, 0.108, 0.115], [ha, 0, hh + 0.26, 0.075, 0.09]], HAT, { n: 12 });   // the crown, pinched in at the top
-      return;
-    }
-    for(const fn of parts) fn();
   }
   queueParkBlock(vq, blk){
     /* ---- THE LANDMARK CHECK, FIRST ----
@@ -249948,7 +249769,7 @@ class WorldScene extends Phaser.Scene {
     /* the Ferris Taylor monument, from its park's first cell (see
        ferrisMonumentOf) -- permanent, so above the scatter guard */
     { const fm = this.route && ferrisMonumentOf(this.route.grid);
-      if(fm && fm.anchor === blk) this.queueFerrisMonument(vq, fm); }
+      if(fm && fm.anchor === blk) this.queueFerrisPlaza(vq, fm); }
     /* Veterans Memorial Park's planting, each cell its own share (see
        vetTrailOf) -- permanent, so above the scatter guard too */
     { const vt = this.route && vetTrailOf(this.route.grid);
@@ -303450,7 +303271,7 @@ const SHB_LOOKS = new Map(), shbLook = (kind, i, bed) => { const k = kind + i + 
 /* where its parts are, as the hull has them (a forward, b across, h up): for what goes on over it */
 function shbParts(L, eat){ if(L.B.hull){ const H = pnHead(eat || 0, L.lie), q = H.at(0.42); return { l: DOG.len*L.B.size, legH: 34, body: 23.2, chest: 23, bw: 0.77, r: 11, ra: -36, ca: 30, ch: 53.3, ha: q[0], hh: q[1], top: [H.p[0] - 1, H.p[1] + 6.5] }; } const B = L.B, l = L.L, D = DOG, legH = D.legH*l*B.leg, body = 5*l*B.girth, chest = 5.6*l*B.girth, r = D.headR*l*B.head, ca = 6*l*B.body, ch = legH + body*0.72, e = eat || 0; return { l, legH, body, chest, r, ra: -9*l*B.body, ca, ch, ha: ca + 3.5*l*(B.neckA || 1) + e*3.5*l, hh: (ch + 6.2*l*(B.neckH || 1) + r*0.35)*(1 - e) + r*1.15*e }; }
 /* THE PONY (Sir, 2027-01-01: "Let's do an art pass in the horse in the yard it's not quit there"): a horse of its own, no longer the dog's hull drawn long. Lofted as
-   drawHorseHull's bronze is (rings along each limb, only the faces the eye sees, the people's own tones), at any heading and in any pose: a deep barrel with a croup and
+   the old Carousel Square bronze was (rings along each limb, only the faces the eye sees, the people's own tones), at any heading and in any pose: a deep barrel with a croup and
    withers, a crested neck that comes down from the shoulder to graze, a long wedge of a head with its cheek, muzzle and nostril, legs with a knee, hock and fetlock in
    their right places on black hooves, mane, forelock and tail in locks. PN: the stations, [a forward, h up, half width, half depth], withers 80 */
 const PN = {
@@ -304629,16 +304450,18 @@ const PK_MOVE = {
 };
 /* ==================== (end: kinetic art in the parks) ==================== */
 /* ==================== KINETIC ART IN THE FLATS (streets.md SP23) ====================
-   Sir, 2027-01-02: "What about in the flats?" The five lawn islands the Veterans Memorial Park's trail turns round at (they stood empty), and Cove Grove's eight still sculptures on its plaza, each made again so the wind moves it: the same spot, footprint and
+   Sir, 2027-01-02: "What about in the flats?" The five lawn islands the Veterans Memorial Park's trail turns round at (they stood empty), Carousel Square's merry-go-round ("Replace it": the equestrian bronze), and Cove Grove's eight still sculptures on its plaza, each made again so the wind moves it: the same spot, footprint and
    color, the same thing (an arc, a stack, a ring ...). Made and drawn as the parks' are (PK_MOVE, monuMove), `z` the ground it stands on (the plaza's podium) */
 const FLAT_TRAIL = { "1564,1564": "surf", "7820,14076": "kites", "17204,14076": "colors", "20332,17204": "pelican", "8540,20332": "palm" };
 let FLAT_ARTS = null;
 function flatArts(){ const s = scn(), G = s && s.route && s.route.grid; if(!G || !G.blockByIJ) return []; if(FLAT_ARTS && FLAT_ARTS.of === G) return FLAT_ARTS; const L = [], V = vetTrailOf(G), put = (id, x, y, k, z, r, t0) => L.push({ id, A: FLAT_MOVE[id], x, y, k, z, r, t0, v: 0 });
   if(V) for(const n of V.nodes) if(n.end){ const id = FLAT_TRAIL[Math.round(n.x) + "," + Math.round(n.y)]; if(id) put(id, n.x, n.y, 1.12, 0, 84, n.x*0.013); }
+  const fm = ferrisMonumentOf(G); if(fm) put('carousel', fm.x, fm.y, 1, 0, 226, 0);
   for(const q of COVE.sculptures) put('cg_' + q.kind, q.x, q.y, q.r/80, COVE.H*1.5, q.r, q.x*0.017); L.of = G; return (FLAT_ARTS = L); }
-function flatQueue(scene, vq){ if(scene._inside) return; for(const m of flatArts()){ if(!scene.visWorldPt(m.x, m.y, 260, 640)) continue; const d = m.x + m.y;
+function flatQueue(scene, vq){ if(scene._inside) return; for(const m of flatArts()){ if(!scene.visWorldPt(m.x, m.y, m.r > 200 ? 340 : 260, m.r > 200 ? 980 : 640)) continue; const d = m.x + m.y;
     vq.push({ depth: d, fn: g => scene.bcDraw(g, "flat|" + m.id, m.x, m.y, gb => scene.hillLift(m.z, () => { const f = pkF(scene, gb, m.x, m.y, monuYaw(scene, m.x, m.y), m.k); m.A.base(f, monuMesh(f)); })) });
-    vq.push({ depth: d + 1, fn: g => scene.hillLift(m.z, () => monuMove(scene, g, m)) }); } }
+    vq.push({ depth: d + 1, fn: g => scene.hillLift(m.z, () => monuMove(scene, g, m)) });
+    if(m.A.lights){ const nl = nightLevel(); if(nl > 0.02) vq.push({ depth: d + 1.5, fn: () => pkLights(scene, m, nl) }); } } }
 /* (the trail's: Cove Grove's are the landmark's own solids) */
 function flatSolidAt(x, y, R){ for(const m of flatArts()) if(!m.z && Math.hypot(x - m.x, y - m.y) < m.r + R) return FU_BLK; return null; }
 const FLAT_MOVE = {
@@ -304665,6 +304488,24 @@ const FLAT_MOVE = {
     move: (f, M, t) => { const g = 0.55*MONU_SIN(t*0.55) + 0.25*MONU_SIN(t*1.4) + 0.45, X = q => g*92*q*q - 14*q, Z = q => 22 + 290*q - g*g*16*q*q, n = 15; for(let i = 0; i < n; i++){ const q = i/n, p = (i + 0.9)/n, r = 19 - 7*q; const a = Array.from({ length: 10 }, (_, k) => [MONU_COS(k*0.62832), MONU_SIN(k*0.62832)]); M.loft(a.map(([x, y]) => [X(q) + x*r*0.72, y*r*0.72, Z(q)]), a.map(([x, y]) => [X(p) + x*r*1.12, y*r*1.12, Z(p)]), i % 2 ? 0xc8925a : 0xa9713f, { sh: 0.2, cap: 0xe0b27c }); M.flush(); }
       const cx = X(1), cz = Z(1), F = []; for(let i = 0; i < 11; i++){ const a = i/11*6.28319 + 0.2; F.push([a, MONU_SIN(a), i]); } F.sort((p, q) => p[1] - q[1]); let hub = false; const nut = () => { hub = true; for(const [x, y] of [[-12, 4], [11, 7], [0, 13]]) M.ball(cx + x, y, cz - 8, 11, 0x8a5a2e, 5, { sh: 0.5 }); M.flush(); };
       for(const [a, sn, i] of F){ if(sn > 0.2 && !hub) nut(); const fl = 0.3*MONU_SIN(t*2.1 + i*1.3), L = 158, c = MONU_COS(a), col = [0x2f9a57, 0x49b56a, 0x1f7f5a][i % 3]; const at = q => [cx + c*L*q*(1 - 0.16*q) + g*44*q*q, sn*L*0.9*q*(1 - 0.16*q), cz + 74*q - (150 + 40*fl - (c > 0 ? 40*g : -22*g))*q*q]; M.sheet(monuLine(9, q => { const p = at(q), w = 17*MONU_SIN(0.25 + q*2.85), d = 9*MONU_SIN(0.25 + q*2.85); return [[p[0] - sn*w, p[1] + c*w, p[2] - d], p, [p[0] + sn*w, p[1] - c*w, p[2] - d]]; }), (q, k) => k > 0.6 ? col : _pmix(col, 0xffffff, 0.16), { back: _pdk(col, 0.82), sh: 0.4 }); M.flush(); } if(!hub) nut(); } },
+  /* Carousel Square, The Merry-Go-Round: a fairground ride taken apart by the wind: eleven free blades curling off a gold crown, opening and shutting, and under them ten leaps, each a ribbon (a tail, a back, a neck, a head), rising and falling the other way round; the blades' tips lit after dark */
+  carousel: { h: 900, mass: [[0, 0, 150, 760]], lights: t => Array.from({ length: 11 }, (_, i) => { const a = i/11*6.28319 - t*0.176 - 1.55, op = 0.5 + 0.5*MONU_SIN(t*0.7 - i*1.1424); return [MONU_COS(a)*280, MONU_SIN(a)*280, 682 + 70*op, 13, [0xffb0a0, 0xffe9b8, 0xffd27a][i % 3]]; }).concat([[0, 0, 815, 24, 0xffd27a]]),
+    base: (f, M) => { monuFoot(M, 226, 44, 0xd9cdb6); M.lathe(0, 0, [[186, 44], [186, 54, 0xc8503c], [178, 60, 0xf3ead2], [0, 60, 0xe9dcc0]], 0xc8503c, 40); M.flush(); },
+    move: (f, M, t) => { const w = t*0.22, H = [[0xe2553f, 0xf7b79c], [0x2f8fa3, 0x9fdce0], [0xf0b135, 0xfbe6a6], [0x7a5aa8, 0xc9b2e6], [0x3f9a6c, 0xabe0b8]], n = 10, L = [];
+      for(let i = 0; i < n; i++){ const a = i/n*6.28319 + w; L.push([a, MONU_SIN(a), i]); } L.sort((p, q) => p[1] - q[1]);
+      const heart = () => { M.lathe(0, 0, [[46, 60], [30, 92], [20, 150]], 0xd9a93c, 16, { sh: 0.7 }); for(let k = 0; k < 9; k++){ const b = k/9*6.28319 - w*1.6; M.sheet(monuLine(12, q => { const r = 15 + 34*MONU_SIN(Math.min(1, q*1.25)*3.1416)*(1 - 0.3*q), e = b + q*3.2; return [-0.2, 0.2].map(d => [MONU_COS(e + d)*r, MONU_SIN(e + d)*r, 150 + 650*q]); }), k % 3 ? 0xe4b94e : 0xf8ecc8, { back: 0xa97c26, sh: 0.8 }); } M.flush(); };
+      let hub = false; for(const [a, sn, i] of L){ if(sn > 0 && !hub){ heart(); hub = true; } const R0 = 176, z = 268 + 84*MONU_SIN(t*1.25 + i*2.5133), dz = MONU_COS(t*1.25 + i*2.5133), px = MONU_COS(a)*R0, py = MONU_SIN(a)*R0, [c, b] = H[i % 5];
+        M.tube([[px, py, 60], [px, py, 160], [px, py, z + 6]], 3, 0xe7c673, false, 6, { ref: [0, 1, 0.01], sh: 0.6, up: -6 });
+        /* (along its way round, and up: the tail, the rump, the back, the neck, the head) */
+        const K = [[-92, 22, 3], [-76, 40, 9], [-54, 34, 17], [-30, 20, 24], [-4, 10, 22], [20, 14, 23], [40, 38, 21], [54, 68, 16], [68, 82, 13], [86, 68, 8], [98, 52, 4]], row = ([u, v, h]) => { const q = a + u/R0, e = 1 + 0.02*MONU_SIN(t*2 + u*0.05), V = v + u*0.2*dz; return [q, e*R0, z + V, h]; };
+        for(const o of [-5, 5]) M.sheet(K.map(k => { const [q, r, zz, h] = row(k), rr = r + o*Math.min(1, h/14); return [[MONU_COS(q)*rr, MONU_SIN(q)*rr, zz - h], [MONU_COS(q)*rr, MONU_SIN(q)*rr, zz + h*0.1], [MONU_COS(q)*rr, MONU_SIN(q)*rr, zz + h]]; }), (q, k) => k > 0.6 ? b : c, { back: _pmix(c, b, 0.4), sh: 0.5 });
+        M.sheet(K.map(k => { const [q, r, zz, h] = row(k), m = Math.min(1, h/14)*5; return [-m, m].map(o => [MONU_COS(q)*(r + o), MONU_SIN(q)*(r + o), zz + h]); }), b, { back: c, up: 2 });
+        /* (two legs thrown forward, two back, a ribbon each) */
+        for(const [u0, u1, v1] of [[34, 78, -34], [26, 52, -52], [-44, -92, -30], [-36, -66, -52]]) M.sheet(monuLine(4, q => { const u = u0 + (u1 - u0)*q, v = 4 + (v1 - 4)*Math.pow(q, 0.8) + 16*MONU_SIN(q*3.1416), e = a + u/R0, g = 7.5*(1 - 0.72*q); return [-g, g].map(d => [MONU_COS(e + d/R0)*R0, MONU_SIN(e + d/R0)*R0, z + v + u*0.2*dz]); }), c, { back: _pdk(c, 0.84), sh: 0.4 });
+        M.flush(); } if(!hub) heart();
+      /* the canopy: eleven free blades off the crown, each a long curl, tipping open and shut one after another: sky between them */
+      const B = 11; for(let i = 0; i < B; i++){ const a0 = i/B*6.28319 - w*0.8, op = 0.5 + 0.5*MONU_SIN(t*0.7 - i*1.1424), [b, c] = [[0xe2553f, 0xffb59e], [0xf7efdb, 0xd9a93c], [0xf0b135, 0xfff0c0], [0xe2553f, 0xffb59e], [0xf7efdb, 0xd9a93c], [0xe2553f, 0xffb59e], [0xf0b135, 0xfff0c0], [0xf7efdb, 0xd9a93c], [0xe2553f, 0xffb59e], [0xf0b135, 0xfff0c0], [0xf7efdb, 0xd9a93c]][i]; M.sheet(monuLine(15, q => { const r = 18 + 262*Math.pow(q, 0.9), e = a0 - q*1.55, z = 800 - 96*q*q - 60*q + (38 + 70*op)*q*q*q, wd = (8 + 34*MONU_SIN(0.15 + q*2.8)), T = 0.25 + 0.75*op*q; return [-1, 0, 1].map(k => { const d = wd*k*MONU_COS(T); return [MONU_COS(e)*r - MONU_SIN(e)*d, MONU_SIN(e)*r + MONU_COS(e)*d, z + wd*k*MONU_SIN(T) + (k ? 0 : 5)]; }); }), (q, k) => k > 0.6 ? _pmix(c, b, 0.35) : c, { back: b, sh: 0.6 }); } M.flush();
+      M.lathe(0, 0, [[20, 786], [26, 806], [14, 826], [4, 838], [2, 890], [0, 900]], 0xe7c673, 14, { sh: 0.9 }); M.flush(); } },
   /* ---- Cove Grove's eight ---- */
   /* the red arc: five arcs, one inside another, each rocking on its foot a beat after the last */
   cg_arc: { h: 260, base: (f, M) => { pkFoot(M, 78, 12, 0xd9ccb4); },
@@ -311947,7 +311788,7 @@ const DA = { mast: { x: 111440, y: 74780, H: 1060 }, hut: { x0: 111180, x1: 1116
   start: { x: 111470, y: 76230 }, near: 150, again: 420, lot: { x0: 110450, x1: 112030, y0: 73680, y1: 77020 }, way: [76360, 76640], van: { x: 110600, y: 76500 },
   shift: 150000, hack: 12000, lose: 3, v: { bot: 0.075, hum: 0.062, drone: 0.11 }, me: { v: 0.42, back: -0.16, turn: 2.5, r: 30, hop: 0.62, g: 0.0021 },
   knock: 64, zap: 90, lights: { cd: 5000, on: 2200 }, fade: 380, k: 1,
-  sec: { docks: [[111226, 75640, 152], [111226, 75730, 152]], v: 0.24, over: 70, charge: 8000 } };   // (the station's own security drones, on their docks on the hut's roof: sent from the desk, they fly to a raid bot and zap it, then home to charge -- Sir, 2027-01-01: "We need security drones to go after the bots")   // (k: the night's pace, 1 in the game; a test may run it faster)
+  sec: { docks: [[111226, 75680, 152]], v: 0.44, acc: 0.0009, turn: 2.3, fly: 118, back: 0.3, charge: 6000, scare: 520, run: { bot: 2.4, hum: 2.5, drone: 2.3 }, net: { v: 0.95, life: 650, r: 58, cd: 1400, ms: 2600 }, shock: { r: 175, cd: 900 } } };   // (the station's security drone, on its dock on the hut's roof: Send drone takes the desk out to it and he flies it himself on the 3D pad -- the d-pad, Gas, Brake, and Net and Shock in Hop's and Look back's places -- after the bots, who run for their van once it is near; caught anywhere on screen. Sir, 2027-01-01: "We need security drones to go after the bots"; 2027-01-02: "When we send something we will want our controls from our other 3d games ... a pursuit experience in 3d to net or shock the matrix bots")   // (k: the night's pace, 1 in the game; a test may run it faster)
 const DA_T = [
   { id: 'feed', name: 'Feed', x: 111600, y: 75020, z: 22, at: [111568, 74990, 18], air: false, cam: 0 },
   { id: 'gate', name: 'Keypad', x: 111480, y: 75010, z: 52, at: [111470, 74975, 56], air: false, cam: 0 },
@@ -312164,9 +312005,10 @@ function daSecGlow(){ return daMesh('secG', (M, o) => { M.box(o, -3, 3, -13, -1,
 /* a flat ring (the hack's, filling), a unit disc to scale (the floodlight's pool, the shadow), a spark */
 function daRing(n){ return daMesh('ring' + n, M => { for(let i = 0; i < n; i++){ const a = i/32*6.2832 - Math.PI/2, b = (i + 1)/32*6.2832 - Math.PI/2; M.quad([Math.cos(a)*0.8, Math.sin(a)*0.8, 0], [Math.cos(b)*0.8, Math.sin(b)*0.8, 0], [Math.cos(b), Math.sin(b), 0], [Math.cos(a), Math.sin(a), 0], 0xffffff); } }); }
 function daDisc(){ return daMesh('disc', M => { for(let i = 0; i < 24; i++){ const a = i/24*6.2832, b = (i + 1)/24*6.2832; M.tri([0, 0, 0], [Math.cos(a), Math.sin(a), 0], [Math.cos(b), Math.sin(b), 0], [0, 0, 1], 0xffffff); } }); }
+function daNet(){ return daMesh('net', M => { const P = (a, q) => [Math.cos(a)*(1 - q*q), Math.sin(a)*(1 - q*q), q]; for(let i = 0; i < 12; i++){ const a = i/12*6.2832; for(let j = 0; j < 4; j++) kgvBar(M, P(a, j/4), P(a, (j + 1)/4), 0.035, 0xd8dde0); for(const q of [0, 0.3, 0.6]) kgvBar(M, P(a, q), P(a + 6.2832/12, q), 0.035, 0xd8dde0); } }); }
 function daSpark(){ return daMesh('spark', (M, o) => M.ball(o, 0, 0, 0, 1, 0xffffff, 1, 6)); }
 /* THE NIGHT, step by step */
-function daReset(S, now){ Object.assign(S, { t0: now, t: 0, cam: 0, mode: 'watch', fadeT: now - 1000, fadeTo: null, bots: [], wave: 0, down: {}, prog: {}, lights: -1e9, held: 0, me: { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0, wp: 0 }, stage: 'in', t1: now, card: false, van: 0, sec: DA.sec.docks.map(d => ({ st: 'home', x: d[0], y: d[1], z: d[2], d, yaw: Math.PI/2, tgt: null, t1: 0 })) }); for(const T of DA_T) S.prog[T.id] = 0; }
+function daReset(S, now){ Object.assign(S, { t0: now, t: 0, cam: 0, mode: 'watch', fadeT: now - 1000, fadeTo: null, bots: [], wave: 0, down: {}, prog: {}, lights: -1e9, held: 0, me: { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0, wp: 0 }, stage: 'in', t1: now, card: false, van: 0, sec: DA.sec.docks.map(d => ({ st: 'home', x: d[0], y: d[1], z: d[2], d, yaw: Math.PI/2, v: 0, t1: 0 })), nets: [] }); for(const T of DA_T) S.prog[T.id] = 0; }
 function daStart(){ const sc = scn(); if(!sc || !sc.ow || !daInit()) return false; DAS.on = true; DAS.st = {}; daReset(DAS.st, sc.time.now);
   sc.ow.vel = 0; KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); daHud(true); if(typeof sfxThump === "function") sfxThump(0.2); return true; }
 function daRideHold(scene, ow){ if(!DAS.on) return false; ow.vel = 0; return true; }
@@ -312182,7 +312024,7 @@ function daStep(scene, dt, now){
   if(S.stage === 'fin'){ S.van = Math.max(0, Math.min(1, (now - S.t1 - DA_CREW.pack)/3200)); if(now - S.t1 > DA_CREW.pack + 4600 && !S.card){ S.card = true; daOut(scene, true); } return; }
   if(S.stage === 'lost') return;
   if(S.stage === 'run') S.t += dt;
-  if(S.fadeTo && now - S.fadeT > DA.fade){ const k = S.fadeTo; S.fadeTo = null; S.fadeT = now; S.mode = k; if(k === 'roll'){ Object.assign(S.me, { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0 }); kgpShow(true); } else kgpShow(false); daHud(true); }
+  if(S.fadeTo && now - S.fadeT > DA.fade){ const k = S.fadeTo; S.fadeTo = null; S.fadeT = now; S.mode = k; if(k === 'roll'){ Object.assign(S.me, { x: DA.door.x, y: DA.door.y + 50, yaw: 0, v: 0, z: 0, vz: 0 }); kgpShow(true); daPadFor(false); } else if(k === 'fly'){ const D = S.sec[0]; D.st = 'fly'; D.v = 0; D.cy = null; D.yaw = Math.PI/2; D.netT = D.shT = -1e9; kgpShow(true); daPadFor(true); } else { kgpShow(false); for(const D of S.sec) if(D.st === 'fly') D.st = 'back'; } daHud(true); }
   /* the raids come out of the van on time */
   while(S.wave < DA_WAVES.length && S.t/1000 >= DA_WAVES[S.wave][0]){ const [, k, id] = DA_WAVES[S.wave++]; let T = daT(id); if(S.down[id]){ const alt = DA_T.filter(q => !S.down[q.id] && q.air === (k === 'drone')); if(!alt.length) continue; T = alt[S.wave % alt.length]; }
     const V = DA.van; const B = { k, T: T.id, x: V.x - 120, y: V.y, z: k === 'drone' ? 60 : 0, yaw: Math.PI, path: k === 'drone' ? null : DA_WAY[T.id].slice(), st: 'go', ph: 0, t1: now, n: S.wave }; daOutWay(B, T); S.bots.push(B); if(typeof sfxThump === "function") sfxThump(0.06); }
@@ -312200,30 +312042,45 @@ function daStep(scene, dt, now){
     else if(B.st === 'hack'){ if(S.down[B.T]){ B.st = 'leave'; continue; } hacking[B.T] = true; if(B.k === 'drone') B.yaw += 0.0006*dt; }
     else if(B.st === 'leave' && B.k !== 'drone'){ if(!B.home) B.home = B.out ? [[DA.van.x + DA_OUT.in[0], DA.van.y, 0]] : DA_OUT.home.map(p => [DA.van.x + p[0], DA.van.y + p[1], p[2]]); if(daWayStep(B, B.home, sp*1.2)) B.gone = true; }   // (home round the van and up its ramp)
     else if(B.st === 'leave' || B.st === 'scared'){ const V = DA.van, tx = V.x - 120, ty = V.y, dx = tx - B.x, dy = ty - B.y, d = Math.hypot(dx, dy); if(B.k === 'drone'){ B.z += ((B.st === 'scared' ? 420 : 160) - B.z)*Math.min(1, dt/600); } if(d < 10){ B.gone = true; continue; } const k = Math.min(1, sp*(B.st === 'scared' ? 2.2 : 1.2)/d); B.x += dx*k; B.y += dy*k; B.yaw = Math.atan2(dy, dx); if(B.k !== 'drone' && B.path){ } }
-    else if(B.st === 'down'){ if(now - B.t1 > 1800) B.gone = true; }
+    else if(B.st === 'down'){ if(now - B.t1 > (B.net ? DA.sec.net.ms : 1800)) B.gone = true; }
     /* caught: rolled into on the ground, or zapped from a hop under a low drone */
     if(S.mode === 'roll' && (B.st === 'go' || B.st === 'hack' || B.st === 'leave')){ const d = Math.hypot(B.x - me.x, B.y - me.y);
       if(B.k !== 'drone' && d < DA.knock && Math.abs(me.v) > 0.06){ B.st = 'down'; B.t1 = now; B.fall = Math.atan2(B.y - me.y, B.x - me.x); S.held++; me.v *= 0.4; daZap(B, now); }
-      else if(B.k === 'drone' && d < DA.zap && B.z < 200 && me.z > 30){ B.st = 'down'; B.t1 = now; B.fall = 0; S.held++; daZap(B, now); } } }
-  /* the security drones: to their bot and zap it, home again, charge */
-  for(const D of S.sec){ const fly = (x, y, z, v) => { const dx = x - D.x, dy = y - D.y, dz = z - D.z, d = Math.hypot(dx, dy, dz); if(d < 10) return true; const k = Math.min(1, v*dt/d); D.x += dx*k; D.y += dy*k; D.z += dz*k; if(Math.hypot(dx, dy) > 4) D.yaw = Math.atan2(dy, dx); return false; };
-    if(D.st === 'go'){ let B = D.tgt; if(!B || B.gone || B.st === 'down' || B.st === 'scared'){ B = D.tgt = daSecPick(S, D.cam); if(!B){ D.st = 'back'; continue; } }
-      if(fly(B.x, B.y, (B.k === 'drone' ? B.z : 0) + DA.sec.over, DA.sec.v) || Math.hypot(B.x - D.x, B.y - D.y) < 16){ B.st = 'down'; B.t1 = now; B.fall = D.yaw; S.held++; daZap(B, now); D.zap = { t: now, x: B.x, y: B.y, z: B.k === 'drone' ? B.z : 30 }; D.st = 'back'; D.tgt = null; } }
-    else if(D.st === 'back'){ if(fly(D.d[0], D.d[1], D.d[2], DA.sec.v)){ D.st = 'charge'; D.t1 = now; D.yaw = Math.PI/2; } }
+      else if(B.k === 'drone' && d < DA.zap && B.z < 200 && me.z > 30){ B.st = 'down'; B.t1 = now; B.fall = 0; S.held++; daZap(B, now); } }
+    /* the security drone near: they drop what they are at and run for the van, jinking, the drones climbing */
+    const Fd = S.sec.find(D => D.st === 'fly'); if(Fd && (B.st === 'go' || B.st === 'hack') && !B.out && Math.hypot(B.x - Fd.x, B.y - Fd.y) < DA.sec.scare){ B.st = 'flee'; B.t1 = now; B.jk = (B.n % 2 ? 1 : -1); }
+    if(B.st === 'flee'){ const V = DA.van, tx = V.x - 120, ty = V.y, dx = tx - B.x, dy = ty - B.y, d = Math.hypot(dx, dy); if(d < 14){ B.gone = true; continue; } const a = Math.atan2(dy, dx) + B.jk*0.55*Math.sin(B.ph/420), v = sp*DA.sec.run[B.k]; B.x += Math.cos(a)*Math.min(v, d); B.y += Math.sin(a)*Math.min(v, d); B.yaw = a; if(B.k === 'drone') B.z += (190 - B.z)*Math.min(1, dt/900); } }
+  /* THE SECURITY DRONE: flown by him (daFly); back at the desk it flies itself home and charges */
+  for(const D of S.sec){ if(D.st === 'fly' && !S.fadeTo) daFly(S, D, dt, now);
+    else if(D.st === 'back'){ const dx = D.d[0] - D.x, dy = D.d[1] - D.y, dz = D.d[2] - D.z, d = Math.hypot(dx, dy, dz); if(d < 8){ Object.assign(D, { x: D.d[0], y: D.d[1], z: D.d[2], st: 'charge', t1: now, yaw: Math.PI/2 }); } else { const k = Math.min(1, DA.sec.back*dt/d); D.x += dx*k; D.y += dy*k; D.z += dz*k; if(Math.hypot(dx, dy) > 4) D.yaw = Math.atan2(dy, dx); } }
     else if(D.st === 'charge' && now - D.t1 > DA.sec.charge) D.st = 'home'; }
+  /* the nets in flight: the first bot under one is caught */
+  S.nets = S.nets.filter(N => { const u = (now - N.t)/DA.sec.net.life; N.x += N.vx*dt; N.y += N.vy*dt; N.z = Math.max(0, N.z0 + (N.zE - N.z0)*u); for(const B of S.bots){ if(B.st === 'down' || B.gone) continue; const bz = B.k === 'drone' ? B.z : 40; if(Math.hypot(B.x - N.x, B.y - N.y) < DA.sec.net.r && Math.abs(bz - N.z) < 110){ daCatch(S, B, now, 'net'); return false; } } return u < 1; });
   S.bots = S.bots.filter(B => !B.gone);
   /* the parts: filling while one is at it, easing back when none is; full, it is down */
   for(const T of DA_T){ if(S.down[T.id]) continue; const n = S.bots.filter(B => B.st === 'hack' && B.T === T.id).length; S.prog[T.id] = Math.max(0, Math.min(1, S.prog[T.id] + (n ? n*dt/DA.hack : -dt/(DA.hack*3))));
     if(S.prog[T.id] >= 1){ S.down[T.id] = now; if(typeof sfxThump === "function") sfxThump(0.3); if(Object.keys(S.down).length >= DA.lose){ S.stage = 'lost'; S.t1 = now; kgpShow(false); daHud(false); setTimeout(() => { if(DAS.on) daFailCard(scene); }, 1400); return; } } }
   if(S.t >= DA.shift && S.stage === 'run'){ S.stage = 'fin'; S.t1 = now; kgpShow(false); daHud(false); for(const B of S.bots) if(B.st !== 'down') B.st = 'leave'; } }
+/* flying it: the d-pad across turns, Gas (or up) flies on, Brake (or down) stops and backs; it keeps its height over the yard, up over the hut and what stands tall; Net throws ahead and down, Shock arcs to the nearest bot in front */
+function daFly(S, D, dt, now){ const C = DA.sec, h = dt/1000, st = (kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0), want = (kgpHas('gas') || KGP.u) && !kgpHas('brake') ? C.v : kgpHas('brake') ? -0.14 : 0;
+  D.v += Math.max(-C.acc*dt, Math.min(C.acc*dt, want - D.v)); D.yaw += st*C.turn*h*Math.min(1, 0.45 + Math.abs(D.v)/0.25);
+  const L = DA.lot, nx = Math.max(L.x0 - 200, Math.min(L.x1 + 200, D.x + Math.cos(D.yaw)*D.v*dt)), ny = Math.max(L.y0, Math.min(L.y1 + 200, D.y + Math.sin(D.yaw)*D.v*dt)), m = DA.mast; if(Math.hypot(nx - m.x, ny - m.y) > 70){ D.x = nx; D.y = ny; } else D.v *= 0.3;
+  const H = DA.hut, over = (x0, x1, y0, y1) => D.x > x0 - 60 && D.x < x1 + 60 && D.y > y0 - 60 && D.y < y1 + 60, zw = over(H.x0, H.x1, H.y0, H.y1) ? H.H + 90 : DA_TALL.some(q => over(...q)) ? 250 : C.fly; D.z += (zw - D.z)*Math.min(1, dt/320); D.bank = (D.bank || 0) + (st*0.35*Math.min(1, Math.abs(D.v)/0.2) - (D.bank || 0))*Math.min(1, dt/160);
+  const c = Math.cos(D.yaw), s = Math.sin(D.yaw);
+  if(kgpHas('hop') && !D.netH && now - D.netT > C.net.cd){ D.netT = now; S.nets.push({ t: now, x: D.x + c*30, y: D.y + s*30, z0: D.z, zE: 20, z: D.z, vx: c*(C.net.v + Math.max(0, D.v)), vy: s*(C.net.v + Math.max(0, D.v)) }); if(typeof sfxThump === "function") sfxThump(0.14); } D.netH = kgpHas('hop');
+  if(kgpHas('look') && !D.shH && now - D.shT > C.shock.cd){ D.shT = now; let best = null, bd = 1e9; for(const B of S.bots){ if(B.st === 'down' || B.gone) continue; const dx = B.x - D.x, dy = B.y - D.y, d = Math.hypot(dx, dy); if(d > C.shock.r || (d > 60 && (dx*c + dy*s)/d < 0.2)) continue; if(d < bd){ bd = d; best = B; } }
+    D.zap = { t: now, x: best ? best.x : D.x + c*C.shock.r*0.7, y: best ? best.y : D.y + s*C.shock.r*0.7, z: best ? (best.k === 'drone' ? best.z : 40) : 0 }; if(best) daCatch(S, best, now, 'shock'); else if(typeof sfxThump === "function") sfxThump(0.06); } D.shH = kgpHas('look'); }
+function daCatch(S, B, now, how){ const D = S.sec[0]; B.st = 'down'; B.t1 = now; B.fall = Math.atan2(B.y - D.y, B.x - D.x); B.net = how === 'net'; S.held++; daZap(B, now); }
+/* the pad in the drone: Hop's button is its Net, Look back's its Shock; on foot they are his own again */
+function daPadFor(fly){ const e = document.getElementById('kgPad'); if(!e) return; const set = (k, nm, col, svg) => { const b = e.querySelector(`.b[data-k="${k}"]`); if(!b) return; if(!b._was) b._was = [b.style.background, b.querySelector('svg').innerHTML, b.nextElementSibling && b.nextElementSibling.textContent]; const w = b._was; b.style.background = fly ? col : w[0]; b.querySelector('svg').innerHTML = fly ? svg : w[1]; if(b.nextElementSibling && b.nextElementSibling.classList.contains('t')) b.nextElementSibling.textContent = fly ? nm : w[2]; };
+  set('hop', 'Net', '#2f8ad0', '<path d="M8 14q18-10 36 0M6 24q20-9 40 0M8 34q18-8 36 0M14 10q-4 18 4 32M26 8v36M38 10q4 18-4 32" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>');
+  set('look', 'Shock', '#e2a514', '<path d="M30 4 12 29h12l-4 19 20-27H28z" fill="#fff"/>'); }
 function daZap(B, now){ B.sparks = now; if(typeof sfxThump === "function") sfxThump(0.2); }
 /* THE FLOODLIGHT: the drones in the camera's view fly off; the bots on the ground only laugh */
 function daLights(){ const S = DAS.st, sc = scn(); if(!S || S.mode !== 'watch' || S.stage !== 'run' || !sc) return; const now = sc.time.now; if(now - S.lights < DA.lights.cd) return; S.lights = now;
   for(const B of S.bots){ if(B.k !== 'drone' || B.st === 'down' || B.st === 'scared') continue; const T = daT(B.T); if(T.cam === S.cam && Math.hypot(B.x - T.x, B.y - T.y) < 700) B.st = 'scared'; } daHud(true); }
-/* SEND DRONE: a security drone off its dock to the raid bot the camera shows doing the most harm (the one furthest into a hack, else the nearest on its way) */
-function daSecPick(S, cam){ const L = S.bots.filter(B => B.st !== 'down' && B.st !== 'scared' && !B.gone && daT(B.T).cam === cam && (B.st === 'hack' || Math.hypot(B.x - daT(B.T).x, B.y - daT(B.T).y) < 900) && !S.sec.some(D => D.tgt === B));
-  L.sort((a, b) => (b.st === 'hack' ? 1 + S.prog[b.T] : 0) - (a.st === 'hack' ? 1 + S.prog[a.T] : 0) || Math.hypot(a.x - daT(a.T).x, a.y - daT(a.T).y) - Math.hypot(b.x - daT(b.T).x, b.y - daT(b.T).y)); return L[0] || null; }
-function daSend(){ const S = DAS.st; if(!S || S.mode !== 'watch' || S.stage !== 'run') return; const D = S.sec.find(D => D.st === 'home'), B = D && daSecPick(S, S.cam); if(!B) return; D.st = 'go'; D.tgt = B; D.cam = S.cam; if(typeof sfxThump === "function") sfxThump(0.1); daHud(true); }
+/* SEND DRONE: out to the drone on the roof, and he flies it (daFly) */
+function daSend(){ const S = DAS.st; if(!S || S.mode !== 'watch' || S.stage !== 'run' || S.sec[0].st !== 'home') return; if(typeof sfxThump === "function") sfxThump(0.1); daGo('fly'); }
 function daGo(mode){ const S = DAS.st, sc = scn(); if(!S || S.stage !== 'run' || S.fadeTo || S.mode === mode || !sc) return; S.fadeTo = mode; S.fadeT = sc.time.now; }
 function daCam(i){ const S = DAS.st; if(!S || S.mode !== 'watch') return; S.cam = (i + DA_CAMS.length) % DA_CAMS.length; daHud(true); }
 /* THE HUD: the clock and the station's ON AIR (dim with each part down); the cameras (red while one of theirs is being hacked); Lights, Roll out, Cams -- #scootBtn's pill */
@@ -312242,7 +312099,7 @@ function daHud(on){ let e = document.getElementById('daHud'); if(!on){ if(e) e.r
 function daHudTick(now){ const S = DAS.st, e = document.getElementById('daHud'); if(!S || !e) return; const c = document.getElementById('daClock'); if(c) c.textContent = daClock(S);
   const a = document.getElementById('daOnAir'), n = Object.keys(S.down).length; if(a){ a.textContent = 'ON AIR'; a.style.background = ['#e0302a', '#b0402e', '#7a3a30', '#3a3030'][n]; a.style.opacity = n ? (Math.sin(now/90) > 0 || n < 2 ? 1 : 0.6) : 1; }
   for(const b of e.querySelectorAll('.daCamB')){ const i = +b.dataset.i, hot = S.bots.some(B => B.st === 'hack' && daT(B.T).cam === i); b.style.background = hot && Math.sin(now/160) > 0 ? 'rgba(210,40,30,.85)' : 'rgba(20,26,24,.75)'; }
-  const Sd = document.getElementById('daSendB'); if(Sd){ const n = S.sec.filter(D => D.st === 'home').length; Sd.textContent = 'Send drone' + (S.sec.length > 1 ? ' (' + n + ')' : ''); Sd.style.background = n ? '#3b6fd4' : '#5a6070'; }
+  const Sd = document.getElementById('daSendB'); if(Sd){ const ok = S.sec[0].st === 'home'; Sd.textContent = ok ? 'Send drone' : 'Charging'; Sd.style.background = ok ? '#3b6fd4' : '#5a6070'; }
   const L = document.getElementById('daLightsB'); if(L){ const cd = now - S.lights < DA.lights.cd; L.style.background = cd ? '#7a7a60' : '#d2a21e'; } }
 /* THE PICTURE */
 function daDraw(scene, dt, now){
@@ -312252,6 +312109,7 @@ function daDraw(scene, dt, now){
   let E, Lk, fov;
   if(S.stage === 'fin'){ const Q = daHVanAt(fgE(S.van)), k = fgE(S.van*1.4); E = [110745, 76895, 175]; Lk = [110600 + (Q.x - 110600)*k, 76500 + (Q.y - 76500)*k, 58]; fov = 48 + 14*k; }
   else if(watch){ const C = DA_CAMS[S.cam], a = Math.sin(now/4200 + S.cam)*C.sw, dx = C.L[0] - C.E[0], dy = C.L[1] - C.E[1]; E = C.E.slice(); Lk = [C.E[0] + dx*Math.cos(a) - dy*Math.sin(a), C.E[1] + dx*Math.sin(a) + dy*Math.cos(a), C.L[2]]; fov = 74; }
+  else if(S.mode === 'fly'){ const D = S.sec[0]; if(D.cy == null) D.cy = D.yaw; let dy = Math.atan2(Math.sin(D.yaw - D.cy), Math.cos(D.yaw - D.cy)); D.cy += dy*Math.min(1, dt/180); const c = Math.cos(D.cy), s = Math.sin(D.cy), bk = tall ? 400 : 340; E = [D.x - c*bk, D.y - s*bk, D.z + 170]; Lk = [D.x + c*300, D.y + s*300, 0]; fov = 62; }   // (behind and over it, the yard ahead under it; the eye turns after it a beat late)
   else { const lb = kgpHas('look') ? -1 : 1, c = Math.cos(me.yaw)*lb, s = Math.sin(me.yaw)*lb, inH = (x, y) => DA_TALL.some(([x0, x1, y0, y1]) => x > x0 - 24 && x < x1 + 24 && y > y0 - 24 && y < y1 + 24); let bk = tall ? 380 : 330; for(let q = 20; q <= bk; q += 20) if(inH(me.x - c*q, me.y - s*q)){ bk = Math.max(120, q - 30); break; }   // (pulled in short of what stands tall behind him: DA_TALL)
     E = [me.x - c*bk, me.y - s*bk, 220 + me.z*0.4]; Lk = [me.x + c*260, me.y + s*260, 20 + me.z*0.4]; fov = 60; }
   let f = [Lk[0] - E[0], Lk[1] - E[1], Lk[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); } const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl], vf = fov*Math.PI/180*(tall ? 1.25 : 1), k = 1/Math.tan(vf/2), zn = 20, zf = 16000, A = (zf + zn)/(zf - zn), B = -2*zf*zn/(zf - zn), kx = k/asp;
@@ -312259,7 +312117,7 @@ function daDraw(scene, dt, now){
   const dawn = S.stage === 'fin' ? fgE((now - S.t1)/2600) : fgE((S.t - DA.shift*0.9)/(DA.shift*0.1)), sky = [0.04 + 0.3*dawn, 0.05 + 0.24*dawn, 0.1 + 0.26*dawn];
   gl.clearColor(...sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
   const lit = now - S.lights < DA.lights.on ? 1 - (now - S.lights)/DA.lights.on : 0, C0 = DA_CAMS[S.cam]; gl.uniform3f(U.A, 0.2 + 0.5*dawn + 0.5*lit*(watch ? 1 : 0), 0.22 + 0.46*dawn + 0.5*lit*(watch ? 1 : 0), 0.34 + 0.34*dawn + 0.46*lit*(watch ? 1 : 0)); gl.uniform2f(U.Q, watch ? 1 : 0, (now*0.37) % 97);
-  const Ls = [[110656, 76300, 560, 0.9], [111136, 75700, 600, 0.9], [111664, 76060, 560, 0.9], [DA.door.x, DA.door.y + 40, 230, 0.8], [111450, 75880, 260, 0.5], [DA.mast.x, DA.mast.y + 200, 300, 0.35], S.mode === 'roll' && S.stage !== 'fin' ? [me.x, me.y, 200, 0.55] : [DA.van.x, DA.van.y + 60, 160, S.stage === 'fin' ? 0.2 : 0.5], [watch && lit ? C0.L[0] : 0, watch && lit ? C0.L[1] : 0, 1100, watch ? lit*1.4 : 0]];
+  const Ls = [[110656, 76300, 560, 0.9], [111136, 75700, 600, 0.9], [111664, 76060, 560, 0.9], [DA.door.x, DA.door.y + 40, 230, 0.8], [111450, 75880, 260, 0.5], [DA.mast.x, DA.mast.y + 200, 300, 0.35], S.mode === 'fly' && S.stage !== 'fin' ? [S.sec[0].x, S.sec[0].y, 240, 0.7] : S.mode === 'roll' && S.stage !== 'fin' ? [me.x, me.y, 200, 0.55] : [DA.van.x, DA.van.y + 60, 160, S.stage === 'fin' ? 0.2 : 0.5], [watch && lit ? C0.L[0] : 0, watch && lit ? C0.L[1] : 0, 1100, watch ? lit*1.4 : 0]];
   gl.uniform4fv(U.L, Ls.flatMap(q => [q[0] - E[0], q[1] - E[1], q[2], q[3]]));
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mat = (x, y, z, yaw, sc) => { const c = Math.cos(yaw || 0), q = Math.sin(yaw || 0), s = sc || 1; return [c*s, q*s, 0, 0, -q*s, c*s, 0, 0, 0, 0, s, 0, x, y, z, 1]; };
   const put = (b, m, G, t) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); gl.uniform1f(U.G, G || 0); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
@@ -312282,7 +312140,7 @@ function daDraw(scene, dt, now){
   for(const B of S.bots){ const fl = B.st === 'down' ? Math.min(1, (now - B.t1)/350) : 0, hk = B.st === 'hack';
     if(B.k === 'bot'){ const mm = mat(B.x, B.y, daRampZ(B), B.yaw); if(fl){ const a = fl*1.45, c = Math.cos(a), s = Math.sin(a); const rz = [mm[0]*c - 0*s, mm[1]*c, s, 0]; mm[8] = -mm[0]*s; mm[9] = -mm[1]*s; mm[10] = c; mm[0] = rz[0]; mm[1] = rz[1]; mm[2] = rz[2]; }
       if(hk) mm[14] += Math.abs(Math.sin(now/60))*1.2; put(daBot(), mm); put(daBotGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : (hk && Math.sin(now/70) > 0 ? [1, 1, 1, 1] : [0.8, 0.9, 0.8, 1])); }
-    else if(B.k === 'hum'){ const w = B.st === 'go' || B.st === 'leave' ? Math.sin(B.ph/140) : 0, mm = mat(B.x, B.y, daRampZ(B), B.yaw); if(fl){ const a = fl*1.5, c = Math.cos(a), s = Math.sin(a), X = [mm[0], mm[1], 0]; mm[0] = X[0]*c; mm[1] = X[1]*c; mm[2] = -s; mm[8] = X[0]*s; mm[9] = X[1]*s; mm[10] = c; }
+    else if(B.k === 'hum'){ const w = B.st === 'go' || B.st === 'leave' ? Math.sin(B.ph/140) : B.st === 'flee' ? Math.sin(B.ph/70)*1.5 : 0, mm = mat(B.x, B.y, daRampZ(B), B.yaw); if(fl){ const a = fl*1.5, c = Math.cos(a), s = Math.sin(a), X = [mm[0], mm[1], 0]; mm[0] = X[0]*c; mm[1] = X[1]*c; mm[2] = -s; mm[8] = X[0]*s; mm[9] = X[1]*s; mm[10] = c; }
       const part = (msh, du, dv, dz, pitch, G, t) => { const c = Math.cos(pitch), s = Math.sin(pitch), L = [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, du, dv, dz, 1], o = []; for(let j = 0; j < 4; j++) for(let i = 0; i < 4; i++) o.push(mm[i]*L[j*4] + mm[4 + i]*L[j*4 + 1] + mm[8 + i]*L[j*4 + 2] + mm[12 + i]*L[j*4 + 3]); put(msh, o, G, t); };
       put(daHumBody(), mm); put(daHumGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : null); for(const sd of [-1, 1]){ part(daHumLimb(true), 0, sd*7, 60, sd*w*0.5); part(daHumLimb(false), 0, sd*19, 96, hk ? -1.3 + 0.2*Math.sin(now/80 + sd) : -sd*w*0.45); } }
     else { const bob = B.st === 'down' ? 0 : Math.sin(B.ph/260)*4, z = B.st === 'down' ? Math.max(0, B.z*(1 - fl)) : B.z + bob, dk = B.st === 'go' && B.out ? 0.7 + 0.7*fgE((B.ph - 250)/900) : 1.4, mm = mat(B.x, B.y, z + 12, B.yaw, dk); put(daDrone(), mm); put(daDroneGlow(), mm, 1, fl ? [0.3, 0.3, 0.3, 1] : null);
@@ -312293,10 +312151,16 @@ function daDraw(scene, dt, now){
   /* the glass of the hackers' van, over what is behind it */
   if(hv){ gl.enable(gl.BLEND); gl.depthMask(false); put(hv.see, hm); gl.depthMask(true); gl.disable(gl.BLEND); }
   /* THE SECURITY DRONES: on their docks (a pad on the roof), out on a job, the zap's blue arc */
-  for(const D of S.sec){ const mm = mat(D.x, D.y, D.z + 12, D.yaw, 1.4), lb = (now/180 | 0) % 2; put(daSecMesh(), mm); put(daSecGlow(), mm, 1, D.st === 'charge' ? [0.35, 0.35, 0.4, 1] : lb ? [1, 0.6, 0.6, 1] : [0.6, 0.7, 1, 1]); put(daDisc(), mat(D.d[0], D.d[1], D.d[2] - 4, 0, 34), 0, [0.32, 0.36, 0.4, 1]);
+  for(const D of S.sec){ const mm = mat(D.x, D.y, D.z + 12, D.yaw, 1.4), lb = (now/180 | 0) % 2; if(D.bank){ const cb = Math.cos(D.bank), sb = Math.sin(D.bank), c0 = Math.cos(D.yaw), s0 = Math.sin(D.yaw); mm[4] = -s0*cb*1.4; mm[5] = c0*cb*1.4; mm[6] = sb*1.4; mm[8] = s0*sb*1.4; mm[9] = -c0*sb*1.4; mm[10] = cb*1.4; } put(daSecMesh(), mm); put(daSecGlow(), mm, 1, D.st === 'charge' ? [0.35, 0.35, 0.4, 1] : lb ? [1, 0.6, 0.6, 1] : [0.6, 0.7, 1, 1]); put(daDisc(), mat(D.d[0], D.d[1], D.d[2] - 4, 0, 34), 0, [0.32, 0.36, 0.4, 1]);
     gl.enable(gl.BLEND); gl.depthMask(false); const c = Math.cos(D.yaw), s2 = Math.sin(D.yaw); for(let i = 0; i < 4; i++){ const a = Math.PI/4 + i*Math.PI/2, rm = mat(0, 0, 0, D.st === 'home' || D.st === 'charge' ? i : now/18 + i), x = Math.cos(a)*34*1.4, y = Math.sin(a)*34*1.4; for(const j of [0, 1, 4, 5, 10]) rm[j] *= 1.4; rm[12] = D.x + c*x - s2*y; rm[13] = D.y + s2*x + c*y; rm[14] = D.z + 12 + 11*1.4; put(daRotor(), rm); }
     if(D.zap && now - D.zap.t < 350){ const t = (now - D.zap.t)/350; for(let i = 0; i <= 8; i++){ const u = i/8, j = (i % 2 ? 1 : -1)*6*(1 - t); put(lamp, mat(D.x + (D.zap.x - D.x)*u + j, D.y + (D.zap.y - D.y)*u - j, D.z + 4 + (D.zap.z - D.z - 4)*u, 0, 2.2), 1, [0.5, 0.75, 1, 1 - t]); } }
-    gl.depthMask(true); gl.disable(gl.BLEND); if(D.st !== 'home' && D.st !== 'charge' && !(S.mode === 'roll')) {} }
+    if(D.st === 'fly'){ put(daDisc(), mat(D.x, D.y, 1.6, 0, 46), 1, [0.75, 0.85, 1, 0.16]); put(daDisc(), mat(D.x, D.y, 1.5, 0, 30), 0, [0, 0, 0, 0.25]); }
+    gl.depthMask(true); gl.disable(gl.BLEND); }
+  /* the nets: flying open, then over what they caught */
+  gl.enable(gl.BLEND); gl.depthMask(false); const netAt = (x, y, z, R, H) => { const q = mat(x, y, z, now/900); q[0] *= R; q[1] *= R; q[4] *= R; q[5] *= R; q[10] = H; put(daNet(), q, 0, [1, 1, 1, 0.9]); };
+  for(const N of S.nets){ const u = (now - N.t)/DA.sec.net.life; netAt(N.x, N.y, N.z, 16 + 44*Math.min(1, u*2), 14); }
+  for(const B of S.bots) if(B.st === 'down' && B.net){ const bz = B.k === 'drone' ? 0 : 0; netAt(B.x, B.y, bz, B.k === 'bot' ? 50 : 44, B.k === 'bot' ? 70 : B.k === 'hum' ? 40 : 34); }
+  gl.depthMask(true); gl.disable(gl.BLEND);
   /* HIM, his own build, out in the yard */
   if(S.mode === 'roll' && S.stage !== 'fin'){ gl.useProgram(KGV.prog); gl.uniform3f(KGV.u.F, ...sky); gl.uniform4f(KGV.u.N, 0.66 + 0.34*dawn, 0.66 + 0.32*dawn, 0.78 + 0.2*dawn, 1); gl.enable(gl.BLEND); gl.depthRange(0, 0.998);
     kgvBuild(scene, { x: me.x, y: me.y, z: me.z + 1, yaw: me.yaw, s: sz, key: 'mast', me: true, gr: 0, live: { loadout: SKIN, roll: 0, pitch: 0, steer: ((kgpHas('r') ? 1 : 0) - (kgpHas('l') ? 1 : 0))*0.4, wheelPhase: me.wp, moving: Math.abs(me.v) > 0.02, lidAng: 0 } }, E, V, innerWidth, innerHeight, k, now, I); gl.depthRange(0, 1); gl.useProgram(DAS.pr); }
@@ -312309,7 +312173,7 @@ function daFailCard(scene){
   document.body.appendChild(card); cardRetryDock(card); document.body.classList.add('slFailUp'); let gone = false;
   const close = again => { if(gone) return; gone = true; card.remove(); document.body.classList.remove('slFailUp'); const sc = scn(); if(!sc || !DAS.on) return; if(again){ daReset(DAS.st, sc.time.now); daHud(true); } else daOut(sc, false); };
   card.addEventListener('pointerdown', e => { if(!(e.target && e.target.id === 'mnAgain')) close(false); }); document.getElementById('mnAgain').onclick = () => close(true); }
-FAIL_SAY['dead-air'] = [["The station's off the air.", "The parts with a red ring are the ones to get to first."], ["Static on every radio in town.", "Send a drone, or roll out and bump them."]];
+FAIL_SAY['dead-air'] = [["The station's off the air.", "The parts with a red ring are the ones to get to first."], ["Static on every radio in town.", "Send the drone after them, or roll out and bump them."]];
 function daOut(scene, won){ DAS.on = false; kgpShow(false); daHud(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!DAS.on && !CRS.on && !MN.on && !KGV.on) cv.style.display = 'none'; }, 480); } if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog);
   const ow = scene.ow; ow.vel = 0; DAS.stage = won ? 'thanks' : 'bye'; const now = scene.time.now, M = DAS.M; if(!M) return; if(won){ M.card = false; M.leave = null; M.t0 = now - M.walkMs - 400; } else { cineBars(false); M.leave = now; DAS.armed = false; } }
 /* ==================== DEAD AIR: OUT AT THE HUT ==================== */
