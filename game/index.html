@@ -252566,6 +252566,7 @@ class WorldScene extends Phaser.Scene {
     const see = p => { p.key = p.key0; near.push(p); }, yards = [], plants = [], span = cullSpan + 1200;   // (each frame from the settled keys: planOrder)
     for(const rec of planHomes(grid).recs){ const bb = rec.b.bb; if(bb[0] > this.camX + span || bb[2] < this.camX - span || bb[1] > this.camY + span || bb[3] < this.camY - span) continue;
       if(rec.dress) rec.dress();
+      if(rec.units) for(const p of rec.units) see(p);
       for(const p of rec.plants) if(Math.abs(p.x - this.camX) < cullSpan + 400 && Math.abs(p.y - this.camY) < cullSpan + 400) plants.push(p);
       for(const h of rec.homes){
       if(Math.abs(h.cx - this.camX) > cullSpan + 1200 || Math.abs(h.cy - this.camY) > cullSpan + 1200) continue;
@@ -294126,9 +294127,11 @@ function cvQueue(scene, vq){ if(scene._inside) return; const nl = nightLevel();
     if(nl > 0.02) for(const [x, y, z, d, r] of k.lamps) if(scene.visWorldPt(x, y, 120, z + 60)) vq.push({ depth: x + y + d, fn: () => scene.glowInWorld((gg, fill) => scene.landmarkLampGlow(gg, fill, x, y, z, r || 260, LANDMARK_LAMP_COL, nl)) }); } }
 SEASON_HOOKS.queue.push(cvQueue);
 function cvNear(x, y, m){ for(const E of cvSites()) if(x > E.bb[0] - m && x < E.bb[2] + m && y > E.bb[1] - m && y < E.bb[3] + m) return E; return null; }
-function cvSolidAt(x, y, R){ const E = cvNear(x, y, R + 20); if(!E) return null; const [u, v] = cvUV(E.F, x, y);
-  for(const s of cvSite(E).sol) if(s.length === 3 ? Math.hypot(u - s[0], v - s[1]) < R + s[2] : u > s[0] - R && u < s[1] + R && v > s[2] - R && v < s[3] + R) return FU_BLK;
-  return E.kit.hit && E.kit.hit(x, y, R) ? FU_BLK : null; }   // (hit: a school's fence and the children in its yard)
+/* (every site he is at, not the first: two stations stand wall to wall on one block) */
+function cvSolidAt(x, y, R){ const m = R + 20; for(const E of cvSites()) if(x > E.bb[0] - m && x < E.bb[2] + m && y > E.bb[1] - m && y < E.bb[3] + m && cvSolidOn(E, x, y, R)) return FU_BLK; return null; }
+function cvSolidOn(E, x, y, R){ const [u, v] = cvUV(E.F, x, y);
+  for(const s of cvSite(E).sol) if(s.length === 3 ? Math.hypot(u - s[0], v - s[1]) < R + s[2] : u > s[0] - R && u < s[1] + R && v > s[2] - R && v < s[3] + R) return true;
+  return !!(E.kit.hit && E.kit.hit(x, y, R)); }   // (hit: a school's fence and the children in its yard)
 function civicZ(x, y){ const E = cvNear(x, y, 0); if(!E || !E.kit || !E.kit.zAt) return 0; const [u, v] = cvUV(E.F, x, y); return E.kit.zAt(u, v) || 0; }
 function cvGroundPaint(S, g, b){ const E = cvSiteOf(b) && cvSites().find(E => E.b === b); if(!E) return; const k = cvSite(E); if(k.paint) k.paint(S, g, E.F, plTriangles(b)); for(const D of civicDrives()) if(D.id === E.S.id) cvApron(S, g, D); }
 /* on the map: the block's lawn with its buildings on it (`foot`), over whatever the map had there */
@@ -295249,8 +295252,9 @@ function cbStall(k, u, v, w, C, goods, seed, who){ const a = u - w/2, b = u + w/
 /* THE ENGINE BAY: a glazed sectional door (an opening's `draw`), the engine nose to it behind */
 function cbBay(F, g, O, x0, x1, z0, z1){ const s = F.s, nt = isNightNow(), m = (O.a0 + O.a1)/2, P = (a, d, z) => F.p(a, z, -d), q = (A, c) => s.quadOn(g, A.map(p => P(...p)), c), C = O.door || 0xb8322a, rows = [0.2, 0.4, 0.6, 0.8].map(f => z0 + (z1 - z0)*f), cols = [1, 2, 3].map(i => O.a0 + (O.a1 - O.a0)*i/4);
   cvGlazed(s, g, F, x0, x1, z0 - 4, z1, () => { q([[O.a0 - 200, 210, 0], [O.a1 + 200, 210, 0], [O.a1 + 200, 0, 0], [O.a0 - 200, 0, 0]], nt ? 0xb09468 : 0x9a9c98); q([[O.a0 - 200, 210, 0], [O.a1 + 200, 210, 0], [O.a1 + 200, 210, 400], [O.a0 - 200, 210, 400]], nt ? 0xffd68a : 0xd8d4c6); for(let a = O.a0 - 20; a < O.a1 + 20; a += 34){ q([[a, 209, 20], [a + 26, 209, 20], [a + 26, 209, 120], [a, 209, 120]], nt ? 0x9a5a34 : 0x8a4a34); q([[a + 5, 208, 50], [a + 21, 208, 50], [a + 21, 208, 104], [a + 5, 208, 104]], 0xe0b84a); }
-    if(O.kind2){ const p = cvAt(F.eo, m, -30 - (VEH_LEN_DRAWN[O.kind2] || 240)/2), sv = s._paintIdx; s._paintIdx = null; try { s.drawProp(g, O.kind2, p[0], p[1], 0, 1 + F.eo.yaw/(Math.PI/2), 0, null, 7, null); } finally { s._paintIdx = sv; } } }, { bar: C, v: cols.concat(O.a0 + 2, O.a1 - 2).filter(a => a > x0 - 3 && a < x1 + 3), h: rows.concat(z1 - 2), t: 3 });
+    if(O.kind2){ const p = cvAt(F.eo, m, -30 - (VEH_LEN_DRAWN[O.kind2] || 240)/2), sv = s._paintIdx; s._paintIdx = null; try { s.drawProp(s.drawClip ? clipGraphics(g, s.drawClip) : g, O.kind2, p[0], p[1], 0, 1 + F.eo.yaw/(Math.PI/2), 0, null, 7, null); } finally { s._paintIdx = sv; } } }, { bar: C, v: cols.concat(O.a0 + 2, O.a1 - 2).filter(a => a > x0 - 3 && a < x1 + 3), h: rows.concat(z1 - 2), t: 3 });
   F.q(g, x0, x1, z0 - 4, z0 + (z1 - z0)*0.2, C, 0.8); if(x0 <= m - 40 && x1 >= m + 40) F.word(g, m - 24, m + 24, z0 + 6, z0 + 30, O.num || '1', 0xf6f2e6); }
+/* (its strokes cut to the bay too: a fire engine's ladder came up through a low roof) */
 /* ---- people by day ---- */
 function cbStand(k, u, v, th, seed, type, turn){ const r = seed*13; schKid(k, { kids: [], held: null, dly: r % 9000 }, seed, true, t => ({ a: u, b: v, th: th + (turn || 0.25)*Math.sin(t/3100 + r), moving: false, pose: null }), k.F, type || 'man'); }
 function cbWalk(k, pts, seed, type, loop){ const L = [], n = pts.length, N = loop ? n : n*2 - 2, at = i => loop ? pts[i % n] : pts[i % N < n ? i % N : N - i % N], V = 0.062; let T = 0; for(let i = 0; i < N; i++){ const p = at(i), q = at(i + 1), d = Math.hypot(q[0] - p[0], q[1] - p[1])/V, w = p[2] || 0; L.push([T, w, d, p, q]); T += w + d; }
@@ -307240,8 +307244,9 @@ function planShops(P, out, recs, { apart, parks, held }){
           for(let t = 0; !w && t < 3; t++){ const left = r1 - u, k = bag.next(q => { const v = hoodShopW(q); return v <= left && (t < 1 || v < 310) && (t < 2 || v < 262); }); if(!k) break; w = place(u, k, PS.bow); }
           u += w ? w + PS.gap[0] + HR()*(PS.gap[1] - PS.gap[0]) : PS.step; } }
       const env = { at, LEN, inB, inside, apart, taken, base, b, P }; planCornerWings(got, env);
-      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); planFlatIron(got, b); out.push(...got);
-      if(got.length){ const rec = { b, hood, homes: got, plants: [], dress: () => { rec.dress = null; planOrder(got, []); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
+      planShopFills(got, env); planCornerWings(got, env, true); planStrips(got, env); for(const h of got) if(h.corner) planCourt(h); planShopYards(got, b); planFlatIron(got, b); stnTake(got); out.push(...got);   // (the shops a station stands in the place of: STN)
+     
+      if(got.length){ const rec = { b, hood, homes: got, plants: [], units: stnUnits(b), dress: () => { rec.dress = null; planOrder(got, [], rec.units); } }; recs.push(rec); } });   // (a block of planHomes' own: its draw order when he first comes near)
   }
 }
 function planHomes(grid){
@@ -307412,6 +307417,133 @@ function planYardOf(h, eL, eR, at, D, S, R){
   const t = spot([-50, 50, -50, 50], 20); if(t) Y.trees.push({ kind: "tree", x: t.x, y: t.y, h: 0.75 + R()*0.2, col: [0x5a8f45, 0x4f8440, 0x679a4e][Math.floor(R()*3)], sz: R() < 0.4 ? "young" : "mature", R: 20 });
   return Y;
 }
+/* ==================== THE HOODS' STATIONS (queue civ-stations-rest, ul-s1-civic-ground; Sir, 2027-01-01, of the fire stations, police stations and post
+   offices the city map planned where homes, shops or alleys stand: "Take a shop's place") ====================
+   Each stands in the place of one or two shops of a row, from the one neighbour's wall to the other's, outside only, doors shut. STN is the record:
+     [id, kind, name, [the shops it took], block, [x, y, yaw] (the front's left end as it is seen from the street, and the way the front runs), [u0, u1] (wall
+     to wall along it), its own choices over its hood's look]
+   The shops are dealt out as they always were and these taken out after (PLAN_SHOPS.gone, stnTake), so no other shop's name, place or look changes.
+   Each is a CV_SITES record (the civic kit's frames, the tower kit's masses, the civic blocks' doors, people and roofs), on a plot of its own (S.F).
+     stnFire    the engines nose to the street behind glazed doors, a drive over the walk, the crew's door under a tower, red lamps
+     stnPolice  the public door between blue lamps, a car behind its own door where there is room, the aerial
+     stnPost    counters and parcels behind wide glass, the boxes by the door, a clock
+   STN_LOOK: each hood's own walls, windows, roofs (stnCrown) and tower tops (stnTower) */
+const STN = [
+  ["sh-police", "police", "Sugar Hill Police", ["Plum Playthings"], "plb41204,21855", [42703.3, 22622.6, -1.5690], [1,525], { hood: "Sugar Hill", kerb: 374, bay: "R", bw: 166, n: 1, flag: 0.9, door: 0.46, look: { wall: 0xc9788a, trim: 0xfff4dc, foot: 0x7a4a58 } }],
+  ["sh-post", "post", "Sugar Hill Post Office", ["Saltbox Retro"], "plb51754,18632", [52105.4, 18493.1, -1.6161], [-9,320], { hood: "Sugar Hill", door: 0.34, clock: true, crown: { k: "gables", n: 1, h: 124 }, aw: [0x274a86, 0xfff4dc], tallbox: true, look: { wall: 0x9ccfae, brick: false, trim: 0xfff4dc, foot: 0x5a7a68, roof: 0x6a4a6a } }],
+  ["un-fire", "fire", "University Fire Station", ["Laurel Wheels","Quad Puzzles"], "plb24253,34724", [24289.3, 34574.6, -1.5727], [-26,637], { hood: "University", kerb: 366, end: "R", door: 172, bays: ["firetruck", "firetruck", "ambulance"], n: 1, lead: 62, sign: "UNIVERSITY" }],
+  ["un-post", "post", "University Post Office", ["Mascot Pinball"], "plb4636,33783", [5396.5, 33581, -1.5851], [-14,298], { hood: "University", door: 0.7, clock: true, crown: { k: "gables", n: 1, h: 138 }, look: { post: 0x2a5a44 } }]
+];
+const STN_LOOK = {
+  "Sugar Hill":      { wall: 0xa8402f, brick: true, trim: 0xf2e6cc, foot: 0x5a4a42, roof: 0x4f5a66, bar: 0x6a2a30, skin: "punch", win: { w: 62, h: 84, sill: 26, nx: 3, nz: 2, course: 0xf2e6cc }, crown: { k: "gables", n: 2, h: 104 }, tower: { k: "louvre", top: "hip", h: 190 } },
+  "University":      { wall: 0x9c4f3e, brick: true, trim: 0xeadfc6, foot: 0xc9bd9f, roof: 0x56616e, bar: 0x5a3c26, skin: "punch", win: { w: 44, h: 88, sill: 26, nx: 2, nz: 3, arch: 14, pier: 0xeadfc6, pw: 12, pd: 5 }, crown: { k: "gables", n: 2, h: 128 }, tower: { k: "louvre", top: "hip", h: 230, th: 110 } },
+  "Little Harbor":   { wall: 0xf4f0e6, brick: true, trim: 0xffffff, foot: 0x6f7a80, roof: 0x4a5763, bar: 0x2a4666, skin: "punch", win: { w: 50, h: 82, sill: 24, nx: 2, nz: 2 }, crown: { k: "hip", h: 104 }, tower: { k: "lantern", top: "hip", h: 190 } },
+  "Market Dist.":    { wall: 0xa4523c, brick: true, trim: 0xefe3c6, foot: 0x5d4a40, roof: 0x8fa3a8, bar: 0x2f5a48, skin: "punch", win: { w: 58, h: 84, sill: 24, nx: 2, nz: 2, arch: 18, course: 0xefe3c6 }, crown: { k: "gables", n: 3, h: 92 }, tower: { k: "louvre", top: "gable", h: 170, th: 70 } },
+  "Meridian Hts.":   { wall: 0xf0f1ec, trim: 0xffffff, foot: 0x6a7a80, roof: 0xb4bab8, bar: 0x2b3a44, skin: "curtain", glass: [0x4f9aa0, 0x62aab0, 0x468c94, 0x78b8bc], sp: 0xdfe3de, crown: { k: "flat" }, tower: { k: "drum", top: "flat", h: 250 } },
+  "Old Town":        { wall: 0xcdbd9a, trim: 0xf0e4c6, foot: 0x6e6250, roof: 0x3e4652, bar: 0x2e2a26, skin: "punch", win: { w: 48, h: 96, sill: 20, nx: 2, nz: 3, arch: 14, pier: 0xe2d4b2, pw: 14, pd: 6, course: 0xf0e4c6 }, crown: { k: "mansard", h: 96 }, tower: { k: "louvre", top: "hip", h: 220, th: 130 } },
+  "Palm Gardens":    { wall: 0xf3d3b8, trim: 0xfff6e4, foot: 0xc25a44, roof: 0xd8c6a8, bar: 0xffffff, skin: "punch", win: { w: 66, h: 66, sill: 32, nx: 3, nz: 1, course: 0xf0a090, pier: 0xfff6e4, pw: 8, pd: 7 }, crown: { k: "stage", h: 74 }, tower: { k: "fins", top: "flat", h: 220 } },
+  "Scooter Row":     { wall: 0x2b2f38, trim: 0x4a505c, foot: 0x14161a, roof: 0x3a3f48, bar: 0x14161a, skin: "curtain", glass: [0x2f4450, 0x38505e, 0x2a3c48, 0x46606e], sp: 0x23262e, mul: 0x565d6a, neon: 0x4ae0d0, crown: { k: "flat" }, tower: { k: "neon", top: "flat", h: 220 } },
+  "Sunset Terrace":  { wall: 0xe9b27a, trim: 0xfbe6c4, foot: 0x8a4a3a, roof: 0xb4563a, bar: 0x5a2f2a, skin: "punch", win: { w: 54, h: 78, sill: 24, nx: 2, nz: 2, arch: 24 }, crown: { k: "hip", h: 84 }, tower: { k: "bell", top: "hip", h: 190, th: 64 } },
+  "The Bluffs":      { wall: 0x9a6a44, trim: 0xe8dcc0, foot: 0x8a8478, roof: 0x46524a, bar: 0x2f3a34, skin: "boards", win: { w: 60, h: 80, sill: 26 }, crown: { k: "shed", h: 92 }, tower: { k: "slats", top: "shed", h: 200, th: 46 } },
+  "Warehouse Dist.": { wall: 0x7f4032, brick: true, trim: 0xd8cdb4, foot: 0x4a4440, roof: 0x59636a, bar: 0x2a3238, skin: "punch", win: { w: 76, h: 88, sill: 22, nx: 4, nz: 3, pier: 0x8f4c3b, pw: 16, pd: 6 }, crown: { k: "saw", n: 3, h: 74 }, tower: { k: "louvre", top: "flat", h: 220 } } };
+const STN_KIND = { fire: { icon: "\u{1F692}", pin: "#b8322a", tall: 1000 }, police: { icon: "\u{1F693}", pin: "#2a4a7a", tall: 950 }, post: { icon: "\u{1F4EE}", pin: "#274a86", tall: 850 } };
+const STN_V = [-345, -52];   // (every one's back wall and front: a forecourt 52 deep before it, on its own ground)
+/* the shops they took the place of, gone from their blocks with whatever of their own stood beside them */
+const STN_GONE = PLAN_SHOPS.gone = new Set(STN.flatMap(t => t[3]));
+function stnTake(got){ for(let i = got.length - 1; i >= 0; i--) if(STN_GONE.has(got[i].shop.name)) got.splice(i, 1); }
+/* ---- what a hood's walls are ---- */
+function stnSkin(L){ const neon = L.neon;
+  if(L.skin === "boards") return cbBoards(L.wall, Object.assign({ trim: L.trim, bar: L.bar, lit: 0.6 }, L.win));
+  if(L.skin === "curtain"){ const f = dtCurtain({ glass: L.glass, sp: L.sp, sh: 26, mul: L.mul || L.trim, mw: 4, lit: 0.6 }); return neon ? (F, g, a0, a1, za, zc) => { f(F, g, a0, a1, za, zc); for(const z of [za + 8, zc - 8]) stnTube(F, g, a0, a1, z, neon); } : f; }
+  return dtPunch(Object.assign({ wall: L.wall, brick: L.brick, trim: L.trim, bar: L.bar, lit: 0.6 }, L.win)); }
+/* a neon tube along a wall, lit after dark */
+function stnTube(F, g, a0, a1, z, col){ const nt = isNightNow(); if(nt) F.q(g, a0, a1, z - 7, z + 7, col, 1.5, 0.22, true); F.q(g, a0, a1, z - 2, z + 2, nt ? _pmix(col, 0xffffff, 0.45) : col, 2, 1, true); }
+const stnGfw = L => ({ col: L.gcol || L.wall, brick: L.brick, foot: L.foot, top: L.trim });
+/* a mass's roof, its hood's way */
+function stnCrown(k, M, C, L){ const u0 = M.P[0][0], u1 = M.P[1][0], v1 = M.P[0][1], v0 = M.P[2][1];
+  if(C.k === "hip") return cbRoof(k, M, { h: C.h, col: L.roof });
+  if(C.k === "gable") return cbRoof(k, M, { h: C.h, col: L.roof, gable: true, end: L.wall, trim: L.trim });
+  if(C.k === "gables") return cbGables(k, M, C.n, C.h, L.roof, L.wall, L.trim);
+  if(C.k === "saw"){ M.L.end = L.wall; return cbSaw(k, M, C.n, C.h, L.roof, "u"); }
+  if(C.k === "shed") return cbShed(k, M, C.h, L.roof, L.wall);
+  if(C.k === "steps"){ cbSteps(k, M, C.h, C.n || 3, L.wall, L.trim); return M; }
+  if(C.k === "mansard"){ const i = 44, R = dtTaper(k, M.P, M.z1 + 0.5, dtBox(u0 + i, u1 - i, v0 + i, v1 - i), M.z1 + C.h, { on: M, col: L.roof, rows: 8, lid: _pmix(L.roof, 0xffffff, 0.16) }); k.tall.push({ E: M.E, h: M.z1 + C.h }); return R; }
+  if(C.k === "stage"){ const a = (u1 - u0)*0.2; return cbMass(k, u0 + a, u1 - a, v0 + 60, v1 - 34, M.z1, M.z1 + C.h, { on: M, seed: M.seed + 7, fh: C.h, bay: 40, trim: L.trim, par: [14, 10, L.trim], roof: L.roof, skin: (F, g, a0, a1, za, zc) => { F.q(g, a0, a1, za, zc, L.wall); for(const z of [za + C.h*0.42, za + C.h*0.62]) F.q(g, a0, a1, z, z + 6, 0xf0a090, 1); } }); }
+  return M; }
+const stnPar = (C, L) => C.k === "flat" || C.k === "stage" || C.k === "steps" ? [24, 12, L.trim] : [0, 0, 0];
+/* A TOWER over the crew's door (T: k how its walls are, h how high over the roof it stands on, top its own roof): where the hoses hang to dry */
+function stnTower(k, M, u, v, w, T, L, seed){ const z0 = M.z1, z1 = z0 + T.h, W = L.twall || L.wall, h = T.h, skin = (F, g, a0, a1, za, zc) => { const l = F.len, slit = (c, y0, y1, o) => cvWin(F, g, c - 12, c + 12, y0, y1, Object.assign({ nx: 1, nz: 3, trim: L.trim, bar: L.bar, lit: true }, o)); F.q(g, 0, l, za, zc, W);
+      if(L.brick) for(let z = Math.ceil(za/12)*12; z < zc; z += 12) F.q(g, 0, l, z, z + 1, _pdk(W, 0.84), 0.2, 0.42);
+      if(T.k === "fins"){ for(let i = 0; i < 4; i++) dtFin(F, g, l*(0.16 + i*0.2), l*(0.16 + i*0.2) + 10, za, zc, 8, L.trim); return; }
+      if(T.k === "neon"){ for(let a = 8; a < l - 4; a += 15) F.q(g, a, a + 2, za, zc, _pdk(W, 1.35), 0.4); for(const z of [za + h*0.3, za + h*0.55, za + h*0.8]) stnTube(F, g, 4, l - 4, z, L.neon); return; }
+      if(T.k === "slats"){ for(let a = 3; a < l; a += 11) F.q(g, a, a + 1.6, za, zc, _pdk(W, 0.78), 0.4); F.q(g, 14, l - 14, zc - 92, zc - 20, 0x2a2622, 0.6); for(let z = zc - 90; z < zc - 24; z += 11) F.q(g, 14, l - 14, z, z + 6, L.trim, 1.2); return; }
+      if(T.k === "lantern"){ F.q(g, 0, l, zc - 100, zc, L.bar, 0.5); const nt = isNightNow(); for(let i = 0; i < 3; i++) F.q(g, 8 + (l - 16)*i/3 + 2, 8 + (l - 16)*(i + 1)/3 - 2, zc - 90, zc - 12, nt ? 0xffe09a : 0x9fc8d4, 1, 1, nt); slit(l/2, za + 22, za + 74); return; }
+      if(T.k === "bell"){ F.shape(g, [[l*0.24, zc - 104], [l*0.76, zc - 104], ...Array.from({ length: 11 }, (_, i) => [l/2 + Math.cos(i/10*Math.PI)*l*0.26, zc - 46 + Math.sin(i/10*Math.PI)*l*0.26])], 0x4a2f2a, 0.6); const b = zc - 74; F.shape(g, [[l/2 - 17, b - 12], [l/2 + 17, b - 12], [l/2 + 11, b + 14], [l/2 - 11, b + 14]], 0xd2a548, 1.2); F.q(g, l/2 - 3, l/2 + 3, b + 14, b + 24, 0x6a4f34, 1.2); F.q(g, 0, l, zc - 116, zc - 108, L.trim, 3); return; }
+      for(const a of [0, l - 11]) F.q(g, a, a + 11, za, zc, L.trim, 2.4); F.q(g, 22, l - 22, zc - 88, zc - 16, 0x2f2a28, 0.6); for(let z = zc - 86; z < zc - 20; z += 12) F.q(g, 22, l - 22, z, z + 7, L.trim, 1.4); if(h > 170) slit(l/2, za + 28, za + 84, { arch: L.win && L.win.arch ? 10 : 0 }); };
+  const P = T.k === "drum" ? dtRound(u, v, w/2, 14) : dtBox(u - w/2, u + w/2, v - w/2, v + w/2), flat = T.top === "flat", O = { on: M, seed, fh: h, bay: 400, trim: L.trim, par: flat ? [16, 9, L.trim] : [0, 0, 0], roof: L.roof, cornice: flat ? null : [10, 11, L.trim], skin: T.k === "drum" ? dtCurtain({ glass: L.glass, sp: L.wall, sh: 20, mul: L.trim, mw: 6, lit: 0.9 }) : skin };
+  if(T.k === "drum") O.fh = 84; const R = dtMass(k, P, z0, z1, O);
+  const top = T.top === "hip" ? cbRoof(k, R, { h: T.th || 80, col: L.roof }) : T.top === "gable" ? cbRoof(k, R, { h: T.th || 70, col: L.roof, gable: true, end: W, trim: L.trim }) : T.top === "shed" ? cbShed(k, R, T.th || 46, L.roof, W) : R; return [R, top]; }
+/* ---- what stands on a forecourt ---- */
+/* the red lamps over the engine doors, the lamps by a door: [u, z] on a front at v */
+function stnLamps(k, M, A, z, col, lit){ for(const a of A){ const u = M.P[0][0] + a, v = M.P[0][1], p = cvAt(k.F, u, v + 9); k.put(u, v + 9, 24, z + 30, (s, g, o) => { cvBox(s, g, o, u - 2, u + 2, v, v + 9, z + 2, z + 6, 0x2f3336); edCyl(s, g, p[0], p[1], 7, 7, z - 12, z + 2, isNightNow() ? lit : col, null, 12); edCyl(s, g, p[0], p[1], 9, 4, z + 2, z + 8, 0x2f3336, null, 12); }, Math.max(k.S(M.P[0][0] + Math.max(0, a - 90), v), k.S(u, v)) + 1.4); k.lamps.push([p[0], p[1], z - 6, 3, 130]); } }
+/* a post office's boxes: n of them from u on, standing on the forecourt */
+function stnBoxes(k, u, v, n, col, tall){ for(let i = 0; i < n; i++){ const x = u + i*30, h = i % 2 && tall ? 70 : 56; k.put(x, v, 24, 100, (s, g, o) => { for(const a of [-9, 6]) cvBox(s, g, o, x + a, x + a + 3, v - 7, v + 7, 0, 10, 0x1f2f4a); cvBox(s, g, o, x - 12, x + 12, v - 10, v + 10, 10, h, col, _pmix(col, 0xffffff, 0.2)); cvBox(s, g, o, x - 12, x + 12, v - 6, v + 8, h, h + 6, col, _pmix(col, 0xffffff, 0.3)); const Q = cvFace(s, o, "S", v + 10); Q.q(g, x - 8, x + 8, h - 12, h - 8, 0x16223a, 0.4); Q.q(g, x - 7, x + 7, 22, 36, 0xf4ead0, 0.5); }); k.box(x - 13, x + 13, v - 11, v + 11); } }
+function stnAerial(k, M, u, v, h){ const z = M.z1; k.put(u, v, 40, z + h + 20, (s, g, o) => { const c = cvAt(o, u, v); edCyl(s, g, c[0], c[1], 9, 9, z, z + 6, 0x6a7278, null, 12); edCyl(s, g, c[0], c[1], 5, 3, z + 6, z + h, 0xb9c0c4, null, 10); for(const y of [0.52, 0.7, 0.88]) cvBox(s, g, o, u - 30*(1.3 - y), u + 30*(1.3 - y), v - 2, v + 2, z + h*y, z + h*y + 4, 0x8f979b); }, M.Kr + 1.2); }
+const stnPave = (k, u0, u1, col) => k.lay(null, (S, g, o, T) => cvSlabs(S, g, o, T, u0, u1, STN_V[1], 14, col, 66, 0.45));
+/* a yard behind (T.yard: its corners, from the far left round): the ground the taken shop's own building-out stood on, paved, with a low wall along the street it backs on, in lengths, each on its own depth */
+function stnYard(k, Y, L){ k.lay(null, (S, g, o) => cvLay(S, g, Y.map(p => cvAt(o, p[0], p[1])), null, 0xb9b2a4, 0.4));
+  for(let i = 0; i + 1 < Y.length - 2; i++){ const a = Y[i], b = Y[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]), n = Math.ceil(l/110), at = q => [a[0] + (b[0] - a[0])*q - Math.sin(t)*16, a[1] + (b[1] - a[1])*q + Math.cos(t)*16];
+    for(let j = 0; j < n; j++){ const c = at((j + 0.5)/n), h = l/n/2; k.put(c[0], c[1], h + 12, 90, (s, g, o) => { const p = cvAt(o, c[0], c[1]), W = { x: p[0], y: p[1], yaw: o.yaw + t }; cvBox(s, g, W, -h, h, -8, 8, 0, 66, L.wall); cvBox(s, g, W, -h, h, -11, 11, 66, 74, L.trim); }); for(const q of [-0.7, 0, 0.7]) k.sol.push([c[0] + Math.cos(t)*h*q, c[1] + Math.sin(t)*h*q, 16]); } } }
+/* its drives over the walk (CV_DRIVES, by the site's id: the kerb dropped, no lamp or tree on them; T.kerb: how far off the kerb is, so the drive ends on it) */
+const stnDrives = (k, id) => k.lay(null, (S, g) => { for(const D of civicDrives()) if(D.id === id) cvApron(S, g, D); });
+/* ---- A FIRE STATION. T { end: which end the crew's door is at ('L' | 'R'), bays: what stands in each, door: how wide the crew's part is, n: floors over the engines, hn: over the crew's door } ---- */
+function stnFire(k, E, F){ const S = E.S, T = S.T, L = S.L, [U0, U1] = S.U, [V0, V1] = STN_V, gf = 300, fh = 136, RD = L.door || 0xb8322a, left = T.end === "L", dw = T.door, nb = T.bays.length, sd = S.seed; cbKit(k, E, F, [0, 24]);
+  const g0 = left ? U0 + dw : U0, g1 = left ? U1 : U1 - dw, bw = (g1 - g0)/nb, h0 = left ? U0 : g1, h1 = left ? g0 : U1, C = T.crown || L.crown, n = T.n || 0, zG = gf + n*fh, zH = gf + (T.hn || n + 1)*fh, ink = L.ink || 0x9a2f22, bd = L.board || L.trim, sk = stnSkin(L);
+  const GL = { seed: sd, gf: n ? gf : gf - 6, fh: n ? fh : 6, bay: bw/2, strip: bw, gfw: stnGfw(L), trim: L.trim, par: stnPar(C, L), roof: L.roof, end: L.wall, cornice: [12, 9, L.trim], skin: n ? sk : (Q, g, a, b, c, d) => Q.q(g, a, b, c, d, L.trim),
+    open: T.bays.map((kind2, i) => Object.assign({ i: 0, a0: bw*i + 14, a1: bw*(i + 1) - 14, z1: 228, draw: cbBay, kind2, num: String(i + 1), door: RD, frame: L.trim, doors: [] }, i ? {} : { name: "FIRE STATION", nh: 30, nz: 240, n0: bw*nb*0.12, n1: bw*nb*0.88, board: bd, ink })) };
+  const HL = { seed: sd + 3, gf, fh, bay: dw/Math.max(1, Math.round(dw/95)), gfw: stnGfw(L), trim: L.trim, par: [24, 12, L.trim], roof: L.roof, cornice: [12, 9, L.trim], skin: sk, open: [cbO("lobby", 0, dw/2 - 52, dw/2 + 52, T.sign, bd, ink, { nh: 20, nz: 224, n0: 8, n1: dw - 8, acc: ink, bar: L.bar, leaf: RD, frame: L.trim, doors: [[dw/2 - 42, dw/2 + 42]] })] };
+  let G, H; const mk = { G: () => { G = cbMass(k, g0, g1, V0, V1, 0, zG, GL); stnCrown(k, G, C, L); }, H: () => { H = cbMass(k, h0, h1, V0, V1, 0, zH, HL); } }; if(left){ mk.H(); mk.G(); } else { mk.G(); mk.H(); }
+  const tw = Math.min(dw - 24, T.tw || 118), [R, top] = stnTower(k, H, (h0 + h1)/2, V0 + tw/2 + 34, tw, Object.assign({}, L.tower, T.tower), L, sd + 5); if(L.tower.top === "flat") dtMast(k, R, (h0 + h1)/2, V0 + tw/2 + 34, R.z1, R.z1 + 90, 3, 0xd8dcdc); void top;
+  const conc = 0xc4bfb3; k.lay(null, (Q, g, o, Tr) => cvSlabs(Q, g, o, Tr, g0, g1, V1, 14, conc, 80, 0.45)); stnPave(k, h0, h1, L.pave || 0xd0c8b8); stnDrives(k, S.id); k.lay(null, (Q, g, o, Tr) => { for(let i = 0; i < nb; i++) for(const a of [bw*i + 9, bw*(i + 1) - 14]) cvPave(Q, g, o, Tr, g0 + a, g0 + a + 5, V1, 0, 0xc8352e, 0.6); });
+  stnLamps(k, G, T.bays.map((_, i) => bw*i + bw/2), n ? 288 : 284, 0xd8352a, 0xff6a4a); stnLamps(k, H, [dw/2 - 62, dw/2 + 62].filter(a => a > 10 && a < dw - 10), 178, 0xf2e6c0, 0xffe09a);
+  cbStand(k, g0 + bw + 2, -20, 0.1, sd + 11, "man"); cbStand(k, (h0 + h1)/2 - 34, 10, 0.3, sd + 13, "woman"); if(T.yard) stnYard(k, T.yard, L); if(T.hedge) cvHedge(k, ...T.hedge, 38, sd + 17); stnRow(k, E); }   // (hedge: on the corner its end wall leaves)
+/* ---- A POLICE STATION. T { bay: 'L' | 'R' | null (the end its car stands at), bw, n: floors over the door, door: where the door is along the main part (0..1), sign } ---- */
+function stnPolice(k, E, F){ const S = E.S, T = S.T, L = S.L, [U0, U1] = S.U, [V0, V1] = STN_V, gf = 290, fh = 128, NV = L.navy || 0x24477a, sd = S.seed; cbKit(k, E, F, [0, 24]);
+  const bw = T.bay ? T.bw || 160 : 0, nb = T.bays || 1, g0 = T.bay === "L" ? U0 : U1 - bw*nb, g1 = g0 + bw*nb, m0 = T.bay === "L" ? g1 : U0, m1 = T.bay === "R" ? g0 : U1, w = m1 - m0, n = T.n || 1, z = gf + n*fh, C = T.crown || L.crown, d = w*(T.door == null ? 0.5 : T.door), wn = Math.max(0, Math.floor((d - 110)/88)), we = Math.max(0, Math.floor((w - d - 110)/88)), bs = Math.max(2, Math.round(w/(L.skin === "curtain" ? 58 : 92)));
+  const ML = { seed: sd, gf, fh, bay: w/bs, gfw: Object.assign(stnGfw(L), L.gwall == null ? {} : { col: L.gwall, brick: false }), trim: L.trim, par: stnPar(C, L), roof: L.roof, end: L.wall, cornice: [12, 9, L.trim], skin: stnSkin(L), open: [cbO("lobby", 0, d - 92, d + 92, "POLICE", NV, 0xf6f8fa, { nh: 34, nz: 226, n0: Math.max(8, d - 128), n1: Math.min(w - 8, d + 128), acc: NV, bar: L.bar, leaf: NV, frame: L.trim, doors: [[d - 78, d - 6], [d + 6, d + 78]] }), ...(wn ? cbWins(0, 10, d - 100, wn, 56, { bar: L.bar, frame: L.trim }) : []), ...(we ? cbWins(0, d + 100, w - 10, we, 56, { bar: L.bar, frame: L.trim }) : [])],
+    more: (Q, g, a0, a1, za) => { if(za < gf + 1) Q.q(g, a0, a1, za + 1, za + 15, NV, 3.4); } };
+  let M, G = null; const mk = { M: () => { M = cbMass(k, m0, m1, V0, V1, 0, z, ML); const R = stnCrown(k, M, C, L); if(T.tower) stnTower(k, M, m0 + w*T.tower.at, V0 + 90, 104, T.tower, L, sd + 5); else stnAerial(k, stnPar(C, L)[0] ? M : { z1: M.z1 + (C.h || 0)*0.55, Kr: R.Kr }, m0 + w*(T.bay === "L" ? 0.82 : 0.18), (V0 + V1)/2 - 10, 190); },
+    G: () => { const zg = gf, Gc = { k: "flat" }; G = cbMass(k, g0, g1, V0, V1, 0, zg, { seed: sd + 2, gf: gf - 6, fh: 6, bay: bw/2, strip: bw, gfw: stnGfw(L), trim: L.trim, par: stnPar(Gc, L), roof: L.roof, skin: (Q, g, a, b, c, e) => Q.q(g, a, b, c, e, L.trim), open: Array.from({ length: nb }, (_, i) => ({ i: 0, a0: bw*i + 12, a1: bw*(i + 1) - 12, z1: 216, draw: cbBay, kind2: "policecar", num: String(i + 1), door: NV, frame: L.trim, doors: [] })), over: (s, g, o) => dtPlant(s, g, o, (g0 + g1)/2, V0 + 90, Math.min(110, bw*nb - 50), 70, zg, 40) }); } };
+  if(T.bay === "L"){ mk.G(); mk.M(); } else { mk.M(); if(T.bay) mk.G(); }
+  stnPave(k, m0, m1, L.pave || 0xcfccc2); if(G){ k.lay(null, (Q, g, o, Tr) => cvSlabs(Q, g, o, Tr, g0, g1, V1, 14, 0xbfbbb0, 80, 0.45)); stnDrives(k, S.id); }
+  const lo = Math.min(112, d - 6, w - d - 6); cbBlueLamps(k, [[m0 + d - lo, V1 + 28], [m0 + d + lo, V1 + 28]]); if(T.flag) cvFlag(k, m0 + w*T.flag, V1 + 26, 330, [0x2a4a7a, 0xf6f4ee, 0xe8c24a]);
+  cbStand(k, m0 + d + 52, 4, 0.2, sd + 11, "business"); cbStand(k, m0 + d - 44, 12, Math.PI, sd + 13, "woman"); stnRow(k, E); }
+/* its clock: in the gable, on the step of its roof, or (a flat roof) in a block of its own over the front */
+function stnClock(k, M, C, R, L, w, r, id){ const put = (Q, a, z, r, d) => { cbClock(k, Q, 0, a, z, r, d); const f = k.live.pop(); k.live.push((s, vq) => { const q = [], w = STN_ROW[id]; f(s, q); for(const c of q){ if(w && w.key != null) c.depth = w.key + 0.9; vq.push(c); } }); };   // (live, at the building's own place in the row)
+  const u0 = M.P[0][0], v1 = M.P[0][1], d = Math.max(k.S(u0, v1), k.S(u0 + w, v1)) + 2.6; if(C.k === "gables" && C.n === 1) return put(M,  w/2, M.z1 + C.h*0.42, r, d); if(C.k === "steps") return put(M,  w/2, M.z1 + C.h*0.3 + 30, r, d); if(C.k === "stage") return put(R,  (R.P[1][0] - R.P[0][0])/2, R.z0 + C.h*0.52, r, d);
+  const B = cbMass(k, u0 + w/2 - 48, u0 + w/2 + 48, v1 - 54, v1 - 2, M.z1, M.z1 + 104, { on: R.Kr > M.Kr ? R : M, seed: M.seed + 9, fh: 104, bay: 96, trim: L.trim, par: [9, 8, L.trim], roof: L.roof, skin: (F, g, a0, a1, za, zc) => F.q(g, a0, a1, za, zc, L.wall) }); put(B,  48, M.z1 + 56, r, d); }
+/* ---- A POST OFFICE. T { door: where along the front (0..1), n: floors over it, clock: how high on its wall, aw: its awning's colours, sign } ---- */
+function stnPost(k, E, F){ const S = E.S, T = S.T, L = S.L, [U0, U1] = S.U, [V0, V1] = STN_V, w = U1 - U0, gf = 290, fh = 132, BL = L.post || 0x274a86, INK = L.pink || 0xf6e6b0, n = T.n || 1, z = gf + n*fh, C = T.crown || L.crown, d = w*(T.door == null ? 0.5 : T.door), sd = S.seed, bs = Math.max(2, Math.round(w/(L.skin === "curtain" ? 54 : 84))), bx = d > w/2; cbKit(k, E, F, [8, 18]);
+  const M = cbMass(k, U0, U1, V0, V1, 0, z, { seed: sd, gf, fh, bay: w/bs, strip: 170, gfw: stnGfw(L), trim: L.trim, par: stnPar(C, L), roof: L.roof, end: L.wall, cornice: [12, 9, L.trim], skin: stnSkin(L), open: [cbO("shop", 0, 16, w - 16, "POST OFFICE", BL, INK, { z1: 212, nh: 32, nz: 224, n0: 10, n1: w - 10, acc: BL, bar: L.pbar || BL, leaf: BL, frame: L.trim, pane: 58, goods: [0xc98f4e, 0xdba862, 0xf2ead8, 0xb98a5a, 0xa8703a], doors: [[d - 42, d + 42]] })] });
+  const R = stnCrown(k, M, C, L); if(T.clock) stnClock(k, M, C, R, L, w, T.cr || 32, S.id); if(T.aw) cbAwning(k, M, 0, 10, w - 10, 40, 186, 210, T.aw);
+  stnPave(k, U0, U1, L.pave || 0xcdbf9f); stnBoxes(k, bx ? U0 + 34 : U1 - 34 - 30*((T.boxes || 2) - 1), V1 + 24, T.boxes || 2, BL, T.tallbox); stnLamps(k, M, [d - 54, d + 54].filter(a => a > 8 && a < w - 8 && !T.aw), 176, 0xf2e6c0, 0xffe09a);
+  cbStand(k, U0 + d + (bx ? -20 : 20), 14, -Math.PI/2, sd + 11, ["woman", "elderMan", "hipster", "man"][sd % 4]); stnRow(k, E); }
+/* ITS PLACE IN THE ROW'S ORDER: the shops beside it settle who is under whom between them (planOrder), each as one thing; so does it. stnUnits: a block's stations as
+   planOrder's units (its quad, its key no later than its front line); stnRow, the last call of a build: every piece of the building is drawn at that key, in its own order, and
+   what stands on the forecourt keeps its own place */
+const STN_ROW = {};
+function stnUnits(b){ return STN_SITES.filter(S => S.key === b.key).map(S => { const F = S.F, c = (u, v) => cvAt(F, u, v), k = (u, v) => { const p = c(u, v); return p[0] + p[1]; }, [U0, U1] = S.U, [V0, V1] = STN_V;
+  return (STN_ROW[S.id] = { stn: S.id, big: 1, quad: [c(U0 + 2, V0), c(U1 - 2, V0), c(U1 - 2, V1), c(U0 + 2, V1)], k0: Math.min(k((U0 + U1)/2, (V0 + V1)/2), k(U0, V1), k(U1, V1)) }); }); }
+function stnRow(k, E){ const q = E.S.id, B = k.items.filter(i => { const [u, v] = cvUV(k.F, i.x, i.y); return v < -30 && v > STN_V[0] - 2 && u > E.S.U[0] - 2 && u < E.S.U[1] + 2; }).map(i => [i, i.d]).sort((a, b) => a[1] - b[1]);
+  B.forEach(([i, d], n) => Object.defineProperty(i, 'd', { get: () => { const R = STN_ROW[q]; return R && R.key != null ? R.key + n*0.002 : d; } })); cbEnd(k); }
+/* ---- their places on the civic list ---- */
+const STN_SITES = STN.map(([id, kind, name, take, key, [x, y, yaw], U, T], i) => { const hood = T.hood, F = { x, y, yaw, len: U[1] - U[0] }, Q = [[U[0], STN_V[0]], [U[1], STN_V[0]], [U[1], 10], [U[0], 10], ...(T.yard || [])].map(p => cvAt(F, p[0], p[1])), X = Q.map(p => p[0]), Y = Q.map(p => p[1]);
+  return Object.assign({ id: "stn-" + id, name, key, F, U, T, L: Object.assign({}, STN_LOOK[hood], T.look), seed: 7001 + i*40, plot: [U[0], U[1], STN_V[0], 0], bb: [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)], go: [(U[0] + U[1])/2, 70], build: kind === "fire" ? stnFire : kind === "police" ? stnPolice : stnPost,
+    map: (ctx, path) => { ctx.fillStyle = "#a2a8b0"; path([[U[0], STN_V[0]], [U[1], STN_V[0]], [U[1], STN_V[1]], [U[0], STN_V[1]]].map(p => cvAt(F, p[0], p[1]))); } }, STN_KIND[kind]); });
+CV_SITES.push(...STN_SITES);
+for(const S of STN_SITES){ const T = S.T, bay = T.bays && T.bays.length ? [T.end === "L" ? S.U[0] + T.door : S.U[0], T.end === "L" ? S.U[1] : S.U[1] - T.door] : T.bay ? (w => T.bay === "L" ? [S.U[0], S.U[0] + w] : [S.U[1] - w, S.U[1]])((T.bw || 160)*(T.bays || 1)) : null; if(!bay) continue; bay[0] += T.lead || 0;   // (lead: its drive begun that much on, clear of a corner's curve)
+  const v = T.kerb - SIDEWALK_W, c = cvAt(S.F, (bay[0] + bay[1])/2, v), a = cvAt(S.F, S.U[1] + 60, v), b = cvAt(S.F, S.U[0] - 60, v); CV_DRIVES.push(Object.assign({ id: S.id, a, b, w: (bay[1] - bay[0])/2 - 8 }, Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? { at: c[0] } : { atY: c[1] })); }
+/* ==================== (end: the hoods' stations) ==================== */
 /* ==================== JOSIE BELLAMY'S (Sir, 2027-01-01: "Let's fence it and give it a pony in the yard") ====================
    The big top's pony rider: her cottage has the little block south of the fairgrounds to itself. The whole lot is fenced, white posts and rails, open at
    the front path and the drive; a cross fence west of the house (a pink gate in it) makes the rest a paddock: her old bay pony, his shed, hay and a tub.
@@ -307486,8 +307618,9 @@ function planFront(A, B){
       const d = (f > 0 ? 1 : -1)*sg; if(got && got !== d) return 0; got = d; } }
   return got;
 }
-function planOrder(homes, plants){
+function planOrder(homes, plants, units){
   const I = [];
+  for(const p of units || []){ p.key = p.k0; I.push(p); }   // (a building of another kit in the row: stnUnits)
   for(const h of homes){ const v = LIB.vol(h.lib).foot, sh = h.sh, as = v.map(p => p[0]), a0 = Math.min(...as), a1 = Math.max(...as), W = (a, b) => { const q = hoodShopWorld(h.e, h.u, sh, a, b); return [q.x, q.y]; };
     const bs = v.map(p => p[1]), b0 = h.host ? Math.min(...bs) : -(sh.dd - 10), b1 = h.host ? Math.max(...bs) : -15; h.quad = [W(a0, b0), W(a1, b0), W(a1, b1), W(a0, b1)];
     /* (its key begins at its front line's own, so whoever is on the walk before it is before it) */

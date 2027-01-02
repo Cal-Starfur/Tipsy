@@ -5,6 +5,8 @@ const H=require('./harness.js');
 (async()=>{const h=await H.open({});h.page.setDefaultNavigationTimeout(100000);await h.boot();
 const r=await h.page.evaluate(()=>{const g=scn().route.grid,P=g.plan,t0=performance.now();delete P._homes;const N=planHomes(g),ms=Math.round(performance.now()-t0),parks=plBlocks(P).list.filter(b=>b.park||b.gap||b.edge),G=[];let shops=0,blocks=0,per=0;const noShop=[];
 const svc=PLAN_SHOPS.svc.map(([x,y,l])=>{const r=l/2+20;return[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]]});
+/* (the hoods' stations, each in the place of a shop or two, and a yard behind one) */
+if(typeof STN_SITES!=='undefined')for(const S of STN_SITES){const q=p=>cvAt(S.F,p[0],p[1]);svc.push([[S.U[0],-345],[S.U[1],-345],[S.U[1],0],[S.U[0],0]].map(q));if(S.T.yard)svc.push(S.T.yard.map(q));if(S.T.hedge)svc.push([[S.U[1],-345],[S.T.hedge[1]+22,-280],[S.T.hedge[1]+22,-20],[S.U[1],0]].map(q))}
 for(const rec of N.recs){if(!rec.homes.length||!rec.homes[0].shop)continue;blocks++;shops+=rec.homes.length;const b=rec.b,{at,LEN,inB}=planOutline(b,parks,P);per+=LEN;
 const B=[];for(const s of rec.homes){const w=s.u.w,D=s.sh.dd*s.sc;B.push([[0,0],[w,0],[w,-D],[0,-D]].map(([a,c])=>[s.ux+s.e.dv.x*a+s.e.rv.x*c,s.uy+s.e.dv.y*a+s.e.rv.y*c]));for(const q of s.wings||[])B.push(q.quad);if(s.court)B.push(s.court.poly)}
 const hit=(x,y)=>B.some(q=>indIn(q,x,y))||svc.some(q=>indIn(q,x,y));let cur=null;const st=5,n=Math.floor(LEN/st);const f=[];
