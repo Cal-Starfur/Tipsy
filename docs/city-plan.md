@@ -104,7 +104,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     University): three floors, gym, running track and bleachers. **Girderworks Technical High** `plb47438,45900` (487, Warehouse Dist.): saw-toothed workshops.
   - Cable Hill and Lanterngate front a canal, so their drive runs across the block from one side street to the other.
   - **Gingerbell Elementary** `plb38634,10098` (494, Sugar Hill; built 2027-01-02, Sir: "Build both, 3 homes go": the three homes and their garages that stood there are
-    gone, the block in the houses' `keep`): red brick and white cut-wood under slate roofs (2027-01-02, Sir: "Any institutions need to be exempt" from the hoods' colours), the bell in an open belfry over the door; no library and no pitch (Sir, 2027-01-02: "Cut the library and the soccer field"). Its section is
+    gone, the block in the houses' `keep`): red brick and white cut-wood under slate roofs (2027-01-02, Sir: "Any institutions need to be exempt" from the hoods' colours), the bell in an open belfry over the door; no library, pitch or court (Sir, 2027-01-02: "Cut the library and the soccer field", "Get rid of the basketball court then expand the school"): a classroom wing runs back where the court was. Its section is
     SUGAR HILL'S SCHOOL AND ITS MID-RISE (`SUG_SITES`), straight below the civic blocks.
 - **Scooter Row's downtown, built** (2027-01-01, the section DOWNTOWN, straight below the schools: `DT_SITES`, added to `CV_SITES`; outside only, doors shut,
   the rooms seen through the glass): the map's tallest, tower, parking-garage and Scooter Row mid-rise blocks.
@@ -150,7 +150,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     pale stone), **Warehouse District Police**, a plot (37957,41102) on `plb38194,41113`'s open green, its two homes as they were (brick, a saw-tooth garage).
   - **The hoods' stations** (2027-01-02, the section THE HOODS' STATIONS, after PLAN_SHOPS: `STN`; Sir: "Take a shop's place"): the fire stations, police stations and post offices
     still wanting, so every hood now has all three. Each stands in a shop row in the place of one or two shops, wall to wall with its neighbours, in its hood's own manner
-    (`STN_LOOK`); a fire station or a police garage has its drive over the walk and its kerb dropped. Outside only. No homes went. Another: add a row to `STN`.
+    (`STN_LOOK`); a fire station or a police garage has its drive over the walk and its kerb dropped. Outside only. No homes went. Another: add a row to `STN`. `back`: one grown into the yard behind it (Scooter Row's police, circled by Sir 2027-01-02).
     - Sugar Hill: police `plb41204,21855` (was Plum Playthings); post `plb51754,18632` (was Saltbox Retro).
     - University: fire `plb24253,34724` (was Laurel Wheels and Quad Puzzles); post `plb4636,33783` (was Mascot Pinball).
     - Little Harbor: fire `plb67688,70736` (was Starboard Chandlery and Spindrift Cleaners); post `plb67688,70736` (was Net Loft Photo).

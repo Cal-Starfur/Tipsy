@@ -8350,6 +8350,16 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "built",
 "note": "Sir, 2027-01-02: \"Any institutions need to be exempt\"."
+},
+{
+"id": "civic-grow-2",
+"title": "Gingerbell Elementary grown over its old court; Scooter Row Police grown back into its yard",
+"spec": "docs/city-plan.md (SUG_SITES; STN's `back`)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "built",
+"note": "Sir, 2027-01-02, the police station circled out into its yard: \"Get rid of the basketball court then expand the school\"."
 }
 ],
 "meta": {
