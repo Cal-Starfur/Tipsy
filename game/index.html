@@ -315261,10 +315261,21 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
-  const pack = () => { if(front) return; pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
+  /* a stick from a to b (his body's terms), w wide: above the rim only in the uncut pass, cut at the rim like his arms' rods */
+  const stick = (a, b, w, C) => { let t0 = 0; if(!cut && a[2] + dz < zc + 0.5){ if(b[2] + dz <= zc + 0.5) return; t0 = (zc + 0.5 - dz - a[2])/(b[2] - a[2]); }
+    const A3 = a.map((q, i) => q + (b[i] - q)*t0), P0 = P3(...A3), P1 = P3(...b), dx = P1.x - P0.x, dy = P1.y - P0.y, l = Math.hypot(dx, dy) || 1, nx = -dy/l*w*k3/2, ny = dx/l*w*k3/2;
+    const q = [{ x: P0.x + nx, y: P0.y + ny }, { x: P1.x + nx, y: P1.y + ny }, { x: P1.x - nx, y: P1.y - ny }, { x: P0.x - nx, y: P0.y - ny }];
+    S.quadOn(g, q, C[0]); S.quadOn(g, [q[2], q[3], { x: P0.x - nx*0.1, y: P0.y - ny*0.1 }, { x: P1.x - nx*0.1, y: P1.y - ny*0.1 }], C[2]);
+    const qo = S.drawClip && cut ? clipConvex(q, S.drawClip) : q; if(qo){ g.lineStyle(1.1*k3, 0x2a2d33, 1); g.strokePoints(qo, true); } };
+  /* HIS PICK, slung across his back (the refining pass): a wooden haft corner to corner behind his pack, its iron head over his shoulder */
+  const pick = () => { const x = -13.4; stick([x, by - 11, zc - 6], [x, by + 10.6, zc + 23], 3.6, [0xa8743f, 0x87592f, 0x6a4422]);
+    stick([x, by + 3.4, zc + 29], [x, by + 18.6, zc + 17.6], 4.2, [0xa7b0ba, 0x7f8892, 0x5a6068]); stick([x, by + 9.8, zc + 24.2], [x, by + 11.6, zc + 22.8], 5.6, [0x5a6068, 0x4a4f56, 0x3a3e44]); };   // (the haft, the head, its collar)
+  const pack = () => { if(front) return; pick(); pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
     dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); };
   const bodyUp = () => {
-  pc(8, 10, 0, by, zf, zc + 13, R.body, 2.5);
+  pc(8, 10, 0, by, zf, zc + 13, R.body, 4.6);   // (a barrel: well rounded off at its corners -- the refining pass, Sir, 2027-01-02)
+  pc(8.2, 10.2, 0, by, zc - 1.4, zc + 1.6, [0x6a4a32, 0x5a3e2a, 0x46301f], 4.7);   // (his belt)
+  if(front) pc(0.5, 2.3, 8.35, by, zc - 1.7, zc + 1.9, [0xe8c060, 0xc9a040, 0x9a7a2c], 0.5);   // (its brass buckle)
   if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]); }
   if(!o.world) pack();
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
@@ -315282,11 +315293,12 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
      hard hat -- a brim jutting at the front, a crown rounded off to a dome, the lamp's can on the crown's front */
   const head = () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 17, R.dark); pc(6.8, 7.4, 0, sw, zc + 17, zc + 28, R.steel, 2.6);
-  pc(6.95, 7.55, 0, sw, zc + 20.6, zc + 24.6, R.dark, 2.6);   // (the visor band)
+  pc(6.95, 7.55, 0, sw, zc + 20.2, zc + 25, R.dark, 2.6);   // (the visor band)
   const seen = !vis(-1, 0, 0);   // (his front or his side to the eye)
-  if(seen) for(const y of [-3.2, 3.2]){ pc(0.7, 1.5, 7.3, sw + y, zc + 21.4, zc + 23.8, [0x8af0ff, 0x6ad8ec, 0x48b0c8], 0.8); if(front) dot(7.9, sw + y - 0.5, zc + 23.3, 0.55, 0xffffff); }
+  if(seen) for(const y of [-3.3, 3.3]){ pc(0.8, 2, 7.35, sw + y, zc + 20.8, zc + 24.4, [0x9af4ff, 0x6ad8ec, 0x48b0c8], 1); if(front) dot(8, sw + y - 0.7, zc + 23.7, 0.7, 0xffffff); }
+  /* HIS MOUSTACHE (the old prospector: the refining pass): a silver handlebar under his lenses, its ends drooping past his jaw */
+  if(seen){ const MU = [0xeef0f2, 0xcfd4da, 0xa3aab2]; pc(1.5, 5.2, 7.3, sw, zc + 17.8, zc + 20.4, MU, 0.8); for(const y of [-1, 1]) pc(1.5, 1.7, 7.1, sw + y*5.6, zc + 15, zc + 19.4, MU, 0.7); }
   for(const y of [-1, 1]) if(vis(0, y, 0)) pc(1.6, 0.8, 0, sw + y*7.9, zc + 21.3, zc + 23.9, R.dark, 0.8);   // (his ear bolts)
-  pc(4.6, 0.8, 1.2, sw + (vis(0, 1, 0) ? 7.5 : -7.5), zc + 17.6, zc + 18.6, R.dark, 0.3);   // (the jaw line)
   const ha = o.askew ? 3.5 : 0, lamp = () => { pc(2.3, 2.5, 8.2, sw + ha, zc + 30.9, zc + 34.9, R.dark, 1.5); pc(0.5, 2, 10.8, sw + ha, zc + 31.4, zc + 34.4, [0xfff6d0, 0xffe9a0, 0xe0c070], 1.1); };
   if(!front) lamp();   // (his back to the eye: the helmet over it)
   pc(10.6, 9.8, 1.6, sw + ha, zc + 27.6, zc + 29.6, R.hat, 2);   // (the brim, further out at the front)
