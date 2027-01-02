@@ -7946,6 +7946,17 @@
 "note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged."
 },
 {
+"id": "bike-run-tricks2",
+"title": "Bigger bike tricks for the big jumps, on every run: truckdriver, 720, bike flip, double backflip and more",
+"spec": "docs/kits/races.md RK37, RK41",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-champion"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Let's add tricks like truck driver 720 and other big hill jumps like a bike flip\"."
+},
+{
 "id": "bike-runs-away",
 "title": "The out-of-city bike runs' kit: where they start at the Mirador Bike Park, opening one after another once the six hood runs are won, each in a place of its own; room on the shelf, a named section each",
 "spec": "docs/bike-runs-plan.md",
