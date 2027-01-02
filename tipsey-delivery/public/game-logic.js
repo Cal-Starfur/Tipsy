@@ -315130,7 +315130,17 @@ function mnRiderDraw(S, g, zf, zc, o, cut){ if(!cut || !S.drawClip) return mnRid
   const g0 = S.g, cg = clipGraphics(g, S.drawClip); S.g = cg; try { mnRiderDraw0(S, cg, zf, zc, o, cut); } finally { S.g = g0; } }
 function mnRiderDraw0(S, g, zf, zc, o, cut){
   const R = MN_RIDER, dz = o.dz || 0, sw = (o.sway || 0)*3, lox = o.world ? 0 : LID.ox || 0, eyeY = (() => { const w = S.R(0, 1, 0); return w.x + w.y + w.z > 0 ? 1 : -1; })(), front = (() => { const w = S.R(1, 0, 0); return w.x + w.y + w.z > 0; })();
-  const pc = (hx, hy, ox, oy, z0, z1, C, ch) => { z0 += dz; z1 += dz; if(!cut){ if(z1 <= zc + 0.5) return; z0 = Math.max(z0, zc + 0.5); } S.drawHullPrism({ hx, hy, ox: lox + ox, oy, z0, z1, ch: ch || 1, cTop: C[0], cLt: C[1], cDk: C[2], cBottom: C[2], outline: true, topEdge: false }); };
+  /* PAINTED BACK TO FRONT, ALWAYS (Sir, 2027-01-02: "can we fix all of Rusty's draw issues once and for all"): nothing of him is drawn in a set order.
+     Every piece goes in a queue with its depth toward the eye (D3: its place through S.R, the same sum vis() asks) and the queue is painted farthest
+     first at the end of each pass (flush). A part (part(): an arm, a leg, his body with what is on it, his head and hat, his pack) sorts as one at its
+     own middle and keeps its own inside order -- decals after the face they lie on, a boot's shaft by which way he faces */
+  const Q = []; let Gc = null;
+  const D3 = (x, y, z) => { const w = S.R(x, y, z); return w.x + w.y + w.z; };
+  const enq = (k, fn) => { if(Gc) Gc.ops.push(fn); else Q.push({ k: D3(...k), i: Q.length, ops: [fn] }); };
+  const part = (k, fn) => { if(Gc) return fn(); Gc = { k: D3(...k), i: Q.length, ops: [] }; Q.push(Gc); try { fn(); } finally { Gc = null; } };
+  const flush = () => { const L = Q.splice(0); L.sort((a, b) => a.k - b.k || a.i - b.i); for(const G of L) for(const fn of G.ops) fn(); };
+  const pc = (...a) => enq([a[2], a[3], (a[4] + a[5])/2], () => pc0(...a));
+  const pc0 = (hx, hy, ox, oy, z0, z1, C, ch) => { z0 += dz; z1 += dz; if(!cut){ if(z1 <= zc + 0.5) return; z0 = Math.max(z0, zc + 0.5); } S.drawHullPrism({ hx, hy, ox: lox + ox, oy, z0, z1, ch: ch || 1, cTop: C[0], cLt: C[1], cDk: C[2], cBottom: C[2], outline: true, topEdge: false }); };
   const arm = sd => pc(3, 2.6, 3, sd*12.5 + sw*0.3, zc - 4, zc + 9, R.steel);
   /* HIS HAND ON THE LID (Sir, 2026-12-31: "I'd like to see the robots hand on the lid so he can close and open it"): the arm on the hinge's side is a
      jointed robot arm from his shoulder to the middle of the lid's free edge, wherever the lid has swung (drawLid's own hinge), so he holds it up
@@ -315139,15 +315149,24 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   /* AN ARM (Sir, 2026-12-31: "he's got no elbow and the arm is too skinny"): upper arm and forearm, two thick steel rods (lit and shaded halves, a
      dark outline) meeting at a round elbow joint, shoulder to hand (absolute z); the elbow where two fixed lengths put it, bent out along `bend`
      (a direction, x y z). Above the rim only -- the part of him inside is the cut pass's, and a rod is no clipped prism */
-  const rod = (a, b) => { let t0 = 0; if(!cut && a[2] < zc + 0.5){ if(b[2] <= zc + 0.5) return false; t0 = (zc + 0.5 - a[2])/(b[2] - a[2]); }
-    const P0 = S.P(lox + a[0] + (b[0] - a[0])*t0, a[1] + (b[1] - a[1])*t0, a[2] + (b[2] - a[2])*t0), P1 = S.P(lox + b[0], b[1], b[2]), k = S.kScale(), dx = P1.x - P0.x, dy = P1.y - P0.y, l = Math.hypot(dx, dy) || 1, w = 3.3*k, nx = -dy/l*w, ny = dx/l*w;
-    const q = [{ x: P0.x + nx, y: P0.y + ny }, { x: P1.x + nx, y: P1.y + ny }, { x: P1.x - nx, y: P1.y - ny }, { x: P0.x - nx, y: P0.y - ny }];
-    S.quadOn(g, q, R.steel[1]); S.quadOn(g, [q[0], q[1], { x: P1.x + nx*0.1, y: P1.y + ny*0.1 }, { x: P0.x + nx*0.1, y: P0.y + ny*0.1 }], R.steel[2]);   // (quadOn: in the cut pass clipped to the box's opening -- the forearm seen going down into him)
-    const qo = S.drawClip ? clipConvex(q, S.drawClip) : q; if(qo){ g.lineStyle(1.3*k, 0x2a2d33, 1); g.strokePoints(qo, true); } return !t0; };
-  const joint = (p, r, C) => pc(r, r, p[0], p[1], p[2] - dz - r, p[2] - dz + r, C || R.dark, r*0.45);
+  const rod = (a, b) => enq(a.map((v, i) => (v + b[i])/2), () => rod0(a, b));
+  /* HIS LIMBS IN THE ROUND (Sir, 2027-01-02: "all of Rusty's joints seem piece meal, let's polish him for 3d"): each arm and leg bone a steel tube --
+     a dark rim, its body, a shaded underside and a lit stripe along its top, round at both ends -- and each joint a steel ball a touch fuller than
+     the tube, lit from the top left, so a limb reads as one smooth piece, never a flat strip butted on a box */
+  const OUTC = 0x2a2d33, LR = 2.6, circ = (c, r) => Array.from({ length: 16 }, (_, i) => ({ x: c.x + Math.cos(i/16*6.2832)*r, y: c.y + Math.sin(i/16*6.2832)*r }));
+  const rod0 = (a, b) => { let t0 = 0; if(!cut && a[2] < zc + 0.5){ if(b[2] <= zc + 0.5) return; t0 = (zc + 0.5 - a[2])/(b[2] - a[2]); }
+    const P0 = S.P(lox + a[0] + (b[0] - a[0])*t0, a[1] + (b[1] - a[1])*t0, a[2] + (b[2] - a[2])*t0), P1 = S.P(lox + b[0], b[1], b[2]), k = S.kScale(), dx = P1.x - P0.x, dy = P1.y - P0.y, l = Math.hypot(dx, dy) || 1;
+    let nx = -dy/l, ny = dx/l; if(ny > 0){ nx = -nx; ny = -ny; }   // (n: toward the top of the screen, the lit side)
+    const r = LR*k, o = 1.1*k, band = (u0, u1, c) => S.quadOn(g, [{ x: P0.x + nx*r*u0, y: P0.y + ny*r*u0 }, { x: P1.x + nx*r*u0, y: P1.y + ny*r*u0 }, { x: P1.x + nx*r*u1, y: P1.y + ny*r*u1 }, { x: P0.x + nx*r*u1, y: P0.y + ny*r*u1 }], c);
+    const e = 1 + o/r; S.quadOn(g, circ(P0, r + o), OUTC); S.quadOn(g, circ(P1, r + o), OUTC); band(-e, e, OUTC);
+    S.quadOn(g, circ(P0, r), R.steel[1]); S.quadOn(g, circ(P1, r), R.steel[1]); band(-1, 1, R.steel[1]); band(-1, -0.35, R.steel[2]); band(0.2, 0.62, R.steel[0]); };
+  const ball0 = (p, r, C) => { if(!cut && p[2] < zc + 0.5) return; const P = S.P(lox + p[0], p[1], p[2]), k = S.kScale(), rr = r*k, o = 1.1*k;
+    S.quadOn(g, circ(P, rr + o), OUTC); S.quadOn(g, circ(P, rr), C[1]); S.quadOn(g, circ({ x: P.x + rr*0.12, y: P.y + rr*0.2 }, rr*0.72), C[2]); S.quadOn(g, circ({ x: P.x - rr*0.08, y: P.y - rr*0.12 }, rr*0.72), C[1]);
+    S.quadOn(g, circ({ x: P.x - rr*0.32, y: P.y - rr*0.34 }, rr*0.34), C[0]); };
+  const joint = (p, r, C) => enq(p, () => ball0(p, r, C || R.steel));
   const rodArm = (sh, hd, seg, bend, grip, fromEl) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
-    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 1.5); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
+    part([0, 1, 2].map(i => (sh[i] + el[i] + hd[i])/3), () => { const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ rod(sh, el); if(shSeen) joint(sh, 3.3); } rod(el, hd); if(cut || el[2] >= zc + 0.5) joint(el, 3); grip(); }); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
     rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
@@ -315162,7 +315181,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     : thr < 0.35 ? lp(rim, out, thr/0.35) : thr < 0.7 ? lp(out, pull, (thr - 0.35)/0.35) : lp(pull, rim, (thr - 0.7)/0.3);
   const frontArm = () => rodArm([0, -sd*12.5 + sw*0.3, zc + 10 + dz], hand, thr ? 24 : 15, thr ? [0.8, -sd*0.5, -0.3] : [0.15, -sd, 0.35], () => claw(hand[0], hand[1], hand[2] + 1.5, !thr));
   const near = sd === eyeY, inSeen = (() => { const w = S.R(0, sA, -cA); return w.x + w.y + w.z > 0; })();   // (the lid's inside turned to the eye: his arm is in front of it)
-  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; if(!near && dz > 0){ reach(false); bodyUp(); if(-sd === eyeY && A >= 0.35) frontArm(); } else reach(false);   /* (in profile the far arm goes behind his body: one shoulder seen -- Sir, 2027-01-02) */ if(!near) head(); S._mnReach = null; }   /* (stood up out of the box in a side view, all of him above the rim comes after the open lid behind him -- Sir, 2027-01-02) */ : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
+  if(cut) S._mnReach = inSeen && A >= 0.35 ? () => { cut = false; g = S.g; if(!near && dz > 0){ reach(false); bodyUp(); pack(); if(-sd === eyeY && A >= 0.35) frontArm(); } else reach(false);   /* (in profile the far arm goes behind his body: one shoulder seen -- Sir, 2027-01-02) */ if(!near) head(); flush(); S._mnReach = null; }   /* (stood up out of the box in a side view, all of him above the rim comes after the open lid behind him -- Sir, 2027-01-02) */ : null;   // (over the lid: the whole arm, shoulder to hand -- only the forearm left it cut off from him, Sir, 2026-12-31: "on his left it's disconnected"; on the far side his head again over its shoulder)
   const late = !!S._mnReach;
   const shut = o.world || A < 0.35;   // (lid mostly down: he is under it, no arms out; on his own feet: his arms are wArm's)
   const fNear = -sd === eyeY;   // (the rim arm's side turned to the eye: it is drawn after his body)
@@ -315170,12 +315189,14 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   /* HIS ART PASS (Sir, 2026-12-31): rust and rivets on his yellow, a gauge on his chest, two round eye lights, a miner's helmet and
      a big lamp that throws a little beam. Marks on a face only when that face is turned to the eye; above the rim only in the uncut pass */
   const P3 = (x, y, z) => S.P(lox + x, y, z + dz), k3 = S.kScale(), vis = (a, b, c) => { const w = S.R(a, b, c); return w.x + w.y + w.z > 0; };
-  const mark = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
-  const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
+  const mark = (pts, c, al) => enq([0, 1, 2].map(i => pts.reduce((t, p) => t + p[i], 0)/pts.length), () => mark0(pts, c, al));
+  const mark0 = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
+  const dot = (x, y, z, r, c) => enq([x, y, z], () => dot0(x, y, z, r, c));
+  const dot0 = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
   const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
   const beam = () => { if(cut) return; const L0 = [11.4, sw + (o.askew ? 3.5 : 0), zc + 32.8];
     if(typeof MN !== 'undefined' && MN.on && !o.world){ MN.lamp = [lox + L0[0], L0[1], L0[2] + dz]; return; }   // (in the run his beam is the run's own soft cone, from here: mnFxDraw -- the 2D fans lose their see-through in its meshes)   /* (a cone: fanned across and up and down, so it reads from behind and in profile alike -- Sir, 2027-01-02, "his helmet light looks silly") */
-    for(let k = 1; k <= 9; k++){ const f = k/9, e = 18 + f*46; for(const [a, b] of [[[e, sw - 15*f, zc + 33.5 - 9*f], [e, sw + 15*f, zc + 33.5 - 9*f]], [[e, sw, zc + 33.5 - 20*f], [e, sw, zc + 33.5 + 4*f]]]) S.quadOn(g, [P3(...L0), P3(...a), P3(...b)], 0xfff0b8, 0.028); } };   // (fans one inside another, faint: soft at the edges)
+    enq(L0, () => { for(let k = 1; k <= 9; k++){ const f = k/9, e = 18 + f*46; for(const [a, b] of [[[e, sw - 15*f, zc + 33.5 - 9*f], [e, sw + 15*f, zc + 33.5 - 9*f]], [[e, sw, zc + 33.5 - 20*f], [e, sw, zc + 33.5 + 4*f]]]) S.quadOn(g, [P3(...L0), P3(...a), P3(...b)], 0xfff0b8, 0.028); } }); };   // (fans one inside another, faint: soft at the edges)
   /* ON HIS OWN FEET (o.world: mnRustyDraw, at the adit): his shadow, two jointed legs with dark boots (far one first, the stride from o.walk),
      his arms down at his sides swinging opposite them -- one up and waving (o.wave: its side), or forward with its hand on his cart's rim (o.rest)
      -- the far arm before his body, the near one after */
@@ -315199,7 +315220,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   if(!front) beam();
   /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
   /* a stick from a to b (his body's terms), w wide: above the rim only in the uncut pass, cut at the rim like his arms' rods */
-  const stick = (a, b, w, C) => { let t0 = 0; if(!cut && a[2] + dz < zc + 0.5){ if(b[2] + dz <= zc + 0.5) return; t0 = (zc + 0.5 - dz - a[2])/(b[2] - a[2]); }
+  const stick = (a, b, w, C) => enq(a.map((v, i) => (v + b[i])/2), () => stick0(a, b, w, C));
+  const stick0 = (a, b, w, C) => { let t0 = 0; if(!cut && a[2] + dz < zc + 0.5){ if(b[2] + dz <= zc + 0.5) return; t0 = (zc + 0.5 - dz - a[2])/(b[2] - a[2]); }
     const A3 = a.map((q, i) => q + (b[i] - q)*t0), P0 = P3(...A3), P1 = P3(...b), dx = P1.x - P0.x, dy = P1.y - P0.y, l = Math.hypot(dx, dy) || 1, nx = -dy/l*w*k3/2, ny = dx/l*w*k3/2;
     const q = [{ x: P0.x + nx, y: P0.y + ny }, { x: P1.x + nx, y: P1.y + ny }, { x: P1.x - nx, y: P1.y - ny }, { x: P0.x - nx, y: P0.y - ny }];
     S.quadOn(g, q, C[0]); S.quadOn(g, [q[2], q[3], { x: P0.x - nx*0.1, y: P0.y - ny*0.1 }, { x: P1.x - nx*0.1, y: P1.y - ny*0.1 }], C[2]);
@@ -315207,9 +315229,9 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   /* HIS PICK, slung across his back (the refining pass): a wooden haft corner to corner behind his pack, its iron head over his shoulder */
   const pick = () => { const x = -13.4; stick([x, by - 11, zc - 6], [x, by + 10.6, zc + 23], 3.6, [0xa8743f, 0x87592f, 0x6a4422]);
     stick([x, by + 3.4, zc + 29], [x, by + 18.6, zc + 17.6], 4.2, [0xa7b0ba, 0x7f8892, 0x5a6068]); stick([x, by + 9.8, zc + 24.2], [x, by + 11.6, zc + 22.8], 5.6, [0x5a6068, 0x4a4f56, 0x3a3e44]); };   // (the haft, the head, its collar)
-  const pack = () => { if(front) return; pick(); pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
-    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); };
-  const bodyUp = () => {
+  const pack = () => { if(!vis(-1, 0, 0) && !vis(0, 1, 0) && !vis(0, -1, 0)) return; part([-10.5, by, zc + 6], () => { pick();   /* (seen from his side as well as behind: the queue puts it under his body when his front is to the eye) */ pc(2.6, 7, -9.5, by, zc - 2, zc + 10, R.dark); if(vis(-1, 0, 0)){ mark([[-12.2, by - 5, zc + 3], [-12.2, by - 1, zc + 3], [-12.2, by - 1.5, zc + 6], [-12.2, by - 4.5, zc + 6.5]], RU[1]);
+    dot(-12.3, by + 3, zc + 7.5, 1.1, 0x6cff8a); dot(-12.3, by + 5.5, zc + 7.5, 1.1, 0xff6a4a); } }); };
+  const bodyUp = () => part([0, by, zc + 6], () => {
   pc(8, 10, 0, by, zf, zc + 13, R.body, 4.6);   // (a barrel: well rounded off at its corners -- the refining pass, Sir, 2027-01-02)
   /* HIS LEATHER VEST, over his shoulders (Sir, 2027-01-02), open down the front; and his belt round its hem -- a ring, only its faces to the eye
      (laid as a solid its top had shown as a brown lid over his chest) */
@@ -315221,22 +315243,21 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   ring(1.03, zc - 1.4, zc + 1.6, [0x4a3424, 0x3e2b1d, 0x2e2015]);   // (his belt)
   if(front) pc(0.5, 2.3, 8.35, by, zc - 1.7, zc + 1.9, R.brass, 0.5);   // (its brass buckle)
   if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]); }
-  if(!o.world) pack();
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
   if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.35, by + 5.8, zc + 4.5, 2.4, 0x3a3e44); dot(8.4, by + 5.8, zc + 4.5, 1.8, 0xf4efe0);
-    if(cut || zc + 4.5 + dz >= zc + 0.5){ const c0 = P3(8.45, by + 5.8, zc + 4.5), c1 = P3(8.45, by + 4.6, zc + 5.4); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
+    enq([8.45, by + 5.8, zc + 4.5], () => { if(cut || zc + 4.5 + dz >= zc + 0.5){ const c0 = P3(8.45, by + 5.8, zc + 4.5), c1 = P3(8.45, by + 4.6, zc + 5.4); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }); }
   /* HIS BANDANA (the western miner: Sir, 2026-12-31), round his NECK (Sir, 2027-01-02): a ring round it, only the faces turned to the eye, and
      its point over his shoulders' top and down his chest */
   { const RD = [0xd4472f, 0xb03826, 0x8f2c1e], ny0 = sw*0.7, O = [[4.8, -2], [4.8, 2], [2, 4.8], [-2, 4.8], [-4.8, 2], [-4.8, -2], [-2, -4.8], [2, -4.8]].map(([x, y]) => [x, ny0 + y]), z0 = zc + 13.4, z1 = zc + 16.4;
     O.forEach((p, i) => { const q = O[(i + 1) % 8], nx = q[1] - p[1], ny = -(q[0] - p[0]); if(!vis(nx, ny, 0)) return; mark([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], nx > 0.1 ? RD[0] : nx < -0.1 ? RD[2] : RD[1]); });
     if(front){ mark([[4.7, ny0 - 3.4, zc + 13.5], [4.7, ny0 + 3.4, zc + 13.5], [8.3, by + 4.6, zc + 13.5], [8.3, by - 4.6, zc + 13.5]], RD[1]);
-      mark([[8.35, by - 4.6, zc + 13.4], [8.35, by + 4.6, zc + 13.4], [8.35, by, zc + 7]], RD[0]); } } };
-  bodyUp();
+      mark([[8.35, by - 4.6, zc + 13.4], [8.35, by + 4.6, zc + 13.4], [8.35, by, zc + 7]], RD[0]); } } });
+  bodyUp(); if(!o.world) pack();
   if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world){ wArm(eyeY); pack(); }
   /* HIS HEAD AND HARD HAT (the refining pass, Sir, 2027-01-02: "let's do a pass on him and focus on refining him"): a head a little narrower than
      his body, a dark visor band wrapped round it with two lenses standing proud of its front (so they read in profile too), ear bolts; a miner's
      hard hat -- a brim jutting at the front, a crown rounded off to a dome, the lamp's can on the crown's front */
-  const head = () => {
+  const head = () => part([0, sw, zc + 24], () => {
   pc(3, 3, 0, sw*0.7, zc + 13, zc + 17, R.dark); pc(6.8, 7.4, 0, sw, zc + 17, zc + 28, R.steel, 2.6);
   pc(6.95, 7.55, 0, sw, zc + 20.2, zc + 25, R.dark, 2.6);   // (the visor band)
   const seen = !vis(-1, 0, 0);   // (his front or his side to the eye)
@@ -315253,8 +315274,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   pc(9.6, 8.8, -1.4, sw + ha, zc + 27.6, zc + 29.2, R.hat, 3.6);   // (the brim, narrow round the sides, out further behind)
   pc(7.2, 7, 0, sw + ha*1.2, zc + 29.2, zc + 36, R.hat, 4.8);   // (the crown, a tall dome)
   pc(7.6, 1, 0, sw + ha*1.3, zc + 33, zc + 37.2, R.hat, 0.5);   // (its comb, front to back over the top)
-  if(front){ lamp(); dot(11.6, sw + ha, zc + 32.8, 0.8, 0xffffff); beam(); } };
-  head(); }
+  if(front){ lamp(); dot(11.6, sw + ha, zc + 32.8, 0.8, 0xffffff); beam(); } });
+  head(); flush(); }
 /* RUSTY'S BOT (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange, no lid, on rail
    wheels, broken down at the river lookout's adit (mnCartWorld). Its wagon is what Tipsey tows (Sir: "Rusty's bot needs a wagon that we will tow to
    the other side for him"): an ore wagon of the mine's brown with iron bands, ore heaped in it, four flanged rail wheels on the gauge; x forward, its
