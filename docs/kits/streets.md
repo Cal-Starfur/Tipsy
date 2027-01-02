@@ -347,6 +347,14 @@ Every junction of the plan, in every hood (walkers only in Sugar Hill and Univer
 - **Walkers** (`plJnFolk`, `PLJ_FOLK`): up one pavement, over the zebra on the same clock (`pedPlan`), along the other side and back. Where
   there is no light the cars wait for them, as at an all-way stop.
 - A plan street that ends on the Flats' border joins that junction: its light, or its all-way stop, with the post its other approaches have.
+- **All-way stops at the seams** (Sir, 2027-01-02: "Add stop signs"; `J.mode` "stop"). Most streets of the plan come onto the Flats' border street a little way along
+  from the lattice's own corner, where nothing of the lattice crosses any more and its stop sign stood in mid street. Within `PLJ.seam` of such a corner the stop is
+  the junction's, in full: the Flats' sign on every approach (the border street's too), a stop line on each (its zebra's, or `KT.sl` where there is none), and the
+  cars stopping and taking turns by the Flats' rule (`STOP_NODES` has its key). The old corner is no junction (`RING_NODES`).
+  - Never by a roundabout (`byRing` stays a yield), nor in a knot of more than three nodes. Where the plan's node is on the lattice's corner (40) it is the corner's stop, as before.
+  - A sign keeps off ramps, drives and their flares, and a door's way out (`PLJ.door`); the left kerb by the line comes before the right one far back.
+  - A plan car stood at its line is not in the box, its nose a little over it or not: counted in, two at their lines each waited for the other for good.
+  - Left as they were: the border's stop signs with no street of the plan near them.
 
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
