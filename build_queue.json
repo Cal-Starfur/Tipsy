@@ -6460,7 +6460,16 @@
 "status": "built",
 "test": "?test=fv-ollie",
 "orig_group": "Season One: favours and skills (docs/favours-plan.md)",
-"note": "Test links: ?test=ollie-lesson / #ollie-lesson (the new deck already handed over, straight to the fun box); ?test=fv-ollie (Jules's call at the gate, as after a reload); the snap itself: ?test=kerb-climb-lesson, win the stairs. Checks (2027-01-02): phone_asks stages its ask both ways (fv-ollie@snap, fv-ollie@gate); handovers plays Kerb Climb then the Ollie in one page (Sterling, come over between plays, is sent back, not dropped; his walk is marked left when he joins in the game too)."
+"note": "Test links: ?test=ollie-lesson / #ollie-lesson (the new deck already handed over, straight to the fun box); ?test=fv-ollie (Jules's call at the gate, as after a reload); the snap itself: ?test=kerb-climb-lesson, win the stairs. Checks (2027-01-02): phone_asks stages its ask both ways (fv-ollie@snap, fv-ollie@gate); handovers plays Kerb Climb then the Ollie in one page (Sterling, come over between plays, is sent back, not dropped; his walk is marked left when he joins in the game too). Polish (2027-01-02): Jules says only \"My board snapped.\", Tipsey's answer \"I'll get one from Dana!\"; Dana's new deck its own look (DANA_DECK) and ridden from the handover; the line skater stops short of him; the cluster's brake beats the stick (the stair-win coast)."
+},
+{
+"id": "cluster-corner-buttons",
+"title": "The cluster's corner buttons: Hop on / Hop off (scooter icon, off while riding) top right and Drop in (a board over the coping) top left, round like brake, eye, hop and kerb climb; the #scootBtn and Drop in pills retired; E presses whichever shows (Sir, 2027-01-02: \"Yes build it with the scooter icon\")",
+"spec": "game/index.html PAD_CORNER",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"deps": [],
+"status": "built",
+"note": "Only G1D30N rides the street's scooters (scootCan), and his fleet hides the cluster: the corner buttons show in the cluster's frame either way. Take off (#flyBtn) and Drop trailer (#trailerBtn) are their own pills, left as they are. Open: should G1D30N get the whole cluster (brake, eye) too?"
 },
 {
 "id": "fv-speed",

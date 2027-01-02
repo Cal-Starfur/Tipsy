@@ -600,12 +600,6 @@
     font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
     -webkit-tap-highlight-color:transparent;touch-action:none;}
   #flyBtn:active{transform:scale(0.96);}
-  #scootBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;
-    min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#1f8aa0;color:#fff;
-    font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
-    -webkit-tap-highlight-color:transparent;touch-action:none;}
-  #scootBtn:active{transform:scale(0.96);}
-  #scootBtn.hidden{display:none;}
   /* THE WINCH (Letters on the Hill): pressed and held, the action pill's shape */
   #winchBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));z-index:61;
     min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#ff7a1a;color:#fff;
@@ -665,7 +659,7 @@
   #boostBtn.hidden{display:none;}
   body.tpPanelOpen #boostBtn, body.tpGarage #boostBtn, body.attractBare #boostBtn{display:none !important;}
   body.tpPanelOpen #trailerBtn, body.tpGarage #trailerBtn, body.attractBare #trailerBtn{display:none;}
-  body.tpPanelOpen #scootBtn, body.tpGarage #scootBtn, body.attractBare #scootBtn, body.tpPanelOpen #flyBtn, body.tpPanelOpen #flyAlt, body.tpGarage #flyBtn, body.tpGarage #flyAlt, body.attractBare #flyBtn, body.attractBare #flyAlt{display:none !important;}
+  body.tpPanelOpen #flyBtn, body.tpPanelOpen #flyAlt, body.tpGarage #flyBtn, body.tpGarage #flyAlt, body.attractBare #flyBtn, body.attractBare #flyAlt{display:none !important;}
   /* THE LIGHTHOUSE RUN: the fog bank, a sea-mist white thickest at the screen's edges, and the drone's time (a pill) */
   #lhFog{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 70% 62% at 50% 50%, rgba(232,237,240,.35) 0%, rgba(232,237,240,.82) 62%, rgba(236,240,242,.97) 100%);}
@@ -1758,7 +1752,6 @@
 <div id="turfClock" class="hidden"></div>
 <!-- FLYING (fleet P2): the context button (Take off / Land), the UP / DOWN buttons and the height bar -->
 <button id="flyBtn" class="hidden">Take off</button>
-<button id="scootBtn" class="hidden">Hop on</button>
 <button id="winchBtn" class="hidden">Lower cables</button>
 <button id="gatePadBtn" class="hidden">Use keypad</button>
 <button id="trailerBtn" class="hidden">Drop trailer</button>
@@ -68385,7 +68378,7 @@ function jbPonyTick(scene, ow, dt){
 function jbOnRoad(scene, q){ const g = scene.route.grid; return [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]].some(d => g.classify(q.x + d[0], q.y + d[1]) === 'road'); }
 function jbHungry(){ return !!JB.pony && JB.pony.m === 'graze'; }
 function jbGive(){ const s = scn(), P = JB.pony, R = jbRun('loose-pony'); if(!s || !P || !R || P.m !== 'graze') return; P.m = 'feed'; P.t = s.time.now; P.from = [s.ow.px, s.ow.py]; if(typeof sfxThump === 'function') sfxThump(0.12); R.stage = 'lead'; R.nav = null; }
-/* the apple: the action pill (#scootBtn's shape), up beside him while he has stopped for something better to eat */
+/* the apple: the action pill, up beside him while he has stopped for something better to eat */
 function jbBtnTick(){
   const s = typeof scn === 'function' ? scn() : null, ow = s && s.ow, R = s && jbRun('loose-pony'), P = JB.pony; let b = document.getElementById('jbBtn');
   const up = !!(ow && ow.on && R && (R.stage === 'pony' || R.stage === 'lead') && P && P.m === 'graze' && !s._inside && !document.body.classList.contains('tpGarage') && Math.hypot(ow.px - P.x, ow.py - P.y) < JB_PONY.near);
@@ -69533,7 +69526,7 @@ function streetPadBuild(){
     /* one view button (Sir, 2027-01-01: "We still have both view buttons"): the VIEW chip only where the cluster's purple eye is not -- inside, on a craft */
     + "body.tpPad #zoomBtn{display:none}"
     /* the action pills over the cluster while it shows */
-    + "body.tpPad #scootBtn,body.tpPad #boostBtn{bottom:calc(46px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}body.tpPad #gatePadBtn{bottom:calc(110px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}";
+    + "body.tpPad #boostBtn{bottom:calc(46px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}body.tpPad #gatePadBtn{bottom:calc(110px + env(safe-area-inset-bottom) + 320px*var(--kp,1))}";
   document.head.appendChild(st);
   e = document.createElement("div"); e.id = "tpPad"; e.className = "hidden";
   const px = v => `calc(${v}px*var(--k))`;
@@ -69560,6 +69553,45 @@ function streetPadPress(k){
   if(what === 'ollie'){ ollieGo(s); return; }
   if(what === 'climb'){ STREET_PAD.climb = 1; return; }   // (held: KERB CLIMB BY HOLDING)
 }
+/* THE CLUSTER'S CORNER BUTTONS (Sir, 2027-01-02: "Yes build it with the scooter icon"): what he can use where he is, as round cluster buttons in the
+   cluster's own frame (its box, scale and look: KGP_ROUND), in the corners its diamond leaves free -- shown whether the cluster is (Tipsey) or not
+   (G1D30N, whose fleet hides it): Hop on / Hop off top right (the scooter; off while he rides: scootUiTick), Drop in top left (a board over the
+   coping: tdrUiTick). E presses whichever shows */
+const PAD_CORNER = { r: 40,
+  scoot: { x: 246, y: 46, c: '#1f8aa0', name: { on: 'Hop on', off: 'Hop off' },
+    svg: { on: '<circle cx="13" cy="40" r="5" fill="#fff"/><circle cx="39" cy="40" r="5" fill="#fff"/><path d="M12 35h25" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M37 35L32 11M25 11h13" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none"/>',
+           off: '<g transform="translate(-2 9) scale(.8)"><circle cx="13" cy="40" r="5" fill="#fff"/><circle cx="39" cy="40" r="5" fill="#fff"/><path d="M12 35h25" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M37 35L32 11M25 11h13" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/></g><path d="M31 21L45 7M36 7h9v9" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' } },
+  dropin: { x: 46, y: 46, c: '#e0508a', name: { go: 'Drop in' },
+    svg: { go: '<path d="M5 45h12c13 0 20-9 20-22v-3h11" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 9l22 10" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="22" cy="16" r="3" fill="#fff"/><circle cx="33" cy="21" r="3" fill="#fff"/>' } } };
+function padCornerBox(){
+  let e = document.getElementById("tpPadX"); if(e) return e;
+  const st = document.createElement("style");
+  st.textContent = "#tpPadX{--k:1;position:fixed;z-index:60;right:calc(max(14px,env(safe-area-inset-right)) + 4px);bottom:calc(34px + env(safe-area-inset-bottom));width:calc(292px*var(--k));height:calc(320px*var(--k));pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}"
+    + "#tpPadX .b{position:absolute;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}#tpPadX .b.hidden,body.tpPanelOpen #tpPadX,body.tpGarage #tpPadX,body.attractBare #tpPadX{display:none}" + KGP_ROUND("#tpPadX .b");
+  document.head.appendChild(st);
+  e = document.createElement("div"); e.id = "tpPadX"; document.body.appendChild(e); return e;
+}
+/* one corner button k shown as state st ('on', 'off', 'go'), or hidden (st null); press: what a tap (or E) does */
+function padCornerShow(k, st, press){
+  const Q = PAD_CORNER[k]; let b = document.getElementById("padc-" + k);
+  if(!st){ if(b) b.classList.add("hidden"); return; }
+  const box = padCornerBox(), kk = kgpScale().toFixed(3); if(box._k !== kk){ box._k = kk; box.style.setProperty("--k", kk); }
+  if(!b){ const px = v => `calc(${v}px*var(--k))`, r = PAD_CORNER.r;
+    b = document.createElement("div"); b.id = "padc-" + k; b.className = "b"; b.setAttribute("role", "button");
+    b.style.cssText = `left:${px(Q.x - r)};top:${px(Q.y + 20 - r)};width:${px(r*2)};height:${px(r*2)};background:${Q.c}`;
+    b.addEventListener("pointerdown", q => { q.preventDefault(); q.stopPropagation(); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 120); if(b._press) b._press(); });
+    for(const ev of ["touchstart", "touchmove", "mousedown"]) b.addEventListener(ev, q => q.stopPropagation(), { passive: true });
+    b.addEventListener("contextmenu", q => q.preventDefault());
+    box.appendChild(b); }
+  b._press = press;
+  if(b._st !== st){ b._st = st; b.innerHTML = `<svg viewBox="0 0 52 52">${Q.svg[st]}</svg>`; b.setAttribute("aria-label", Q.name[st]); b.dataset.st = st; }
+  b.classList.remove("hidden");
+}
+addEventListener("keydown", q => {
+  if(q.repeat || q.metaKey || q.ctrlKey || q.altKey || (q.key !== 'e' && q.key !== 'E')) return; const t = q.target; if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  if(document.body.classList.contains("tpPanelOpen") || document.body.classList.contains("tpGarage")) return;
+  for(const k of ['scoot', 'dropin']){ const b = document.getElementById("padc-" + k); if(b && !b.classList.contains("hidden") && b._press){ q.preventDefault(); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 120); b._press(); return; } }
+});
 /* every frame: shown or not, ghosted or live, lit while pressed (the lesson's ring when a tap would land); his brake while held */
 function streetPadTick(scene, ow){
   const want = streetPadWant(scene), e = want || document.getElementById("tpPad") ? streetPadBuild() : null;
@@ -215968,8 +216000,7 @@ function scootHop(s){
   if(typeof sfxThump === "function") sfxThump(0.15);
 }
 function scootUiTick(){
-  const s = (typeof scn === "function") ? scn() : null, btn = document.getElementById("scootBtn");
-  if(!btn) return;
+  const s = (typeof scn === "function") ? scn() : null;
   const ow = s && s.ow;
   if(s) gscTick(s);                                                                  // (Gideon's own scooter: GSC)
   { const u = gscUp(s), now = performance.now(), fast = !!(((u && u.bell) || tpBellOn(s)) && s.speed > STREET_RIDER.knockV);   // (its Bell, rung as he picks up speed: GSC_UP)
@@ -215977,19 +216008,12 @@ function scootUiTick(){
     GSC._bellFast = fast; }
   if(ow && ow.scoot && scootCan(s)) SCOOTR.last = { x: ow.px, y: ow.py, th: ow.yaw };
   if(ow && ow.scoot && !ow.scoot.garagePreview && (!scootCan(s))) scootDrop(s);                             // (the loan ended, or he went in: he is off it, and it stands where he last was outside)
+  /* HOP ON / HOP OFF: the cluster's round scooter button (padCornerBtn 'scoot'), only beside one he can ride, or while he rides; the icon off while he rides */
   let verb = null;
-  if(scootCan(s)) verb = ow.scoot ? "Hop off" : (scootNearest(s) ? "Hop on" : null);
-  btn.classList.toggle("hidden", !verb);
-  if(verb && btn.textContent !== verb) btn.textContent = verb;
+  if(scootCan(s)) verb = ow.scoot ? "off" : (scootNearest(s) ? "on" : null);
+  padCornerShow('scoot', verb, () => { const sc = scn(); if(sc && scootCan(sc)) scootHop(sc); scootUiTick(); });
 }
 setInterval(scootUiTick, 200);
-(function scootBind(){
-  const btn = document.getElementById("scootBtn");
-  if(!btn){ setTimeout(scootBind, 300); return; }
-  btn.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); const s = scn(); if(s && scootCan(s)) scootHop(s); scootUiTick(); });
-  for(const ev of ["touchstart", "mousedown"]) btn.addEventListener(ev, e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("contextmenu", e => e.preventDefault());
-})();
 /* ==================== GIDEON'S OWN SCOOTER (GSC; Sir, 2026-11-15: "something that unlocks for Gideon from any Gideon mission if the
    player rides the regular scooter -- if they walk the whole way it doesn't unlock"; "several blocks"; "given after the Gideon unlock, a
    second unlock card"; "that scooter is there at that rack at the start of a Gideon mission launch"; "no hint -- word of mouth") ====================
@@ -303291,7 +303315,7 @@ function tdrGidRun(scene, ow, R){ if(!tdrHere(R)) return; if(R.away){ if(tdrAtPe
     /* and the champion, over to say so */
     case 'champ': if(G.M && !hospWalkAt(G.M, now)) G.M = null; meetTick(scene, ow, G.R); if(!G.R.card && now - G.R.t0 > G.R.walkMs){ G.R.card = true; tdrSayAs(R.champ.say, champ, R.say.champ, () => { hospSayCard(null); G.R.leave = scn().time.now; G.stage = 'bye'; tdrDoneCard(); }); } return;
     case 'bye': if(G.M && !hospWalkAt(G.M, now)) G.M = null; if(G.R && !hospWalkAt(G.R, now)) G.R = null; if((d => d > 2600 || R.away && d > 600 && !scene.visWorldPt(A.fhome.x, A.fhome.y, 420, 420))(Math.hypot(ow.px - A.fhome.x, ow.py - A.fhome.y))){ G.stage = 'wait'; G.M = G.R = null; } return; } }
-function tdrGo(who, R){ const s = scn(), ow = s && s.ow; if(!ow || TDR.on) return; TDR.who = who; TDR.from = { x: ow.px, y: ow.py, a: ow.yaw }; if(!tdrStart(false, R.id)) { TDR.who = null; R.gid.stage = 'wait'; return; } R.gid.stage = 'ride'; R.gid.M = null; const b = document.getElementById('tdrBtn'); if(b) b.classList.add('hidden'); }
+function tdrGo(who, R){ const s = scn(), ow = s && s.ow; if(!ow || TDR.on) return; TDR.who = who; TDR.from = { x: ow.px, y: ow.py, a: ow.yaw }; if(!tdrStart(false, R.id)) { TDR.who = null; R.gid.stage = 'wait'; return; } R.gid.stage = 'ride'; R.gid.M = null; padCornerShow('dropin', null); }
 /* got ready a little at a time while he is about its top, so nothing waits once he goes */
 function tdrPre(R){ if(TDR.on || KGV.on || !tdrUse(R.id)) return; if((TDR.ready && TDR.gl === KGV.gl) || TDR.on || KGV.on || (TDR.preT || 0) > performance.now()) return; TDR.preT = performance.now() + (R.gid.stage === 'ask' ? 30 : 90); if(!tdrCourse()) return; if(!TDR.gl || TDR.gl !== KGV.gl){ tdrInit(); if(KGV.gl) KGV.gl.useProgram(KGV.prog); if(KGV.cv && !KGV.on) KGV.cv.style.display = 'none'; return; } if(!tdrInit()) return; const W = TDR.W || (TDR.W = { ch: [], tl: [], far: null }), back = () => KGV.gl.useProgram(KGV.prog); if(!W.far){ W.far = R.far(); return back(); } if(!TDR.meshes.set){ TDR.meshes.set = tdrSetMake(); return back(); } if(!TDR.folk){ TDR.folk = (KGV.gl.getExtension('OES_element_index_uint'), tdrCrowdMake(KGV.gl)); return back(); } /* (the deck and the places the champion is seen at, turn about) */ tdrPlaces({ s: 150 }, TDR.T); const at = TDR.at3; if(!tdrMake({ s: at[TDR.preN = ((TDR.preN || 0) + 1) % at.length] }, TDR.T, R.gid.stage === 'ask' ? 16 : 8)) return back(); if(TDR.folk.step(tdrPlaces({ s: 150 }, TDR.T))) return back(); TDR.ready = true; back(); }
 /* in the world: him, and his bike on its own two wheels by him */
@@ -303310,10 +303334,9 @@ function tdrBikeStill(s, g, B, z, Q){ const c = Math.cos(B.th), n = Math.sin(B.t
   wheel(K.front); for(const v of [-6, 6]){ ln([25, v, 58], [(25 + K.front)/2, v, (58 + R)/2], 4.4, 0xd9dde1); ln([(25 + K.front)/2 - 1, v, (58 + R)/2 + 2], [K.front, v, R], 5.6, TE); } ln([25, -7, 58], [25, 7, 58], 5, TE); ln([25, 0, 56], [22, 0, 70], 5, BK); ln([K.grip[0], -K.grip[1], K.grip[2]], [22, -8, 71], 3.4, TE); ln([K.grip[0], K.grip[1], K.grip[2]], [22, 8, 71], 3.4, TE); ln([22, -8, 71], [22, 8, 71], 3.4, TE); for(const v of [-1, 1]) ln([K.grip[0], v*K.grip[1], K.grip[2]], [K.grip[0] + 1, v*(K.grip[1] - 9), K.grip[2]], 5.2, BK);
   if(c + n > 0){ edQ(s, g, [P(31, -8, 60), P(31, 8, 60), P(29, 8, 76), P(29, -8, 76)], 0xf2f0ea); kwbWord(s, g, P(31.2, 6.5, 60).slice(0, 2), [n, -c], [c, n], 0, 13, z + 63, z + 73, Q.num, Q.ink, Q.num.length < 2 ? [3.5, 9.5] : [0, 13]); } }
 function tdrBayDraw(scene, vq, R){ const B = tdrBayNow(scene, R); if(!B || !scene.visProp('people', B.x, B.y, B.z + 120)) return; const e = { s: 1, a: 1, dz: B.z, spin: 0, shA: 1, shX: B.x, shY: B.y, sz: B.z }; vq.push({ depth: B.x + B.y + 1, fn: (g, tt) => scene.drawBeacon(g, B.x, B.y, B.icon, tt, e) }); }
-/* DROP IN: the action pill up on the deck -- G1D30N's from the first; anyone's once it has been won */
-function tdrUiTick(){ const s = typeof scn === 'function' ? scn() : null, ow = s && s.ow, R = ow && ow.on && !TDR.on && ehOn() ? Object.values(TDR_RUNS).find(R => { const D = R.at && R.at.deck; return D && Math.abs(ow.px - D.x) < 62 && ow.py < D.y + 95 && ow.py > D.y - 110; }) : null; let b = document.getElementById('tdrBtn'); const on = R && tdrHere(R) && s.state === 'play' && !s._inside && (kglAsGideon() || storyDone(R.id)) && !document.body.classList.contains('tpGarage') && !(storyDone(R.id) ? missionBusy() : storiesHidden(R.id)); if(!on){ if(b) b.classList.add('hidden'); return; }
-  if(!b){ b = document.createElement('button'); b.id = 'tdrBtn'; b.textContent = 'Drop in'; b.style.cssText = "position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#c8352e;color:#fff;font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none"; const c = document.createElement('style'); c.textContent = '#tdrBtn:active{transform:scale(0.96)}#tdrBtn.hidden,body.tpPanelOpen #tdrBtn,body.tpGarage #tdrBtn,body.attractBare #tdrBtn{display:none}body.tpPad #tdrBtn{bottom:calc(46px + env(safe-area-inset-bottom) + 320px*var(--kp,1)) !important}'; document.head.appendChild(c); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tdrGo(kglAsGideon() ? 'gideon' : 'tipsey', b._run); }); for(const ev of ['touchstart', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(b); }
-  b._run = R; b.classList.remove('hidden'); }
+/* DROP IN: the cluster's round drop-in button (padCornerBtn 'dropin': a board over the coping) up on the deck -- G1D30N's from the first; anyone's once it has been won */
+function tdrUiTick(){ const s = typeof scn === 'function' ? scn() : null, ow = s && s.ow, R = ow && ow.on && !TDR.on && ehOn() ? Object.values(TDR_RUNS).find(R => { const D = R.at && R.at.deck; return D && Math.abs(ow.px - D.x) < 62 && ow.py < D.y + 95 && ow.py > D.y - 110; }) : null; const on = R && tdrHere(R) && s.state === 'play' && !s._inside && (kglAsGideon() || storyDone(R.id)) && !document.body.classList.contains('tpGarage') && !(storyDone(R.id) ? missionBusy() : storiesHidden(R.id));
+  padCornerShow('dropin', on ? 'go' : null, () => { if(R) tdrGo(kglAsGideon() ? 'gideon' : 'tipsey', R); }); }
 setInterval(tdrUiTick, 200);
 /* ---- THE AWAY RUNS' START ---- (queue: bike-away-*; races.md RK42) the six out of the city, each in a place made for it, all start at one spot: the away yard at the Mirador Bike Park, on the flat by the hub, clear of every
    trail. One at a time, in this order, once the six hood runs are won (from): the first not won yet has its champion and G1D30N stood there; one not built yet is passed over. He and Tipsey are put back there for the win
@@ -315633,7 +315656,7 @@ function daLights(){ const S = DAS.st, sc = scn(); if(!S || S.mode !== 'watch' |
 function daSend(){ const S = DAS.st; if(!S || S.mode !== 'watch' || S.stage !== 'run' || S.sec[0].st !== 'home') return; if(typeof sfxThump === "function") sfxThump(0.1); daGo('fly'); }
 function daGo(mode){ const S = DAS.st, sc = scn(); if(!S || S.stage !== 'run' || S.fadeTo || S.mode === mode || !sc) return; S.fadeTo = mode; S.fadeT = sc.time.now; }
 function daCam(i){ const S = DAS.st; if(!S || S.mode !== 'watch') return; S.cam = (i + DA_CAMS.length) % DA_CAMS.length; daHud(true); }
-/* THE HUD: the clock and the station's ON AIR (dim with each part down); the cameras (red while one of theirs is being hacked); Lights, Roll out, Cams -- #scootBtn's pill */
+/* THE HUD: the clock and the station's ON AIR (dim with each part down); the cameras (red while one of theirs is being hacked); Lights, Roll out, Cams -- the action pill */
 function daClock(S){ const m = 22*60 + (S ? Math.min(1, S.t/DA.shift) : 0)*8*60, hh = Math.floor(m/60) % 24, mm = Math.floor(m % 60); return ((hh + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (hh >= 12 && hh < 24 ? ' PM' : ' AM'); }
 function daHud(on){ let e = document.getElementById('daHud'); if(!on){ if(e) e.remove(); return; } const S = DAS.st;
   if(!e){ e = document.createElement('div'); e.id = 'daHud'; e.style.cssText = 'position:fixed;inset:0;z-index:62;pointer-events:none;font:800 15px/1 system-ui,-apple-system,sans-serif;color:#fff'; document.body.appendChild(e); }
