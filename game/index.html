@@ -32919,7 +32919,7 @@ function spcMesh(){
   const M = { a, T: p => p,
     tri(p, q, r, c, o, e){ p = M.T(p); q = M.T(q); r = M.T(r); const u = sub(q, p), v = sub(r, p); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; const l = Math.hypot(...n); if(l < 1e-9) return; n = n.map(t => t/l);
       if(o){ const k = M.T(o), m = [(p[0] + q[0] + r[0])/3 - k[0], (p[1] + q[1] + r[1])/3 - k[1], (p[2] + q[2] + r[2])/3 - k[2]]; if(n[0]*m[0] + n[1]*m[1] + n[2]*m[2] < 0) n = n.map(t => -t); }
-      for(const s of [p, q, r]) a.push(s[0], s[1], s[2], n[0], n[1], n[2], (c >> 16 & 255)/255, (c >> 8 & 255)/255, (c & 255)/255, e || 0); },
+      [p, q, r].forEach((s, i) => { const k = Array.isArray(c) ? c[i] : c; a.push(s[0], s[1], s[2], n[0], n[1], n[2], (k >> 16 & 255)/255, (k >> 8 & 255)/255, (k & 255)/255, e || 0); }); },   // (c: one color, or one a corner)
     quad(p, q, r, s, c, o, e){ M.tri(p, q, r, c, o, e); M.tri(p, r, s, c, o, e); },
     /* a hull along x: S = [[x, y, z, half across, half up, the corners cut off]...]; col: one color, or side (0 the right one, round by the top) => color */
     loft(S, col, e, open){ const pts = ([x, y, z, w, h, k]) => [[x, y + w, z - h + k], [x, y + w, z + h - k], [x, y + w - k, z + h], [x, y - w + k, z + h], [x, y - w, z + h - k], [x, y - w, z - h + k], [x, y - w + k, z - h], [x, y + w - k, z - h]], f = typeof col === 'function' ? col : () => col;
@@ -32940,17 +32940,64 @@ function spcPilot(M, x, y, z, r, fur, ear, o){ o = o || {};
   if(!o.seal) for(const s of [-1, 1]){ const b = [x - r*0.05, y + s*r*0.55, z + r*0.62]; M.spike(b, [x - r*0.1, y + s*r*0.95, z + r*1.55], r*0.42, fur, 4); M.spike([b[0] + r*0.12, b[1], b[2]], [x + r*0.08, y + s*r*0.9, z + r*1.35], r*0.26, ear, 4); }
   M.ball(x + r*0.72, y, z - r*0.28, r*0.45, o.muz || 0xe8e4dc, { n: 8, m: 5, sy: 1.25, sz: 0.8 }); M.ball(x + r*1.1, y, z - r*0.1, r*0.13, o.seal ? 0x1a1a1e : 0xe88a92, { n: 6, m: 4 });
   for(const s of [-1, 1]){ M.ball(x + r*0.82, y + s*r*0.42, z + r*0.16, r*0.2, o.eye || 0x7fe86a, { n: 6, m: 4, e: 0.6 }); M.ball(x + r*0.97, y + s*r*0.43, z + r*0.16, r*0.1, 0x101014, { n: 5, m: 3 }); } }
-/* CAL'S SHIP, as Sir drew it: the white and navy hull, its one big engine, four pods out on struts, and Cal under the glass */
-function spcShip(){ const M = spcMesh(), W = 0xe4e9f4, N = 0x2b4c94, G = 0x59637a, O = 0xff7a1e;
-  for(const s of [-1, 1]){ M.loft([[-7, s*9, 1.6, 6, 1.1, 0.5], [3, s*8, 1.6, 5, 0.9, 0.4]], N); M.loft([[-9, s*9, -3.4, 7, 1.3, 0.6], [2, s*8, -3.2, 6, 1, 0.5]], W);
-    M.turn(s*14.5, 3.4, [[-8, 0.01], [-8, 2.3], [-5, 2.9], [3, 2.7], [6.5, 1.5], [7.4, 0.01]], k => k === 2 ? W : k > 2 ? O : G, 10); M.turn(s*16, -4.4, [[-12, 0.01], [-12, 3.1], [-8, 4], [3, 3.7], [7.5, 2.2], [9, 0.01]], k => k === 2 ? N : k > 2 ? O : G, 12); M.turn(s*16, -4.4, [[-4, 4.06], [-2.4, 4.06]], O, 12); }
-  M.loft([[-13, 0, 0, 5.6, 5.4, 2.4], [-9, 0, 0, 8, 7.2, 3], [1, 0, 0, 8, 7, 3], [10, 0, -0.6, 5.6, 4.6, 2], [18, 0, -1.4, 2.4, 1.8, 0.8], [20, 0, -1.6, 0.8, 0.6, 0.3]], (j, i) => i === 1 ? (j === 2 ? W : j === 0 || j === 4 ? N : W) : i === 0 ? G : i >= 3 ? 0xff9a3a : W);
-  M.loft([[-8.6, 0, 7.4, 2.6, 0.8, 0.4], [-2, 0, 7.4, 2.2, 0.7, 0.3]], N); M.box(-8, -4, -0.6, 0.6, 7.8, 12.4, N); M.box(-7.6, -4.6, -0.62, 0.62, 10.8, 12.5, O);
-  M.turn(0, 0, [[-12.8, 5.1], [-15.6, 4.2], [-15.6, 3.2], [-13.4, 2.8]], 0x2a2f3c, 14); M.turn(0, 0, [[-13.8, 0.01], [-13.8, 3]], 0xffc46a, 12, 1);
-  for(const s of [-1, 1]){ M.turn(s*14.5, 3.4, [[-8.1, 0.01], [-8.1, 1.7]], 0xffb04a, 10, 1); M.turn(s*16, -4.4, [[-12.1, 0.01], [-12.1, 2.4]], 0xffb04a, 10, 1); }
-  spcPilot(M, 4, 0, 8.6, 3.1, 0x8c9096, 0xd8a8a8); M.turn(0, 6.4, [[0.6, 4.6], [7.6, 4.2]], 0x9fb0c8, 12);
-  return M; }
-function spcGlass(){ const M = spcMesh(); M.ball(4, 0, 8, 5.4, 0xbfe8ff, { n: 14, m: 6, b0: 0, b1: Math.PI/2, sz: 1.15 }); return M; }
+/* CAL'S SHIP, AS SIR DREW IT (2027-01-02: "make the ship match the version in the arcade"): every plate of its back is the outline in the Space
+   Cats game's own drawShipHull (x across, y down from the main engine, its units; SPC_SH of ours to one), stood at its own depth and run forward
+   to a nose: the white nose tower, the blue band under it, the hatch, the blue strips, the vented flanks, the red tail light, the big engine
+   burning blue, two boosters high and two pairs low in their blue pods. Cal is under the glass on the nose, ahead of the tower. */
+const SPC_SH = 0.335;
+const SPC_JETS = [[-40, 0, 0, 13, 1], [-35, 26.1, -21.1, 8.4], [-35, -26.1, -21.1, 8.4], [-35, 35.2, 21, 8.4], [-35, -35.2, 21, 8.4], [-35, 35.2, 36, 7.4], [-35, -35.2, 36, 7.4]].map(([x, y, z, r, m]) => [x*SPC_SH, y*SPC_SH, -z*SPC_SH, r*SPC_SH, m]);
+function spcShip(){ const M = spcMesh(), K = SPC_SH, W = 0xffffff, W2 = 0xc4c9d3, B = 0x2a5596, B2 = 0x21406e, D = 0x54575e, D2 = 0x2e3036, INK = 0x14161c;
+  M.T = ([x, y, z]) => [x*K, y*K, -z*K];
+  const mid = P => [P.reduce((s, p) => s + p[0], 0)/P.length, P.reduce((s, p) => s + p[1], 0)/P.length], flip = P => P.map(([y, z]) => [-y, z]);
+  /* a flat plate facing back at x: light in the middle, its edge darker */
+  const face = (P, x, c, c2, e) => { const m = mid(P); P.forEach((p, i) => { const q = P[(i + 1) % P.length]; M.tri([x, m[0], m[1]], [x, p[0], p[1]], [x, q[0], q[1]], [c, c2, c2], [x + 9, m[0], m[1]], e); }); };
+  /* the same with its dark seam round it */
+  const plate = (P, x, c, c2, e, w) => { const m = mid(P), k = w == null ? 0.7 : w; face(P, x, INK, INK); face(P.map(([y, z]) => { const d = Math.hypot(y - m[0], z - m[1]) || 1; return [y + (m[0] - y)*k/d, z + (m[1] - z)*k/d]; }), x - 0.5, c, c2 == null ? c : c2, e); };
+  /* an outline run forward through S = [[x, its size, about z]...]; col: by its side */
+  const run = (P, S, col) => { const at = ([x, k, z0], [y, z]) => [x, y*k, z0 + (z - z0)*k]; for(let n = 0; n < S.length - 1; n++) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; M.quad(at(S[n], p), at(S[n], q), at(S[n + 1], q), at(S[n + 1], p), typeof col === 'function' ? col(i, n) : col, [(S[n][0] + S[n + 1][0])/2, 0, -6]); });
+    const L = S[S.length - 1]; face(P.map(p => at(L, p).slice(1)), L[0], W2, W2); };
+  const pod = (P, S, c) => { const m = mid(P), at = ([x, k], [y, z]) => [x, m[0] + (y - m[0])*k, m[1] + (z - m[1])*k]; for(let n = 0; n < S.length - 1; n++) P.forEach((p, i) => { const q = P[(i + 1) % P.length]; M.quad(at(S[n], p), at(S[n], q), at(S[n + 1], q), at(S[n + 1], p), n === S.length - 2 ? W : n === 1 ? W2 : c, [(S[n][0] + S[n + 1][0])/2, m[0], m[1]]); }); const L = S[S.length - 1]; P.forEach((p, i) => M.tri([L[0], m[0], m[1]], at(L, p), at(L, P[(i + 1) % P.length]), W, [L[0] - 5, m[0], m[1]])); };
+  /* the hull: round by the top from its right foot */
+  const H = [[14.2, 37], [11.3, 28], [18.2, 16.4], [18.5, 10], [17.9, -29.8], [16.8, -38.2], [11, -44], [-11, -44], [-16.8, -38.2], [-17.9, -29.8], [-18.5, 10], [-18.2, 16.4], [-11.3, 28], [-14.2, 37]];
+  run(H.map(([y, z]) => [y, z]), [[-20, 1, -4], [10, 0.98, 0], [34, 0.8, 6], [54, 0.5, 10], [64, 0.2, 11]], (i, n) => n === 2 ? (i === 6 ? B : i === 3 || i === 9 ? W : D) : i === 3 || i === 9 ? B2 : i === 0 || i === 12 || i === 13 ? D2 : i === 2 || i === 10 || i === 4 || i === 8 ? W2 : W);
+  /* under it all at the back, so no seam looks through */
+  face(H, -20, INK, INK); { const Q = [[17.8, 10.4], [17.8, -24], [12.6, -26.2], [9, -32], [-9, -32], [-12.6, -26.2], [-17.8, -24], [-17.8, 10.4]]; Q.forEach((p, i) => { const q = Q[(i + 1) % 8]; M.quad([-33, ...p], [-33, ...q], [-19, ...q], [-19, ...p], W2, [-26, 0, -8]); }); face(Q, -32.6, INK, INK); }
+  /* the nose tower, further on than the rest, and the blue band down to the hatch */
+  plate([[10.7, -37.4], [11, -44.1], [-11, -44.1], [-10.7, -37.4]], -21, W, 0xc0c4cc);
+  for(const f of [P => P, flip]){
+    plate(f([[11.3, -36.8], [11.3, -43.7], [16.8, -38.2], [17.9, -29.8]]), -21, 0xc4c9d2, 0x959ba7);
+    { const P = f([[10.7, -37.4], [17.9, -29.8], [17.4, -23.6], [12.6, -26.2], [9, -32.1]]), X = [-21.5, -21.5, -32, -32, -32], m = mid(P); P.forEach((p, i) => { const j = (i + 1) % 5; M.tri([-27, m[0], m[1]], [X[i], ...p], [X[j], ...P[j]], [B, B2, B2], [0, 0, 0]); }); }
+    /* the blue strip down the side, the foot's corner with its small red light, the dark skirt */
+    plate(f([[17.6, -25.4], [18.5, 10.2], [15, 10.2], [14, -25.4]]), -34.6, B, B2, 0, 0.4);
+    plate(f([[7.5, 23.1], [11.3, 27.8], [15.7, 22.4], [18.3, 16.3], [18, 10.3], [9.3, 10.3]]), -34, 0xf0f3f9, 0xb8bcc6); plate(f([[9.7, 18.8], [17.2, 18.8], [18.2, 16.7], [18, 10.6], [9.7, 10.6]]), -34.6, 0xf4f6fb, 0xccd0d9, 0, 0.35);
+    plate(f([[13.7, 15.6], [13.7, 12.3], [15.9, 12.3], [15.9, 15.6]]), -35.4, 0xff3a2a, 0xc42820, 0.5, 0.3);
+    plate(f([[14.6, 37.2], [11.1, 28], [17.2, 18.8], [20.8, 15.5], [21.8, 32.6]]), -31, D, D2);
+    /* the strut out to the low pod */
+    { const P = f([[20, 24.5], [28, 18.5], [30, 32], [20, 32.5]]); plate(P, -27, D, D2); P.forEach((p, i) => { const q = P[(i + 1) % 4]; M.quad([-27, ...p], [-27, ...q], [-6, ...q], [-6, ...p], D2, [-16, ...mid(P)]); }); }
+    /* the flank: white, its blue vented panel, the blue and black at its foot */
+    { const P = f([[25.8, 14.3], [29.7, 9.4], [29.9, -2.3], [30.6, -12.5], [27.2, -14.4], [18.4, -14.4], [18.7, 15.6]]), m = mid(P); pod(P, [[-31, 1], [4, 1], [7, 0.96], [22, 0.5]], W2); plate(P, -31.2, 0xf6f8fc, 0xb8bdc7); }
+    plate(f([[21, -13], [20, 4], [28.5, 3], [29.5, -12]]), -32, B, B2, 0, 0.3); for(let k = 0; k < 6; k++){ const z = -7.5 + k*1.5; face(f([[20.9, z], [20.9, z + 0.8], [25.6, z + 0.8], [25.6, z]]), -33.2, INK, INK); }
+    plate(f([[22.2, 7.4], [29.8, 4.6], [30, 7.9], [27.3, 13.3], [22.7, 14.9]]), -32, B, B2, 0, 0.3); plate(f([[22.8, 16.5], [22.3, 9.5], [29.6, 6.3], [29.7, 9.5], [27, 14.7]]), -32.8, 0x24252a, 0x24252a); plate(f([[24.3, 14.3], [23.9, 9.8], [27.4, 8.6], [25.7, 13.6]]), -33.8, 0x858890, 0x44464c, 0, 0.2);
+    /* the hatch's slashes */
+    { const P = f([[11.4, -18], [11.7, -22.5], [13.2, -22], [14.3, -17]]); face(P, -33.9, 0x3d3f45, 0x3d3f45); face(P.map(([y, z]) => { const m = mid(P); return [m[0] + (y - m[0])*0.5, m[1] + (z - m[1])*0.64]; }), -34.3, W, W2); }
+    /* the pods: one high, a pair low */
+    const C = (y0, z0, z1, r) => Array.from({ length: 20 }, (_, i) => { const a = (i + 0.5)/20*6.28319, s = Math.sin(a); return [y0 + r*Math.cos(a), (s < 0 ? z0 : z1) + r*s]; });
+    for(const P of [f(C(26.1, -21.1, -21.1, 9.7)), f(C(35.2, 21, 36, 10.5))]){ pod(P, [[-31, 1], [0, 1], [3, 0.97], [12, 0.86], [20, 0.45]], B); face(P, -31, B, B2); }
+  }
+  plate([[10.4, -37.2], [-10.4, -37.2], [-9, -32.1], [9, -32.1]], -26.5, B, B2, 0, 0.3);
+  /* the hatch, the plate round the engine, the tail */
+  plate([[17.2, -12], [17, -24.1], [12.6, -26.6], [9.1, -32.5], [-9.1, -32.5], [-12.6, -26.6], [-17, -24.1], [-17.2, -12]], -33, W, 0xc2c7d1);
+  { const P = [[6.4, -18.4], [8.8, -21.2], [8.8, -28.9], [7, -30.9], [-7, -30.9], [-8.8, -28.9], [-8.8, -21.2], [-6.4, -18.4]]; face(P, -34.2, 0x2a2b2f, 0x2a2b2f); face(P.map(([y, z]) => [y*0.87, -24.65 + (z + 24.65)*0.87]), -34.8, 0xffffff, 0xbfc3ce); }
+  for(const [y, z0, z1] of [[2.1, -27.8, -26.4], [3.8, -25.1, -24.5], [3.8, -24.1, -23.5], [3.8, -23.1, -22.5]]) face([[-y, z0], [y, z0], [y, z1], [-y, z1]], -35.4, 0x3d3f45, 0x3d3f45);
+  plate([[17.4, 10.2], [17, -11.7], [6.5, -18], [-6.5, -18], [-17, -11.7], [-17.4, 10.2]], -33.8, 0xffffff, 0xbcc1cb);
+  for(const s of [-1, 1]) face([[s*12.5, -4.2], [s*14.6, -4.2], [s*14.6, -3.7], [s*12.5, -3.7]], -34.8, 0x6a6e78, 0x6a6e78); face([[-0.25, -17.5], [0.25, -17.5], [0.25, -12], [-0.25, -12]], -34.8, 0x6a6e78, 0x6a6e78);
+  plate([[9.7, 25.9], [9.7, 10.6], [-9.7, 10.6], [-9.7, 25.9]], -33.4, 0xeceff5, 0xa8acb5, 0, 0.3); plate([[11.3, 27.9], [7, 22.6], [-7, 22.6], [-11.3, 27.9]], -34, 0xc4c8d0, 0x8c929b);
+  plate([[14.2, 37.3], [10.8, 28.1], [-10.8, 28.1], [-14.2, 37.3]], -32.4, 0x62666d, D2); for(const [z0, z1] of [[37.2, 27]]) M.quad([-32, 14, z0], [-32, -14, z0], [-19, -14, z0], [-19, 14, z0], D2, [-26, 0, z1]);
+  plate([[6.8, 23], [6.8, 17.1], [-6.8, 17.1], [-6.8, 23]], -35, W, 0xb0b2bc, 0, 0.5); plate([[5.2, 21.9], [5.2, 18.2], [-5.2, 18.2], [-5.2, 21.9]], -36, 0xff2a1a, 0xb81408, 0.55, 0.25);
+  /* the engines: a bell, its lip alight, its throat */
+  SPC_JETS.forEach(([, y, z, r, m]) => { y /= K; z /= -K; r /= K; const x = m ? -35 : -31.4; M.turn(y, z, [[x, r], [x - 1.6, r], [x - 2, r*0.95], [x - 4.2, r*0.6], [x - 3.6, r*0.52], [x - 2.6, r*0.38]], k => [0x2c2e33, m ? 0x6cc0ff : 0xd8842e, 0x5c5d61, 0x8a8b90, 0x26282e][k], m ? 24 : 16); M.turn(y, z, [[x - 2, r*0.99], [x - 2.1, r*0.91]], m ? 0x6cc0ff : 0xd8842e, m ? 24 : 16, 0.8); M.turn(y, z, [[x - 3, 0.01], [x - 3, r*0.44]], m ? 0x9fdcff : 0xffd06a, 14, 1); });
+  M.T = p => p; spcPilot(M, 8, 0, 7.8, 2.6, 0x8c9096, 0xd8a8a8); return M; }
+function spcGlass(){ const M = spcMesh(); M.ball(8, 0, 6.9, 4.7, 0xbfe8ff, { n: 14, m: 6, b0: 0, b1: Math.PI/2, sz: 1.2 }); return M; }
 function spcRing(){ const M = spcMesh(), n = 18, m = 6, P = (i, j) => { const a = i/n*6.28319, b = j/m*6.28319, r = 15 + 2*Math.cos(b); return [2*Math.sin(b), r*Math.cos(a), r*Math.sin(a)]; };
   for(let i = 0; i < n; i++){ const a = (i + 0.5)/n*6.28319; for(let j = 0; j < m; j++) M.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), i % 6 < 3 ? 0xffd23a : 0xffe98a, [0, 15*Math.cos(a), 15*Math.sin(a)], 0.55); } return M; }
 /* across the shaft: an obelisk, or a column of ice, along z from -1 to 1 (drawn at its length) */
@@ -33175,7 +33222,7 @@ function spaceCatsGame(onDone){
   const DUST = Array.from({ length: 46 }, (_, i) => [(i*617 % 997)/997*1000, i*2.39996, 0.5 + (i*373 % 101)/101*0.42]);
   function shipAt(p, yaw, pit, bank, see){ const rl = G.roll > 0 ? (1 - G.roll/0.5)*6.283*(G.rollD < 0 ? -1 : 1) : 0, blink = G.inv > 0 && G.inv < 5 && G.st === 'fly' && Math.sin(G.inv*38) > 0 ? [0.6, 0.9, 1, 0.5] : null; put('ship', p, yaw, pit, bank + rl, 1, null, blink); const M = new Float32Array(mm), at = (x, y, z) => [0, 1, 2].map(i => M[i]*x + M[4 + i]*y + M[8 + i]*z + M[12 + i]), f = 0.85 + 0.15*Math.sin(G.t*50), th = 1 + Math.max(0, (G.v - 250)/260);
     see.push(() => put('glass', p, yaw, pit, bank + rl, 1, [0.8, 0.95, 1, 0.26]));
-    for(const [x, y, z, s] of [[-16, 0, 0, 1], [-12, 16, -4.4, 0.72], [-12, -16, -4.4, 0.72], [-8, 14.5, 3.4, 0.5], [-8, -14.5, 3.4, 0.5]]){ glow(at(x, y, z), 9*s*f, OR, 0.95); glow(at(x - 1, y, z), 4.4*s, [1, 0.9, 0.6], 1); streak(at(x, y, z), at(x - 20*s*f*th, y, z), 3.4*s, OR, 0.8); streak(at(x, y, z), at(x - 11*s*f*th, y, z), 1.7*s, [1, 0.9, 0.6], 0.9); }
+    for(const [x, y, z, r, main] of SPC_JETS){ const c = main ? [0.25, 0.6, 1] : OR, h = main ? [0.75, 0.95, 1] : [1, 0.9, 0.6], l = (main ? 24 : 13)*f*th; glow(at(x, y, z), r*1.5*f, c, 0.9); glow(at(x - 0.6, y, z), r*(main ? 0.55 : 0.8), h, main ? 0.8 : 1); streak(at(x, y, z), at(x - l, y, z), r*0.62, c, 0.75); streak(at(x, y, z), at(x - l*0.55, y, z), r*0.32, h, 0.9); }
     if(G.roll > 0) for(let k = 0; k < 2; k++){ const a = rl + k*Math.PI; glow([p[0] - 2, p[1] + 20*Math.cos(a), p[2] + 20*Math.sin(a)], 13, CY, 0.8); glow(p, 27, CY, 0.35, true); }
     if(G.flash > 0) glow(p, 34, CY, G.flash, true); }
   function draw(){
@@ -257737,8 +257784,10 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             for(let k = 0; k < 5; k++){ const u = (t*0.00035 + k/5) % 1, s = u*u, rx = 3 + 25*s, rz = 2 + (H/2 - 4)*s, zc = H/2, c = [0x4fd8ff, 0xffd34a, 0xb07aff][(k + Math.floor(t*0.00007)) % 3], w = 0.5 + 1.2*s;
               R(-rx, zc - rz, rx, zc - rz + w, c); R(-rx, zc + rz - w, rx, zc + rz, c); R(-rx, zc - rz, -rx + w, zc + rz, c); R(rx - w, zc - rz, rx, zc + rz, c); }
             const sx = 11*Math.sin(t*0.0016), sz = H*0.3 + 3*Math.sin(t*0.0023); const sh = (t*0.02) % 14; R(sx - 0.5, sz + 4 + sh, sx + 0.5, sz + 7 + sh, 0x9ff6ff);
-            R(sx - 8, sz - 0.8, sx + 8, sz + 0.8, 0x3b66c0); R(sx - 9, sz - 2.4, sx - 6, sz + 2, 0xd8dff0); R(sx + 6, sz - 2.4, sx + 9, sz + 2, 0xd8dff0); R(sx - 3.4, sz - 3, sx + 3.4, sz + 3.4, 0xeef2fb);
-            R(sx - 1.4, sz - 1.6, sx + 1.4, sz + 1.2, Math.sin(t*0.03) > 0 ? 0xffc46a : 0xff7a1e); R(sx - 2, sz + 3.4, sx + 2, sz + 5.4, 0x8c9096); R(sx - 2.2, sz + 5.4, sx - 1, sz + 7, 0x8c9096); R(sx + 1, sz + 5.4, sx + 2.2, sz + 7, 0x8c9096);
+            const q = (x0, z0, x1, z1, c) => R(sx + x0*0.2, sz + z0*0.2, sx + x1*0.2, sz + z1*0.2, c), fl = Math.sin(t*0.03) > 0 ? 0xffd06a : 0xff9a3a;   // (spcShip's back, small: tower, band, flanks, pods, tail light, the engine blue)
+            q(-32, -33, 32, -19, 0x303238); q(-14, -37, 14, -26, 0x44464c); q(-30, -15, 30, 13, 0xc6cad3); q(-29, -3, 29, 12, 0x2a5596); q(-18, -27, 18, 30, 0xf4f6fa); q(-18, 24, 18, 37, 0x2a5596); q(-14, 36, 14, 44, 0xf4f6fa); q(-8, 19, 8, 30, 0xb4b9c4);
+            q(-13, -11, 13, 11, 0x3a3c42); q(-7, -6, 7, 6, t % 400 < 200 ? 0x8fd4ff : 0x5ab4ff); q(-7, -23, 7, -17, 0xff2a1a);
+            for(const e of [-1, 1]){ q(e*26 - 9, 12, e*26 + 9, 30, 0x2a5596); q(e*26 - 5, 16, e*26 + 5, 26, fl); q(e*35 - 10, -46, e*35 + 10, -11, 0x2a5596); q(e*35 - 5, -26, e*35 + 5, -16, fl); q(e*35 - 5, -41, e*35 + 5, -31, fl); }
             break; }
           case 'brawl': default: {                                                           // a neon alley at night, a brawler and a thug
             R(-28, 2, 28, H - 2, 0x1a1030); R(-28, 2, 28, 10, 0x2a2040);
