@@ -315834,7 +315834,12 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     joint(at(-2.6, t + 0.4, 0), 2.7, R.dark); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
   /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
-  const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
+  /* every hand the same hand as the one on the lid (Sir, 2027-01-02: "now his hands don't match"): a dark ball of a palm and two steel fingers, thin
+     tubes bent at a knuckle -- over the rim he holds (along: forward and down over it), or hanging, curled a little forward at his side */
+  const claw = (x, y, z, along) => { const FR = 1.15;
+    for(const d of [-1.6, 1.6]){ const a = along ? [x + 1, y + d*0.8, z] : [x + d*0.8, y, z - 1], b = along ? [x + 3.6, y + d, z + 0.4] : [x + d + 0.6, y, z - 4], c = along ? [x + 4.6, y + d, z - 2.6] : [x + d + 1.8, y, z - 6.2];
+      rod(a, b, FR); rod(b, c, FR); }
+    joint([x, y, z], 2.7, R.dark); };
   /* THE THROW (the switch: mnLeverDraw): his rim hand goes out over the side to the lever, takes it, pulls it back as Tipsey passes, and returns */
   const fx = BODY.hx - 4, fy = -sd*9, rim = [fx, fy, zc + 2.5], thr = o.thr || 0, ly = -sd*50, out = [7, ly, zc + 22], pull = [5, -sd*36, zc + 15],   /* (out to the side and up to the lever's grip, then pulled in toward him -- never back behind him: Sir, 2026-12-31) */ lp = (a, b, t) => a.map((v, i) => v + (b[i] - v)*Math.min(1, Math.max(0, t)));
   /* with the grip's place (o.grip, his body's terms): out to it, on it through the snap, back; the hand held within his arm's reach of the shoulder */
