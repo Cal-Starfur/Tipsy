@@ -601,12 +601,6 @@
     font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
     -webkit-tap-highlight-color:transparent;touch-action:none;}
   #flyBtn:active{transform:scale(0.96);}
-  #scootBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;
-    min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#1f8aa0;color:#fff;
-    font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
-    -webkit-tap-highlight-color:transparent;touch-action:none;}
-  #scootBtn:active{transform:scale(0.96);}
-  #scootBtn.hidden{display:none;}
   /* THE WINCH (Letters on the Hill): pressed and held, the action pill's shape */
   #winchBtn{position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));z-index:61;
     min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#ff7a1a;color:#fff;
@@ -656,9 +650,7 @@
   #amrLoadBtn.hidden, #amrPickBtn.hidden{display:none;}
   body.tpPanelOpen #amrLoadBtn, body.tpGarage #amrLoadBtn, body.attractBare #amrLoadBtn, body.tpPanelOpen #amrPickBtn, body.tpGarage #amrPickBtn, body.attractBare #amrPickBtn{display:none;}
   #trailerBtn.hidden{display:none;}
-  /* THE OLLIE (fv-ollie: OLLIE_JUMP): the action pill, skate pink, where the flyer's Take off sits (never both: the Ollie is Tipsey's own, the flyer a fleet craft's) */
-  /* (THE OLLIE's button is the street cluster's HOP now: STREET_PAD, Sir 2026-12-31) */
-  /* THE SPEED BOOST (fv-speed: SPEED_BOOST): the action pill, electric blue, beside the Ollie's (to its left, as the warehouse robot's Pick up sits); grey while it cools */
+  /* THE SPEED BOOST (fv-speed: SPEED_BOOST): the action pill, electric blue, to the left of the right edge's pills (as the warehouse robot's Pick up sits); grey while it cools */
   #boostBtn{position:fixed;right:calc(max(16px, env(safe-area-inset-right)) + 128px);bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;
     min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#2f6fe0;color:#fff;
     font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
@@ -668,7 +660,7 @@
   #boostBtn.hidden{display:none;}
   body.tpPanelOpen #boostBtn, body.tpGarage #boostBtn, body.attractBare #boostBtn{display:none !important;}
   body.tpPanelOpen #trailerBtn, body.tpGarage #trailerBtn, body.attractBare #trailerBtn{display:none;}
-  body.tpPanelOpen #scootBtn, body.tpGarage #scootBtn, body.attractBare #scootBtn, body.tpPanelOpen #flyBtn, body.tpPanelOpen #flyAlt, body.tpGarage #flyBtn, body.tpGarage #flyAlt, body.attractBare #flyBtn, body.attractBare #flyAlt{display:none !important;}
+  body.tpPanelOpen #flyBtn, body.tpPanelOpen #flyAlt, body.tpGarage #flyBtn, body.tpGarage #flyAlt, body.attractBare #flyBtn, body.attractBare #flyAlt{display:none !important;}
   /* THE LIGHTHOUSE RUN: the fog bank, a sea-mist white thickest at the screen's edges, and the drone's time (a pill) */
   #lhFog{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;
     background:radial-gradient(ellipse 70% 62% at 50% 50%, rgba(232,237,240,.35) 0%, rgba(232,237,240,.82) 62%, rgba(236,240,242,.97) 100%);}
@@ -1761,7 +1753,6 @@
 <div id="turfClock" class="hidden"></div>
 <!-- FLYING (fleet P2): the context button (Take off / Land), the UP / DOWN buttons and the height bar -->
 <button id="flyBtn" class="hidden">Take off</button>
-<button id="scootBtn" class="hidden">Hop on</button>
 <button id="winchBtn" class="hidden">Lower cables</button>
 <button id="gatePadBtn" class="hidden">Use keypad</button>
 <button id="trailerBtn" class="hidden">Drop trailer</button>
@@ -1819,6 +1810,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=6fd2e655bc64"></script>
+<script src="game-logic.js?v=21936a89c304"></script>
 </body>
 </html>
