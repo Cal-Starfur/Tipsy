@@ -8048,6 +8048,17 @@
 "note": "The owner, 2027-01-02: \"Let's add tricks like truck driver 720 and other big hill jumps like a bike flip\". Built: 18 of them, races.md RK37 and RK41."
 },
 {
+"id": "bike-run-pedalling",
+"title": "G1D30N, the champions and the town's trail riders look like they are pedalling",
+"spec": "docs/kits/races.md RK43",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-champion"
+],
+"status": "built",
+"note": "The owner, 2027-01-02: \"Let's polish Gideon and the riders so they look more like they are pedaling a bike\". Built: cranks forward by speed, hips, ankles and bike rocking, level pedals to coast, a chain; trail riders bent over their bars."
+},
+{
 "id": "bike-runs-away",
 "title": "The out-of-city bike runs' kit: where they start at the Mirador Bike Park, opening one after another once the six hood runs are won, each in a place of its own; room on the shelf, a named section each",
 "spec": "docs/bike-runs-plan.md",
