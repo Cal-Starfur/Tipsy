@@ -2338,7 +2338,8 @@ const DISTRICT_W = 9, DISTRICT_H = 9;          // blocks per district, each side
    blades shorten it. sg: { node: { i, j }, armF } */
 function signalStreetName(sg){
   if(!sg || !sg.node) return '';
-  const { i, j } = sg.node, alongX = DIRV[sg.armF].x !== 0;
+  if(sg.node.pl) return '';                                          // (the plan's streets have no names on the map yet: the blade's strokes)
+  const { i, j } = sg.node, d = sigDirv(sg.armF), alongX = Math.abs(d.x) > Math.abs(d.y);
   if(alongX){ const h = hoodAt(i, j); const nm = h && h.streets ? h.streets[((j % h.streets.length) + h.streets.length) % h.streets.length] : '';
     return String(nm || '').replace(/\s+(Ave|St|Way|Blvd|Rd|Dr|Ln|Ct|Pl)\.?$/i, '').toUpperCase(); }
   const n = i + 1, suf = (n % 10 === 1 && n !== 11) ? 'ST' : (n % 10 === 2 && n !== 12) ? 'ND' : (n % 10 === 3 && n !== 13) ? 'RD' : 'TH';
@@ -17732,8 +17733,8 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
    served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
    fills STOP_NODES, so everything that reads a light's clock asks stopNodeIs first. */
 const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100, walkR: 130, walkSoon: 1500, pull: 0.6, turnMs: 5000 };   // walkR: how near its way a walker stops it; walkSoon: one about to step off counts; pull: a car's mean speed pulling away, of its cruise; turnMs: a rider's or rig's turn through it
-const STOP_NODES = new Set();
-const stopNodeIs = node => !!node && STOP_NODES.has(node.i + "," + node.j);
+const STOP_NODES = new Set(), RING_NODES = new Set();                // (RING_NODES: by a roundabout, on a street nothing crosses: no sign, no light, no box -- PLJ)
+const stopNodeIs = node => !!node && (RING_NODES.has(node.i + "," + node.j) || STOP_NODES.has(node.i + "," + node.j) || (!!node.pl && PLJ_YIELD.has(node.i + "," + node.j)));   // (and the plan's junctions with no light: PLJ)
 /* WHO IS ON AN ALL-WAY STOP'S ZEBRAS, AND WHERE (Sir, 2026-12-19: "is everything aware of stop signs like they were the lights?"). At a
    light the clock kept walkers and wheels apart; at a stop nothing does, so the walkers -- a pure plan on the world clock (pedPlan), and
    the crews' robots -- write down each crossing leg they will walk there: when, and from where to where. What is on wheels reads where
@@ -17803,8 +17804,10 @@ function planCrossings(grid, L){ if(!grid.plan) return L;
   return L.filter(q => { const f = DIRV[q.f], u = 2*WORLD_RAMP.along; return grid.classify(q.x, q.y) !== "road" && grid.classify(q.x + f.x*u, q.y + f.y*u) !== "road"; }); }
 function buildWorldSignals(grid){
   const out = [];
-  STOP_NODES.clear();
+  STOP_NODES.clear(); RING_NODES.clear();
+  const rings = grid.plan ? grid.plan.nodes.filter(n => n.ring) : [];
   for(const n of grid.nodes){
+    if(rings.length && n.conn[0] === n.conn[2] && n.conn[1] === n.conn[3] && n.conn[0] !== n.conn[1] && rings.some(q => Math.hypot(q.x - n.x, q.y - n.y) < PLJ.ringLat)){ RING_NODES.add(n.i + "," + n.j); continue; }
     /* an all-way stop (STOP_SIGN): a sign for each street coming in, at the corner on its right, facing it */
     if(stopNodePick(n, grid)){
       STOP_NODES.add(n.i + "," + n.j);
@@ -17898,6 +17901,240 @@ function buildOutboundFurniture(grid){
     out.push({ kind:"hydrant", x: n.x + od.x*along + left.x*off, y: n.y + od.y*along + left.y*off, f: inF });
   }
   return out;
+}
+
+/* ==================== THE PLAN'S JUNCTIONS (ul-s1-junctions; docs/kits/streets.md, SP23) ====================
+   Past the Flats a junction is where the plan's graph has three streets or more meeting, at any angle. Everything here is read off the
+   plan as it is now (plKit's crossings and kerbs, the blocks round it), never written down, so a kerb moved moves its posts with it.
+     a junction     one node, or two and more so close that a car could not stand between them (PLJ.room): one box, taken at one go
+     its box        each arm's edge is as far behind that arm's stop line as a Flats box's is behind its own, so STOP_LINE_D serves both
+     light          where avenues cross, and by the Flats' own rule where the shops are (stopNodePick): the Flats' mast-arm signals, one an
+                    approach on the kerb to its right, and the Flats' clock (signalPhaseAt) -- the two arms most in line share a green
+     yield          everywhere else: the street running through goes, the side street waits at its line for a gap. No sign: the line says it
+     ring           a roundabout: a yield at every way in (Sir, 2027-01-02: "No signals at a round about no stop sign it should be a yield"). No light,
+                    sign or stop line: a line of white triangles pointing at the driver (plYields), and the cars ease off, roll in on a gap, and
+                    stand only while something on the ring is about to pass in front of them. The first junction out of a ring has no light either
+                    where a queue at it would stand back to the ring (PLJ.ringBy), nor is a stop sign put up beside one where no street crosses
+   The cars are the Flats' (updateSignalHolds): only where a car's next box is, and which way in it takes, are asked of plJnSpans here,
+   which has each plan loop's boxes worked out once. Keys are "i,j" as the lattice's, i from PLJ.base up (no lattice node has one). */
+const PLJ = { base: 1000, back: WORLD_RAMP.cross - ROAD_HALF, inset: 24, room: 740, ahead: 2000, hit: 150, gapMs: 1500, clear: 180, patience: 12000, turn: 36000, loopMax: 24, armMax: 1600, reach: 2600,
+  ringBy: 1200, ringNear: BLOCK*1.18, ringLat: BLOCK*1.25, ease: 0.55, easeFrom: 420, easeTo: 280, roll: 44, tooth: 68,   // ringBy: a junction nearer a ring's box than this along its street has no light (two cars could not wait at it clear of the ring), if its middle is within ringNear of the ring's or its street comes straight off the ring; ringLat: nor a stop sign on a street nothing crosses, this near one; ease: a car's speed up to a ring, of its cruise, from easeFrom short of its line to easeTo past it; roll: it brakes to a stand only this close to the line; tooth: how deep the yield line's triangles are
+  lat: SIGNAL_APEX - ROAD_HALF, along: SIGNAL_APEX - (ROAD_HALF - 24) };
+const PLJ_YIELD = new Set();                                        // (the keys with no light: a walker on a zebra there has the cars wait, as at an all-way stop)
+const sigDirv = f => DIRV[f] || { x: Math.cos(f*Math.PI/2), y: Math.sin(f*Math.PI/2) };   // (a post's heading in quarter turns: whole ones the lattice's, any other a plan street's)
+function plJunctions(grid){
+  const P = grid && grid.plan; if(!P) return null;
+  const KT = plKit(P); if(P._jn && P._jn.KT === KT && P._jn.grid === grid) return P._jn;
+  const N = P.nodes, arms = N.map(() => []), inBlk = new Set(), out = { KT, grid, list: [], byNode: new Map(), byKey: new Map(), H: new Map(), lat: new Map() };
+  /* each node's arms: how far out its box and its stop line are, and the street's way out there */
+  const arm = (ni, e, k, at, len, E, w) => { const rim = e.kind === "rim", half = Math.min(E.Dc ? E.Dc - PLJ.back : Math.max(E.back || 0, w) - PLJ.inset, E.Dc ? 1e9 : PLJ.armMax, len*0.9), p = at(half), q = at(Math.min(len, half + 30)), r = at(Math.max(0, half - 30));
+    const l = Math.hypot(q.x - r.x, q.y - r.y) || 1, n = N[ni];
+    arms[ni].push({ k, ni, E, rim, art: e.kind === "art", half, len, at, w, Dc: E.Dc || 0, x: p.x, y: p.y, ux: (q.x - r.x)/l, uy: (q.y - r.y)/l, ang: Math.atan2(p.y - n.y, p.x - n.x) }); };
+  /* (a street is the plan's edges end to end through every node where it only bends: an arm runs on to the next junction, or PLJ.reach) */
+  const open = N.map(() => []), stOf = new Map(KT.streets.map(st => [st.k, st])); P.edges.forEach((e, k) => { if(e.kind === "river" || e.indClosed || e.under) return; open[e.a].push([k, 0]); open[e.b].push([k, 1]); });
+  const way = (k, end) => { const pts = [], on = []; let n = -1; for(let g = 0, l = 0; g < 40 && l < PLJ.reach; g++){ const e = P.edges[k], q = end ? e.pts.slice().reverse() : e.pts; for(let i = pts.length ? 1 : 0; i < q.length; i++) pts.push(q[i]); const l0 = l; for(let i = 1; i < q.length; i++) l += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); on.push([k, end, l0, l]);
+      n = end ? e.a : e.b; const O = open[n]; if(O.length !== 2 || N[n].ring || N[n].ovEnd != null) break; const t = O[0][0] === k && O[0][1] === 1 - end ? O[1] : O[0]; if(P.edges[t[0]].kind === "rim") break; k = t[0]; end = t[1]; }
+    return { C: plCurve(pts), n, k, end: 1 - end, on }; };
+  open.forEach((O, ni) => { if(O.length < 3 && !N[ni].ring) return; for(const [k, end] of O){ const e = P.edges[k], st = stOf.get(k), R = way(k, end); if(e.kind !== "rim" && !st) continue;
+      arm(ni, e, k, s => R.C.at(s, 0), R.C.len, st ? (end ? st.B : st.A) : {}, st ? st.w : ROAD_HALF); Object.assign(arms[ni][arms[ni].length - 1], { end, to: R.n, toK: R.k, toEnd: R.end, on: R.on }); } });
+  /* a plan street's end on the lattice's own border: where the lattice has a junction there, it is that junction's (its light, its box) */
+  for(const q of grid.signals || []) if(!q.node.pl) out.lat.set(q.node.i + "," + q.node.j, q.stop ? "stop" : "light");
+  const latAt = n => { const i = Math.round(n.x/BLOCK), j = Math.round(n.y/BLOCK), m = Math.hypot(n.x - i*BLOCK, n.y - j*BLOCK) < ROAD_HALF*0.8 ? grid.nodeAt(i, j) : null; return m && !m.harbor && !m.svGate && m.conn.some(Boolean) ? m : null; };
+  const isJ = ni => { const n = N[ni], A = arms[ni]; return !n.over && !n.ovT && (n.ring || A.length >= 3) && A.some(a => !a.rim); };
+  N.forEach((n, ni) => { if(!isJ(ni)) return; const m = latAt(n); if(m){ n._lat = m; out.lat.set(m.i + "," + m.j, out.lat.get(m.i + "," + m.j) || "light"); } else n._lat = null; });
+  const own = ni => isJ(ni) && !N[ni]._lat, par = N.map((n, i) => i), root = i => par[i] === i ? i : (par[i] = root(par[i]));
+  const inner = new Set();
+  N.forEach((n, ni) => { if(own(ni)) for(const a of arms[ni]){ const b = own(a.to) && arms[a.to].find(q => q.k === a.toK && q.end === a.toEnd && q.to === ni); if(!b || b === a || a.len - a.half - b.half >= PLJ.room) continue;
+      par[root(ni)] = root(a.to); inner.add(a); inner.add(b); } });
+  const G = new Map(); N.forEach((n, ni) => { if(own(ni)){ const r = root(ni); if(!G.has(r)) G.set(r, []); G.get(r).push(ni); } });
+  const TAU = Math.PI*2, apart = (a, b) => Math.abs(((a - b) % TAU + TAU + Math.PI) % TAU - Math.PI);
+  PLJ_YIELD.clear();
+  for(const [r, ns] of G){
+    const J = { node: { i: PLJ.base + r, j: PLJ.base, pl: true }, key: (PLJ.base + r) + "," + PLJ.base, ns, x: 0, y: 0, ring: ns.some(i => N[i].ring), arms: ns.flatMap(i => arms[i]).filter(a => !inner.has(a)) };
+    for(const i of ns){ J.x += N[i].x/ns.length; J.y += N[i].y/ns.length; }
+    J.node.x = J.x; J.node.y = J.y;
+    const A = J.arms; if(A.length < 2) { for(const a of A) a.ax = a.main = 0; }
+    J.r = Math.max(...ns.flatMap(i => arms[i].map(a => Math.hypot(a.x - J.x, a.y - J.y)))) + 200;
+    /* who is in line with whom, by the way each leaves: the pair nearest straight across (avenues first) shares a green, and runs through at a yield */
+    const dir = a => Math.atan2(a.uy, a.ux); let best = null, bs = -1;
+    for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const s = apart(dir(A[i]), dir(A[j])) + (A[i].art && A[j].art ? 0.8 : 0) + (A[i].rim && A[j].rim ? 9 : 0); if(s > bs){ bs = s; best = [A[i], A[j]]; } }
+    A.forEach((a, i) => { a.f = 10 + i; a.ax = best && best.includes(a) ? 0 : 1; a.main = !J.ring && A.length <= 4 && a.ax === 0; });
+    /* the light's rule: avenues crossing; else the shops on its corners (stopNodePick) */
+    let shops = 0; const blk = new Set();
+    for(const i of ns){ const L = arms[i].slice().sort((p, q) => p.ang - q.ang), n = N[i];
+      L.forEach((a, s) => { const b = L[(s + 1) % L.length], D = ((b.ang - a.ang) % TAU + TAU) % TAU || TAU, h = a.ang + D/2, R = (ROAD_HALF + SIDEWALK_W + 160)/Math.max(0.35, Math.sin(Math.min(D/2, Math.PI/2)));
+        const B = plBlockAt(P, n.x + Math.cos(h)*R, n.y + Math.sin(h)*R); if(B && !blk.has(B)){ blk.add(B); if(B.type === "commercial") shops++; } }); }
+    const art = A.filter(a => a.art).length, m = A.length;
+    J.byRing = !J.ring && A.some(a => { const m = own(a.to) ? G.get(root(a.to)).find(i => N[i].ring) : undefined; return m !== undefined && (N[a.to].ring || Math.hypot(N[m].x - J.x, N[m].y - J.y) < PLJ.ringNear) && arms[a.to].some(b => b.k === a.toK && b.end === a.toEnd && a.len - a.half - b.half < PLJ.ringBy); });
+    J.mode = J.ring ? "ring" : J.byRing || A.some(a => a.rim) || m < 3 || m > 4 || ns.length > 2 ? "yield" : art >= 3 || (art >= 2 && m === 4) || shops >= 2 || (shops === 1 && m === 4) ? "light" : "yield";
+    if(J.mode !== "light") PLJ_YIELD.add(J.key);
+    for(const i of ns) out.byNode.set(i, J); out.byKey.set(J.key, J); out.list.push(J);
+    for(const i of ns){ const n = N[i], R = Math.max(...arms[i].map(a => a.half)) + 60, q = { n, arms: arms[i], J, R };
+      for(let u = Math.floor((n.x - R)/2048); u <= Math.floor((n.x + R)/2048); u++) for(let v = Math.floor((n.y - R)/2048); v <= Math.floor((n.y + R)/2048); v++){ const k = u*4096 + v; let L = out.H.get(k); if(!L) out.H.set(k, L = []); L.push(q); } } }
+  out.arms = arms; plYields(grid, out, inner); return (P._jn = out);
+}
+/* THE YIELD LINES round a ring: one on each lane coming in, where its stop line would be (behind the zebra, or as far back where there is none; a
+   short leg from another junction of the ring's own has it at the ring's mouth). A zebra on a way out of it has no line. X.yl: 1 a yield line in
+   place of the stop line, 2 no line; KT.yl: those with no zebra, { x, y, ux, uy, nx, ny, w, u } */
+function plYields(grid, JN, inner){
+  const KT = JN.KT, P = grid.plan, at = new Map(); for(const X of KT.cross){ delete X.yl; if(X.ok) at.set(X.end, X); } KT.yl = [];
+  const back = STOP_LINE_AT - ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, stOf = new Map(KT.streets.map(st => [st.k, st])); for(const st of KT.streets) delete st.A.yu, delete st.B.yu;
+  for(const J of JN.list){ if(!J.ring && !J.byRing) continue;
+    for(const ni of J.ns) for(const a of JN.arms[ni]){ const X = at.get(a.E), ring = P.nodes[ni].ring, on = J.ring ? ring || !inner.has(a) : !a.main && !a.rim;
+      if(X){ X.yl = on ? 1 : 2; if(on) a.E.yu = X.end.Dc + ZEBRA.half + ZEBRA.gap + PLJ.tooth; continue; }
+      if(!on || a.rim || !J.ring) continue;
+      const clear = (s, kerbs) => { if(s + PLJ.tooth > a.len - 60) return false; const c = a.at(s), q = a.at(s + 20), l = Math.hypot(q.x - c.x, q.y - c.y) || 1, ux = (q.x - c.x)/l, uy = (q.y - c.y)/l, w = a.w - KERB_STONE.w - 20;
+        for(const u of [0, PLJ.tooth]) for(const t of [-w, -w/2, 0, w]) if(grid.classify(c.x + ux*u - uy*t, c.y + uy*u + ux*t) !== "road") return false;
+        for(const t of [[-a.w - 60, a.w + 60], [-a.w - 60], []][kerbs]) if(grid.classify(c.x - uy*t, c.y + ux*t) === "road") return false;      // (between its own two kerbs, or where streets run together at the ring along its own on the near side, or as far out as ever its lane is clear road)
+        return { x: c.x, y: c.y, ux, uy, nx: -uy, ny: ux, w: a.w, u: 0, ni }; };
+      let Y = null, s = 0; const s0 = inner.has(a) ? r0 + 30 : a.half + back; for(let k = 0; k < 63 && !Y; k++){ const j = k % 21; s = s0 + (inner.has(a) ? 16*j : j % 2 ? 40*(j + 1)/2 : -20*j); Y = clear(s, Math.floor(k/21)); }
+      if(Y){ KT.yl.push(Y);      // (and the street's bike lanes begin behind it: yu, along whichever of the plan's edges it falls on)
+        for(const [k, end, l0, l1] of a.on){ const st = stOf.get(k), u = s + PLJ.tooth + 20 - l0; if(u <= 0) break; if(st) (end ? st.B : st.A).yu = Math.min(u, l1 - l0); } } } }
+}
+/* the junction (and its arm) whose box a point of road is in: the arm it lies along, short of that arm's box edge */
+function plJnAt(JN, x, y){
+  const L = JN.H.get(Math.floor(x/2048)*4096 + Math.floor(y/2048)); if(!L) return null;
+  let best = null, bd = Infinity;
+  for(const q of L){ const dx = x - q.n.x, dy = y - q.n.y, d = Math.hypot(dx, dy); if(d > q.R || d >= bd) continue;
+    let a = null, m = -Infinity; for(const p of q.arms){ const px = p.x - q.n.x, py = p.y - q.n.y, s = (dx*px + dy*py)/(Math.hypot(px, py) || 1); if(s > m){ m = s; a = p; } }
+    if(a && (q.n.ring ? d < a.half : (x - a.x)*a.ux + (y - a.y)*a.uy < 0)){ best = { J: q.J, arm: a }; bd = d; } }
+  return best;
+}
+/* A PLAN LOOP'S BOXES, once: each { s0, s1, key, J (null: a lattice junction's), axis, f (the way in), main, pts: its path through, on past the far zebra } */
+function plJnSpans(grid, walk){
+  const JN = plJunctions(grid); if(!JN) return null; if(walk._jn && walk._jnOf === JN) return walk._jn;
+  const S = [], L = walk.totalLen, ST = 20; let cur = null;
+  const at = s => segsPosAt(walk.segs, ((s % L) + L) % L);
+  const what = (p, s) => { const i = Math.round(p.x/BLOCK), j = Math.round(p.y/BLOCK);
+    if(Math.abs(p.x - i*BLOCK) < ROAD_HALF && Math.abs(p.y - j*BLOCK) < ROAD_HALF && JN.lat.has(i + "," + j)) return { key: i + "," + j, J: null };
+    const sg = walk.zAt && segsSegAt(walk.segs, s); if(sg && sg.ovp && walk.zAt(p.x, p.y, s) > 40) return null;   // (up on an overpass: the junctions are the street's under it)
+    const q = plJnAt(JN, p.x, p.y); return q ? { key: q.J.key, J: q.J, arm: q.arm } : null; };
+  /* (begun outside any box, so none is cut in two) */
+  let o = 0; while(o < L && what(at(o), o)) o += ST;
+  for(let s = o; s < o + L; s += ST){ const p = at(s), b = what(p, ((s % L) + L) % L);
+    if(!b){ cur = null; continue; }
+    if(cur && cur.key === b.key){ cur.s1 = s + ST; continue; }
+    const last = S[S.length - 1];
+    if(last && b.J && last.key === b.key && s - last.s1 < PLJ.room + 200){ last.s1 = s + ST; cur = last; continue; }   // (one junction of several nodes: the short street between them is in it)
+    const q = at(s + ST), dx = q.x - p.x, dy = q.y - p.y, la = Math.abs(dx) >= Math.abs(dy) ? 0 : 1;
+    /* (the way in: the arm whose box edge it comes over, heading in along it) */
+    let am = null, bd = Infinity; const dl = Math.hypot(dx, dy) || 1; if(b.J) for(const a of b.J.arms){ const d = Math.hypot(p.x - a.x, p.y - a.y) + 400*(1 + (dx*a.ux + dy*a.uy)/dl); if(d < bd){ bd = d; am = a; } }
+    cur = { s0: s, s1: s + ST, key: b.key, J: b.J, axis: am ? am.ax || 0 : la, f: am ? am.f : b.J ? 9 : la ? (dy > 0 ? 1 : 3) : (dx > 0 ? 0 : 2), main: !!(am && am.main) }; S.push(cur); }
+  { const a = S[0], b = S[S.length - 1]; if(a && a !== b && b.J && a.key === b.key && a.s0 + L - b.s1 < PLJ.room + 200){ b.s1 = a.s1 + L; S.shift(); } }   // (and over the loop's join)
+  for(const q of S){ q.pts = []; for(let s = q.s0; s < q.s1 + 160; s += 40){ const p = at(s); q.pts.push({ x: p.x, y: p.y, s }); }
+    /* (a way through that comes round over itself: the last place along it that does. Nobody follows another in till that one is past it: plJnSelf) */
+    q.self = q.fit = 0; for(let k = q.pts.length - 1; k >= 14 && !q.self; k--) for(let i = 0; i <= k - 14; i++) if(Math.hypot(q.pts[k].x - q.pts[i].x, q.pts[k].y - q.pts[i].y) < PLJ.clear){ q.self = q.pts[k].s - q.s0; break; }
+    /* (but where it comes back out over its own way in, whoever waited at the line would stand on the way out of the one it waits for: in they go, one behind the other, two at most: of two one always has the right of way, three ring each other in) */
+    if(q.self) for(let u = q.s0 - STOP_LINE_D - 560; u < q.s0 && q.self; u += 60){ const a = at(u); for(let s = Math.max(q.s0, u + 560); s < q.s1 + 900; s += 60){ const b = at(s); if(Math.hypot(a.x - b.x, a.y - b.y) < PLJ.clear){ q.self = 0; q.fit = 2; break; } } } }
+  /* (the next box after this one, and how far on: with no room for a car to stand between, plLink, the two are taken together or neither) */
+  S.forEach((q, i) => { const n = S[(i + 1) % S.length]; q.nx = n !== q ? n : null; q.gap = ((n.s0 - q.s1) % L + L) % L; });
+  walk._jnOf = JN; return (walk._jn = S);
+}
+/* does o (an entry in who has a box) go the way of c, through span q: in by the same arm, and on one loop on the same pass of it (a loop may come through twice) */
+function plJnSame(q, f, c, o){ return o.f === f && !(q && o.c.tr.walk === c.tr.walk && o.c.tr.jnQ && o.c.tr.jnQ.key === q.key && o.c.tr.jnQ !== q); }
+/* is o, on c's own loop and in by the same way, still to come round across c's way through span q? */
+function plJnSelf(q, c, o){ if(!q.self || o === c || o.tr.walk !== c.tr.walk) return false; const L = o.tr.walk.totalLen, a = plJnOff(q, o.trS, L)[0]; return a < plJnOff(q, c.trS, L)[0] && -a - o.half < q.self; }
+/* do two ways through one box come together anywhere? (kept on the span: a turn held for one car holds back only those in its way) */
+function plJnCross(a, b){ if(!a || !b) return true; const M = a.cx || (a.cx = new Map()); let r = M.get(b);
+  if(r === undefined){ const R2 = PLJ.clear*PLJ.clear; r = a.pts.some(p => b.pts.some(q => { const dx = p.x - q.x, dy = p.y - q.y; return dx*dx + dy*dy < R2; })); M.set(b, r); }
+  return r; }
+/* a loop most of which is one junction's box, or a run of them with no room to stand between (round a block no bigger than the junction): its cars would have the box for good and nobody else a turn */
+const plLink = (q, half) => q.nx && q.gap < Math.max(PLJ.room, STOP_LINE_D + SIGNAL.stopBand + 2*half + 30) ? q.nx : null;
+function plJnPent(grid, walk){ const S = plJnSpans(grid, walk), L = walk.totalLen; if(!S) return false;
+  return S.some(q => { if(!q.J) return false; let n = q.s1 - q.s0; for(let a = q, k = 1; k < S.length && plLink(a, CARC.len/2); k++){ n += a.gap + a.nx.s1 - a.nx.s0; a = a.nx; } return n > L*0.6; }); }
+/* where a span starts ahead of s (behind it: less than nothing), the loop's join minded: [start, end] */
+function plJnOff(q, s, L){ let a = q.s0 - s; const b = q.s1 - q.s0; a = ((a % L) + L) % L; if(a + b > L + 0.01) a -= L; else if(a > L/2 && a - L + b > 0) a -= L; return [a, a + b]; }
+function plJnNext(S, s, L){ let best = null, bd = Infinity, off = null; for(const q of S){ const o = plJnOff(q, s, L); if(o[1] > 0 && o[0] < bd){ bd = o[0]; best = q; off = o; } } return best ? { q: best, d: Math.max(0, off[0]), e: off[1] } : null; }
+function plJnIn(S, s, L){ for(const q of S){ const o = plJnOff(q, s, L); if(o[0] <= 0 && o[1] > 0) return q; } return null; }
+/* the rest of a car's way through span q from its tail on: [{ x, y, a: how far ahead of its middle }] */
+function plJnWay(q, s, L, half){ const d = plJnOff(q, s, L)[0] - q.s0, out = []; for(const p of q.pts){ const a = p.s + d; if(a >= -half) out.push({ x: p.x, y: p.y, a }); } return out; }
+/* IS THERE A GAP FOR c BEFORE o? Where their ways meet: c is through before o is there, or o through before c is; merge: coming onto the same
+   road ahead of it is enough, with PLJ.gapMs in hand (a ring) */
+function plJnGap(c, P, o, Q, merge){
+  const R2 = PLJ.hit*PLJ.hit; let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for(const p of P) for(const q of Q){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy >= R2) continue; if(p.a < a0) a0 = p.a; if(p.a > a1) a1 = p.a; if(q.a < b0) b0 = q.a; if(q.a > b1) b1 = q.a; }
+  if(a0 === Infinity) return true;
+  const v = c.tr.speed, vv = c.tr.v === undefined ? 1 : c.tr.v, T = a => Math.max(0, a)/v + (c.ease ? Math.max(c.ease, (1 - vv)*TRAF_ACCEL_MS) : (1 - vv)*TRAF_ACCEL_MS), To = b => Math.max(0, b)/o.tr.speed;
+  if(To(b1 + o.half) + 300 < T(a0 - c.half)) return true;
+  /* (on a ring: o gone by ahead of it everywhere they meet, c comes in behind it, as it would follow anyone) */
+  if(merge){ const late = o.tr.v === undefined ? 0 : (1 - o.tr.v)*TRAF_ACCEL_MS; let behind = true;
+    for(const p of P){ let b = Infinity; for(const q of Q){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy < R2 && q.a < b) b = q.a; }
+      if(b < Infinity && To(b + PLJ.hit + o.half) + late + 300 >= T(p.a - c.half)){ behind = false; break; } }
+    if(behind) return true; }
+  return (merge ? T(a0 + c.half) : T(a1 + c.half)) + PLJ.gapMs < To(b0 - o.half);
+}
+/* THE POSTS: one an approach, on the kerb to the right of the cars coming in, arm square across their street, head at them; on the Flats' own
+   spot at the corner where that is clear pavement, else back along the street past the zebra's ramp. An approach of the plan onto a Flats
+   junction gets the post (or the stop sign) its other approaches have. Added to the city's own list (grid.signals) */
+function plSignals(grid){
+  const JN = plJunctions(grid); if(!JN || JN.posts === grid.signals) return grid.signals;
+  const L = (grid.signals || []).filter(q => !q.plan);
+  const P = grid.plan, K = JN.KT, bi = (x, y) => Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK), RH = new Map();
+  for(const r of K.ramps) { const k = bi(r.x, r.y); if(!RH.has(k)) RH.set(k, []); RH.get(k).push(r); }
+  const F = new Map(), fk = (x, y) => Math.floor(x/512)*4096 + Math.floor(y/512), put = q => { const k = fk(q.x, q.y); if(!F.has(k)) F.set(k, []); F.get(k).push(q); };
+  for(const q of L) put(q); const PF = plFurniture(grid); if(PF) for(const q of PF.list) put({ x: q.wx, y: q.wy });
+  const near = (x, y, r) => { for(let i = -1; i <= 1; i++) for(let j = -1; j <= 1; j++) for(const q of F.get(fk(x + i*512, y + j*512)) || []) if(Math.hypot(q.x - x, q.y - y) < r) return true; return false; };
+  const ok = (x, y) => { for(let k = 0; k < 8; k++) if(grid.classify(x + Math.cos(k*Math.PI/4)*26, y + Math.sin(k*Math.PI/4)*26) !== "sidewalk") return false;
+    if(plBlockAt(P, x, y) || spOverIn(P, x, y, OVP_LOOK.clearSide) || fleetPlanOnDrive(P, x, y)) return false; if(near(x, y, 70)) return false;
+    for(let i = -1; i <= 1; i++) for(let j = -1; j <= 1; j++) for(const r of RH.get(bi(x + i*BLOCK, y + j*BLOCK)) || []){ const dx = x - r.x, dy = y - r.y; if(Math.abs(dx*r.fy - dy*r.fx) < TILE + T2 + 8 && Math.abs(dx*r.fx + dy*r.fy) < T2*1.5) return false; }
+    return true; };
+  const quart = (x, y) => Math.round(((Math.atan2(y, x)/(Math.PI/2)) % 4 + 4) % 4*1000)/1000;
+  const post = (a, node, axis, stop) => { const tries = [PLJ.along]; if(a.Dc) for(let u = PLJ.back + TILE + T2 + 22; u <= 900; u += 30) tries.push(u); else for(let u = PLJ.along + 30; u <= 800; u += 30) tries.push(u);
+    /* (the left kerb only where the right has no room) */
+    for(const sd of [1, -1]) for(const u of tries){ const s = a.half + u; if(s > a.len - 60) break; const c = a.at(s), q = a.at(Math.min(a.len, s + 20)), p = a.at(Math.max(0, s - 20)), l = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x)/l, uy = (q.y - p.y)/l, W = a.w + PLJ.lat;
+      const x = c.x + uy*W*sd, y = c.y - ux*W*sd; if(!ok(x, y)) continue;
+      const g = { x, y, node, axis, armF: quart(-uy*sd, ux*sd), headF: quart(ux, uy), plan: true, cont: true }; if(stop) g.stop = true; L.push(g); put(g); return g; }
+    return null; };
+  let miss = 0;                                     // (an approach with no clear pavement for a post has its cars stop all the same)
+  for(const J of JN.list) if(J.mode === "light") for(const a of J.arms) if(!post(a, J.node, a.ax)) miss++;
+  P.nodes.forEach((n, ni) => { const m = n._lat; if(!m) return; const stop = JN.lat.get(m.i + "," + m.j) === "stop", key = m.i + "," + m.j;
+    for(const a of JN.arms[ni]){ const dx = a.x - n.x, dy = a.y - n.y, ax = Math.abs(dx) >= Math.abs(dy) ? 0 : 1, hf = ax ? (dy > 0 ? 1 : 3) : (dx > 0 ? 0 : 2);
+      if(a.rim && L.some(q => q.node.i === m.i && q.node.j === m.j && Math.round(q.headF) % 4 === hf)) continue;
+      if(!post(a, { i: m.i, j: m.j }, ax, stop)) miss++; } });
+  JN.miss = miss; return (grid.signals = JN.posts = L);
+}
+/* WHICH WAY THE PLAN'S LOOPS GO AT A JUNCTION. Driven round its blocks every car only ever turned right, so no two ever crossed and a light
+   had nothing to hold apart. At a share of the junctions the ways through are dealt again: straight on at a crossroads or a ring, the other
+   way round at a T (on along it, left into it, left out of it). Each lane in still has one lane out, so every lane is driven as before and no
+   two loops share one; a deal that would make a loop longer than PLJ.loopMax blocks is not made. nxt: the lane after each (by half edge);
+   inc: each node's lanes out; lenOf, free: a lane's length, and may it be dealt. Returns the lanes whose loops changed */
+function plJnDeal(nodes, inc, nxt, lenOf, free){
+  const R = mulberry32(0x51d3a7), order = nodes.map((n, i) => i).filter(i => (inc[i].length === 3 || inc[i].length === 4) && !nodes[i].over && !nodes[i].ovT && nodes[i].ovEnd == null), TAU = Math.PI*2, hit = new Set();
+  for(let i = order.length - 1; i > 0; i--){ const j = Math.floor(R()*(i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+  for(const ni of order){ const A = inc[ni].slice().sort((p, q) => p.ang - q.ang), m = A.length, go = R() < (m === 4 || nodes[ni].ring ? 0.85 : 0.65);
+    if(!go || !A.every(a => free(a.h) && free(a.h ^ 1))) continue;
+    const was = A.map(a => nxt[a.h ^ 1]), to = A.map((a, i) => A[(i + (m === 4 ? 2 : 1)) % m]);   // (the right turn is the arm before: i - 1)
+    if(!nodes[ni].ring && A.some((a, i) => { const d = Math.abs(((to[i].ang - a.ang) % TAU + TAU + Math.PI) % TAU - Math.PI); return d < (m === 4 ? 2.1 : 1.25); })) continue;
+    A.forEach((a, i) => { nxt[a.h ^ 1] = to[i].h; });
+    let bad = false; for(const a of A){ let h = a.h, l = 0, g = 0; do { l += lenOf(h); h = nxt[h]; } while(h !== a.h && g++ < 4000 && l <= PLJ.loopMax*BLOCK); if(l > PLJ.loopMax*BLOCK){ bad = true; break; } }
+    if(bad) A.forEach((a, i) => { nxt[a.h ^ 1] = was[i]; }); else for(const a of A) hit.add(a.h); }
+  const all = new Set(); for(const h0 of hit){ let h = h0; while(!all.has(h)){ all.add(h); h = nxt[h]; } }
+  return all;
+}
+/* PEOPLE OVER THE PLAN'S CROSSINGS: a few in Sugar Hill and University, up one pavement, over a zebra when it is theirs (AT THE LIGHTS: pedPlan waits
+   for the same clock the cars read; where there is no light they go and the cars wait) and along the other side, and back. The boardwalk's
+   walkers in every way but where (bwAt, bwLook): drawn, stepped round and knocked down with them */
+const PLJ_FOLK = { hoods: [1, 4], per: 0.3, v: 0.075, near: 5200, out: [500, 1300] };
+function plJnFolk(grid, x, y){
+  const P = grid && grid.plan; if(!P || !WORLDGEN_COAST) return [];
+  const JN = plJunctions(grid); let D = JN.folk;
+  if(!D){ D = JN.folk = { H: new Map(), at: [NaN, NaN], near: [], list: [] }; const r = mulberry32(0x77a1c);
+    for(const X of JN.KT.cross){ const J = JN.byNode.get(X.ni), q = r(), sd = r() < 0.5 ? -1 : 1, d0 = r(), d1 = r(), lt = r(), ph = r(), seed = (r()*0x7fffffff) | 0, sp = r();
+      if(!J || !X.ok || !PLJ_FOLK.hoods.includes(hoodCellAt(X.x, X.y).idx) || q > (J.mode === "light" ? PLJ_FOLK.per*1.6 : PLJ_FOLK.per)) continue;
+      const a = J.arms.find(b => b.ni === X.ni && b.Dc && Math.hypot(b.at(b.Dc).x - X.x, b.at(b.Dc).y - X.y) < 30); if(!a) continue;
+      const W = a.w + SIDEWALK_W*(0.5 + 0.12*lt), side = (s, d) => { const c = a.at(s), e = a.at(Math.min(a.len, s + 10)), b = a.at(Math.max(0, s - 10)), l = Math.hypot(e.x - b.x, e.y - b.y) || 1; return { x: c.x - (e.y - b.y)/l*W*d, y: c.y + (e.x - b.x)/l*W*d }; };
+      const end = d => Math.min(a.len - 900, a.Dc + PLJ_FOLK.out[0] + (PLJ_FOLK.out[1] - PLJ_FOLK.out[0])*d), e0 = end(d0), e1 = end(d1); if(Math.min(e0, e1) < a.Dc + 200) continue;
+      const pts = []; for(let s = e0; s > a.Dc + 60; s -= 150) pts.push(side(s, sd));
+      const k0 = a.w + T2*0.4, pad = d => ({ x: X.x + X.nx*d*k0, y: X.y + X.ny*d*k0 });
+      const turn = d => ({ x: X.x + X.nx*d*W, y: X.y + X.ny*d*W }); const sg = Math.sign((pts[0].x - X.x)*X.nx + (pts[0].y - X.y)*X.ny) || 1;
+      pts.push(turn(sg), pad(sg), pad(-sg), turn(-sg)); const ix = pts.length - 2; for(let s = a.Dc + 210; s <= e1; s += 150) pts.push(side(s, -sd));
+      const R = pedRoute(pts, { [ix]: { node: J.node, axis: 1 - a.ax } }), p = { kind: "walker", seed, v: PLJ_FOLK.v*(0.85 + sp*0.3), stride: 0.85 + sp*0.3, ph, back: 0, o: 0, pph: 0, look: null, R, plan: true };
+      D.list.push(p); const k = Math.floor(X.x/4096)*4096 + Math.floor(X.y/4096); if(!D.H.has(k)) D.H.set(k, []); D.H.get(k).push({ p, x: X.x, y: X.y }); } }
+  if(Math.abs(D.at[0] - x) + Math.abs(D.at[1] - y) < 400) return D.near;
+  D.at = [x, y]; const old = D.near; D.near = [];
+  for(let i = -2; i <= 2; i++) for(let j = -2; j <= 2; j++) for(const q of D.H.get((Math.floor(x/4096) + i)*4096 + Math.floor(y/4096) + j) || []) if(Math.abs(q.x - x) + Math.abs(q.y - y) < PLJ_FOLK.near) D.near.push(q.p);
+  for(const p of old) if(!D.near.includes(p)){ p._avX = p._avY = 0; p._avS = 0; p._avVX = p._avVY = 0; p._spd = 1; p._cw = false; }   // (out of reach: back on their own line, as the boardwalk's)
+  return D.near;
 }
 
 function buildWorldCurbRamps(grid){
@@ -25529,7 +25766,7 @@ function pedPlan(R, v, T0, rev){
     const sA = rev ? R.cum[i] : R.cum[i-1], sB = rev ? R.cum[i-1] : R.cum[i], dt = Math.abs(sB - sA)/v;
     const X = R.cross[i];
     if(X){ const go = pedCrossGo(X.node, X.axis, t, dt); if(go > t){ pieces.push({ t0: t, t1: go, s0: sA, s1: sA }); t = go; } }
-    if(X && stopNodeIs(X.node)){ const A = R.pts[rev ? i : i-1], B = R.pts[rev ? i-1 : i]; stopXingAdd(X.node, stopWc(t), stopWc(t + dt), A.x, A.y, B.x, B.y); }   // (on an all-way stop's zebra then: the wheels give way)
+    if(X && (X.node.pl || stopNodeIs(X.node))){ const A = R.pts[rev ? i : i-1], B = R.pts[rev ? i-1 : i]; stopXingAdd(X.node, stopWc(t), stopWc(t + dt), A.x, A.y, B.x, B.y); }   // (on an all-way stop's zebra then: the wheels give way)
     pieces.push({ t0: t, t1: t + dt, s0: sA, s1: sB });
     t += dt;
   }
@@ -65173,7 +65410,7 @@ function meetAvoidNear(scene, ow){
   if(sig) for(const q of sig) if(Math.abs(q.x - ow.px) + Math.abs(q.y - ow.py) < 900){
     if(q.stop){ out.push({ x: q.x, y: q.y, z0: 0, z1: STOP_SIGN.poleH, w: 2*STOP_SIGN.R }); continue; }   // (a stop sign: its post and plate, no arm)
     out.push({ x: q.x, y: q.y, z0: 0, z1: 330, w: 14 });
-    const d = DIRV[q.armF] || { x: 0, y: 0 };                 // SIGNAL.armLen out toward the junction
+    const d = sigDirv(q.armF);                 // SIGNAL.armLen out toward the junction
     for(let k = 1; k <= 3; k++) out.push({ x: q.x + d.x*k*SIGNAL.armLen/3, y: q.y + d.y*k*SIGNAL.armLen/3, z0: 250, z1: 340, w: 26 });
   }
   if(typeof cityFurnitureNear === "function")
@@ -78111,15 +78348,21 @@ function spTrafficWalks(grid){
     inc[e.b].push({ h: k*2 + 1, ang: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
   const endOf = h => { const e = E[h >> 1]; return h & 1 ? e.a : e.b; };
   const ptsOf = h => { const e = E[h >> 1]; return h & 1 ? e.pts.slice().reverse() : e.pts; };
-  const seen = new Uint8Array(E.length*2), faces = [];
-  for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0]) continue;
-    const hs = []; let h = h0, guard = 0;
-    while(!seen[h] && guard++ < 400){ seen[h] = 1; hs.push(h); const v = endOf(h), back = h ^ 1;
-      const tin = inc[v].find(q => q.h === back).ang; let best = null, bd = Infinity;
-      for(const q of inc[v]){ let d = ((tin - q.ang) % TAU + TAU) % TAU; if(q.h === back) d = TAU; if(d < bd){ bd = d; best = q; } }
-      h = best.h; }
-    if(h !== h0) continue;
-    addFace(hs); }
+  const nxt = new Int32Array(E.length*2), faces = [];                       // (each lane's next: its nearest right)
+  for(let h = 0; h < nxt.length; h++){ const v = endOf(h), back = h ^ 1, tin = inc[v].find(q => q.h === back).ang; let best = null, bd = Infinity;
+    for(const q of inc[v]){ let d = ((tin - q.ang) % TAU + TAU) % TAU; if(q.h === back) d = TAU; if(d < bd){ bd = d; best = q; } }
+    nxt[h] = best.h; }
+  const loopsOf = (take, own) => { const seen = new Uint8Array(E.length*2);
+    for(let h0 = 0; h0 < seen.length; h0++){ if(seen[h0] || !take(h0)) continue;
+      const hs = []; let h = h0, guard = 0; while(!seen[h] && guard++ < 400){ seen[h] = 1; hs.push(h); h = nxt[h]; }
+      if(h === h0) addFace(hs, own); } };
+  loopsOf(() => true);
+  /* (then dealt again at a share of the junctions, so cars cross: plJnDeal. Only lanes some loop drives, never the Flats' border or a deck) */
+  { const sg = Math.sign(faces.reduce((t, f) => t + Math.sign(f.A), 0)) || 1, run = new Set();
+    for(const f of faces) if(Math.sign(f.A) === sg && f.L >= 2*BLOCK && f.L <= 40*BLOCK) for(const h of f.hs) run.add(h);
+    const len = E.map(e => { let l = 0; for(let k = 1; k < e.pts.length; k++) l += Math.hypot(e.pts[k][0] - e.pts[k - 1][0], e.pts[k][1] - e.pts[k - 1][1]); return l; });
+    const new_ = plJnDeal(NX, inc, nxt, h => len[h >> 1], h => run.has(h) && E[h >> 1].kind !== "rim" && !E[h >> 1].deck);
+    const keep = faces.filter(f => !f.hs.some(h => new_.has(h))); faces.length = 0; faces.push(...keep); loopsOf(h => new_.has(h), true); }
   /* (an overpass put up on the plan, spOverSite: its deck may lie only on the loop round the whole town, which is left out -- so the shortest way round over it, each way, is a loop of its own) */
   for(let k = 0; k < E.length; k++) if(E[k].deck && PP.overs.find(o => o.id === E[k].deck).site) for(const h0 of [k*2, k*2 + 1]){ const hs = ovDeckLoop(E, inc, endOf, h0); if(hs) addFace(hs, true); }
   function addFace(hs, own){
@@ -78129,7 +78372,7 @@ function spTrafficWalks(grid){
        (anticlockwise as the map shows it, so the right-hand lane is its outer one) */
     for(const n of P.nodes) if(n.ring) spRingRound(pts, n);
     let A = 0, L = 0; for(let k = 0; k < pts.length; k++){ const a = pts[k], b = pts[(k + 1) % pts.length]; A += a[0]*b[1] - b[0]*a[1]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
-    faces.push({ pts, A, L, own }); }
+    faces.push({ pts, A, L, own, hs }); }
   const sgn = Math.sign(faces.reduce((t, f) => t + Math.sign(f.A), 0)) || 1;
   for(const f of faces){
     if(!f.own && Math.sign(f.A) !== sgn || f.L < 2*BLOCK || f.L > 40*BLOCK) continue;
@@ -78354,7 +78597,7 @@ function buildCityTraffic(grid){
     stats.push({ d, streets: targets.length, bare: bare().length });
   }
   for(const walk of buildOuterTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);
-  for(const walk of spTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
+  for(const walk of spTrafficWalks(grid)) if(!plJnPent(grid, walk)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
   for(const tr of cars) rollTrafficKind(tr);
   /* STREET RIDERS (Sir, 2026-10-11: riders "both" on the street edge and
      the pavements). A few e-scooter riders on each two-way loop, in a lane
@@ -78433,6 +78676,7 @@ function buildTraffic(grid, rng, nRoutes, pathNodes){
    mirror the scene's own segAt/posAt/headingAt exactly so hazard placement
    lines up with wherever the robot's own position code says it should. */
 function segsSegAt(segs, s){
+  if(segs.length > 40){ let lo = 0, hi = segs.length - 1; while(lo < hi){ const m = (lo + hi) >> 1; if(s <= segs[m].s1) hi = m; else lo = m + 1; } return segs[lo]; }   // (a plan loop has hundreds: halved, not walked)
   for(const sg of segs) if(s <= sg.s1) return sg;
   return segs[segs.length-1];
 }
@@ -82026,6 +82270,7 @@ function _generateRouteBody(dateStr, opts){
   const planPar = todaysShop.planLife && !plHome && addressMat && !(opts && opts.challenge) ? (planLifeDrive(grid, pickupSpot, addressMat) || { par: 0 }).par : 0;
   const pickupHouse = todaysShop.house && !(opts && opts.challenge) ? housePickupRoute(todaysShop) : null;
   const _hpMat = pickupHouse ? housePickupMat(todaysShop) : null;
+  if(grid.plan) plSignals(grid);   // (the plan's own lights, once its streets, blocks and kerbs are all laid: PLJ)
   return stampWorldCoords({ addressMat, pickupMat: _hpMat || (todaysShop.lmw && !(opts && opts.challenge) ? lmwPickupMat(todaysShop) : pickupMat), pickupHouse, cfTaken, hood: plHome ? HOODS[plHome.plan.hoodIndex] : addressHood, grid, segs, totalLen: loop ? loop.sEnd : totalLen, loop, tiles, hazards, props, pal, traffic, trafficFleet, crossings, cutEdges, challenge, crime, routeCells, curbRamps, signals: grid.signals,
            address: boatAddress || (addressLifeguard && addressLifeguard.address) || (addressTower && addressTower.address) || `${number} ${street}`, addressBoat, addressLifeguard, addressTower, doorS, pickupS, pickupSpot, pickupShopName, pickupDoorA, addressBlock,
            addressArea: addressBoat ? "Pelican Marina" : addressLifeguard ? (addressLifeguard.area || "Sunset Shore") : addressTower ? (addressTower.area || "Palmline Tower") : ((addressBlock && houseSiteHoodIJ(addressBlock.i, addressBlock.j)) || null), pickupBlock, addressEdgeIdx, pickupEdgeIdx, addressUnitIdx, pickupUnitIdx, addressUsesGate, order: pickupHouse ? housePickupOrder(todaysShop.name, order) : order,
@@ -231027,8 +231272,8 @@ CITY_PEOPLE.add({ name: 'boardwalk strollers', where: 'Sunset Shore and Driftwoo
     make(p){ return { look: cpLookArr(cpLook(p)), mood: p.ref.kind === 'tourist' && ((p.ref.seed >>> 3) & 1) ? 'polite' : undefined }; } },
   each(scene, t, fn, opts){
     const grid = scene.route && scene.route.grid;
-    if(!grid || (opts && opts.near && bwFarFrom(grid, scene.botX))) return;
-    for(const p of boardwalkStrollers(grid)){
+    if(!grid) return;
+    for(const p of (opts && opts.near && bwFarFrom(grid, scene.botX) ? [] : boardwalkStrollers(grid)).concat(plJnFolk(grid, scene.botX, scene.botY))){   // (and the plan's crossings' people: PLJ_FOLK)
       if(p.knock) continue;
       const q = bwAt(p, t, scene.botX, scene.botY); if(!q) continue;
       fn(cpEntry(this, { x: q.x, y: q.y, th: q.th, moving: q.moving, kind: p.kind, lookFn: () => bwLook(p), ref: p, hold: dt => { p.dly = (p.dly || 0) + dt; } }));
@@ -238406,7 +238651,7 @@ class WorldScene extends Phaser.Scene {
   /* THE BOARDWALK'S PEOPLE (see BW_STROLL), each at their own depth, only
      those near enough to the view to be seen */
   queueBoardwalkStrollers(vq, grid, now){
-    const list = boardwalkStrollers(grid);
+    const list = boardwalkStrollers(grid).concat(plJnFolk(grid, this.botX, this.botY));   // (and the plan's crossings' people: PLJ_FOLK)
     if(!list.length) return;
     const bx = this.botX, by = this.botY;
     /* (one far from the view -- past the box by more than they can walk in a second -- is not worked out again for 0.8 s) */
@@ -244553,13 +244798,13 @@ class WorldScene extends Phaser.Scene {
       }
       if(!this.visProp("signalpost", sg.x, sg.y)) continue;
       const sx = sg.x, sy = sg.y, sPost = sg.armF;
-      const ad = DIRV[sg.armF];
+      const ad = sigDirv(sg.armF);
       /* pulled back along the arm by most of the housing's own half-width,
          so the case straddles the last stretch of mast rather than balancing
          on the very tip with half of itself past the end */
       const reach = SIGNAL.arm ? Math.max(0, SIGNAL.armLen - SIGNAL.headR*0.9) : 0;
       const hx = sx + ad.x*reach, hy = sy + ad.y*reach;
-      const hf = SIGNAL.readable ? (sg.axis === 0 ? 0 : 1) : sg.headF;
+      const hd = sg.cont && sigDirv(sg.headF), hf = sg.cont ? (hd.x + hd.y > 0 ? sg.headF : (sg.headF + 2) % 4) : SIGNAL.readable ? (sg.axis === 0 ? 0 : 1) : sg.headF;   // (a plan street's: square to it, the side the eye sees)
       /* ONE entry, post-then-head, never two.
 
          These were queued separately so the head could sort against cars on
@@ -266089,7 +266334,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
           [ { x:-rv.x, y:-rv.y }, [P(a0,b0,z1), P(a1,b0,z1), P(a1,b0,z0), P(a0,b0,z0)]]
         ];
         for(const [n, pts] of faces)
-          if(n.x > 0 || n.y > 0) this.quadOn(g, pts, Math.abs(n.x) > Math.abs(n.y) ? cx : cy);
+          if(n.x + n.y > 1e-6) this.quadOn(g, pts, Math.abs(n.x) > Math.abs(n.y) ? cx : cy);   // (the sum: a post on a plan street stands at any angle)
         this.quadOn(g, [P(a0,b0,z1), P(a1,b0,z1), P(a1,b1,z1), P(a0,b1,z1)], cTop);
       };
       const armZ = SIGNAL.poleH - 18;
@@ -266145,7 +266390,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
                 F(Math.min(u0, u1), Math.max(u0, u1), zT - r1*px, zT - r0*px, 0xf2f4f0); } }
             else for(const [u0, u1] of [[a0 + 6, a0 + 22], [a0 + 25, a0 + 33], [a0 + 36, a0 + 56]]) F(u0, u1, b0 + 6, b1 - 6, 0xe9ede8);
             box(a0 + 8, a0 + 11, -1.2, 1.2, b1, armZ - 7, C_DARK_X, C_DARK_Y, C_DARK_T); box(a1 - 11, a1 - 8, -1.2, 1.2, b1, armZ - 7, C_DARK_X, C_DARK_Y, C_DARK_T); };
-          const armNear = dv.x > 0 || dv.y > 0;
+          const armNear = dv.x + dv.y > 0;
           /* (the cap at the tip: after the arm when the tip is the near end, before it when the arm runs away from the eye -- props_depth) */
           const cap = () => box(SIGNAL.armLen, SIGNAL.armLen + 2, -7, 7, armZ - 8, armZ + 8, C_DARK_X, C_DARK_Y, C_DARK_T);
           const arm = () => { blade(); if(!armNear) cap(); box(13, SIGNAL.armLen, -6, 6, armZ-7, armZ+7, C_SIDE_X, C_SIDE_Y, C_TOP); if(armNear) cap(); };
@@ -266178,7 +266423,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
            at its own queue, because the camera cannot orbit) or left on true
            aim (two blank housings per intersection, which is what a real
            one looks like from a single fixed viewpoint). */
-        if(dv.x > 0 || dv.y > 0){
+        if(dv.x + dv.y > 0){
           const st = signalAxisState(S.node, t, S.axis);
           const lamps = [["red", C_RED], ["amber", C_AMB], ["green", C_GRN]];
           /* each lens ON the face, foreshortened with it (a ring of points in the face's plane, through W), not a circle flat to the
@@ -276125,6 +276370,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      from its TAIL on, so a car stops blocking a crossing the moment its
      back bumper is past it. */
   _trafBoxPath(c, key, boxOf){
+    if(c.sp){ const q = [c.tsp, c.sp].concat(c.tr.jnL || []).find(q => q && q.key === key); return q ? plJnWay(q, c.trS, c.tr.walk.totalLen, c.half) : []; }   // (a plan loop's: PLJ)
     if(c.path) return c.path;
     const HALF = (c.tr.len || CARC.len)/2, out = [];
     let seen = false, past = 0;
@@ -276177,13 +276423,40 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     }
     return false;
   }
+  /* MAY c TAKE JUNCTION J OF THE PLAN (PLJ), besides its light: nobody walking in its way where there is none; on a ring, a gap in what is
+     on it; off a side street, a gap in the street that runs through -- the Flats' cars too, where that street is the Flats' border */
+  _plJnGo(c, J, cars, occ, due){
+    if(J.mode !== "light" && STOP_XINGS.has(J.key) && this._stopWalkerAhead(c)) return false;
+    const P = plJnWay(c.sp, c.trS, c.tr.walk.totalLen, -c.half);           // (from its nose on: who leaves past it, or comes up behind it, is not in its way)
+    if(J.ring){
+      for(const o of occ.get(J.key) || []) if(o.c !== c && !plJnSame(c.sp, c.f, c, o) && !plJnGap(c, P, o.c, this._trafBoxPath(o.c, J.key), true)){
+        /* (its turn come, one standing on the ring clear of its way is not coming: it may be waiting for this very car) */
+        const r = PLJ.hit + o.c.half; if(due && o.c.tr.v !== undefined && o.c.tr.v < 0.05 && !P.some(p => Math.hypot(p.x - o.c.wp.x, p.y - o.c.wp.y) < r)) continue;
+        return false; }
+      return true; }
+    if(J.mode === "light" || c.sp.main || due) return true;
+    for(const o of cars){ if(o === c || o.tr.claim === J.key) continue;          // (one that has the box: the crossing test's)
+      if(o.sp){ if(o.far && o.far.q.key === J.key && o.far.q.main && !plJnGap(c, P, o, plJnWay(o.far.q, o.trS, o.tr.walk.totalLen, o.half))) return false; continue; }
+      if(!J.arms.some(a => a.rim) || Math.abs(o.wp.x - J.x) + Math.abs(o.wp.y - J.y) > PLJ.ahead + J.r) continue;
+      if(!o.ahead){ o.ahead = []; for(let a = -o.half; a < PLJ.ahead + J.r; a += 70){ const p = this._trafPathPt(o.tr, o.trS, a); o.ahead.push({ x: p.x, y: p.y, a }); } }
+      if(!plJnGap(c, P, o, o.ahead)) return false; }
+    return true;
+  }
+  /* ...and the one right behind it (plJnSpans' lk), clear for c the whole way too: nobody in its way there, its light green, the street running through it empty */
+  _plLinkGo(c, q, t, cars, occ, due){
+    const L = c.tr.walk.totalLen, P = plJnWay(q, c.trS, L, -c.half), n = q.key.split(",").map(Number), R2 = PLJ.clear*PLJ.clear;
+    for(const o of occ.get(q.key) || []){ if(o.f === q.f && plJnSelf(q, c, o.c)) return false; if(o.c === c || plJnSame(q, q.f, c, o) || q.J && q.J.ring) continue;      // (a ring is asked for a gap: _plJnGo)
+      const Q = this._trafBoxPath(o.c, q.key, this._trafBoxOf); for(const a of P) for(const b of Q){ const dx = a.x - b.x, dy = a.y - b.y; if(dx*dx + dy*dy < R2) return false; } }
+    if(!STOP_NODES.has(q.key) && !(q.J && q.J.mode !== "light")){ const ph = signalPhaseAt({ i: n[0], j: n[1] }, t); return !SIGNAL.aware || (ph.axis === q.axis && ph.state === "green"); }
+    return !q.J || this._plJnGo(Object.assign({}, c, { sp: q, key: q.key, d: plJnOff(q, c.trS, L)[0] }), q.J, cars, occ, due);
+  }
   updateSignalHolds(t){
     const CLAIM_GRACE = 8000;
     const traffic = this.trafficActive(t);
     if(!traffic) return;
     /* HALF is each car's own half-length (a van is longer): c.half */
     const STEP = 40, LINE = STOP_LINE_D;          // the nose stops behind the zebra's stop line
-    const CLEAR_SQ = 150*150;
+    const CLEAR_SQ0 = 150*150;
     /* a box is a real junction of the lattice: not a lattice point inside
        Sierra Vista (no node there), its gate roundabout, or a bend of the
        harbor road -- the lane loops run through those, and a box there
@@ -276192,9 +276465,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const boxOf = (p) => {
       const i = Math.round(p.x/BLOCK), j = Math.round(p.y/BLOCK);
       if(!(Math.abs(p.x - i*BLOCK) < ROAD_HALF && Math.abs(p.y - j*BLOCK) < ROAD_HALF)) return null;
-      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate) return null; }
+      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate || RING_NODES.size && RING_NODES.has(i + "," + j)) return null; }
       return i + "," + j;
     };
+    this._trafBoxOf = boxOf;
+    const JN = plJunctions(grid);                // (the street plan's junctions: PLJ)
     const cars = [];
     /* box key -> who is in it or has it: { c, axis, f }. f is the approach
        direction, so the car in front on the same approach is left to the
@@ -276206,8 +276481,16 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const { wp, fc, trS } = trafficWorldAt(tr, t);
       const HALF = (tr.len || CARC.len)/2, LOOK = HALF + LINE + SIGNAL.stopBand;
       const c = { tr, wp, trS, key: null, d: 0, axis: 0, f: 0, path: null, half: HALF };
+      /* (a plan loop's boxes are laid out along it already: the next ahead of it, and the one its tail is in -- PLJ) */
+      const SJ = tr.walk.plan ? plJnSpans(grid, tr.walk) : null, LT = tr.walk.totalLen;
+      if(SJ){ if(!(Math.abs(t - tr.jnSeen) < 1000)){ tr.claim = tr.jnL = tr.jnQ = tr.jnKey = null; tr.jnW = 0; tr.jnFull = -1e9; } tr.jnSeen = t;   // (away from him a while, driving ungated: whatever it had then is not its now)
+        const n = plJnNext(SJ, trS, LT); c.tsp = plJnIn(SJ, trS - HALF, LT); c.sp = n ? n.q : c.tsp;
+        if(n && n.d <= PLJ.ahead) c.far = n;
+        /* (up to a roundabout and over its yield line it eases off, whatever is coming, and picks up again on the ring) */
+        if(n && n.q.J && n.q.J.ring){ const e = n.d - HALF - LINE; if(e > -PLJ.easeTo && n.d > 0){ c.ease = (e + PLJ.easeTo)*(1/PLJ.ease - 1)/tr.speed; if(e < PLJ.easeFrom) tr.easeAt = t; } }
+        if(n && n.d <= LOOK){ c.key = n.q.key; c.d = n.d; c.end = n.e; c.axis = n.q.axis; c.f = n.q.f; } }
       /* the next box on this car's own path, and how far its centre is from it */
-      for(let a = 0; a <= LOOK; a += STEP){
+      else for(let a = 0; a <= LOOK; a += STEP){
         const p = a === 0 ? wp : this._trafPathPt(tr, trS, a);
         const k = boxOf(p);
         if(k){
@@ -276221,30 +276504,39 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       /* in the box = any part of the body past the line: nose (scan),
          centre, or tail still in it */
       if(tr.stopKey && tr.stopKey !== c.key) tr.stopKey = null;   // (a stop made at a junction behind it: STOP_SIGN)
-      const tailKey = boxOf(this._trafPathPt(tr, trS, -HALF));
+      const tailKey = SJ ? (c.tsp ? c.tsp.key : null) : boxOf(this._trafPathPt(tr, trS, -HALF));
       const bodyKey = (c.key && c.d - HALF < LINE) ? c.key : tailKey;
+      if(SJ && !bodyKey) tr.jnKey = null;                         // (a dealt loop may come through the same one again, another way)
       if(bodyKey){
         if(tr.jnKey !== bodyKey){
           tr.jnKey = bodyKey;
           if(bodyKey === c.key){ tr.jnAxis = c.axis; tr.jnF = c.f; }
+          else if(SJ){ tr.jnAxis = c.tsp.axis; tr.jnF = c.tsp.f; }
           else { const r = ((Math.round(fc) % 4) + 4) % 4; tr.jnAxis = r % 2; tr.jnF = r; }
         }
         occupy(bodyKey, c, tr.jnAxis, tr.jnF);
       }
       /* a claim lasts until the car is through that box */
-      if(tr.claim && tr.claim !== c.key && tr.claim !== bodyKey) tr.claim = null;
-      if(tr.claim && tr.claim !== bodyKey) occupy(tr.claim, c, c.axis, c.f);
+      if(tr.claim && tr.claim !== c.key && tr.claim !== bodyKey && !(SJ && tr.jnQ === c.sp)) tr.claim = null;
+      if(SJ && tr.claim && tr.jnQ && c.sp !== tr.jnQ && c.tsp !== tr.jnQ) tr.claim = null;   // (through it, and coming up to the same one again: asked again)
+      if(SJ){
+        if(tailKey && tailKey !== bodyKey) occupy(tailKey, c, c.tsp.axis, c.tsp.f);            // (its back still in the last one)
+        if(tr.jnL){ const k = tr.jnL.indexOf(c.sp); if(k >= 0){ tr.claim = c.sp.key; tr.jnQ = c.sp; tr.jnL = tr.jnL.slice(k + 1); }   // (on to the next it took with the last)
+          else if(!tr.claim || c.sp !== tr.jnQ && c.tsp !== tr.jnQ) tr.jnL = [];          // (the turn it came with gone: these with it)
+          for(const q of tr.jnL) occupy(q.key, c, q.axis, q.f); if(!tr.jnL.length) tr.jnL = null; } }
+      if(tr.claim && tr.claim !== bodyKey) occupy(tr.claim, c, SJ ? c.sp.axis : c.axis, SJ ? c.sp.f : c.f);
       cars.push(c);
     }
     /* IN AN ALL-WAY STOP AND OVER ITS FAR ZEBRA (STOP_SIGN): a walker stepping off in front of it -- they never look -- and it brakes
        for them where it is, as a driver does; the light's clock kept them apart before */
-    if(STOP_NODES.size){
+    if(STOP_NODES.size || JN){
       const w = stopWc(t);
       for(const c of cars){
         const k = c.tr.jnKey || c.tr.claim;
-        if(!k || !STOP_NODES.has(k) || !STOP_XINGS.has(k)) continue;
+        const PJ = JN && JN.byKey.get(k);
+        if(!k || !(STOP_NODES.has(k) || PJ) || !STOP_XINGS.has(k)) continue;
         const [ki, kj] = k.split(",").map(Number);
-        if(Math.abs(c.wp.x - ki*BLOCK) + Math.abs(c.wp.y - kj*BLOCK) > ROAD_HALF + STOP_LINE_AT + 400) continue;
+        if(PJ ? Math.hypot(c.wp.x - PJ.x, c.wp.y - PJ.y) > PJ.r + STOP_LINE_AT + 400 : Math.abs(c.wp.x - ki*BLOCK) + Math.abs(c.wp.y - kj*BLOCK) > ROAD_HALF + STOP_LINE_AT + 400) continue;
         const P = []; for(let a = c.half - 10; a <= c.half + 150; a += 40) P.push(this._trafPathPt(c.tr, c.trS, a));
         if(stopWalkerOn(k, w, P, 95, 0)) c.tr.stopAt = t;
       }
@@ -276253,20 +276545,30 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        gets the box */
     /* (at an all-way stop a car that braked a little past its line on a long frame is still held there: STOP_SIGN) */
     const gate = cars.filter(c => c.key && c.d - c.half <= LINE + SIGNAL.stopBand
-                                  && (c.d - c.half >= LINE || (STOP_NODES.has(c.key) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
+                                  && (c.d - c.half >= LINE || ((STOP_NODES.has(c.key) || c.sp) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
                      .sort((a, b) => a.d - b.d);
+    /* (a side street's car that has stood at a plan junction past PLJ.patience: its turn next, and the street running through lets it in) */
+    const due = new Map(), dueQ = new Map(); for(const c of gate){ const J = c.sp && c.sp.J, W = c.tr.jnW || 0; if(!J || c.tr.claim === c.key || W <= PLJ.patience || (W - PLJ.patience) % (PLJ.turn + 4000) > PLJ.turn || t - c.tr.jnFull < 1500) continue;
+      if(J.mode === "light"){ const ph = signalPhaseAt(J.node, t); if(ph.axis !== c.axis || ph.state !== "green") continue; }
+      for(let q = c.sp, k = 0; q && k < 4; q = plLink(q, c.half), k++){ const o = due.get(q.key); if(!o || W > o.tr.jnW) { due.set(q.key, c); dueQ.set(q.key, q); } } }   // (and the ones right behind it, which it takes with it)
     const fdt = this._shT !== undefined ? Math.min(400, Math.max(0, t - this._shT)) : 16; this._shT = t;
     for(const c of gate){
       const tr = c.tr;
+      if(c.sp && tr.claim === c.key && c.d - c.half < LINE + 36 && (tr.v === undefined || tr.v > 0.3)) continue;   // (too near its line to stop behind it: a plan junction once taken is not given up there)
       const [i, j] = c.key.split(",").map(Number);
       const ph = signalPhaseAt({ i, j }, t), stopN = STOP_NODES.has(c.key);
-      let go = !(SIGNAL.aware && (ph.axis !== c.axis || ph.state !== "green"));
+      const PJ = JN && JN.byKey.get(c.key), lit = !stopN && !(PJ && PJ.mode !== "light");
+      let go = (!lit && !!c.sp) || !(SIGNAL.aware && (ph.axis !== c.axis || ph.state !== "green"));
+      if(PJ && tr.claim !== c.key){ const D = due.get(c.key); tr.jnW = (tr.jnW || 0) + fdt;
+        /* (one close behind it on its own loop has the box already, taken with the last one: that one waits for it, so on it goes) */
+        const led = D && D !== c && c.sp && (occ.get(c.key) || []).some(o => o.c !== c && o.c.tr.walk === tr.walk && o.f === c.f && ((c.trS - o.c.trS) % tr.walk.totalLen + tr.walk.totalLen) % tr.walk.totalLen < PLJ.ahead);
+        go = go && !(D && D !== c && !led && D.f !== c.f && plJnCross(c.sp, dueQ.get(c.key))) && this._plJnGo(c, PJ, cars, occ, D === c); }              // (whose turn it is at a yield or a ring, and the walkers)
       /* AN ALL-WAY STOP (STOP_SIGN): roll up to the line, brake to a stand there, wait `dwell`, then the box goes to whoever stopped first
          and has a clear way (the crossing test below). Braking starts 44 short (TRAF_BRAKE_MS at the fastest car's speed is ~32), so it
          stands just behind the line, never past it -- past it a car would leave the gate without having stopped */
       if(stopN && tr.claim !== c.key){
         let dd = c.d;                                  // (c.d is found in STEP 40s: to the box's edge within 5, or the brake lands past the line)
-        while(dd > 0 && boxOf(this._trafPathPt(tr, c.trS, dd - 5)) === c.key) dd -= 5;
+        while(!c.sp && dd > 0 && boxOf(this._trafPathPt(tr, c.trS, dd - 5)) === c.key) dd -= 5;
         const near = dd - c.half <= LINE + 44 + tr.speed*fdt*(tr.v === undefined ? 1 : tr.v);   // (plus a frame's travel: a slow frame never jumps the window)
         if(tr.stopKey !== c.key && near && (tr.v === undefined || tr.v < 0.08)){ tr.stopKey = c.key; tr.stopT = t; }
         go = tr.stopKey === c.key && t - tr.stopT >= STOP_SIGN.dwell
@@ -276278,41 +276580,61 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
          held one before it, and nobody after it could claim over it --
          so it doesn't re-check, or two claimants could each wait on the
          other forever. */
-      if(go && tr.claim !== c.key){
+      if(go && tr.claim !== c.key && !(PJ && PJ.ring)){
+        let same = 0;
         for(const o of occ.get(c.key) || []){
-          if(o.c === c || o.f === c.f) continue;       // same approach: that's following, not crossing
-          const P = this._trafBoxPath(c, c.key, boxOf), Q = this._trafBoxPath(o.c, c.key, boxOf);
+          const CLEAR_SQ = PJ ? PLJ.clear*PLJ.clear : CLEAR_SQ0;
+          if(PJ && c.sp && o.c !== c && o.f === c.f && o.c.tr.jnKey !== c.key && o.c.tr.jnL && o.c.tr.jnL.some(q => q.key === c.key)) continue;   // (one still in the junction before, which took this one with it: it is behind this car and waits for it, never this car for it)
+          if(PJ && c.sp && o.f === c.f && plJnSelf(c.sp, c, o.c)){ go = false; tr.jnFull = t; break; }   // (its turn goes to someone who can take it)
+          if(PJ && c.sp && c.sp.fit && o.c !== c && o.f === c.f && ++same >= c.sp.fit){ go = false; break; }
+          if(o.c === c || plJnSame(c.sp, c.f, c, o)) continue;       // same approach: that's following, not crossing
+          const P = PJ && c.sp ? plJnWay(c.sp, c.trS, tr.walk.totalLen, -c.half) : this._trafBoxPath(c, c.key, boxOf), Q = this._trafBoxPath(o.c, c.key, boxOf);
           let hit = false;
           for(const p of P){ for(const q of Q){ const dx = p.x - q.x, dy = p.y - q.y; if(dx*dx + dy*dy < CLEAR_SQ){ hit = true; break; } } if(hit) break; }
           if(hit){ go = false; break; }
         }
       }
+      const links = []; if(c.sp && tr.claim !== c.key) for(let q = plLink(c.sp, c.half); q && links.length < 3 && q !== c.sp; q = plLink(q, c.half)) links.push(q);
+      if(go && links.length) go = links.every(q => { const D = due.get(q.key); return !(D && D !== c && D.f !== q.f && plJnCross(q, dueQ.get(q.key))) && this._plLinkGo(c, q, t, cars, occ, due.get(c.key) === c); });
       if(go){
         /* room on the far side: walk on through the box, then one car on */
         let a = c.d;
-        while(a < c.d + 3*ROAD_HALF && boxOf(this._trafPathPt(tr, c.trS, a)) === c.key) a += STEP;
+        if(c.sp) a = links.length ? plJnOff(links[links.length - 1], c.trS, tr.walk.totalLen)[1] : c.end;
+        else while(a < c.d + 3*ROAD_HALF && boxOf(this._trafPathPt(tr, c.trS, a)) === c.key) a += STEP;
         /* and time: no entering a box this car can't be out of within
            CLAIM_GRACE of the cross street's green, or the tail of one
            green eats the next one */
-        if(SIGNAL.aware && !stopN && tr.claim !== c.key && (a + c.half) / tr.speed > ph.left + CLAIM_GRACE) go = false;
-        if(go){
+        if(SIGNAL.aware && lit && tr.claim !== c.key && ((c.sp ? c.end : a) + c.half) / tr.speed > ph.left + CLAIM_GRACE) go = false;   // (this box alone: the ones it takes with it are not this light's)
+        /* (on the plan: its whole length of lane past the box clear of anyone standing) */
+        /* (not at a roundabout while what is on it moves: it goes in on a gap, and queues on the ring if it must. With someone standing on it already, it is asked
+           as elsewhere, or the ring fills till nobody can leave it) */
+        const open = PJ && PJ.ring && !links.length && !(occ.get(c.key) || []).some(o => o.c !== c && o.c.tr.claim === c.key && o.c.tr.v !== undefined && o.c.tr.v < 0.3);
+        if(go && c.sp && !open && tr.claim !== c.key){ const W = []; for(let u = a; u <= a + 2*c.half + 130; u += 60) W.push(this._trafPathPt(tr, c.trS, u));
+          for(const o of cars) if(o !== c && o.tr.v !== undefined && o.tr.v < 0.5 && W.some(p => Math.abs(p.x - o.wp.x) < 90 && Math.abs(p.y - o.wp.y) < 90)){ go = false; tr.jnFull = t; break; } }
+        /* (and room for it to stand before the next line behind all who are bound there, moving or not, or it would be left standing in the box) */
+        if(go && c.sp && !open && tr.claim !== c.key){ const last = links[links.length - 1] || c.sp, L = tr.walk.totalLen; let room = last.gap - LINE - SIGNAL.stopBand - 2*c.half;
+          if(last.nx && !plLink(last, c.half) && room < 2600){ const to = plJnOff(last.nx, c.trS, L)[0];
+            for(const o of cars) if(o !== c && o.tr.walk === tr.walk && o.tr.claim !== last.nx.key && ((o.trS - c.trS) % L + L) % L < to) room -= 2*o.half*1.15 + TRAF_BRAKE_D;
+            if(room < 0){ go = false; tr.jnFull = t; } } }
+        if(go && !open && !(c.sp && tr.claim === c.key)){                  // (a plan car that has it was asked all this when it took it)
           const E = this._trafPathPt(tr, c.trS, a + c.half + 20);
           const R2 = (CARC.len*0.7)*(CARC.len*0.7);
           for(const o of cars){
             if(o === c) continue;
             const dx = o.wp.x - E.x, dy = o.wp.y - E.y;
-            if(dx*dx + dy*dy < R2){ go = false; break; }
+            if(dx*dx + dy*dy < R2){ go = false; if(c.sp) tr.jnFull = t; break; }     // (no room past it: its turn goes to someone who has)
           }
         }
       }
       if(go){
-        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); tr.stopKey = null; }   // (its stop used up: the next time round it stops again)
+        if(tr.claim !== c.key){ tr.claim = c.key; occupy(c.key, c, c.axis, c.f); tr.stopKey = null; tr.jnW = 0; tr.jnQ = c.sp; if(links.length){ tr.jnL = links; for(const q of links) occupy(q.key, c, q.axis, q.f); } }   // (its stop used up: the next time round it stops again)
         continue;
       }
       if(tr.claim === c.key){
-        tr.claim = null;
+        tr.claim = null; tr.jnL = null;
         const o = occ.get(c.key); if(o){ const k = o.findIndex(e => e.c === c); if(k >= 0) o.splice(k, 1); }
       }
+      if(PJ && PJ.ring && c.d - c.half > LINE + PLJ.roll + tr.speed*fdt) continue;      // (still rolling up to a yield line, and asked again all the way)
       tr.stopAt = t;
     }
   }
@@ -276885,6 +277207,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
           if(p.knock){ quit(p); continue; }
           const q0 = bwAt(p, t);
           if(!q0 || !near(q0.x, q0.y)){ if(p._cw) quit(p); continue; }
+          p._cw = true; addXY(p, tt => bwAt(p, tt), true, tt => bwAt(p, tt));
+        }
+        for(const p of plJnFolk(grid, bx, by)){                            // (the plan's crossings' people, PLJ_FOLK)
+          if(p.knock){ quit(p); continue; }
+          const q0 = bwAt(p, t); if(!q0 || !near(q0.x, q0.y)){ if(p._cw) quit(p); continue; }
           p._cw = true; addXY(p, tt => bwAt(p, tt), true, tt => bwAt(p, tt));
         }
         for(const d of nssHomeDoorsOf(grid)){
@@ -278070,9 +278397,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
   signalStopsAhead(t, x, y, hx, hy, who){
     if(!SIGNAL.aware) return false;
     const grid = this.route && this.route.grid, LINE = STOP_LINE_D, LOOK = LINE + SIGNAL.stopBand + 20;
+    const JN = plJunctions(grid);
     const boxOf = q => { const i = Math.round(q.x/BLOCK), j = Math.round(q.y/BLOCK);
+      if(JN){ const b = plJnAt(JN, q.x, q.y); if(b) return [b.J.node.i, b.J.node.j, b]; }     // (one of the plan's junctions: PLJ)
       if(!(Math.abs(q.x - i*BLOCK) < ROAD_HALF && Math.abs(q.y - j*BLOCK) < ROAD_HALF)) return null;
-      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate) return null; } return [i, j]; };
+      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate || !n.conn.some(Boolean) || RING_NODES.has(i + "," + j)) return null; } return [i, j]; };
     if(boxOf({ x, y })) return false;
     for(let a = 20; a <= LOOK; a += 20){
       const b = boxOf({ x: x + hx*a, y: y + hy*a });
@@ -278088,7 +278417,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         who.stopFor = sk; return true;
       }
       if(a < LINE) return false;
-      const axis = Math.abs(hx) >= Math.abs(hy) ? 0 : 1, ph = signalPhaseAt({ i: b[0], j: b[1] }, t);
+      if(b[2] && b[2].J.mode !== "light") return false;
+      const axis = b[2] ? b[2].arm.ax : Math.abs(hx) >= Math.abs(hy) ? 0 : 1, ph = signalPhaseAt({ i: b[0], j: b[1] }, t);
       return ph.axis !== axis || ph.state !== "green";
     }
     return false;
@@ -278104,7 +278434,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const boxOf = p => {
       const i = Math.round(p.x/BLOCK), j = Math.round(p.y/BLOCK);
       if(!(Math.abs(p.x - i*BLOCK) < ROAD_HALF && Math.abs(p.y - j*BLOCK) < ROAD_HALF)) return null;
-      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate) return null; }
+      if(grid){ const n = grid.nodeAt(i, j); if(!n || n.harbor || n.svGate || RING_NODES.size && RING_NODES.has(i + "," + j)) return null; }
       return [i, j];
     };
     for(const rd of riders){
@@ -278423,6 +278753,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       tr.vT = t;
       if(tr.holdFrame === t){ tr.v = 0; continue; }          // cordon owns it
       tr.v = tr.stopAt === t ? Math.max(0, tr.v - hDt/TRAF_BRAKE_MS)
+           : tr.easeAt === t && tr.v > PLJ.ease ? Math.max(PLJ.ease, tr.v - hDt/TRAF_ACCEL_MS)      // (easing off for a roundabout)
+           : tr.easeAt === t ? Math.min(PLJ.ease, tr.v + hDt/TRAF_ACCEL_MS)
                              : Math.min(1, tr.v + hDt/TRAF_ACCEL_MS);
       if(tr.v < 1){ tr.hold = (tr.hold || 0) + hDt*(1 - tr.v); tr.easeFrame = t; }
       if(tr.v < 0.15) tr.holdFrame = t;
@@ -278515,6 +278847,13 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(tr.dodge < 0.002 && !target) tr.dodge = 0;
     }
   }
+  /* is b's body on a's own way, as far on as b is (two of the plan's cars: PLJ) */
+  _plOnWay(a, b, d){
+    const R2 = (CARC.wid + 16)*(CARC.wid + 16), h = b.len/2 - CARC.wid/2;
+    for(let u = a.len/2; u <= d + b.len/2; u += 40){ const p = this._trafPathPt(a.tr, a.trS, u);
+      for(const k of [-h, 0, h]){ const dx = b.x + b.dx*k - p.x, dy = b.y + b.dy*k - p.y; if(dx*dx + dy*dy < R2) return true; } }
+    return false;
+  }
   updateTrafficSpacing(t, dt){
     const hDt = this._trafHoldStep(t);
     const traffic = this.trafficActive(t);
@@ -278533,8 +278872,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const { wp, fc, trS } = trafficWorldAt(tr, t);
       const th = fc * (Math.PI/2);
       const ni = Math.round(wp.x/BLOCK), nj = Math.round(wp.y/BLOCK);
-      const inBox = Math.abs(wp.x - ni*BLOCK) < ROAD_HALF && Math.abs(wp.y - nj*BLOCK) < ROAD_HALF;
-      pos.push({ tr, x: wp.x, y: wp.y, dx: Math.cos(th), dy: Math.sin(th), inBox, len: tr.len || CARC.len, trS });
+      const js = tr.walk && tr.walk.plan && !tr.errand && this.route ? plJnSpans(this.route.grid, tr.walk) : null;   // (a plan loop's own boxes: PLJ)
+      const inBox = js ? !!plJnIn(js, trS, tr.walk.totalLen) : Math.abs(wp.x - ni*BLOCK) < ROAD_HALF && Math.abs(wp.y - nj*BLOCK) < ROAD_HALF;
+      pos.push({ tr, x: wp.x, y: wp.y, dx: Math.cos(th), dy: Math.sin(th), inBox, pl: !!js, len: tr.len || CARC.len, trS });
     }
     this.updateTipAround(t, hDt, pos);
     fscYield(pos, t);
@@ -278632,7 +278972,15 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
            array index: arbitrary, but stable and deterministic, which
            is all a right-of-way rule has to be. Deterministic also
            means no deadlock: exactly one car of any pair ever waits. */
+        /* (the plan's streets meet at any angle, so two of its cars can each be in the other's cone, or one in the other's cone while it
+           gives way to it across: then both waited for good. The one in front goes; both in front, the one in the box, then by index) */
+        const inHis = a.pl && b.pl && -(rx*b.dx + ry*b.dy)/d >= 0.7;
+        /* (two on one loop: who is in front is told along it, round a corner too, where the one in front is out of the cone) */
+        if(a.pl && b.pl && a.tr.walk === b.tr.walk){ const L = a.tr.walk.totalLen, f = ((b.trS - a.trS) % L + L) % L, gp = gapOf(a.len, b.len);
+          if(f < gp){ blocked = true; hard = true; continue; } if(L - f < gp) continue; }
+        if(a.pl && b.pl && (b.tr.v || 0) < 0.05 && b.tr.v !== undefined && a.dx*b.dx + a.dy*b.dy < 0.7 && !this._plOnWay(a, b, d)) continue;   // (one standing at its own line, off to the side of its way round)
         if(ahead >= 0.7){
+          if(inHis && a.dx*b.dx + a.dy*b.dy > -0.9 && (a.inBox !== b.inBox ? a.inBox : i < j)) continue;
           blocked = true;
           /* only a HEAD-ON pair (two loops, one lane) may ever be released
              by MAX_YIELD. Releasing a car stuck behind the one in front
@@ -278652,9 +279000,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
            (2*TRAF_LANE, 240) are closer than GAP now, so without this every
            pair that met would stop one of them */
         if(a.dx*b.dx + a.dy*b.dy < -0.9 && Math.abs(rx*a.dy - ry*a.dx) > CARC.wid) continue;
+        if(inHis) continue;
         let yieldTo = false;
         if(a.inBox !== b.inBox){ if(b.inBox) yieldTo = true; }
         else if(j < i) yieldTo = true;
+        if(yieldTo && a.pl && b.pl && b.tr.v < 0.05 && !this._plOnWay(a, b, d)) continue;   // (one standing clear of its way: to wait for it is how three wait in a ring)
         if(yieldTo){ blocked = true; if(d < CARC.len) hard = true; }
       }
       for(const q of wmRoadPts){
@@ -307848,7 +308198,7 @@ function spOffLattice(P, pts){
   return out;
 }
 function spGroundPaint(S, g, onScreen, cullSpan){
-  const P = S.route && S.route.grid && S.route.grid.plan; if(!P) return;
+  const P = S.route && S.route.grid && S.route.grid.plan; if(!P) return; plJunctions(S.route.grid);   // (whose yield lines go on the kit's crossings)
   const KT = plKit(P), RH = ROAD_HALF, d = S.d, r0 = BLOCK*STREETPLAN.ringR, cx = S.camX, cy = S.camY, span = cullSpan + BLOCK;
   const nearBB = b => b[2] > cx - span && b[0] < cx + span && b[3] > cy - span && b[1] < cy + span;
   const nearP = (x, y, pad) => Math.abs(x - cx) < span + pad && Math.abs(y - cy) < span + pad;
@@ -307908,8 +308258,8 @@ function spGroundPaint(S, g, onScreen, cullSpan){
   /* (a street's bike lane run: off the zebras and junction boxes, and at a bend cut back for the corner piece -- PL_BIKE_BEND; [b0, b1, drawn]) */
   const blSpan = st => { const BL = BIKE_LANE, zw = ZW + ZEBRA.gap + ZEBRA.w + 10, L = st.C.len, tMax = STREET_RIDER.lane + BL.half + BL.line;
     const cutAt = end => { const bb = plBikeBend(KT, st, end); return bb ? tMax*bb.tan + 2 : null; }, cA = cutAt(0), cB = cutAt(1);
-    const b0 = cA != null ? cA : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + (st.A.ov ? 0 : BL.end);
-    const b1 = L - (cB != null ? cB : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + (st.B.ov ? 0 : BL.end));
+    const b0 = cA != null ? cA : st.A.yu ? st.A.yu + 10 : st.A.Dc ? st.A.Dc + zw : (st.A.junction ? st.A.back : 0) + (st.A.ov ? 0 : BL.end);
+    const b1 = L - (cB != null ? cB : st.B.yu ? st.B.yu + 10 : st.B.Dc ? st.B.Dc + zw : (st.B.junction ? st.B.back : st.B.dead ? st.w : 0) + (st.B.ov ? 0 : BL.end));
     return [b0, b1, b1 - b0 >= BL.min]; };
   for(const st of streets){ const L = st.C.len, C = st.C, ovA = !!(P.edges[st.k] && P.edges[st.k].overLine);
     const lo = st.A.Dc ? st.A.Dc + ZW + 14 : st.A.junction ? st.A.back : 0, hi = L - (st.B.Dc ? st.B.Dc + ZW + 14 : st.B.junction ? st.B.back : st.B.dead ? st.w : 0);
@@ -307943,12 +308293,16 @@ function spGroundPaint(S, g, onScreen, cullSpan){
         plBikeStencils(S, g, sd, rw, wear, runs, (u, t) => { const q = C.at(u, t); return S.W(q.x, q.y, 3); },
           uc => { if(!onScreen([S.W(C.at(uc, sd*STREET_RIDER.lane).x, C.at(uc, sd*STREET_RIDER.lane).y, 3)])) return false;
             if(ovA){ const q = C.at(uc, sd*STREET_RIDER.lane); if(spOverIn(P, q.x, q.y, 120)) return false; } return true; }); } } }
+  /* a yield line from u on, out along the street: a row of white triangles across the lane coming in, each pointing at the driver */
+  const yieldLine = (X, u) => { const E = X.w - KERB_STONE.w - 20, n = Math.max(3, Math.round(E/58)), p = E/n, at = (a, t) => [X.x + X.ux*a + X.nx*t, X.y + X.uy*a + X.ny*t];
+    for(let k = 0; k < n; k++){ const t = -E + (k + 0.5)*p; quad([at(u, t - p*0.43), at(u, t + p*0.43), at(u + PLJ.tooth, t)], 0xece7da, 1, 3.4); } };
   for(const X of KT.cross){ if(!X.ok || !nearP(X.x, X.y, 400)) continue;
     const ZE = X.w - KERB_STONE.w - 20, NB = ZEBRA.bars, bw = 2*ZE/(2*NB - 1);
     const Q = (u0, u1, t0, t1, z, col, al) => quad([[X.x + X.ux*u0 + X.nx*t0, X.y + X.uy*u0 + X.ny*t0], [X.x + X.ux*u1 + X.nx*t0, X.y + X.uy*u1 + X.ny*t0],
                                                   [X.x + X.ux*u1 + X.nx*t1, X.y + X.uy*u1 + X.ny*t1], [X.x + X.ux*u0 + X.nx*t1, X.y + X.uy*u0 + X.ny*t1]], col, al, z);
     for(let k = 0; k < NB; k++){ const t0 = -ZE + 2*k*bw; Q(-ZW, ZW, t0, t0 + bw, 3.4, 0xece7da, 0.6 + 0.4*roadPaintWear(X.x + X.nx*t0, X.y + X.ny*t0 + k)); }
-    Q(ZW + ZEBRA.gap, ZW + ZEBRA.gap + ZEBRA.w, -ZE, 0, 3.4, 0xece7da, 1); }      // the stop line, on the lane coming in (keeping right)
+    if(X.yl === 1) yieldLine(X, ZW + ZEBRA.gap); else if(!X.yl) Q(ZW + ZEBRA.gap, ZW + ZEBRA.gap + ZEBRA.w, -ZE, 0, 3.4, 0xece7da, 1); }      // the stop line, on the lane coming in (keeping right); round a ring a yield line (plYields)
+  for(const Y of KT.yl || []) if(nearP(Y.x, Y.y, 400)) yieldLine(Y, 0);
   /* 5. THE RAMPS, before the stone (as the Flats'): the city's sidewalkend, turned to the street it crosses */
   for(const r of KT.ramps){ if(!nearP(r.x, r.y, 300) || !S.visProp("sidewalkend", r.x, r.y)) continue;
     S.drawProp(g, "sidewalkend", r.x, r.y, S._matT || 0, Math.atan2(r.fy, r.fx)/(Math.PI/2), 0, null, null, Object.assign({}, WORLD_RAMP, { cont: true })); }

@@ -238,7 +238,8 @@
 "deps": [
 "ul-s1-blocks"
 ],
-"status": "pending",
+"status": "built",
+"note": "2027-01-02: signals and giving way on the plan's streets; no signals or stop signs at a roundabout, a yield at every way in (Sir). Known: two loops lock near 24584,44393 after about six minutes.",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
 },
 {
