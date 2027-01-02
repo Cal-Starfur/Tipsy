@@ -8107,6 +8107,15 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "pending",
 "note": "Sir, 2027-01-02, University's plb24253,34724 circled: \"This is a mess\". Then, a line drawn round the corner from the one shop's front to the other's: \"Boost the depot to fill the area\": the depot itself grows, not shops beside it. The backs run together in its yard are mended by the City shops session's inside corners (its branch, not landed yet)."
+},
+{
+"id": "jackson-dog",
+"title": "Jackson, a white bull terrier with a brown left ear, loose about the town: chases Tipsey, leaps and tips him over, and runs off with the order in his jaws; outrun him, or stop him with a dog treat, smoke, marbles or the taser; Gideon's lid latch keeps the order safe",
+"spec": "JKS in game/index.html (Sir, 2027-01-02)",
+"group": "Built, awaiting your test -- Built, awaiting your test",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?jackson=1"
 }
 ],
 "meta": {

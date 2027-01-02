@@ -1872,6 +1872,11 @@ WILD_BREEDS.buck = Object.assign({}, WILD_BREEDS.deer, { n: 'mule deer buck', si
    short legs, the hindquarters high, tall ears, a white stub of a tail; a desert cottontail's buff-grey) */
 WILD_BREEDS.rabbit = { n: 'cottontail', size: 1.05, body: 0.85, girth: 1.2, leg: 0.5, legR: 0.8, head: 0.95, headLong: 0.95, muzzle: 0.45, ear: 'hare', earH: 1.6, earIn: 0xd8b8a8,
   tail: 'stub', tailC: 0xf4f0e8, hump: 1.5, rumpUp: 1.35, belly: true, nose: 0x8a6a5a, coats: [{ n: 'cottontail', body: 0x9a8670, dk: 0x6f604e, chest: 0xe8dfd0, ear: 0x8a7662 }] };
+/* JACKSON (Sir, 2027-01-02: "a white bull terrier named Jackson he's got one brown left ear"; JKS, below Vernon): his own breed, off the dog hull, kept out of
+   DOG_BREEDS so no resident's dog changes its roll -- a bull terrier, 53 cm at the shoulder, thick in the neck and chest, its egg of a head in one
+   line from crown to nose (B.egg), small eyes high on it, pricked ears set close, a short straight tail. coat.earL: the left ear in a colour of its own */
+const JKS_BREED = { n: 'bull terrier', size: 2.7, body: 0.98, girth: 1.22, leg: 0.95, legR: 1.15, head: 0.72, headW: 0.84, egg: true, muzzle: 1, neckR: 1.3, neckA: 1.1, ear: 'prick', earH: 0.72, earOut: 0.02, earUp: 1.15, tail: 'straight',
+  coats: [{ n: 'white, left ear brown', body: 0xf4f1ea, dk: 0xcac5ba, chest: 0xf4f1ea, ear: 0xe2a8a0, earL: 0x7a4a28, earLIn: 0xb07a62 }] };
 function wildLookOf(kind){ if(kind === 'cat') return catLookOf(0);   // (an orange tabby, as the feeds had)
   const B = WILD_BREEDS[kind]; return B ? { B, coat: B.coats[0], blindSide: 0, L: DOG.len*B.size } : null; }
 function catLookOf(seed, kitten){ const B = CAT_BREEDS[kitten ? 1 : 0]; return { B, coat: B.coats[(seed >>> 3) % B.coats.length], blindSide: 0, L: DOG.len*B.size, cat: true }; }
@@ -13745,7 +13750,7 @@ function owSendCrew(scene, tow){
     ow.rescue = {
       x: ow.px, y: ow.py, yaw: ow.yaw,
       lost: delivery ? tpCarryHeld(scene).length : 0,
-      pirate: scene.tipCause === 'pirate' ? (scene._pprName || 'Porch pirates') : null,   // (the porch pirates shoved him over: they have it -- which gang, PPR_GANGS' name)
+      pirate: scene.tipCause === 'pirate' ? (scene._pprName || 'Porch pirates') : scene.tipCause === 'jackson' && JKS.take ? 'Jackson' : null,   // (the porch pirates shoved him over: they have it -- which gang, PPR_GANGS' name)
       shop: delivery && R ? (R.pickupShopReq || R.pickupShopName || null) : null,
       nav: delivery ? null : nav, navAny: nav,
       holdMs: OW_RESCUE.holdMs,
@@ -27450,6 +27455,7 @@ function dogPath(scene, x0, y0, x1, y1){
 /* toss one: null once it is away, else why not (nothing spent) */
 function treatToss(scene){
   if(!scene || !defHeld('treat').length) return "No treats left.";
+  if(jksHot()) return jksTreat(scene);   // (Jackson on his heels: it is his)
   if(dogsLocked() || missionBusy()) return "Finish this first. Save the treats for a lost dog.";
   const ow = scene.ow, now = scene.time.now, dogs = treatDogs(scene);
   if(!dogs.length) return "No lost dog in sight. Save them for one.";
@@ -218269,6 +218275,7 @@ function defChased(scene){
   if(svlHunted()) return true;   // (one of Silverline's after him: SILVERLINE HUNTS)
   if(vrnHot()) return true;   // (Vernon, on Sunset Salute's drive back)
   if(pprChased()) return true;   // (the porch pirates after him: PPR)
+  if(jksHot()) return true;   // (Jackson, the bull terrier: JKS)
   return scene._huntedT !== undefined && scene.time.now - scene._huntedT < DEF.chasedMs && defHunters(scene).length > 0;
 }
 /* the Williams after him (in the props' loop wherever their chase has taken them: scene._hunters) */
@@ -218392,6 +218399,7 @@ function defFire(scene, kind){
     for(const hz of defHunters(scene)) defWilliam(scene, hz, 'smoke');
     vrnDef(scene, 'smoke');       // (Vernon: VRN)
     svlHuntDef(scene, 'smoke');   // (Silverline's: lost in it)
+    jksDef(scene, 'smoke');       // (Jackson: a nose full of it -- JKS)
     pprDef(scene, 'smoke');       // (the porch pirates: stood staring, then off -- PPR)
     if(TWK.stage === 'chase' && !TWK.quitT){ TWK.quitT = now; const m = TWK.gang.find(q => q.on); if(m) twkSay(scene, m, DEF_SAY.twkSmoke, 1800); }
     if(typeof sfxThump === "function") sfxThump(0.35);
@@ -218472,7 +218480,7 @@ function defTick(scene){
   if(DEF_RT.marbles.length){ DEF_RT.marbles = DEF_RT.marbles.filter(M => now - M.t0 < DEF.marbleMs);
     for(const hz of defHunters(scene)){ if(hz.kst === "kick") continue; const w = hazWorldAt(now, hz);
       if(w && defMarbleHit(w.x, w.y, now, hz)) defWilliam(scene, hz, 'slip'); }
-    vrnMarbles(scene, now);
+    vrnMarbles(scene, now); jksMarbles(scene, now);
     svlHuntMarbles(scene, now); }   // (Silverline's: over in them)
   defSyncUi(scene);
 }
@@ -218480,8 +218488,9 @@ function defTick(scene){
    the marbles -- with how many; the taser a badge (it fires itself). Gone the moment no one is after him */
 function defSyncUi(scene, force){
   const on = defChased(scene), n = {}; for(const k of DEF_KINDS) n[k] = on ? defHeld(k).length : 0;
-  n.treat = !on && treatNear(scene) ? defHeld('treat').length : 0;   // (nobody after him, a loose dog about: his treats -- TREAT)
-  const key = on ? DEF_KINDS.map(k => n[k]).join(',') : n.treat ? 't' + n.treat : '';
+  n.treat = (on ? jksHot() : treatNear(scene)) ? defHeld('treat').length : 0;   // (Jackson after him: a treat stops him too)
+    // (nobody after him, a loose dog about: his treats -- TREAT)
+  const key = on ? DEF_KINDS.map(k => n[k]).join(',') + '|' + n.treat : n.treat ? 't' + n.treat : '';
   if(!force && key === DEF_RT.shown) return;
   DEF_RT.shown = key;
   let el = DEF_RT.el;
@@ -226188,6 +226197,182 @@ SEASON_HOOKS.crowd.push((scene, t, out) => { const C = VRN.camp, p = vrnPlazaAt(
 /* console: out in front of him now */
 function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 'off' || !VRN.rems) vrnBegin(s); VRN.k = Math.min(VRN.k, VRN_RUN.at.length - 1);
   const w = vrnWay(s, { x: s.ow.px, y: s.ow.py }); if(w){ VRN.rems[VRN.k] = (w.len - 1600)/(VRN.L0 || w.len); VRN.camp = null; vrnSet('wait', s.time.now); } return !!w; }
+/* ==================== JACKSON (Sir, 2027-01-02: "an adversarial critter in the world like a William or Vernon but a dog ... He is a white bull
+   terrier named Jackson he's got one brown left ear and he chases tipsy and can rip him and steal the food he is carrying") ====================
+   One dog, loose about the town (JKS_BREED by the dog hull). His clock (JKS.st):
+     wait     nowhere, till nextT: then set down out of sight on the pavement ahead of Tipsey, R0..R1 off (jksPlace), his patch for now
+     idle     about his patch: sat, a trot to another bit of it, a sniff. Left behind (far) he is set down afresh later
+     spot     Tipsey within see (seeFood with an order aboard: he can smell it): up, turned to him, growling
+     chase    flat out at where he is going, round walls, props and cars, barking. Faster than Tipsey's everyday top speed, slower than
+              his running-for-it one (scene._huntedT). Past lose, or blown after maxMs, he gives up
+     crouch   within leapR: down on his haunches a moment -- the warning
+     leap     at him, off the ground, jaws open. Touching him (reach) over he goes (_kickTip, tipCause 'jackson'); a miss, or Tipsey over
+              him in a jump, and he skids (miss) and comes again
+     raid     an order aboard: round to the fallen lid, his head in it, and up with the bag in his jaws. The order is lost (the LOST card:
+              "Jackson took the order!"), no crew pass spent on it -- the porch pirates' way, _pprTook. Gideon's lid latch holds against
+              a dog (LID LOCK): he gets a sniff and no more
+     flee     off with it, or off in a fright; gone once out of sight, and not about again for gapMs
+   WHAT STOPS HIM: a DOG TREAT (jksTreat: the button comes up with the defences) -- he would rather have that, and lets him be; SMOKE -- a
+   sneeze, and the scent is gone; MARBLES -- legs every way; the TASER fires itself on the leap. He is never hurt: a yelp and away.
+   Tipsey as himself, out on the street only, never in a story, a run or with a lost dog in tow (jksOk), nor while anyone else is after him.
+   Live (he moves), one dog. Console: jksNow() sets him down close by. Link: ?jackson=1 the same, with a bag of treats */
+const JKS_CFG = { R0: 800, R1: 1900, firstMs: 60000, gapMs: 150000, farMs: 15000, far: 3600, patch: 240, see: 480, seeFood: 700, spotMs: 750, v: 0.245, trotV: 0.1, idleV: 0.055,
+  lose: 1000, maxMs: 16000, leapR: 135, crouchMs: 300, leapMs: 360, leapV: 0.46, leapZ: 30, reach: 54, missMs: 620, digMs: 950, r: 13, near: 50, barkMs: [900, 1900], fleeMs: 14000, eatMs: 1500 };
+const JKS_SAY = { spot: ["Grrrrr...", "Grrr-RRRR!"], bark: ["WOOF!", "WOOF! WOOF!", "RUFF! RUFF!", "GRRR-WOOF!"], win: ["Woof!", "Arf! Arf!"], yelp: ["Yipe!", "Yip! Yip!"], sneeze: ["*ACHOO!*", "*snort* *sneeze*"],
+  crunch: ["*crunch crunch*"], happy: ["Woof.", "*happy snort*"], quit: ["*pant pant*", "Hmph."], sniff: ["*sniff sniff*"] };
+const JKS = { st: 'wait', x: 0, y: 0, th: 0, z: 0, t0: 0, nextT: null, lastT: 0, mv: 0, v: 0, ph: 0, sit: false, hx: 0, hy: 0, go: null, side: 1, barkT: 0, huntT: 0, dx: 0, dy: 0, take: false, bag: false, treat: null, def: null, fx: 0, fy: 0, near: false };
+function jksLook(){ return jksLook.c || (jksLook.c = { B: JKS_BREED, coat: JKS_BREED.coats[0], blindSide: 0, L: DOG.len*JKS_BREED.size }); }
+function jksAt(){ return { x: JKS.x, y: JKS.y, z: JKS.z, h: 62 }; }
+function jksSay(scene, k, ms, mad){ if(scene.npcSay && scene.visProp("dog", JKS.x, JKS.y)) scene.npcSay(JKS, jksAt, sayPick(JKS_SAY[k]), ms || 1300, mad ? "mad" : undefined); }
+/* a bark: a short rough drop in pitch, n of them (lo: a growl, long and low) */
+function sfxBark(n, lo){
+  const c = SFX.ctx; if(!c || c.state !== "running") return;
+  try { for(let i = 0; i < (n || 1); i++){ const t = c.currentTime + i*0.2, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), len = lo ? 0.55 : 0.13;
+    o.type = "sawtooth"; o.frequency.setValueAtTime(lo ? 78 : 330, t); o.frequency.exponentialRampToValueAtTime(lo ? 62 : 135, t + len);
+    f.type = "bandpass"; f.frequency.value = lo ? 300 : 750; f.Q.value = 0.9;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lo ? 0.12 : 0.3, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(f).connect(g).connect(c.destination); o.start(t); o.stop(t + len + 0.02); } } catch(e){}
+}
+function jksSet(st, now){ JKS.st = st; JKS.t0 = now; JKS.z = 0; JKS.mv = 0; JKS.sit = false; }
+function jksHot(){ return JKS.st === 'spot' || JKS.st === 'chase' || JKS.st === 'crouch' || JKS.st === 'leap' || JKS.st === 'miss'; }
+/* may he go after him now? (the porch pirates' own test, and no dog of someone's already with him) */
+function jksOk(scene){ return pprOk(scene) && !dogFocus() && LOST.st !== 'greet' && LOST.st !== 'treat'; }
+function jksStand(scene, x, y){ return rescueWalkable(scene, x, y) && !twkBlocked(scene, x, y, JKS_CFG.r + 4); }
+/* a place for him: pavement, clear, out of sight, R0..R1 off -- ahead of the way Tipsey is going first (near: as close as may be, for jksNow) */
+function jksPlace(scene, near){
+  const ow = scene.ow, C = JKS_CFG, W = ow.world, a0 = ow.yaw + (ow.vel < 0 ? Math.PI : 0);
+  for(let i = 0; i < 48; i++){ const a = a0 + (Math.random() - 0.5)*(i < 24 ? 1.6 : Math.PI*2), d = near ? 300 + i*6 : C.R0 + Math.random()*(C.R1 - C.R0), x = ow.px + Math.cos(a)*d, y = ow.py + Math.sin(a)*d;
+    if(W.surfaceAt(x, y) !== "sidewalk" || (!near && scene.visWorldPt(x, y, 120, 160)) || !hoodLockAllows(x, y) || !jksStand(scene, x, y) || wmCarBlocked(scene, x, y, C.r)) continue;
+    return { x, y }; }
+  return null;
+}
+function jksPut(scene, P, now){ const V = JKS; V.x = V.hx = P.x; V.y = V.hy = P.y; V.th = Math.PI/4 + (Math.random() - 0.5)*2; V.go = null; V.goT = now + 1500; V.bag = false; V.take = false; V.treat = null; V.def = null; jksSet('idle', now); V.sit = true; }
+/* a step toward (tx, ty): straight, else turned aside, keeping to the side it took (vrnStep's way); never nearer Tipsey than near unless leaping */
+function jksStep(scene, tx, ty, v, dt, leap){
+  const V = JKS, ow = scene.ow, ex = tx - V.x, ey = ty - V.y, L = Math.hypot(ex, ey); V.v = v; if(L < 1){ V.mv = 0; return true; }
+  const s = Math.min(L, v*dt), ux = ex/L, uy = ey/L, sd = V.side || 1, r0 = JKS_CFG.r;
+  for(const r of leap ? [0] : [0, 0.45*sd, -0.45*sd, 0.9*sd, -0.9*sd, 1.4*sd, -1.4*sd, 2*sd, -2*sd]){ const c = Math.cos(r), sn = Math.sin(r), dx = ux*c - uy*sn, dy = ux*sn + uy*c, nx = V.x + dx*s, ny = V.y + dy*s;
+    if(twkBlocked(scene, nx, ny, r0) || wmCarBlocked(scene, nx, ny, r0) || wmGarageAt(scene, nx, ny)) continue;
+    if(!leap){ const d = Math.hypot(nx - ow.px, ny - ow.py); if(d < JKS_CFG.near && d < Math.hypot(V.x - ow.px, V.y - ow.py)) continue; }
+    V.x = nx; V.y = ny; V.mv = 1; if(r) V.side = Math.sign(r);
+    V.th += owWrapAngle(Math.atan2(dy, dx) - V.th)*Math.min(1, dt*0.018); V.ph += s*(v > 0.15 ? 0.13 : 0.2); return L <= s + 0.5; }
+  V.mv = 0; return false;
+}
+function jksFace(x, y, dt){ JKS.th += owWrapAngle(Math.atan2(y - JKS.y, x - JKS.x) - JKS.th)*Math.min(1, dt*0.014); }
+function jksFlee(scene, now){ const V = JKS, ow = scene.ow, a = Math.atan2(V.y - ow.py, V.x - ow.px);
+  /* (the way with the most room: looked down, either side of straight away from him) */
+  let best = a, bd = -1; for(const k of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]){ let d = 0; while(d < 700 && !twkBlocked(scene, V.x + Math.cos(a + k)*(d + 50), V.y + Math.sin(a + k)*(d + 50), JKS_CFG.r)) d += 50; if(d > bd + 60){ bd = d; best = a + k; } }
+  V.fx = V.x + Math.cos(best)*3000; V.fy = V.y + Math.sin(best)*3000; jksSet('flee', now); }
+function jksLeave(scene, now){ jksFlee(scene, now); JKS.st = 'leave'; }
+/* smoke, marbles or the taser on him */
+function jksStop(scene, kind){ const now = scene.time.now; jksSet('def', now); JKS.def = kind; if(kind === 'smoke') jksSay(scene, 'sneeze', 1500); else { jksSay(scene, 'yelp', 1300); sfxBark(2); } }
+function jksDef(scene, kind){ if(jksHot()) jksStop(scene, kind); }
+function jksMarbles(scene, now){ if(JKS.st === 'chase' && defMarbleHit(JKS.x, JKS.y, now, JKS)) jksStop(scene, 'slip'); }
+/* A TREAT FOR HIM: tossed to where he is coming from, a little to the side; he goes to it, eats it, and has no more quarrel with anyone */
+function jksTreat(scene){
+  const V = JKS, ow = scene.ow, now = scene.time.now, d = Math.hypot(V.x - ow.px, V.y - ow.py) || 1, k = Math.min(0.6, 110/d);
+  let x = ow.px + (V.x - ow.px)*k, y = ow.py + (V.y - ow.py)*k; if(giftWorldBlocked(ow.world, x, y, 14)){ x = V.x; y = V.y; }
+  if(!defSpend('treat')) return "No treats left.";
+  jksSet('treat', now); V.treat = { x, y, x0: ow.px, y0: ow.py, t0: now, eatT: 0 }; jksSay(scene, 'sniff', 1100); if(typeof sfxThump === "function") sfxThump(0.15);
+  defSyncUi(scene, true); return null;
+}
+/* the test link, once he is on the street */
+function jksLink(scene, now){ const L = jksLink; if(L.done) return; if(L.on == null){ try { L.on = new URLSearchParams(location.search).get('jackson') === '1'; } catch(e){ L.on = false; } }
+  if(!L.on){ L.done = true; return; } if(!jksOk(scene)){ L.t = 0; return; } if(!L.t) L.t = now; if(now - L.t > 2500){ defGive('treat', 1); L.done = jksNow(); } }
+/* EVERY FRAME, Tipsey up or over */
+function jksTick(scene, now){
+  const V = JKS, C = JKS_CFG, ow = scene.ow, dt = Math.min(50, Math.max(0, now - (V.lastT || now))); V.lastT = now;
+  if(!ow || !ow.on || !ow.world || scene._slAPI || !owTripMode(scene.mode)){ if(V.st !== 'wait'){ jksSet('wait', now); V.nextT = now + C.farMs; } return; }
+  jksLink(scene, now);
+  if(V.nextT == null) V.nextT = now + C.firstMs;
+  const bx = ow.px, by = ow.py, d = Math.hypot(bx - V.x, by - V.y), el = now - V.t0;
+  const bvx = V.pbx === undefined || !dt ? 0 : (bx - V.pbx)/dt, bvy = V.pbx === undefined || !dt ? 0 : (by - V.pby)/dt; V.pbx = bx; V.pby = by;
+  if(V.st === 'wait'){ if(now < V.nextT) return; V.nextT = now + 1500; if(!jksOk(scene)) return; const P = jksPlace(scene, false); if(P) jksPut(scene, P, now); return; }
+  const gone = ms => { V.bag = false; V.treat = null; jksSet('wait', now); V.nextT = now + ms; };
+  if(V.st === 'idle'){
+    if(d > C.far){ gone(C.farMs); return; }
+    if(d < (orderAboard(scene) ? C.seeFood : C.see) && jksOk(scene) && !defChased(scene) && scene.visWorldPt(V.x, V.y, 20, 60)){ jksSet('spot', now); V.huntT = now; V.barkT = now + C.spotMs; jksSay(scene, 'spot', 1200, true); sfxBark(1, true); return; }
+    if(d < 75){ const a = Math.atan2(V.y - by, V.x - bx); V.sit = false; jksStep(scene, V.x + Math.cos(a)*60, V.y + Math.sin(a)*60, C.trotV, dt); V.go = null; V.goT = now + 1500; return; }   // (out of his way, when he is not after him)
+    if(V.go){ V.sit = false; if(jksStep(scene, V.go.x, V.go.y, C.idleV, dt) || !V.mv){ V.go = null; V.mv = 0; V.goT = now + 2500 + Math.random()*5000; V.sniff = Math.random() < 0.5; V.sitT = now + 1400; } }
+    else { V.mv = 0; V.sit = now > (V.sitT || 0) && !(V.sniff && now < V.sitT + 1200);
+      if(now > V.goT){ for(let i = 0; i < 8 && !V.go; i++){ const a = Math.random()*Math.PI*2, r = 60 + Math.random()*(C.patch - 60), x = V.hx + Math.cos(a)*r, y = V.hy + Math.sin(a)*r; if(ow.world.surfaceAt(x, y) === "sidewalk" && jksStand(scene, x, y)) V.go = { x, y }; } if(!V.go) V.goT = now + 2000; } }
+    return; }
+  if(jksHot()){
+    if(!jksOk(scene)){ jksLeave(scene, now); return; }
+    scene._huntedT = now;                                                      // (he runs for it: WILLIAM_HUNT.boost)
+    if(V.st === 'spot'){ jksFace(bx, by, dt); if(el > C.spotMs) jksSet('chase', now); return; }
+    if(V.st === 'chase'){
+      if(d > C.lose || now - V.huntT > C.maxMs){ jksSay(scene, 'quit', 1500); jksLeave(scene, now); return; }
+      const T = Math.min(900, d/(C.v + 0.01)*0.6); jksStep(scene, bx + bvx*T, by + bvy*T, C.v, dt); if(!V.mv) jksFace(bx, by, dt);
+      if(now > V.barkT){ V.barkT = now + C.barkMs[0] + Math.random()*(C.barkMs[1] - C.barkMs[0]); jksSay(scene, 'bark', 800, true); sfxBark(2); }
+      if(d < C.leapR) jksSet('crouch', now);
+      return; }
+    if(V.st === 'crouch'){ jksFace(bx + bvx*300, by + bvy*300, dt*1.5); if(el < C.crouchMs) return;
+      const L = C.leapMs*0.6, a = Math.atan2(by + bvy*L - V.y, bx + bvx*L - V.x); V.dx = Math.cos(a); V.dy = Math.sin(a); V.th = a; jksSet('leap', now); sfxBark(1); return; }
+    if(V.st === 'leap'){ const u = Math.min(1, el/C.leapMs); jksStep(scene, V.x + V.dx*100, V.y + V.dy*100, C.leapV, dt, true); V.th = Math.atan2(V.dy, V.dx); V.z = C.leapZ*Math.sin(Math.PI*u);
+      if(Math.hypot(bx - V.x, by - V.y) < C.reach && !(ow.jump && ow.jump.z > 40)){ jksHit(scene, now, bx, by); return; }
+      if(u >= 1 || !V.mv) jksSet('miss', now);
+      return; }
+    /* missed: a skid on, round, and at him again */
+    if(el < 220) jksStep(scene, V.x + V.dx*50, V.y + V.dy*50, C.leapV*0.5*(1 - el/220) + 0.01, dt, true); else { V.mv = 0; jksFace(bx, by, dt); }
+    if(el > C.missMs) jksSet('chase', now);
+    return; }
+  if(V.st === 'raid'){ const q = V.sp, L = Math.hypot(q.x - V.x, q.y - V.y);   // (round to the lid, head in, up with the bag)
+    if(!V.digT){ if(L <= 3 && V.sp2){ V.sp = V.sp2; V.sp2 = null; return; }
+      if(L > 3 && el < 2400){ const s = Math.min(L, 0.14*dt); V.x += (q.x - V.x)/L*s; V.y += (q.y - V.y)/L*s; V.mv = 1; V.v = C.trotV; V.ph += s*0.2; V.th = Math.atan2(q.y - V.y, q.x - V.x); return; } V.digT = now; V.mv = 0; if(!V.take) jksSay(scene, 'sniff', 1000); }
+    jksFace(bx, by, dt); const e = now - V.digT;
+    if(V.take && !V.bag && e > C.digMs*0.75){ V.bag = true; }
+    if(e > C.digMs + 450){ if(V.take){ jksFlee(scene, now); } else { jksSay(scene, 'quit', 1200); jksLeave(scene, now); } }
+    return; }
+  if(V.st === 'treat'){ const T = V.treat, q = Math.hypot(T.x - V.x, T.y - V.y), off = 15*jksLook().L;
+    if(!T.eatT){ if(now - T.t0 < TREAT.tossMs){ jksFace(T.x, T.y, dt); return; }
+      if(q > off + 4 && el < 5000){ jksStep(scene, T.x - (T.x - V.x)/q*off, T.y - (T.y - V.y)/q*off, 0.17, dt); if(V.mv) return; }
+      if(q > 1) V.th = Math.atan2(T.y - V.y, T.x - V.x); V.mv = 0; T.eatT = now; jksSay(scene, 'crunch', C.eatMs); return; }
+    if(now - T.eatT > C.eatMs && !T.done){ T.done = true; V.sit = true; jksSay(scene, 'happy', 1500); sfxBark(1); }
+    if(T.done) jksFace(bx, by, dt);
+    if(now - T.eatT > C.eatMs + 2600){ V.treat = null; jksLeave(scene, now); }
+    return; }
+  if(V.st === 'def'){
+    if(V.def === 'smoke'){ V.sit = el > 500; V.th += Math.sin(el*0.006)*0.0022*dt; if(el > 2200) jksLeave(scene, now); return; }
+    if(V.def === 'slip'){ if(el < 1100){ V.th += dt*0.014*(1 - el/1100); V.ph += dt*0.05; V.mv = 1; V.v = C.v; V.z = 9*Math.abs(Math.sin(el*0.012))*(1 - el/1100); } else { V.mv = 0; V.z = 0; V.sit = true; } if(el > 1900) jksFlee(scene, now); return; }
+    V.z = el < 420 ? 24*Math.sin(Math.PI*el/420) : 0; if(el > 620) jksFlee(scene, now); return; }   // (zap: straight up in the air, and off)
+  /* flee, flat out; leave, at a trot, his mind on something else: gone once out of sight */
+  if(V.st === 'flee' || V.st === 'leave'){
+    jksStep(scene, V.fx, V.fy, V.st === 'flee' ? C.v : C.trotV, dt);
+    V.stuck = V.mv ? 0 : (V.stuck || 0) + dt; if(V.stuck > 500){ V.stuck = 0; const a = Math.random()*Math.PI*2; V.fx = V.x + Math.cos(a)*3000; V.fy = V.y + Math.sin(a)*3000; }
+    if(el > 900 && !scene.visWorldPt(V.x, V.y, 80, 120)) gone(C.gapMs); }
+}
+/* he lands on him: over Tipsey goes, away from the leap; with an order aboard (and no latch on the lid) the food is as good as his */
+function jksHit(scene, now, bx, by){
+  const V = JKS, ow = scene.ow;
+  if(defTaserFire(scene, null)){ jksStop(scene, 'zap'); return; }
+  V.take = orderAboard(scene) && !lidLockHas();
+  if(V.take){ scene._pprTook = true; scene.bagOnBoard = false; }              // (nothing of it spills: it comes out in his jaws -- spillCargo)
+  scene._kickTip = Math.sign(V.dx*(by - V.y) - V.dy*(bx - V.x)) || 1; scene._kickU = scene.tipPushU(bx - V.x, by - V.y); scene._kickCause = "jackson";
+  scene.damage = Math.min(95, scene.damage + 14*CARGO_DAMAGE_SENS); scene.speed *= 0.6;
+  if(typeof sfxThump === "function") sfxThump(0.6);
+  jksSay(scene, 'win', 1000); V.digT = 0; jksSet('raid', now);
+  /* (his place at the lid: Tipsey falls away from the leap, so it is on the far side of him from there -- round by the camera's side, clear of the
+     hull, and his nose back to it; no ground there, the camera's side itself) */
+  const r = JKS_CFG.r, cam = k => ({ x: bx + 52*Math.SQRT1_2*k, y: by + 52*Math.SQRT1_2*k }), q = Math.round(Math.atan2(V.dy, V.dx)/(Math.PI/4))*(Math.PI/4), lid = { x: bx + Math.cos(q)*78 + 14, y: by + Math.sin(q)*78 + 14 };
+  V.sp = twkBlocked(scene, cam(1).x, cam(1).y, r) ? cam(-1) : cam(1); V.sp2 = twkBlocked(scene, lid.x, lid.y, r) ? null : lid;
+}
+function jksQueue(scene, t, queuePerson, layerFor){
+  const V = JKS; if(V.st === 'wait' || scene._inside) return;
+  const T = V.treat; if(T && !T.done && scene.visProp("dog", T.x, T.y)) queuePerson(T.x - 12, T.y - 12, (g, tt) => treatDraw(scene, layerFor(T.x - 12, T.y - 12), T, scene.time.now));
+  if(!scene.visProp("dog", V.x, V.y)) return;
+  const now = scene.time.now, el = now - V.t0, x = V.x, y = V.y, st = V.st, run = V.mv && V.v > 0.15, dig = st === 'raid' && V.digT ? now - V.digT : -1, D = JKS_CFG;
+  const nod = (e, len) => Math.max(0, Math.min(1, e/200, (len - e)/200))*(0.93 + 0.07*Math.sin(now*0.022));
+  const eat = dig >= 0 ? (V.take ? 0.7 : 0.5)*nod(dig, D.digMs) : T && T.eatT && !T.done ? nod(now - T.eatT, D.eatMs) : st === 'idle' && V.sniff && !V.go && !V.sit ? 0.8*nod(now - V.sitT, 1200) : st === 'crouch' ? 0.35*Math.min(1, el/120) : 0;
+  const snap = st === 'leap' ? 1 : st === 'chase' ? 0.35 + 0.35*Math.max(0, Math.sin(now*0.02)) : st === 'spot' ? 0.3 : st === 'crouch' ? 0.45 : 0;
+  const P = { t: now, walkPhase: st === 'leap' ? 0.9 : V.ph, walkAmt: st === 'leap' ? 1.9 : V.mv ? (run ? 1.7 : 1) : 0, sit: V.sit, tr: 0, eat, mouth: V.bag ? 0 : snap, bag: V.bag, bagSw: V.bag && V.mv ? Math.sin(V.ph)*0.9 : 0, startle: st === 'def' && V.def !== 'smoke' && el < 700 ? 1 : 0 };
+  const z = V.z + (run && !V.z ? 3*Math.abs(Math.sin(V.ph*0.5)) : 0), zap = st === 'def' && V.def === 'zap' && el < 420;
+  queuePerson(x, y, (g, tt) => { scene.drawDogHull(layerFor(x, y), x, y, z, V.th, jksLook(), P); if(zap) defDrawArc(scene, scene.g, scene.W(x, y, z + 24), tt || now); });
+}
+/* the pavement's walkers step round him */
+SEASON_HOOKS.crowd.push((scene, t, out) => { if(JKS.st !== 'wait') out.push({ x: JKS.x, y: JKS.y, r: 20 }); });
+/* console: set down close by, his eye on Tipsey in a moment */
+function jksNow(){ const s = scn(); if(!s || !s.ow || !s.ow.world) return false; const P = jksPlace(s, true); if(P) jksPut(s, P, s.time.now); return !!P; }
 /* ==================== SUNSET SHORE SURF SCHOOL, AND SUNSET SESSION (the Flats build order, area 16: "Sunset Shore sand") ====================
    THE PLACE (SURF, world units; the Flats' stretch of Sunset Shore, between Lifeguard Tower 1, y 6256, and Tower 2, y 18768,
    across Palmline from Tidewater Green and the derby). Built from the shore lattice's own pieces:
@@ -242284,6 +242469,7 @@ class WorldScene extends Phaser.Scene {
     rlQueue(this, t, queuePerson, layerFor);           // REQUEST LINE: Ollie, Maya; the station's receptionist and DJ while the story has them
     kwQueue(this, t, queuePerson, layerFor);           // NUMBER 4 BUILDS A WINNER: number 4, his bale and karts at the course, the mechanic while the story has him
     for(const f of SEASON_HOOKS.people) f(this, t, queuePerson, keyQueue, layerFor);   // SEASON ONE's own (SEASON_HOOKS: Special Delivery's people and machines)
+    jksQueue(this, t, queuePerson, layerFor);           // JACKSON: about his patch, after Tipsey, off with the bag
     vrnQueue(this, t, queuePerson, keyQueue, layerFor); // VERNON, on Sunset Salute's drive back: his camp, him after Tipsey, him at the salute
     ssQueue(this, t, queuePerson, keyQueue, layerFor); // THE VETERANS MEMORIAL's people (Walt, the caretaker, visitors, the band) and SUNSET SALUTE's
     ssnQueue(this, t, queuePerson, keyQueue, layerFor); // SUNSET SHORE SURF SCHOOL's people (Mele, the class, the lifeguard, surfers, sunbathers, Kai), the cargo bot, and Tipsey parked
@@ -262356,7 +262542,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      After it (it opens a segment), draw into this.g. P.live: always live (one with more drawn over it in the same item: the wagon's dog) */
   dogSprite(x, y, z, th, look, P){
     const bc = this._bc;
-    if(P.live || P.eat > 0 || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
+    if(P.live || P.eat > 0 || P.mouth > 0 || P.bag || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
        || (this._waK && this._waK < 0.999) || this._turnAll || Object.prototype.hasOwnProperty.call(this, 'W') || Object.prototype.hasOwnProperty.call(this, 'quadOn')) return false;
     const A2 = Math.PI*2, q = this.turnAt(x, y), qx = q.x, qy = q.y;
     let a = th, sl = "", gx = 0, gy = 0;
@@ -262455,6 +262641,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const eat = P.eat || 0;   // (its head down at a treat on the ground: TREAT)
     const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15 + eat*3.5*L;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
     const headH  = (chestH + 6.2*L*(B.neckH || 1) + headR*0.35)*(1 - eat) + headR*1.15*eat + jh;
+    const EY = B.egg ? [0.5, 0.6, 0.34] : [0.52, 0.36, 0.12], eyK = B.egg ? 0.72 : 1;   // (the eye's place on the head: high and to the side on an egg head -- JKS_BREED)
     const px = r => r * this.K * 1.12;
     const legSp = 2.9*L*B.girth, legR = L*(0.85 + 0.3*Math.max(0, B.size - 0.8))*(B.legR || 1);
 
@@ -262496,7 +262683,15 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       tube(p0, p1, 2.8*L, 2.7*L, COLLAR, { ring: true, n: 10 });
       sphere([chestA + 2.6*L, jb*0.35, chestH + 1.6*L], 0.75*L, P3(0xe8c34a, 0xb8962e), { K: 4, n: 8 });              // the tag
     };
+    /* an egg head (B.egg, a bull terrier's): skull to nose one loft, no stop, falling away to the nose; P.mouth 0..1 the jaw dropped under it, red inside */
+    const eggHead = () => {
+      const R = headR, w = B.headW || 1, m = P.mouth || 0;
+      if(m > 0.02){ const j0 = [headA + R*0.55, jb, headH - R*0.5], j1 = [headA + R*1.45, jb, headH - R*(0.66 + 0.5*m)], RED = P3(0xa8303a, 0x6e1c26), u = norm(sub(j1, j0));
+        loft([ring(j0, u, R*0.4*w, R*0.26, 10), ring(j1, u, R*0.24*w, R*0.14, 10)], BODY, { cap1: true, over: [{ ST: ramp(RED), test: n => n[2] > 0.25 }] });
+        for(const sd of [-1, 1]) sphere([j1[0] - R*0.12, jb + sd*R*0.15*w, j1[2] + R*0.16], R*0.07, P3(0xffffff, 0xd8d4ca), { K: 4, n: 6, rh: 1.7 }); }
+      loft([[-0.82, 0.16, 0.5], [-0.45, 0.2, 0.86], [0.05, 0.14, 1], [0.5, 0.02, 0.88], [0.95, -0.16, 0.66], [1.35, -0.34, 0.47], [1.6, -0.45, 0.32]].map(([a, h, k]) => ring([headA + R*a, jb, headH + R*h], AX, R*k*w, R*k*0.94, 12)), BODY, { cap0: true, cap1: true }); };
     const head = () => {
+      if(B.egg){ eggHead(); return; }
       const over = [];
       if(B.mask) over.push({ ST: ramp(CHEST), test: n => n[0] > 0.3 && n[2] < 0.45 });                                 // the husky's mask: the face's lower front, white
       if(coat.patch) over.push({ ST: ramp(P3(coat.patch)), test: n => n[1]*blindPatch > 0.45 && n[0] > -0.1 && n[2] > -0.2 });   // the bulldog's eye patch
@@ -262528,7 +262723,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const b1 = [headA - headR*0.15, jb + s*headR*0.35, headH + headR*0.6], b2 = [headA - headR*0.7, jb + s*headR*0.6, headH + headR*0.28];
       const tp = [headA - headR*back, jb + s*(headR*0.85 + earH*out), headH + headR*0.45 + earH*up];
       const th = 0.35*L, off = [0, s*th, 0], T = p => [p[0] + off[0], p[1] + off[1], p[2] + off[2]], U = p => [p[0] - off[0], p[1] - off[1], p[2] - off[2]];
-      const ST = ramp(BODY), nrm = norm(cross(sub(b2, b1), sub(tp, b1))), nOut = dot(nrm, [0, s, 0]) > 0 ? nrm : [-nrm[0], -nrm[1], -nrm[2]];
+      const one = s < 0 && coat.earL != null, ST = ramp(one ? P3(coat.earL) : BODY), nrm = norm(cross(sub(b2, b1), sub(tp, b1))), nOut = dot(nrm, [0, s, 0]) > 0 ? nrm : [-nrm[0], -nrm[1], -nrm[2]];
       const face = (pts, col) => this.quadOn(g, pts.map(p => G(p[0], p[1], p[2])), col);
       /* the far face first, then the rim, then the near face with its inner ear */
       const outer = [T(b1), T(b2), T(tp)], inner = [U(b1), U(b2), U(tp)];
@@ -262537,7 +262732,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         const fc = [(q[0][0] + q[2][0])/2, (q[0][1] + q[2][1])/2, (q[0][2] + q[2][2])/2], cc = [(b1[0] + b2[0] + tp[0])/3, (b1[1] + b2[1] + tp[1])/3, (b1[2] + b2[2] + tp[2])/3];
         if(dot(nn, sub(fc, cc)) < 0) nn = [-nn[0], -nn[1], -nn[2]]; if(sees(nn)) face(q, shade(nn, ST)); }
       if(sees(nOut)){ face(outer, shade(nOut, ST)); const c3 = [(b1[0] + b2[0] + tp[0])/3, (b1[1] + b2[1] + tp[1])/3, (b1[2] + b2[2] + tp[2])/3];
-        face([b1, b2, tp].map(p => T([p[0] + (c3[0] - p[0])*0.36, p[1] + (c3[1] - p[1])*0.36, p[2] + (c3[2] - p[2])*0.36])), coat.ear); }
+        face([b1, b2, tp].map(p => T([p[0] + (c3[0] - p[0])*0.36, p[1] + (c3[1] - p[1])*0.36, p[2] + (c3[2] - p[2])*0.36])), one && coat.earLIn != null ? coat.earLIn : coat.ear); }   // (one: the left ear its own colour, coat.earL -- his left is -b)
       else { face(inner, shade([-nOut[0], -nOut[1], -nOut[2]], ST)); }
     };
     const scarEye = s => () => {                  // the chihuahua's missing one: healed shut, a nick across it
@@ -262550,22 +262745,33 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     /* (set toward the front of the head, as a real dog's or cat's: on the side of it, the far one was hidden from three-quarters on -- Sir,
        2026-12-23, the night's animals, "They all seem to be missing an eye") */
     const eye = s => () => {                      // the eye and its glint
-      if(!sees([0.78, s*0.55, 0.2])) return;
-      const c = G(headA + headR*0.52, jb + s*headR*0.36, headH + headR*0.12);
+      if(!sees(B.egg ? [0.45, s*0.85, 0.3] : [0.78, s*0.55, 0.2])) return;
+      const c = G(headA + headR*EY[0], jb + s*headR*EY[1], headH + headR*EY[2]);
       if(P.shine){ g.fillStyle(0xf6ffe6, 1); g.fillCircle(c.x, c.y, px(headR*0.24)); return; }   // (caught by a camera's light at night: the eyes shine -- WILD_BREEDS)
       if(B.eyeC){ g.fillStyle(B.eyeC, 1); g.fillCircle(c.x, c.y, px(headR*0.22));                    // (a cat's: the iris in colour, a slit)
         g.fillStyle(D.eye, 1); g.fillEllipse(c.x, c.y, px(headR*0.09), px(headR*0.36)); }
-      else { g.fillStyle(D.eye, 1); g.fillCircle(c.x, c.y, px(headR*0.21)); }
+      else { g.fillStyle(D.eye, 1); g.fillCircle(c.x, c.y, px(headR*0.21*eyK)); }
       g.fillStyle(D.glint, 1); g.fillCircle(c.x - px(headR*0.07), c.y - px(headR*0.08), px(headR*0.06));
       if(coat.n === "blk&tan"){ const eb = G(headA + headR*0.28, jb + s*headR*0.46, headH + headR*0.46); g.fillStyle(0xc98d4b, 1); g.fillCircle(eb.x, eb.y, px(headR*0.12)); }
     };
     const muzzle = () => {                        // out from the face to the nose: long on a shepherd, short and wide on a bulldog
+      if(B.egg){ sphere([headA + headR*1.66, jb, headH - headR*0.36], headR*0.19, DARK, { K: 4, n: 8 }); return; }   // (the nose alone: the snout is the head's own)
       const M = B.muzzle, wide = B.jowl ? 1.4 : 1, dip = B.jowl ? 0.1 : 0, hl = ((B.headLong || 1) - 1)*0.9;   // (hl: out past a long head's own front)
       const p0 = [headA + headR*(0.45 + hl), jb, headH - headR*0.26], p1 = [headA + headR*(0.5 + hl + 0.45*M), jb, headH - headR*(0.34 + dip)];
       const u = norm(sub(p1, p0));
       loft([ring(p0, u, headR*0.42*wide, headR*0.4*wide, 10), ring([(p0[0] + p1[0])/2, jb, (p0[2] + p1[2])/2], u, headR*0.34*wide, headR*0.33*wide, 10), ring(p1, u, headR*(B.jowl ? 0.34 : 0.22)*wide, headR*(B.jowl ? 0.3 : 0.2)*wide, 10)], CHEST, { cap1: true });
       sphere([headA + headR*(0.5 + hl + 0.5*M), jb, headH - headR*0.3], headR*0.14, DARK, { K: 4, n: 8 });                   // the nose
     };
+    /* P.bag: a takeout bag in its jaws by the handles (JKS) -- a kraft paper bag, only its faces toward the eye, its handles up to the teeth */
+    const bagAt = [headA + headR*(B.egg ? 1.35 : 0.9), jb + (P.bagSw || 0)*L, headH - headR*(B.egg ? 0.62 : 0.5)];
+    const mouthBag = () => {
+      const [a, b, h1] = bagAt, hz1 = Math.max(13, h1 - 3), z0 = Math.max(0.5, hz1 - 17), w = 4.2, d = 6.4, ST = ramp(P3(0xcfa670, 0x9c7848));
+      const F = (q, n) => { if(sees(n)) this.quadOn(g, q.map(p => G(p[0], p[1], p[2])), shade(n, ST)); };
+      const ln = (p, q, c, k) => { const A = G(...p), C = G(...q); g.lineStyle(Math.max(1, k*this.K), c, 1); g.lineBetween(A.x, A.y, C.x, C.y); };
+      F([[a - w, b - d, z0], [a + w, b - d, z0], [a + w, b - d, hz1], [a - w, b - d, hz1]], [0, -1, 0]); F([[a - w, b + d, z0], [a + w, b + d, z0], [a + w, b + d, hz1], [a - w, b + d, hz1]], [0, 1, 0]);
+      F([[a - w, b - d, z0], [a - w, b + d, z0], [a - w, b + d, hz1], [a - w, b - d, hz1]], [-1, 0, 0]); F([[a + w, b - d, z0], [a + w, b + d, z0], [a + w, b + d, hz1], [a + w, b - d, hz1]], [1, 0, 0]);
+      this.quadOn(g, [[a - w, b - d, hz1], [a + w, b - d, hz1], [a + w, b + d, hz1], [a - w, b + d, hz1]].map(p => G(p[0], p[1], p[2])), 0x6e5232);   // (open: the dark of it)
+      for(const e of [-1, 1]){ ln([a + e*w, b - 3, hz1], [a, b, h1 + 1.2], 0x8a6236, 1.3); ln([a + e*w, b + 3, hz1], [a, b, h1 + 1.2], 0x8a6236, 1.3); } };
     const tail = () => {
       const T = B.tail, pts = [], rads = [];
       if(T === 'curl'){                           // sickle curl over the back (the chihuahua, the husky)
@@ -262624,10 +262830,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       { d: depthAt(headA, 0, headH), fn: head },
       { d: depthAt(headA - headR*0.5, headR*0.85 + earH*0.3, headH + earH*0.6), fn: ear(1) },
       { d: depthAt(headA - headR*0.5, -(headR*0.85 + earH*0.3), headH + earH*0.6), fn: ear(-1) },
-      { d: depthAt(headA + headR*0.52, headR*0.36, headH), fn: (blindSide !== 1) ? eye(1) : scarEye(1) },
-      { d: depthAt(headA + headR*0.52, -headR*0.36, headH), fn: (blindSide !== -1) ? eye(-1) : scarEye(-1) },
+      { d: depthAt(headA + headR*EY[0], headR*EY[1], headH), fn: (blindSide !== 1) ? eye(1) : scarEye(1) },
+      { d: depthAt(headA + headR*EY[0], -headR*EY[1], headH), fn: (blindSide !== -1) ? eye(-1) : scarEye(-1) },
       { d: depthAt(headA + headR*0.8, 0, headH - headR*0.3), fn: muzzle }
     ];
+    if(P.bag) parts.push({ d: depthAt(bagAt[0], bagAt[1], bagAt[2] - 6), fn: mouthBag });
     if(B.antler && !P.eat) for(const sd of [1, -1]) parts.push({ d: depthAt(headA - headR*0.15, sd*headR*0.7, headH + headR*1.2) + (sees([0, 0, 1]) ? 0.6 : 0), fn: antler(sd) });
     /* legs: front pair always; rear pair standing, haunches sitting. Trot: diagonal pairs swing together, eased by walkAmt */
     /* (the stride and the lift to the leg's length: a deer's long legs swept 1.5 of a dog's and looked still -- Sir, 2026-12-25, the night's
@@ -277755,6 +277962,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     this.updateRiderTraffic(t);         // riders and cars give way to each other (before either moves)
     this.updateSignalHolds(t);
     this.updateWilliamIdle(t);
+    jksTick(this, this.time.now);        // JACKSON, the bull terrier: run on while Tipsey is over (he is in the lid for the food then)
     vrnTick(this, this.time.now);        // VERNON (SUNSET SALUTE's drive back): run on while Tipsey is over, as William is
     this.updateCrimeTraffic(t, dt);
     this.updateTrafficMotion(t);
