@@ -287537,7 +287537,7 @@ function rkHostTick(scene, ow, D){
 }
 /* what he asks, over his head (at: where he is) */
 function rkAsk(D, at){
-  hospSayCard({ who: (D.asker || D.rival.name) + " · " + (D.asker ? KTR_RIVAL.role : D.rival.role), btn: D.yes ? D.yes() : "You're on!", ...(D.reply ? D.reply() : null), say: RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first,
+  hospSayCard({ who: (D.asker || D.rival.name) + " · " + (D.asker ? KTR_RIVAL.role : D.rival.role), btn: D.yes ? D.yes() : "You're on!", ...(D.reply ? D.reply() : null), say: D.call && D.call() || (RK.won[D.id] ? D.say.rematch : RK.raced[D.id] ? D.say.again : D.say.first),
     at: () => { const H = at(); return { x: H.x, y: H.y, z: D.rival.sayZ != null ? D.rival.sayZ : -95 }; },
     ok: () => { hospSayCard(null); const go = cut => { zoomDepth = 3; zoomApply(); RK.talk = null; rkStart(scn(), (D.racer && KGL.trk) || D.id, cut !== true); }; if(D.pick) D.pick(go, () => { RK.talk = null; RK.snooze = D.id; }); else go(); },          // (the race seen at view 3: RK3)
     no: { btn: "Not now", ok: () => { hospSayCard(null); RK.talk = null; RK.snooze = D.id; } } });
@@ -294925,11 +294925,14 @@ function kglGidSpot(ow){
 function kglGidUp(ow, now){
   const S = kglSite(), gate = S.gate, end = kglGidSpot(ow), pre = { x: end.x - Math.cos(end.f)*70, y: end.y - Math.sin(end.f)*70 }, ok = S.ok(pre.x, pre.y, 10), W = kglGidWay(gate, ok ? pre : end, ow); KGL.gid = null; if(ok) W.push(end);
   kglGidWalk([...S.in, ...W], now + 250); KGL.gid.face = end.f; }   // (the last of it the way they face: he draws up level, already looking at Axle)
-/* Tipsey's answer: "Umm...", said, no buttons (Sir, 2026-12-29: "should be regular text and he shouldnt get a not [n]ow"), brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
+/* AFTER PICNIC PARK (Sir, 2027-01-02: "Axle knows tipsy can't do them now so the conversation should be different. Hey tipsy there's a race. [C]all Gideon"): at the club's races and the championship's Axle asks Tipsey for G1D30N, Tipsey says "On it!", and once
+   he has rolled up Axle asks him himself. With G1D30N there already (a race lost, tried again) he is the one asked. (a race's `call`; rkAsk says it) */
+function kglCall(say){ return () => kglStory() && !kglAsGideon() && !KGL.gid ? "Hey Tipsey! " + say.replace(/ ?You in\?$/, "") + " Call G1D30N!" : null; }
+/* At Picnic Park, Tipsey's answer: "Umm...", said, no buttons (Sir, 2026-12-29: "should be regular text and he shouldnt get a not [n]ow"), brings him in; once he is there Tipsey says "Gideon can!", and the answer is Gideon's own, over his head (Sir, 2026-12-29: "give gideon the option to say yes or not now so tipseys line isnt the selection so he gets some
    consent in the situation"): Yes, and off to his kart and the race; Not now, and no race */
 function kglGidGo(go, no){
-  const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; }
-  if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ who: "Tipsey", say: "G1D30N can!", btn: "Yes!", ...KGL_GID.says, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
+  const s = scn(), ow = s.ow, now = s.time.now; if(!kglGidKart()){ go(); return; } const call = (RK_RACES[RK.talk] || {}).call;
+  if(!KGL.gid){ kglGidUp(ow, now + 700); hospSayCard({ who: "Tipsey", say: call ? "On it!" : "Umm...", btn: "", auto: true, at: () => ({ x: ow.px, y: ow.py, z: -95 }), ok: () => hospSayCard(null) }); KGL.gid.go = () => hospSayCard({ ...(call ? { who: "Axle · " + KTR_RIVAL.role, say: "You in?", at: () => { const H = kglAxBy(ow.px, ow.py); return { x: H.x, y: H.y, z: -95 }; } } : { who: "Tipsey", say: "G1D30N can!", at: () => ({ x: ow.px, y: ow.py, z: -95 }) }), btn: "Yes!", ...KGL_GID.says, ok: () => { hospSayCard(null); kglGidGo(go, no); }, no: { btn: "Not now", ok: () => { hospSayCard(null); no(); } } }); return; }
   go(); }   // (straight to the start: Sir, 2026-12-30, "we dont need to see them get in the cars and pull up it should cut to the start of the race from there")
 SEASON_HOOKS.people.push((scene, t, queuePerson, keyQueue, layerFor) => { if(scene._inside) return; const now = scene.time.now, out = !kglGidHere(), G = KGL.gid;
   if(out && !(RACER_OUT && KGL.story && KGL.tip && KGL.tip.skin && !kgvWant())) return;                     // (off racing: his scooter stands by his bay)
@@ -297313,10 +297316,10 @@ function kglRaceRival(id, host){ return kglRivalOf({ v: 1130*KGL_PLAN.vMul/4, R:
 const KGL_CUP_SAY = { 'cup-cove': "The championship opens at Tidepool Cove. You in?", 'cup-crate': "Next one's Crate Rush, at the docks. You in?", 'cup-breakfast': "Breakfast Run. It's a big table. You in?", 'cup-moon': "Moon Rover next. It's a long way up. You in?", 'cup-prism': "Last of the five, Prism Skyway. You in?" };
 for(const id in KGL_CUP){ const D = KGL_CUP[id], I = KGL_TOP_INFO[D.rival]; kglDefine(id, { id, name: D.name, trophy: id, skin: null, upgrade: null, asker: "Axle", linkAt: { x: 29080, y: 13040 }, cardRow: won => kglCupRow(RK_RACES[id], won),
   rival: kglRaceRival(id, Object.assign({}, KTR_RIVAL.host, { gone: () => !(rkShown() && RK.id === id) && kglCupNow() !== id, tick: kglAxTick, body: kglAxBody })), col: { band: D.neon, ink: '#2b3f7a', shade: '#1a2036' },
-  say: { won: I ? I.say.won : "By %! That's the best I've ever seen.", lost: I ? I.say.lost : "By %. What a race!", first: KGL_CUP_SAY[id], again: "Same again. You in?", rematch: "Once more?" } }); }
+  say: { won: I ? I.say.won : "By %! That's the best I've ever seen.", lost: I ? I.say.lost : "By %. What a race!", first: KGL_CUP_SAY[id], again: "Same again. You in?", rematch: "Once more?" }, call: kglCall(KGL_CUP_SAY[id]) }); }
 for(const id in KGL_CLUB){ const T = KGL_CLUB[id], I = KGL_TOP_INFO[kglTop(id)]; kglDefine(id, { id, name: T.name, trophy: id, skin: null, upgrade: null, asker: "Axle",
   rival: kglRaceRival(id, { get x(){ return kglSiteOf(id).host.x; }, get y(){ return kglSiteOf(id).host.y; }, leave: 240, gone: () => !ktrLeague() || (!isNightNow() && RK.talk !== id && !(rkShown() && RK.id === id)), tick: kglAxTick, body: kglAxBody }),
-  col: { band: T.neon, ink: '#2b3f7a', shade: '#141a30' }, say: Object.assign({}, I.say, { again: "Same streets. You in?", rematch: "Once more tonight?" }) }); Object.defineProperty(RK_RACES[id], 'linkAt', { get(){ const S = kglSiteOf(id), a = S.host, b = S.gate; if(S.from) NIGHT_HOLD.v = 1; return { x: a.x + (b.x - a.x)*1.2, y: a.y + (b.y - a.y)*1.2 }; } }); }   // (its link: at night)
+  col: { band: T.neon, ink: '#2b3f7a', shade: '#141a30' }, say: Object.assign({}, I.say, { again: "Same streets. You in?", rematch: "Once more tonight?" }), call: kglCall(I.say.first) }); Object.defineProperty(RK_RACES[id], 'linkAt', { get(){ const S = kglSiteOf(id), a = S.host, b = S.gate; if(S.from) NIGHT_HOLD.v = 1; return { x: a.x + (b.x - a.x)*1.2, y: a.y + (b.y - a.y)*1.2 }; } }); }   // (its link: at night)
 /* (end: the racing league) */
 /* ==================== THE CAR WASH (queue gap-carwash; Sir, 2026-12-26: "a car wash in the bottom one") ====================
    Between Crate Yard and Fleet Heavy, on the gap's own block (PLAN_GAPS 'carwash'), square to the lattice street over it: in at the east

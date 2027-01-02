@@ -8116,6 +8116,16 @@
 "deps": [],
 "status": "built",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?jackson=1"
+},
+{
+"id": "club-talk",
+"title": "Midnight races: Axle asks Tipsey to call G1D30N",
+"spec": "Axle knows Tipsey cannot race after Picnic Park: his own talk at the club's and the championship's races (races.md RK30).",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02.",
+"orig_group": "Robot races"
 }
 ],
 "meta": {
