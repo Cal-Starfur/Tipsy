@@ -518,10 +518,9 @@ const DISTRICT_W = 9, DISTRICT_H = 9;          // blocks per district, each side
    blades shorten it. sg: { node: { i, j }, armF } */
 function signalStreetName(sg){
   if(!sg || !sg.node) return '';
-  if(sg.node.pl) return '';                                          // (the plan's streets have no names on the map yet: the blade's strokes)
+  if(sg.node.pl) return plBladeName(sg).replace(/\s+\S+$/, '').toUpperCase();   // (a junction of the street plan: SP24)
   const { i, j } = sg.node, d = sigDirv(sg.armF), alongX = Math.abs(d.x) > Math.abs(d.y);
-  if(alongX){ const h = hoodAt(i, j); const nm = h && h.streets ? h.streets[((j % h.streets.length) + h.streets.length) % h.streets.length] : '';
-    return String(nm || '').replace(/\s+(Ave|St|Way|Blvd|Rd|Dr|Ln|Ct|Pl)\.?$/i, '').toUpperCase(); }
+  if(alongX){ return String(streetRowName(i, j)).replace(/\s+(Ave|St|Way|Blvd|Rd|Dr|Ln|Ct|Pl)\.?$/i, '').toUpperCase(); }
   const n = i + 1, suf = (n % 10 === 1 && n !== 11) ? 'ST' : (n % 10 === 2 && n !== 12) ? 'ND' : (n % 10 === 3 && n !== 13) ? 'RD' : 'TH';
   return n + suf + ' ST';
 }
@@ -19709,6 +19708,201 @@ function getPickupShops(grid){
   return _pickupShopsCache;
 }
 
+/* ==================== THE STREETS' NAMES (SP24; docs/kits/streets.md) ====================
+   Past the Flats every street of the plan has a name of its own (Sir, 2027-01-02: "Name them all: every street gets its own name in its hood's theme, shown on the signs and in
+   addresses"). Everything that says a street asks here: an address (plAddressBook, plAddressAt), a light's blade (signalStreetName), the map's labels and its search.
+     a street   the plan's pieces end to end: at a junction it runs on into the piece most nearly straight ahead (PL_NAME.turn at most, an avenue into an avenue first), round a bend
+                always. A roundabout has no name: a street that leaves it straight across is the street that came in
+     its name   PL_NAMES: written down with a place on it (blocks), and the street nearest that place has it, so no house, shop or block laid again can rename one. A street no place
+                is on (one the plan has gained) takes one of its hood's spares, by where it lies; tools/review/street_names.js fails until it is given a line of its own
+     the edge   the plan's edge is lattice streets (kind "rim"): the names the map and the Flats' blades have for them (streetRowName, numbered up and down)
+     numbers    from the end nearest the Flats, a hundred a block of its length, odd on the left and even on the right, by how far along it the door is: no count of houses in it
+   The first word of every name is the city's only one (a blade has no room for St or Ave), nine letters at most (so view 2 still has letters on it, not strokes). */
+const PL_NAME = { turn: 0.6, look: 0.12, reach: 0.5, label: 0.5, home: [4.5, 4.5] };   // turn: radians off straight a street may run on by at a junction; look: how far out its heading there is taken (blocks); reach: how far a name's place may be off its street; label: the map's label spots, this far apart; home: numbers go up away from here
+const PL_NAMES = {
+  "Sugar Hill": { at: "Molasses Blvd@15.676,6.2|Carousel St@13.176,4.054|Maple Ave@14.529,5.773|Larkspur St@11.474,3.817|Honeycomb St@14.985,4.034|Caramel St@13.672,5.611" + "|" +
+    "Hilltop Ave@11.807,0.838|Treacle Rd@16.876,4.748|Cane Way@13.709,2.33|Bramble St@12.113,6.744|Sugarloaf St@11.046,0.56|Toffee Rd@10.805,3.268" + "|" +
+    "Hazel Way@11.671,8.399|Sorghum Ave@12.622,1.462|Marzipan St@15.73,3.72|Thistle Way@12.146,7.377|Cherry Rd@13.326,6.777|Plum Rd@11.002,2.535" + "|" +
+    "Clover St@14.215,0.515|Nougat Rd@17.504,7.678|Praline Ave@13.103,0.48|Licorice Pl@17.371,8.305|Vanilla Ln@15.167,5.788|Cocoa Pl@17.162,3.057" + "|" +
+    "Gumdrop Ln@9.861,1.038|Nutmeg Way@13.993,5.067|Sherbet Way@14.232,7.75|Ginger Ln@14.532,3.758|Pecan Ct@15.172,5.069|Almond Pl@12.455,4.468" + "|" +
+    "Custard Pl@15.057,6.937|Fudge Ln@11.025,1.861|Waffle Ln@13.078,5.475|Biscuit Ln@15.008,7.871|Quince Ln@12.109,5.807|Lollipop Ln@12.66,7.041" + "|" +
+    "Marmalade Ct@13.361,5.073|Mint Ct@13.211,5.212",
+    spare: ["Syrup Pl","Meringue Ln","Jellybean Ln","Apple Way","Sundae Way","Candy Pl"] },
+  "Old Town": { at: "Cobble St@21.248,5.61|Lantern Row@21.385,4.289|Turnpike Ave@26.022,5.585|Steeple Ave@20.296,3.718|Heritage Ave@17.685,4.583|Tannery Rd@18.311,6.545" + "|" +
+    "Gaslight St@21.149,7.829|Archway Ave@25.908,6.371|Candle Ave@18.788,1.081|Cooper St@26.028,3.456|Inkwell Rd@17.577,2.292|Parchment Rd@20.059,4.347" + "|" +
+    "Chapel St@19.776,5.097|Quill St@22.387,7.598|Belfry St@18.576,4.677|Cloister Rd@23.89,4.49|Almshouse Way@21.394,2.069|Hearth St@21.251,0.564" + "|" +
+    "Wagon Rd@21.955,0.517|Mason St@22.948,6.594|Abbey Ave@25.779,1.126|Weaver Way@23.267,7.26|Smithy St@24.901,2.55|Pewter Ln@22.609,1.083" + "|" +
+    "Spindle St@18.869,1.821|Anvil Ln@22.534,2.253|Flagstone St@24.508,5.499|Printers Pl@23.582,5.581|Brick Way@26.453,4.902|Fountain Ct@26.55,3.658" + "|" +
+    "Tinker Ln@23.33,0.942|Drover Ln@25.84,8.25|Gatehouse Ct@22.615,4.806|Thatch Ln@19.129,7.768|Loom Pl@26.418,0.397|Miller Ln@21.875,3.88" + "|" +
+    "Stable Pl@24.74,0.863|Almanac Ln@20.407,5.911|Fiddler Ln@23.764,2.408",
+    spare: ["Courtyard Ln","Mortar Pl","Coachman Pl","Saddle Ln","Forge Pl"] },
+  "Scooter Row": { at: "Charger Way@30.697,4.198|Kickstand St@34.212,5.386|Throttle Rd@29.212,2.361|Redline St@32.579,2.68|Overdrive Ave@27.214,4.434|Speedway St@31.791,2.711" + "|" +
+    "Turbo Rd@33.58,10.246|Volt Ave@25.037,8.843|Freewheel Rd@28.738,6.302|Torque Ave@24.561,3.331|Ignition Way@31.035,6.354|Dynamo Ave@33.266,2.84" + "|" +
+    "Chrome Rd@28.835,8.128|Handlebar Way@30.756,0.761|Sidecar St@30.351,8.338|Neon Rd@29.191,1.304|Flywheel Way@30.253,1.149|Gearbox Rd@28.658,0.765" + "|" +
+    "Clutch St@32.901,0.449|Moped Ln@28.726,4.413|Halfshaft Ln@33.587,3.657|Piston Ln@29.689,5.621|Camshaft Ln@31.955,4.715|Spoke Ln@30.181,2.353" + "|" +
+    "Chicane Pl@33.701,4.743|Axle Pl@26.977,0.639|Ampere Way@34.293,0.732|Fender St@26.975,6.734|Pedal Pl@32.33,5.539|Hairpin St@31.338,7.718" + "|" +
+    "Cruiser Ln@33.892,8.164|Headlamp Ln@27.565,1.836|Magneto St@32.437,4.136|Pinion Ln@31.019,2.697|Ratchet Pl@32.841,7.714|Tandem Ln@27.653,3.368" + "|" +
+    "Hubcap Pl@27.806,5.973|Rotor Ln@34.549,6.192|Pitstop Ln@29.581,7.022|Gasket Ct@30.189,5.721",
+    spare: ["Coaster Pl","Bearing Way","Muffler Pl","Sparkplug Ln","Tailpipe Pl","Radiator Way"] },
+  "University": { at: "Scholar Ave@3.526,15.856|Alumni Ave@3.769,11.992|Varsity Rd@5.006,9.698|Library Ave@4.895,15.767|Laurel Ave@6.887,15.782|Academy St@3.115,12.791" + "|" +
+    "Semester Way@4.222,16.01|Belltower St@1.011,11.909|Ivy St@1.416,14.164|Chancery Way@2.546,11.274|Honors Way@0.925,17.183|Castellan Rd@2.489,10.25" + "|" +
+    "Bursar Way@3.455,17.26|Faculty Ave@6.924,12.037|Lyceum St@3.254,13.322|Thesis Ave@2.012,11.959|Seminar St@3,9.702|Chapter Rd@5.917,16.687" + "|" +
+    "Museum Way@5.771,13.593|Rector Way@4.001,9.701|Dean Rd@6.362,15.432|Lecture Ave@1.492,15.302|Sophomore Ave@2.423,15.244|Diploma St@6.597,13.518" + "|" +
+    "Footnote Pl@7.795,16.94|Freshman St@7.614,15.074|Atrium Way@0.698,14.483|Athenaeum Ln@1.407,16.654|Botany Ln@7.019,9.81|Tassel Way@7.256,14.17" + "|" +
+    "Sonnet St@2.513,16.461|Theorem Ln@6.918,17.318|Grammar Ln@6.089,11.706|Algebra Pl@4.878,12.855|Compass Pl@7.844,14.543|Logic Ln@6,14.986" + "|" +
+    "Geometry Ct@0.345,14.872|Latin Pl@2.982,14.652|Syllabus Ct@6.905,16.883|Essay Pl@2.047,13.77|Notebook Ln@5.295,16.168|Chalk Ln@0.153,13.818" + "|" +
+    "Abacus Ln@2.305,13.609",
+    spare: ["Pencil Ln","Tutor Pl","Recital Way","Anthem Way","Textbook Pl","Rhetoric Ln"] },
+  "Warehouse Dist.": { at: "Freight St@10.729,16.531|Dock Ave@16.733,12.142|Foundry St@12.3,10.538|Cargo Ave@12.676,16.837|Pallet Way@8.216,18.26|Gantry Ave@16.249,7.261" + "|" +
+    "Rustwater St@11.278,9.611|Boxcar St@16.87,11.435|Ballast Ave@17.362,16.738|Girder Ave@10.119,13.464|Siding St@8.301,13.691|Cannery Ave@13.309,12.662" + "|" +
+    "Silo Rd@12.836,10.847|Trestle Rd@14.798,14.878|Crane Rd@15.831,14.673|Boiler St@15.248,9.344|Millrace St@16.188,14.283|Steam Rd@12.106,12.767" + "|" +
+    "Tarpaulin St@11.33,10.729|Derrick Way@9.788,12.701|Stevedore Rd@9.012,11.519|Conveyor St@14.164,9.246|Rivet St@8.321,11.379|Sawmill Way@14.545,16.989" + "|" +
+    "Turbine Pl@12.949,9.154|Forklift Way@15.608,9.922|Winch St@13.243,11.347|Hopper Way@13.814,15.891|Ingot Ln@16.975,10.786|Kiln St@13.496,14.088" + "|" +
+    "Lathe Pl@17.496,10.49|Packing Ln@13.519,8.601|Chimney Ln@9.428,12.233|Hoist Ln@9.555,13.81|Bobbin Ln@14.19,9.859|Barge Pl@11.962,15.301" + "|" +
+    "Plank Pl@12.283,11.757|Caboose Pl@15.962,10.409",
+    spare: ["Culvert Ln","Welder Pl","Tonnage Pl","Smelter Ln","Bulkhead Way","Manifest Ln"] },
+  "Sunset Terrace": { at: "Vista Dr@19.535,18.975|Terrace Dr@20.758,10.566|Horizon Rd@21.968,11.252|Evening Dr@25.017,15.39|Twilight Dr@23.954,13.649|Marigold St@25.92,17.634" + "|" +
+    "Westview Way@25.12,16.249|Amber Dr@18.361,12.636|Afterglow Rd@19.592,9.262|Lamplight Way@24.721,8.127|Apricot Dr@24.783,10.478|Saffron Rd@22.29,13.374" + "|" +
+    "Rosewater Way@21.934,15.026|Ember Rd@25.762,8.924|Firefly Way@18.359,11.896|Sundial Rd@22.505,17.69|Skyglow Ave@18.354,9.448|Topaz Dr@26.018,12.214" + "|" +
+    "Sienna Way@18.968,16.967|Sunflare Way@20.17,15.369|Dusk Way@23.269,13.669|Vesper Ln@20.237,16.137|Coral Ln@20.662,16.818|Tangerine Ln@22.449,12.561" + "|" +
+    "Persimmon Ln@24.271,11.643|Garnet Ln@26.328,13.082|Poppy Pl@23.177,17.145|Russet Ln@25.34,9.361|Ochre Ln@18.591,8.79|Solstice Ln@25.625,15.043" + "|" +
+    "Halcyon Ln@20.796,17.396|Zinnia Pl@19.29,13.644|Dahlia Ln@22.424,11.762|Campfire Ct@17.919,14.629|Moonrise Ln@21.235,13.029|Evenstar Pl@24.311,10.92" + "|" +
+    "Velvet Ln@22.84,8.951|Adobe Ln@21.35,14.012|Violet Ln@20.473,8.29|Daybreak Ln@22.425,16.02|Sunbeam Ln@21.668,17.013|Crimson Ln@23.416,12.132" + "|" +
+    "Peach Ct@21.111,14.517|Blush Pl@24.503,16.433|Starling Pl@19.597,8.5|Nightjar Ct@20.584,10.035|Daylily Ln@26.413,9.969",
+    spare: ["Carnelian Way","Cinder Ln","Bonfire Pl","Scarlet Way","Mauve Pl","Glowworm Way","Gloaming Way"] },
+  "The Bluffs": { at: "Crestline Dr@30.376,12.787|Overlook Ave@29.854,12.247|Ridge Rd@31.738,9.514|Windward Dr@34.018,15.829|Eagle Dr@27.363,10.159|Vantage Rd@27.458,17.216" + "|" +
+    "Headwall Ave@33.075,15.297|Ladder St@33.055,16.929|Granite Rd@29.307,10.9|Timber Ave@27.708,15.905|Falcon Way@31.315,16.849|Cliffside Way@28.668,9.958" + "|" +
+    "Raven Way@30.504,11.293|Cairn Dr@28.028,10.55|Alder Way@27.407,8.43|Updraft Way@32.699,13.146|Lichen Rd@27.997,12.633|Belay Way@31.11,8.966" + "|" +
+    "Basalt Dr@33.207,14.113|Precipice Rd@28.827,9.358|Cedar Dr@33.747,11.802|Boulder Way@33.137,9.718|Scree Pl@29.363,11.764|Summerset Way@30.711,15.566" + "|" +
+    "Cornice Way@34.232,12.966|Osprey Way@30.426,9.058|Spruce Ct@28.705,12.336|Talus Ln@33.363,14.721|Aspen Ln@33.04,8.847|Heather Ln@29.36,9.092" + "|" +
+    "Slate Ln@29.054,16.754|Ravine Ln@31.783,14.143|Plateau Pl@31.781,14.209|Marmot Ln@29.152,13.29|Foothill Ln@31.607,13.912",
+    spare: ["Bighorn Way","Flint Way","Ledge Pl","Shale Pl","Gully Way","Piton Pl","Sagebrush Way"] },
+  "Meridian Hts.": { at: "Meridian Ave@8.135,19.303|Skyline Ave@3.205,23.988|Summit Ave@2.505,20.3|Highline Ave@2.389,17.849|Zenith Rd@6.765,23.267|Tramline Rd@4.326,19.549" + "|" +
+    "Uptown Ave@4.705,23.856|Azimuth St@0.463,19.782|Ascent Rd@5.94,20.995|Skylark Rd@7.313,23.875|Parapet Dr@8.174,19.884|Gradient St@2.985,18.879" + "|" +
+    "Cogwheel Way@3.809,20.975|Altitude St@3.06,24.79|Terminus Dr@1.972,23.031|Turntable Way@3.439,21.548|Belvedere Dr@0.605,21.404" + "|" +
+    "Funicular Rd@8.049,22.703|Crescent St@1.184,22.413|Penthouse Rd@7.017,18.089|Balcony Ln@0.953,25.08|Belltop Ln@0.155,20.986|Mezzanine Ln@6.7,24.97" + "|" +
+    "Cupola Ave@5.149,18.852|Trolley Way@6.433,17.805|Rooftop Pl@0.462,24.733|Gable Pl@3.967,25.225|Incline St@5.394,25.206|Latitude St@1.673,20.314" + "|" +
+    "Polaris St@1.514,20.876|Spire St@4.083,18.244|Dormer Ln@0.639,23.056|Comet Ct@3.378,25.305|Transom Ln@2.036,24.033|Conductor Ct@6.592,20.478" + "|" +
+    "Landing Pl@1.861,17.85|Sextant Ln@6.447,19.185|Orbit Ln@5.663,21.908|Cirrus Ln@0.722,24.174|Nimbus Pl@7.309,19.676|Stairway Ln@0.562,25.746" + "|" +
+    "Signal Ct@5.335,22.881",
+    spare: ["Longitude Ln","Equator Way","Astral Way","Eclipse Pl","Promenade Ln","Tower Way"] },
+  "Market Dist.": { at: "Grocer Ave@12.83,21.989|Stall St@9.695,20.701|Harvest Blvd@14.565,20.352|Bazaar Ave@12.024,20.103|Cardamom St@10.557,20.017|Basket Rd@15.59,22.735" + "|" +
+    "Awning Ave@13.478,22.513|Barrel St@16.357,22.873|Pomelo Ave@7.932,21.376|Vendor Way@14.358,18.078|Pantry St@14.251,22.538|Farmstand St@12.907,23.299" + "|" +
+    "Peddler St@10.263,24.511|Larder Way@12.814,24.55|Turnip St@16.072,18.24|Coster Rd@8.003,25.05|Haggler Rd@16.719,25.369|Butter Rd@10.517,25.168" + "|" +
+    "Pepper St@16.897,23.272|Olive Pl@17.416,18.695|Barley Pl@15.508,18.681|Rosemary Way@11.149,25.211|Basil St@8.898,18.339|Paprika Ln@13.066,19.054" + "|" +
+    "Fennel Ct@12.772,20.669|Clove Ln@8.609,23.845|Thyme Ln@9.697,18.481|Mustard Ln@9.08,17.63|Pumpkin Ln@10.327,18.553|Radish Ct@10.258,23.727" + "|" +
+    "Anise Pl@10.266,22.675|Bushel Ln@17.412,25.502|Melon Ln@12.992,21.334|Wheat Ct@16.257,21.178|Parsley Pl@8.946,19.777|Shallot Pl@17.485,17.74" + "|" +
+    "Penny Ct@9.914,19.124|Cumin Ln@12.473,19.214|Tally Ct@16.531,24.431|Satchel Ct@11.233,17.848|Artichoke Ln@9.152,24.825|Turmeric Ct@10.132,18.593" + "|" +
+    "Carrot Ln@8.823,25.85",
+    spare: ["Oregano Pl","Lentil Ln","Cheddar Pl","Ledger Ln","Squash Pl","Vinegar Pl","Pickle Way","Leek Way"] },
+  "Little Harbor": { at: "Anchor Ave@19.864,21.33|Wharf St@23.402,22.353|Starboard Ave@23.224,25.383|Foghorn Rd@24.979,21.993|Beacon Ave@18.275,20.182|Skipper Rd@23.302,17.949" + "|" +
+    "Spindrift Ave@19.692,24.497|Capstan Way@26.306,22.917|Kittiwake St@18.188,23.654|Jetty Way@21.388,22.739|Mooring Way@21.084,25.47" + "|" +
+    "Trawler Way@20.479,23.835|Bosun St@25.52,24.847|Fathom Rd@23.662,18.555|Oyster Rd@19.187,20.589|Keel Way@23.679,24.815|Cutlass St@23.107,21.375" + "|" +
+    "Rigger Pl@24.686,19.903|Topsail St@22.552,23.876|Schooner St@25.655,21.851|Netloft Way@24.893,23.84|Sandbar St@22.001,23.529|Clipper Ln@24.041,20.225" + "|" +
+    "Rudder Ln@19.45,25.409|Dory St@24.12,24.525|Spinnaker Ln@23.181,20.129|Bowline Pl@18.155,18.128|Gangway Ct@18.322,24.374|Tugboat Pl@22.841,19.565" + "|" +
+    "Lobster Pl@24.416,20.72|Mackerel Ln@18.091,18.806|Herring Ln@20.25,22.282|Plover Ct@26.226,24.777|Seaglass Ln@25.17,19.11|Ferry Ln@26.088,19.262" + "|" +
+    "Galley Ln@19.825,19.601|Sloop Ct@23.128,24.303|Tiller Pl@21.619,24.796|Ketch Pl@17.581,23.886|Buoy Ln@24.989,18.493|Cockle Pl@24.285,25.998" + "|" +
+    "Mussel Ln@20.367,24.945|Scallop Ln@24.574,19.199",
+    spare: ["Ebb Way","Porthole Ln","Dolphin Ln","Kelp Pl","Brine Ln","Driftnet Way","Longshore Ln"] },
+  "Palm Gardens": { at: "Frond Ave@22.553,20.305|Banyan Blvd@29.569,21.784|Hibiscus Rd@29.464,25.254|Flamingo St@27.683,18.1|Coconut Dr@31.242,23.038|Jacaranda St@33.059,21.861" + "|" +
+    "Tamarind Ave@34.491,16.442|Orchid St@26.357,23.582|Canopy Ave@30.699,18.27|Veranda Rd@27.858,20.608|Bromeliad Ave@31.845,24.067|Oasis St@25.997,20.788" + "|" +
+    "Mango Rd@31.749,20.264|Palmetto Ave@28.456,24.697|Papaya St@27.307,24.233|Guava St@34.166,23.758|Macaw St@26.765,19.579|Plantain Ln@28.937,18.122" + "|" +
+    "Heliconia Pl@27.672,23.046|Hammock Ln@31.079,20.619|Lagarto Pl@26.963,21.893|Fanpalm Ln@29.716,20.23|Magnolia Pl@29.752,19.251|Jasmine Ln@30.38,22.297" + "|" +
+    "Plumeria Pl@34.397,22.26|Gardenia Pl@32.17,22.781|Toucan St@33.917,20.557|Parakeet Pl@33.152,20.45|Bamboo Way@34.335,21.531|Oleander St@33.789,22.018" + "|" +
+    "Mangrove Pl@29.036,20.556|Acacia Ln@29.544,17.766|Monstera Ln@33.528,18.874|Lotus Ln@33.053,24.366|Citrus Ln@34.265,17.855|Lagoon Ln@27.275,20.417" + "|" +
+    "Pergola Ct@33.266,18.322|Trellis Ct@30.001,24.711|Mimosa Ln@32.669,23.113|Gecko Ct@34.538,18.448|Kumquat Ln@27.749,24.72|Camellia Ct@31.885,21.441" + "|" +
+    "Cabana Ln@30.75,23.957|Royalpalm Ln@27.712,21.327|Lantana Pl@34.865,20.785|Arbor Ln@27.77,25.955|Begonia Ln@26.97,25.96",
+    spare: ["Iguana Way","Lily Way","Fern Way","Lime Pl","Tiki Way","Croton Ln","Rumba Ln","Cassava Pl"] }
+};
+/* the lattice's streets along x, as the map and the blades name them: by hood and row; with the plan, what is left of them past the Flats each a name of its own */
+function streetRowName(i, j){
+  if(STREETPLAN.on){ if(j === DISTRICT_H && i <= DISTRICT_W + 1) return "Campus Loop";               // (the Flats' south edge, one street to its end)
+    if(i === DISTRICT_W && j === 6) return "Taffy St";                                                // (by the kept blocks: Pier Ave is the top street)
+    if(i === DISTRICT_W && j > 0 && j < DISTRICT_H) i--; }                                            // (the Flats' own, to where it meets 10th)
+  const h = hoodAt(i, j), L = h && h.streets; return L ? L[((j % L.length) + L.length) % L.length] : "";
+}
+function streetColName(i){ const n = i + 1; return n + ((n % 10 === 1 && n % 100 !== 11) ? "st" : (n % 10 === 2 && n % 100 !== 12) ? "nd" : (n % 10 === 3 && n % 100 !== 13) ? "rd" : "th") + " St"; }
+/* the streets, once a plan: { list: [{ name, hood, pts, at: how far along each point is, len, loop, spots }], of: a piece's street and where on it it starts, H } */
+function plStreetNames(P){
+  if(P._names) return P._names;
+  const B = BLOCK, E = P.edges, TAU = Math.PI*2, run = e => e.kind !== "river" && e.kind !== "rim", inc = P.nodes.map(() => []), len = p => { let l = 0; for(let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+  const head = (p, D) => { let l = 0; for(let i = 1; i < p.length; i++){ l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if(l >= D || i === p.length - 1) return Math.atan2(p[i][1] - p[0][1], p[i][0] - p[0][0]); } return 0; };
+  E.forEach((e, k) => { if(run(e)){ inc[e.a].push({ k, end: 0, t: head(e.pts, PL_NAME.look*B) }); inc[e.b].push({ k, end: 1, t: head(e.pts.slice().reverse(), PL_NAME.look*B) }); } });
+  const nx = E.map(() => [null, null]), join = (p, q) => { nx[p.k][p.end] = q; nx[q.k][q.end] = p; };   // (nx: what each end of a piece runs on into)
+  for(const A of inc){ if(A.length === 2){ join(A[0], A[1]); continue; }
+    const L = []; for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const d = Math.abs(((A[i].t - A[j].t) % TAU + TAU) % TAU - Math.PI); if(d < PL_NAME.turn) L.push([d + (E[A[i].k].kind === E[A[j].k].kind ? 0 : 0.25), i, j]); }
+    const used = new Set(); for(const [, i, j] of L.sort((p, q) => p[0] - q[0])) if(!used.has(i) && !used.has(j)){ used.add(i); used.add(j); join(A[i], A[j]); } }
+  const list = [], of = new Map(), hx = PL_NAME.home[0]*B, hy = PL_NAME.home[1]*B, far = p => Math.hypot(p[0] - hx, p[1] - hy);
+  E.forEach((e, k0) => { if(!run(e) || of.has(k0)) return;
+    let k = k0, end = 0, loop = false; for(;;){ const q = nx[k][end]; if(!q) break; k = q.k; end = 1 - q.end; if(k === k0){ loop = true; break; } }   // (back to an end of it)
+    const S = { name: "", hood: null, pts: [], at: [], len: 0, loop, art: 0, ks: [] }; for(let a = end;;){ const p = a ? E[k].pts.slice().reverse() : E[k].pts; of.set(k, S); S.ks.push(k); if(E[k].kind === "art") S.art += len(p);
+      for(let i = S.pts.length ? 1 : 0; i < p.length; i++) S.pts.push(p[i]); const q = nx[k][1 - a]; if(!q || of.has(q.k)) break; k = q.k; a = q.end; }
+    if(loop){ S.pts.pop(); let m = 0; S.pts.forEach((p, i) => { if(far(p) < far(S.pts[m])) m = i; }); S.pts = S.pts.slice(m).concat(S.pts.slice(0, m + 1)); }
+    else if(far(S.pts[S.pts.length - 1]) < far(S.pts[0])) S.pts.reverse();
+    S.pts.forEach((p, i) => S.at.push(i ? S.at[i - 1] + Math.hypot(p[0] - S.pts[i - 1][0], p[1] - S.pts[i - 1][1]) : 0)); S.len = S.at[S.at.length - 1]; list.push(S); });
+  /* (the edge: each line of the lattice a street, its length from the lattice's own 0) */
+  const rims = new Map(); for(const e of E){ if(e.kind !== "rim") continue; const p = e.pts[0], q = e.pts[e.pts.length - 1], row = Math.abs(p[1] - q[1]) < Math.abs(p[0] - q[0]), i = Math.floor((p[0] + q[0])/2/B + (row ? 0 : 0.5)), j = Math.floor((p[1] + q[1])/2/B + (row ? 0.5 : 0)), name = row ? streetRowName(i, j) : streetColName(i);
+    let S = rims.get(name); if(!S) rims.set(name, S = { name, rim: true, row, hood: hoodAtWorld((p[0] + q[0])/2, (p[1] + q[1])/2), segs: [], len: 0 }); S.segs.push([p, q]); S.len += Math.hypot(p[0] - q[0], p[1] - q[1]); }
+  const H = new Map(), put = (S, p, q, s) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/(B/4))), c0 = new Set(); for(let i = 0; i <= n; i++) c0.add(Math.floor((p[0] + (q[0] - p[0])*i/n)/B)*4096 + Math.floor((p[1] + (q[1] - p[1])*i/n)/B)); for(const c of c0){ let L = H.get(c); if(!L) H.set(c, L = []); L.push({ S, p, q, s }); } };
+  for(const S of list) for(let i = 1; i < S.pts.length; i++) put(S, S.pts[i - 1], S.pts[i], S.at[i - 1]);
+  for(const S of rims.values()) for(const [p, q] of S.segs){ const up = S.row ? p[0] <= q[0] : p[1] <= q[1], a = up ? p : q; put(S, a, up ? q : p, S.row ? a[0] : a[1]); }
+  const N = P._names = { list, of, H, rims: [...rims.values()] };
+  /* (where each is, for its hood, its spare and the map's labels) */
+  for(const S of list){ const n = Math.max(1, Math.round(S.len/(PL_NAME.label*B))), c = new Map(); S.spots = []; for(let i = 0; i < n; i++){ const q = plStreetPt(S, (i + 0.5)/n*S.len); S.spots.push(q); const h = hoodAtWorld(q.x, q.y); c.set(h, (c.get(h) || 0) + 1); } S.hood = [...c].sort((p, q) => q[1] - p[1])[0][0]; }
+  const had = new Set(), give = (S, name, how) => { S.name = name; S.how = how; had.add(name); };
+  for(const h of HOODS) for(const t of (PL_NAMES[h.n] || { at: "" }).at.split("|")){ const m = /^(.+)@([\d.]+),([\d.]+)$/.exec(t.trim()); if(!m) continue; const q = plStreetNear(N, m[2]*B, m[3]*B, PL_NAME.reach*B, S => !S.rim); if(q && !q.S.name) give(q.S, m[1], "named"); }
+  let left = 0; for(const S of list.filter(S => !S.name).sort((a, b) => a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1])){ const L = (PL_NAMES[S.hood.n] || {}).spare || [], m = S.spots[S.spots.length >> 1], k = L.length ? hashStr(Math.round(m.x/B) + "," + Math.round(m.y/B)) % L.length : 0;
+    let nm = null; for(let i = 0; i < L.length && !nm; i++) if(!had.has(L[(k + i) % L.length])) nm = L[(k + i) % L.length]; give(S, nm || "Byway " + (++left), "spare"); }
+  return N;
+}
+function plStreetPt(S, s){ let i = 1; while(i < S.at.length - 1 && S.at[i] < s) i++; const p = S.pts[i - 1], q = S.pts[i], l = (S.at[i] - S.at[i - 1]) || 1, f = Math.max(0, Math.min(1, (s - S.at[i - 1])/l)); return { x: p[0] + (q[0] - p[0])*f, y: p[1] + (q[1] - p[1])*f, ux: (q[0] - p[0])/l, uy: (q[1] - p[1])/l }; }
+/* the street nearest (x, y), and how far along it: { S, s, d, side: 1 on its right } or null */
+function plStreetNear(N, x, y, R, ok){
+  const B = BLOCK, n = Math.ceil(R/B), ci = Math.floor(x/B), cj = Math.floor(y/B); let best = null, bd = R;
+  for(let i = ci - n; i <= ci + n; i++) for(let j = cj - n; j <= cj + n; j++) for(const g of N.H.get(i*4096 + j) || []){ if(ok && !ok(g.S)) continue; const vx = g.q[0] - g.p[0], vy = g.q[1] - g.p[1], L2 = vx*vx + vy*vy || 1, u = Math.max(0, Math.min(1, ((x - g.p[0])*vx + (y - g.p[1])*vy)/L2)), d = Math.hypot(x - g.p[0] - vx*u, y - g.p[1] - vy*u);
+    if(d < bd){ bd = d; best = { S: g.S, s: g.s + u*Math.sqrt(L2), d, vx, vy, px: g.p[0], py: g.p[1] }; } }
+  return best;
+}
+/* the number at q (plStreetNear's) of a place at (x, y): odd on the left of the street, even on the right */
+function plNumberAt(q, x, y){ const v = Math.max(0, q.s/BLOCK), n = Math.floor(v); return 100*(n + 1) + 2*Math.min(49, Math.floor((v - n)*50)) + (q.vx*(y - q.py) - q.vy*(x - q.px) > 0 ? 2 : 1); }
+/* the address of the place at (x, y): on the street nearest it, "314 Molasses Blvd" (null: none within two blocks) */
+function plAddressAt(grid, x, y){ const P = grid && grid.plan, q = P && plStreetNear(plStreetNames(P), x, y, BLOCK*2); return q ? plNumberAt(q, x, y) + " " + q.S.name : null; }
+/* every house and shop of the plan in the address book, once: its own (the plan's record of it) to its address, on the street at the road before it. Two at one place along
+   a street (a yard's or a corner's, set back behind another): the one nearer the street has the number, the other the next free one on its side */
+function plAddressBook(grid){
+  const P = grid.plan; if(P._book) return P._book;
+  const N = plStreetNames(P), out = P._book = new Map(), L = [], had = new Set();
+  for(const rec of planHomes(grid).recs) for(const h of rec.homes){ if(h.host) continue;
+    const e = h.e, x = h.ux + e.dv.x*h.u.w/2, y = h.uy + e.dv.y*h.u.w/2, at = o => plStreetNear(N, x + e.rv.x*o, y + e.rv.y*o, BLOCK*2); let q = null; for(let o = SIDEWALK_W; o < BLOCK/2 && !q; o += 100){ const r = at(o); if(r && r.d < ROAD_HALF/2) q = r; }   // (the first road straight out from it)
+    if(!q) q = at(SIDEWALK_W + ROAD_HALF); if(q) L.push({ h, q, x, y }); }
+  for(const { h, q, x, y } of L.sort((a, b) => a.q.d - b.q.d || a.x - b.x || a.y - b.y)){ let n = plNumberAt(q, x, y); while(had.has(n + q.S.name)) n += 2; had.add(n + q.S.name); out.set(h, n + " " + q.S.name); if(h.shop) out.set(h.shop.name, n + " " + q.S.name); }
+  return out;
+}
+/* the street a plan light's arm reaches over: of those meeting at its junction, the one that runs most nearly along the arm and is not the one its cars are on. Asked once a post */
+function plBladeName(sg){
+  if(sg._street !== undefined) return sg._street;
+  const s = scn(), grid = s && s.route && s.route.grid, JN = grid && grid.plan && plJunctions(grid), J = JN && JN.byKey.get(sg.node.i + "," + sg.node.j); if(!J) return "";
+  const N = plStreetNames(grid.plan), nm = a => { const S = N.of.get(a.k); if(S) return S.name; const q = plStreetNear(N, a.x, a.y, BLOCK, S => S.rim); return q ? q.S.name : ""; };
+  const d = sigDirv(sg.armF), h = sigDirv(sg.headF); let own = null, od = -2, best = "", bd = -1;
+  for(const a of J.arms){ const c = a.ux*h.x + a.uy*h.y; if(c > od){ od = c; own = nm(a); } }
+  for(const a of J.arms){ const n = nm(a), c = Math.abs(a.ux*d.x + a.uy*d.y); if(n !== own && c > bd){ bd = c; best = n; } }
+  return (sg._street = best || own || "");
+}
+/* the map's labels for the streets in sight: each once, at its spot nearest the middle, along it ({ text, x, y, ang, d }) */
+function plStreetLabels(P, toScreen, inView, cx, cy){
+  const out = [], N = plStreetNames(P), px = (() => { const a = toScreen({ x: 0, y: 0 }), b = toScreen({ x: BLOCK, y: 0 }); return Math.hypot(a.x - b.x, a.y - b.y)/BLOCK; })();
+  for(const S of N.list){ if(S.len*px < S.name.length*4.5) continue; let b = null;
+    for(const q of S.spots){ if(!inView(q.x, q.y)) continue; const p = toScreen(q), d = Math.hypot(p.x - cx, p.y - cy); if(!b || d < b.d) b = { d, p, q }; }
+    if(!b) continue; const e = toScreen({ x: b.q.x + b.q.ux*40, y: b.q.y + b.q.uy*40 }); let a = Math.atan2(e.y - b.p.y, e.x - b.p.x); if(a > Math.PI/2) a -= Math.PI; else if(a <= -Math.PI/2) a += Math.PI;
+    out.push({ d: b.d, text: S.name, x: b.p.x, y: b.p.y, ang: a }); }
+  return out;
+}
+/* every street the map's search can find past the Flats, where its label stands */
+function plStreetRows(grid){ const N = plStreetNames(grid.plan), out = [];
+  for(const S of N.list){ const m = S.spots[S.spots.length >> 1]; out.push({ name: S.name, kind: "street", x: m.x, y: m.y, hood: S.hood.n }); }
+  for(const S of N.rims){ const [p, q] = S.segs[S.segs.length >> 1]; out.push({ name: S.name, kind: "street", x: (p[0] + q[0])/2, y: (p[1] + q[1])/2, hood: S.hood.n }); }
+  return out; }
+
 /* ==================== PLAN LIFE: THE STREET PLAN'S SHOPS AND HOUSES, ALIVE ====================
    (queue ul-s1-house-life, ul-shop-life.) Past the Flats the shops (PLAN_SHOPS) and houses (PLAN_HOMES) stand on the street plan, on no lattice
    block. In the hoods of PLAN_LIFE.hoods they join the Flats' own orders, doors and people once their slice is open (SLICES, sliceCellAt):
@@ -19843,27 +20037,7 @@ function planLifeSpread(pool, today, rung){
   _planSpread = { key, out }; return out;
 }
 /* ---- the addresses ---- */
-/* the plan's streets by name: the pieces that run on into each other at a junction are one street, which takes one of its hood's names (HOODS[].streets); the number
-   goes up along it, odd on one side and even on the other, its thousands by how far across the hood the street lies. */
-function planLifeStreets(P){
-  if(P._lifeStreets) return P._lifeStreets;
-  const E = plStreetsOnly(P).edges, up = E.map((e, k) => k), root = k => { while(up[k] !== k) k = up[k] = up[up[k]]; return k; }, inc = P.nodes.map(() => []);
-  E.forEach((e, k) => { const p = e.pts, m = p.length; inc[e.a].push({ k, t: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) }); inc[e.b].push({ k, t: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
-  for(const A of inc){ const L = []; for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const t = Math.abs(Math.abs(Math.atan2(Math.sin(A[i].t - A[j].t), Math.cos(A[i].t - A[j].t))) - Math.PI); if(t < 0.6) L.push([t, i, j]); }
-    const used = new Set(); for(const [, i, j] of L.sort((p, q) => p[0] - q[0])) if(!used.has(i) && !used.has(j)){ used.add(i); used.add(j); up[root(A[i].k)] = root(A[j].k); } }
-  const H = new Map(); E.forEach((e, k) => { const p = e.pts; for(let i = 1; i < p.length; i++){ const n = Math.max(1, Math.ceil(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])/(BLOCK/3)));
-    for(let q = 0; q <= n; q++){ const c = Math.floor((p[i - 1][0] + (p[i][0] - p[i - 1][0])*q/n)/BLOCK) + ',' + Math.floor((p[i - 1][1] + (p[i][1] - p[i - 1][1])*q/n)/BLOCK); let S = H.get(c); if(!S) H.set(c, S = new Set()); S.add(k); } } });
-  return (P._lifeStreets = { E, root, H });
-}
-function planLifeAddress(grid, d){
-  if(d.addr) return d.addr;
-  const S = planLifeStreets(grid.plan), hood = HOODS[d.hoodIndex], ci = Math.floor(d.mx/BLOCK), cj = Math.floor(d.my/BLOCK); let best = null, bd = Infinity;
-  for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++) for(const k of S.H.get(i + ',' + j) || []){ const p = S.E[k].pts;
-    for(let q = 1; q < p.length; q++){ const ax = p[q - 1][0], ay = p[q - 1][1], vx = p[q][0] - ax, vy = p[q][1] - ay, L2 = vx*vx + vy*vy || 1, u = Math.max(0, Math.min(1, ((d.mx - ax)*vx + (d.my - ay)*vy)/L2)), D = Math.hypot(d.mx - ax - vx*u, d.my - ay - vy*u);
-      if(D < bd){ bd = D; best = { k, vx, vy }; } } }
-  const id = best ? S.root(best.k) : d.edge, dv = d.e.dv, ew = Math.abs(dv.x) >= Math.abs(dv.y), along = ew ? d.x : d.y, cross = ew ? d.y : d.x, span = (ew ? DISTRICT_W : DISTRICT_H)*BLOCK, side = (ew ? d.e.rv.y : d.e.rv.x) > 0 ? 1 : 0;
-  return (d.addr = (1000*Math.floor((((cross % span) + span) % span)/span*9) + 100 + 2*Math.floor((((along % span) + span) % span)/80) + side) + ' ' + hood.streets[(Math.imul(id + 1, 0x9e3779b1) >>> 7) % hood.streets.length]);
-}
+function planLifeAddress(grid, d){ return d.addr || (d.addr = plAddressBook(grid).get(d.plan) || HOODS[d.hoodIndex].n); }
 function planLifeShopAddress(name){ const d = planLifeShop(name), s = d && scn(); return d && s && s.route && s.route.grid ? planLifeAddress(s.route.grid, d) + ', ' + HOODS[d.hoodIndex].n : null; }
 /* the drive from a to b: its length, its corners, and whether any of it lies past the lock's line (no order is sent that way) */
 function planLifeDrive(grid, a, b){
@@ -26955,6 +27129,7 @@ function hoodDogTallyLine(scene, hood){
 /* the address on its tag: a number off the door's key, the street off its edge (as tpPlaceAddress names a place) */
 function lostDogAddress(d){
   const hood = hoodAtWorld(d.x, d.y);
+  if(d.plan && d.mx !== undefined) return planLifeAddress(scn().route.grid, d) + ", " + HOODS[d.hoodIndex].n;   // (a house on the street plan: its own street)
   let h = 0; for(const ch of d.key) h = (h*31 + ch.charCodeAt(0)) >>> 0;
   const street = hood ? hood.streets[(d.edge || 0) % hood.streets.length] : null;
   return street ? (100 + (h % 880)) + " " + street + ", " + hood.n : (hood ? hood.n : "Costa Palma");
@@ -317185,8 +317360,9 @@ function tpMapIndex(route){
      city-wide hood.streets list, which made no sense once the map holds
      12 different hoods' worth of streets. Placed at each district's own
      center, named from that district's own list. */
-  for(let dr = 0; dr < DISTRICT_ROWS; dr++){
-    for(let dc = 0; dc < DISTRICT_COLS; dc++){
+  const planN = STREETPLAN.on && g2.plan;             // (with the street plan: the Flats' own, and past them every street there is, SP24)
+  for(let dr = 0; dr < (planN ? 1 : DISTRICT_ROWS); dr++){
+    for(let dc = 0; dc < (planN ? 1 : DISTRICT_COLS); dc++){
       const h = HOODS[dr*DISTRICT_COLS + dc];
       const cj = dr*DISTRICT_H + DISTRICT_H/2, ci = dc*DISTRICT_W + DISTRICT_W/2;
       out.push({ name: h.streets[(dr*DISTRICT_COLS+dc) % h.streets.length], kind:"street",
@@ -317194,8 +317370,9 @@ function tpMapIndex(route){
     }
   }
   const ord = n2 => n2 + ((n2%10===1&&n2!==11)?"st":(n2%10===2&&n2!==12)?"nd":(n2%10===3&&n2!==13)?"rd":"th");
-  for(let i = 0; i < g2.cols; i++)
-    out.push({ name: ord(i+1) + " St", kind:"street", x: i*BLOCK, y: (g2.rows-1)*BLOCK/2 });
+  for(let i = 0; i < (planN ? DISTRICT_W : g2.cols); i++)
+    out.push({ name: ord(i+1) + " St", kind:"street", x: i*BLOCK, y: planN ? DISTRICT_H*BLOCK/2 : (g2.rows-1)*BLOCK/2 });
+  if(planN) for(const q of plStreetRows(g2)) if(!out.some(o => o.name === q.name)) out.push(q);
   /* ONE SEARCH ROW PER PARK, not per park BLOCK. This loop used to push
      every one of the 323 park blocks, so a merged park the map draws as
      a single label listed up to 17 identical rows in search -- invisible
@@ -318174,6 +318351,8 @@ function tpPlaceHours(c){
 }
 function tpPlaceAddress(pl){
   { const a = planLifeShopAddress(pl.name); if(a) return a; }   // (a shop on the street plan: on its own street)
+  { const s = scn(), g = s && s.route && s.route.grid; if(g && g.plan && Number.isFinite(pl.x) && spInPlan(pl.x/BLOCK, pl.y/BLOCK)){   // (a place past the Flats: SP24)
+      const hn = pl.hood || hoodAtWorld(pl.x, pl.y).n, a = pl.kind === "street" ? "" : plAddressBook(g).get(pl.name) || plAddressAt(g, pl.x, pl.y); return a ? a + ", " + hn : hn; } }
   const hood = Number.isInteger(pl.hoodIndex) && typeof HOODS !== "undefined" ? HOODS[pl.hoodIndex] : null;
   const h = tpPlaceHash(pl.name + "#addr");
   const street = hood ? hood.streets[(pl.edge || 0) % hood.streets.length] : null;
@@ -319085,8 +319264,7 @@ function drawRouteMap(route){
       if(e.f === 0){
         if(labeledRows.has(e.a.j)) continue;
         labeledRows.add(e.a.j);
-        const segHood = hoodAt(e.a.i, e.a.j);
-        const name = segHood.streets[e.a.j % segHood.streets.length];
+        const name = streetRowName(e.a.i, e.a.j);
         { const d = Math.hypot(p.x - _cx0, p.y - _cy0), o = _best.get(name);
           if(!o || d < o.d) _best.set(name, { d, text: name, x: p.x, y: p.y - 7, rot: false }); }
       } else {
@@ -319097,7 +319275,7 @@ function drawRouteMap(route){
           if(!o || d < o.d) _best.set(nm, { d, text: nm, x: p.x - 7, y: p.y, rot: true }); }
       }
     }
-    tpStreetLbls = [..._best.values()].sort((a, b) => a.d - b.d);
+    tpStreetLbls = [..._best.values()].concat(bgRoute.grid.plan ? plStreetLabels(bgRoute.grid.plan, toScreen, inView, _cx0, _cy0) : []).sort((a, b) => a.d - b.d);   // (the plan's: SP24)
   } else {
     /* neighborhood names instead — one per district, centered on that
        district's own block. hoodAt/HOODS/DISTRICT_* are the permanent,
@@ -319762,11 +319940,11 @@ function drawRouteMap(route){
     ctx.fillStyle = "#f1ecde"; ctx.strokeStyle = "rgba(30,32,38,.85)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
     for(const L of tpStreetLbls){
       const w = ctx.measureText(L.text).width + 4, h = 15;
-      const bw = L.rot ? h : w, bh = L.rot ? w : h;
+      const an = L.rot ? -Math.PI/2 : L.ang || 0, ca = Math.abs(Math.cos(an)), sa = Math.abs(Math.sin(an)), bw = w*ca + h*sa, bh = w*sa + h*ca;
       const box = { x0: L.x - bw/2, x1: L.x + bw/2, y0: L.y - bh/2, y1: L.y + bh/2 };
       if(tpLblHit(box)) continue;
       tpLblBoxes.push(box);
-      ctx.save(); ctx.translate(L.x, L.y); if(L.rot) ctx.rotate(-Math.PI/2);
+      ctx.save(); ctx.translate(L.x, L.y); if(an) ctx.rotate(an);
       ctx.strokeText(L.text, 0, 0); ctx.fillText(L.text, 0, 0); ctx.restore();
     }
     ctx.restore();

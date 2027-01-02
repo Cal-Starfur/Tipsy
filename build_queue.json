@@ -8064,8 +8064,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Sir, 2027-01-02: \"Name them all\"."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Name them all\". 455 names (streets.md SP24); node tools/review/street_names.js holds them."
 },
 {
 "id": "flats-seam-stops",
