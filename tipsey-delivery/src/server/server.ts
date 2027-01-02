@@ -767,6 +767,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'knife-edge': 'KNIFE EDGE',
   sky: 'CLOUDBREAK',
   'haunted': 'MIDNIGHT MANOR',
+  temple: 'THE LOST STEPS',
   monsoon: 'MONSOON',
   dinosaur: 'BONEYARD',
   volcano: 'CALDERA',
