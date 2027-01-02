@@ -30739,7 +30739,10 @@ function hoopsGame(onDone){
   const CAM_Y = 1.55, CAM_Z = -1.2, HAND = { x: 0, y: 1.2, z: 0.3 }, TRAY_Z = 0.55;
   const rampY = z => 0.32 + 0.1*z;
   const FLIGHT = 0.9, VZ = (RIM_Z - HAND.z)/FLIGHT, VY = (RIM_Y - HAND.y + 0.5*GR*FLIGHT*FLIGHT)/FLIGHT;   // the perfect shot's
-  const G = { st: 'title', left: ROUND, made: 0, shots: 0, streak: 0, best: hoopsBest(), balls: [], fx: [], ready: 0, net: 0, swipe: null, cd: 0, newBest: false };
+  const G = { st: 'title', left: ROUND, made: 0, shots: 0, streak: 0, best: hoopsBest(), balls: [], fx: [], ready: 0, net: 0, swipe: null, cd: 0, newBest: false, hx: 0, bonus: 0, slid: false };
+  /* THE HOOP MOVES (Sir, 2027-01-02: "let's dial in the game play of each now"): the last SLIDE seconds the board and its rim slide side to side, easing
+     into it; hoopX is where it is so long from now. On fire a basket puts a second back on the clock, BONUS at most a game. */
+  const SLIDE = 15, SWING = 0.24, BONUS = 10, hoopX = (ah = 0) => { const u = SLIDE - G.left + ah; return G.st === 'play' && G.left <= SLIDE || G.st === 'buzzer' ? SWING*Math.min(1, Math.max(0, u)/2)*Math.sin(Math.max(0, u)*1.5) : 0; };
   const NB = { t: 0.8, ball: null, made: 7, clock: 38 };                 // (the one beside: when it next shoots, its ball, its count)
   let W = 0, H = 0, dpr = 1, sat = 0, raf = 0, last = 0, dead = false;
   /* ---- the eye: behind his hands; it lifts after the ball and leans with the throw ---- */
@@ -30767,12 +30770,14 @@ function hoopsGame(onDone){
     for(const s of [-1, 1]) M.tube([[s*0.84, r1 + 0.3, BZ + 0.02], [s*0.84, TOP - 0.04, BZ + 0.02]], 0.02, C.light, { e: 1 });
     /* the cage: chrome tubes, a lit rail along the top */
     for(const s of [-1, 1]){ const x = s*(HALF + 0.035); M.tube([[x, r0, Z0], [x, 2.04, Z0]], 0.028, '#d8dfe8', { g: 1 }); M.tube([[x, r1, BZ], [x, TOP, BZ]], 0.028, '#d8dfe8', { g: 1 }); M.tube([[x, 2.04, Z0], [x, TOP, BZ]], 0.028, '#d8dfe8', { g: 1 }); M.tube([[x, 2.1, Z0], [x, TOP + 0.05, BZ]], 0.014, C.light, { e: 1, n: 6 }); M.ball(x, 2.06, Z0, 0.045, '#eef3f8', { g: 1 }); }
+    const body = R.mesh(M); M.v.length = 0;                        // (the board and its rim apart: they slide)
     /* the board: thick, white, in its padded frame, the square on it */
     const y0 = RIM_Y - 0.18, y1 = RIM_Y + 0.72; M.box(-0.6, 0.6, y0, y1, BZ, BZ + 0.04, '#eef4fb', { g: 0.8, b: 0.01 });
     for(const [a, b, c, d] of [[-0.64, 0.64, y0 - 0.04, y0 + 0.01], [-0.64, 0.64, y1 - 0.01, y1 + 0.04], [-0.64, -0.59, y0, y1], [0.59, 0.64, y0, y1]]) M.box(a, b, c, d, BZ - 0.02, BZ + 0.05, C.trim, { g: 0.5 });
     for(const [a, b, c, d] of [[-0.24, 0.24, 0.04, 0.075], [-0.24, 0.24, 0.385, 0.42], [-0.24, -0.205, 0.04, 0.42], [0.205, 0.24, 0.04, 0.42]]) M.quad([a, RIM_Y + d, BZ - 0.003], [b, RIM_Y + d, BZ - 0.003], [b, RIM_Y + c, BZ - 0.003], [a, RIM_Y + c, BZ - 0.003], C.trim);
     /* the rim and its bracket */
     M.box(-0.11, 0.11, RIM_Y - 0.08, RIM_Y + 0.03, BZ - 0.03, BZ, '#aeb6c0', { g: 0.9 }); M.box(-0.06, 0.06, RIM_Y - 0.025, RIM_Y, RIM_Z + RIM_R, BZ - 0.02, '#f0702a', { g: 0.6 }); M.ring([0, RIM_Y, RIM_Z], [1, 0, 0], [0, 0, 1], RIM_R, 0.014, '#ff7a2a', { g: 0.9, e: 0.15, n: 40 });
+    const hoop = R.mesh(M); M.v.length = 0;
     /* the scoreboard's box; the marquee: an arch, its lit face, the name between two balls */
     M.box(-0.68, 0.68, SCORE_Y - 0.19, SCORE_Y + 0.19, BZ - 0.06, BZ + 0.05, '#aeb6c0', { g: 0.9, b: 0.02 });
     const Zf = BZ - 0.12, arch = t => TOP + 0.02 + 0.5*(0.72 + 0.28*Math.sin(Math.PI*t)), w = HALF + 0.08; for(let k = 0; k < 20; k++){ const a = k/20, b = (k + 1)/20, xa = -w + 2*w*a, xb = -w + 2*w*b; M.quad([xa, arch(a), Zf], [xb, arch(b), Zf], [xb, TOP, Zf], [xa, TOP, Zf], C.trim, { e: 0.55 }); M.quad([xa, arch(a), Zf + 0.34], [xb, arch(b), Zf + 0.34], [xb, arch(b), Zf], [xa, arch(a), Zf], C.dark, g); }
@@ -30780,7 +30785,7 @@ function hoopsGame(onDone){
     M.quad([-w, TOP, Zf], [w, TOP, Zf], [w, TOP, Zf + 0.34], [-w, TOP, Zf + 0.34], '#2a2030'); M.tube(Array.from({ length: 21 }, (_, k) => [-w + 2*w*k/20, arch(k/20), Zf]), 0.022, '#ffe9b0', { g: 0.8, n: 6 });
     M.quad([-0.53, TOP + 0.4, Zf - 0.012], [0.53, TOP + 0.4, Zf - 0.012], [0.53, TOP + 0.09, Zf - 0.012], [-0.53, TOP + 0.09, Zf - 0.012], '#ffffff', { e: 0.8, uv: A.name }); for(const s of [-1, 1]) M.ball(s*0.7, TOP + 0.22, Zf, 0.1, '#ffffff', { uv: A.ball, g: 0.3, e: 0.25, n: 18, rx: 1.2, rz: 0.4 });
     if(side) for(let j = 0; j < 4; j++) M.ball(-0.45 + j*0.3, r0 + RB, Z0 + 0.1, RB, '#ffffff', { uv: A.ball, n: 16, rx: j, rz: j*2 });
-    return R.mesh(M); }
+    return { parts: [body, R.mesh(M)], hoop }; }
   /* the net: twelve cords each way down a cone; a ball going through swells it, and it flicks up after */
   function netOf(balls, kick, to){ const M = arcMesh(), N = 12, J = 5, H0 = 0.36, drop = H0*(1 - 0.22*kick*Math.max(0, Math.sin(kick*9)));
     const at = (i, v) => { let r = RIM_R*(1 - 0.42*v*(1.1 - 0.1*v)), y = RIM_Y - drop*v; const t = i/N*6.28319; for(const b of balls){ const dy = (b.y - y)/RB; if(Math.abs(dy) < 1 && Math.hypot(b.x, b.z - RIM_Z) < RIM_R) r = Math.max(r, RB*Math.sqrt(1 - dy*dy) + 0.008 + Math.hypot(b.x, b.z - RIM_Z)*0.3); } return [r*Math.cos(t), y, RIM_Z + r*Math.sin(t)]; };
@@ -30800,15 +30805,15 @@ function hoopsGame(onDone){
     if(G.st !== 'play' || G.ready > 0) return;
     let p = 0.62 + 0.52*dy/(H*0.42), aim = dx/Math.max(dy, 1);
     p = Math.max(0.6, Math.min(1.45, p)); aim = Math.max(-0.8, Math.min(0.8, aim));
-    if(Math.abs(p - 1) < 0.07) p = 1 + (p - 1)*0.35;           // a near miss nudged true
-    if(Math.abs(aim) < 0.12) aim *= 0.4;
+    const true_ = (e, w) => Math.abs(e) < w ? e*(0.3 + 0.7*Math.abs(e)/w) : e;      // a near miss nudged true, the less the farther off (no jump where the help ends)
+    p = 1 + true_(p - 1, p < 1 ? 0.17 : 0.1); const K = 0.22*VZ*FLIGHT, hx = hoopX(FLIGHT); aim = (hx + true_(aim*K - hx, 0.15))/K;
     G.balls.push({ x: HAND.x, y: HAND.y, z: HAND.z, vx: aim*0.22*VZ*p, vy: VY*p, vz: VZ*p, st: 'fly', made: false, t: 0, fire: G.streak >= 3, rim: 0 });
     G.shots++; G.ready = 0.22;
   }
   function score(b){
-    b.made = true; G.made++; G.streak++; G.net = 0.35; sfxHoopSwish();
-    const [px, py] = pr(0, RIM_Y + 0.28, RIM_Z);
-    G.fx.push({ txt: G.streak === 3 ? 'ON FIRE!' : b.rim ? 'IN!' : 'SWISH!', x: px, y: py, t: 0, col: G.streak >= 3 ? '#ffb040' : '#fff6e4' });
+    b.made = true; G.made++; G.streak++; G.net = 0.35; sfxHoopSwish(); const plus = G.streak > 3 && G.st === 'play' && G.bonus < BONUS; if(plus){ G.bonus++; G.left = Math.min(ROUND, G.left + 1); }
+    const [px, py] = pr(G.hx, RIM_Y + 0.28, RIM_Z);
+    G.fx.push({ txt: G.streak === 3 ? 'ON FIRE!' : plus ? '+1 SECOND' : b.rim ? 'IN!' : 'SWISH!', x: px, y: py, t: 0, col: G.streak >= 3 ? '#ffb040' : '#fff6e4' });
   }
   function stepBall(b, dt){
     b.t += dt;
@@ -30820,10 +30825,12 @@ function hoopsGame(onDone){
     const py = b.y;
     b.vy -= GR*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.z += b.vz*dt;
     /* through the hoop: down past the rim's height inside the ring */
-    if(!b.made && py > RIM_Y && b.y <= RIM_Y && Math.hypot(b.x, b.z - RIM_Z) < RIM_R - RB*0.35) score(b);
-    if(b.made && b.y < RIM_Y && b.y > RIM_Y - 0.35){ b.vx *= 0.9; b.vz *= 0.9; b.x *= 0.92; b.z += (RIM_Z - b.z)*0.08; }   // the net holds it
+    const X = b.x - G.hx;
+    if(py > RIM_Y && b.y <= RIM_Y && b.cz == null){ b.cx = X; b.cz = b.z - RIM_Z; }
+    if(!b.made && py > RIM_Y && b.y <= RIM_Y && Math.hypot(X, b.z - RIM_Z) < RIM_R - RB*0.35) score(b);
+    if(b.made && b.y < RIM_Y && b.y > RIM_Y - 0.35){ b.vx *= 0.9; b.vz *= 0.9; b.x -= (b.x - G.hx)*0.08; b.z += (RIM_Z - b.z)*0.08; }   // the net holds it
     /* the ring: off its nearest point */
-    const hx = b.x, hz = b.z - RIM_Z, h = Math.hypot(hx, hz) || 1e-6, qx = hx/h*RIM_R, qz = RIM_Z + hz/h*RIM_R;
+    const hx = b.x - G.hx, hz = b.z - RIM_Z, h = Math.hypot(hx, hz) || 1e-6, qx = G.hx + hx/h*RIM_R, qz = RIM_Z + hz/h*RIM_R;
     const nx = b.x - qx, ny = b.y - RIM_Y, nz = b.z - qz, d = Math.hypot(nx, ny, nz);
     if(d < RB){
       const ux = nx/d, uy = ny/d, uz = nz/d, vn = b.vx*ux + b.vy*uy + b.vz*uz;
@@ -30831,16 +30838,17 @@ function hoopsGame(onDone){
       if(vn < 0){ b.vx -= 1.55*vn*ux; b.vy -= 1.55*vn*uy; b.vz -= 1.55*vn*uz; if(-vn > 0.6){ sfxHoopClank(Math.min(1, -vn/4)); b.rim++; } }
     }
     /* the board, the cage's sides */
-    if(b.z + RB > BOARD_Z && b.vz > 0 && b.y > RIM_Y - 0.25){ b.z = BOARD_Z - RB; b.vz *= -0.5; if(typeof sfxThump === 'function') sfxThump(0.15); }
+    if(b.z + RB > BOARD_Z && b.vz > 0 && b.y > RIM_Y - 0.25 && b.y < RIM_Y + 0.8 && Math.abs(b.x - G.hx) < 0.66){ b.z = BOARD_Z - RB; b.vz *= -0.5; if(typeof sfxThump === 'function') sfxThump(0.15); }
     if(b.z + RB > BOARD_Z && b.vz > 0){ b.z = BOARD_Z - RB; b.vz *= -0.3; }
     if(Math.abs(b.x) + RB > HALF){ b.x = Math.sign(b.x)*(HALF - RB); b.vx *= -0.5; }
     /* perched (between the rim's back and the board, a ball can sit): after a
        moment it rolls off the ring toward the middle and drops -- it rattles in */
     b.still = Math.hypot(b.vx, b.vy, b.vz) < 0.7 && b.y > RIM_Y - 0.2 ? (b.still || 0) + dt : 0;
-    if(b.still > 0.35){ b.still = 0; b.vz = -0.9; b.vx = -b.x*2; b.vy = 0.4; }
+    if(b.still > 0.35){ b.still = 0; b.vz = -0.9; b.vx = -(b.x - G.hx)*2; b.vy = 0.4; }
     /* down on the ramp: rolls home */
     if(b.y - RB < rampY(b.z) && b.vy < 0){
-      if(!b.made && b.t > 0.2) G.streak = 0;
+      if(!b.made && b.t > 0.2){ G.streak = 0;                    // (what was wrong with it, so the next is better)
+        const q = pr(b.x, b.y, b.z), why = b.rim ? 'SO CLOSE' : b.cz == null || b.cz < -0.2 ? 'SHORT' : Math.abs(b.cx) > 0.2 ? (b.cx < 0 ? 'LEFT' : 'RIGHT') : 'LONG'; G.fx.push({ txt: why, x: q[0], y: q[1] - 30, t: 0, col: '#c9d1de', sm: true }); }
       b.st = 'roll'; b.vz = Math.min(b.vz*0.3, -0.4);
     }
   }
@@ -30853,15 +30861,15 @@ function hoopsGame(onDone){
   }
   function title(){
     G.st = 'title';
-    show('<h1>HOOPS</h1><p>Flick a ball up at the hoop. A longer flick throws it harder, and the way you lean it is where it goes.</p><p>Throw as fast as you like. Make as many baskets as you can in ' + ROUND + ' seconds!</p><p>Three in a row and you\'re ON FIRE.</p>' + (G.best ? '<p style="color:#ffd34a">BEST ' + G.best + ' BASKETS</p>' : ''),
+    show('<h1>HOOPS</h1><p>Flick a ball up at the hoop. A longer flick throws it harder, and the way you lean it is where it goes.</p><p>Throw as fast as you like. Make as many baskets as you can in ' + ROUND + ' seconds!</p><p>Three in a row and you\'re ON FIRE: every basket adds a second. Look out, the hoop moves at the end!</p>' + (G.best ? '<p style="color:#ffd34a">BEST ' + G.best + ' BASKETS</p>' : ''),
          [['START', 'brGo', start], ['WALK AWAY', 'brNo', close]]);
   }
   function start(){
-    Object.assign(G, { st: 'count', cd: 3, left: ROUND, made: 0, shots: 0, streak: 0, balls: [], fx: [], ready: 0, newBest: false });
+    Object.assign(G, { st: 'count', cd: 3, left: ROUND, made: 0, shots: 0, streak: 0, balls: [], fx: [], ready: 0, newBest: false, hx: 0, bonus: 0, slid: false });
     panel.classList.add('hidden');
   }
   function over(){
-    G.st = 'over'; sfxHoopBuzzer();
+    G.st = 'over';
     const acc = G.shots ? Math.round(100*G.made/G.shots) : 0;
     if(G.made > G.best){ G.best = G.made; G.newBest = true; hoopsSaveBest(G.made); }
     show('<h1>TIME\'S UP</h1><div class="brBig">' + G.made + '</div><p>BASKETS</p>' + (G.newBest ? '<div class="brNew">NEW BEST!</div>' : '<p style="color:#ffd34a">BEST ' + G.best + '</p>') +
@@ -30877,7 +30885,10 @@ function hoopsGame(onDone){
   /* ---- a frame ---- */
   function step(dt){
     if(G.st === 'count'){ G.cd -= dt; if(G.cd <= 0) G.st = 'play'; }
-    if(G.st === 'play'){ G.left -= dt; if(G.left <= 0){ G.left = 0; over(); } }
+    if(G.st === 'play'){ G.left -= dt; if(G.left <= 0){ G.left = 0; G.st = 'buzzer'; sfxHoopBuzzer(); }
+      if(G.left <= SLIDE && !G.slid){ G.slid = true; G.fx.push({ txt: 'MOVING HOOP!', x: W/2, y: H*0.5, t: -0.5, col: '#ffd34a' }); } }
+    else if(G.st === 'buzzer' && !G.balls.some(b => b.st === 'fly')) over();          // (one in the air at the buzzer still counts)
+    G.hx = hoopX();
     G.ready = Math.max(0, G.ready - dt); G.net = Math.max(0, G.net - dt);
     for(const b of G.balls) for(let k = 0; k < 4; k++) if(!b.gone) stepBall(b, dt/4);
     G.tt = (G.tt || 0) + dt;
@@ -30901,24 +30912,24 @@ function hoopsGame(onDone){
     const t = G.tt || 0, idle = G.st === 'title' ? 1 : 0.25; R.e = [Math.sin(t*0.5)*0.16*idle + SC.x*0.25, CAM_Y + SC.back*0.16 + Math.sin(t*0.8)*0.02, CAM_Z + SC.back*0.5 + SC.y*0.15]; R.yaw = -Math.sin(t*0.5)*0.045*idle; R.pitch = SC.back*0.035; }
   const ballAt = b => arcAt(b.x, b.y, b.z, RB, b.yw || 0.5, -(b.t || 0)*(b.st === 'roll' ? -14 : 8) + 0.4, 0.2);
   function world(){
-    const tt = G.tt || 0, hand = G.st !== 'over' ? { x: 0, y: HAND.y - 0.12 - (G.ready/0.22)*0.35 + Math.sin(tt*2)*0.006, z: HAND.z + 0.1, t: 0.1, st: 'hand', fire: G.streak >= 3 } : null, all = hand ? G.balls.concat(hand) : G.balls, near = G.balls.slice(-7), sh = near.map(b => [b.x, b.y, b.z, RB]);
+    const tt = G.tt || 0, hand = G.st !== 'over' && G.st !== 'buzzer' ? { x: 0, y: HAND.y - 0.12 - (G.ready/0.22)*0.35 + Math.sin(tt*2)*0.006, z: HAND.z + 0.1, t: 0.1, st: 'hand', fire: G.streak >= 3 } : null, all = hand ? G.balls.concat(hand) : G.balls, near = G.balls.slice(-7), sh = near.map(b => [b.x, b.y, b.z, RB]);
     R.begin(); MC.room.draw();
-    const nb = arcAt(-PITCH, 0, 0); R.shade(NB.ball ? [[NB.ball.x - PITCH, NB.ball.y, NB.ball.z, RB]] : null); R.draw(MC.nb, MC.sheet, nb); R.draw(MC.net2, null, nb); R.draw(MC.score, MC.s2(Math.ceil(NB.clock) + '|' + NB.made), nb);
+    const nb = arcAt(-PITCH, 0, 0); R.shade(NB.ball ? [[NB.ball.x - PITCH, NB.ball.y, NB.ball.z, RB]] : null); for(const m of MC.nb.parts.concat(MC.nb.hoop)) R.draw(m, MC.sheet, nb); R.draw(MC.net2, null, nb); R.draw(MC.score, MC.s2(Math.ceil(NB.clock) + '|' + NB.made), nb);
     if(NB.ball) R.draw(MC.ball, MC.sheet, arcAt(NB.ball.x - PITCH, NB.ball.y, NB.ball.z, RB, 0.5, -NB.ball.t*8));
-    R.shade(sh); R.draw(MC.our, MC.sheet); R.draw(MC.score, MC.s1(Math.ceil(G.left) + '|' + G.made));
+    R.shade(sh); const hp = arcAt(G.hx, 0, 0); for(const m of MC.our.parts) R.draw(m, MC.sheet); R.draw(MC.our.hoop, MC.sheet, hp); R.draw(MC.score, MC.s1(Math.ceil(G.left) + '|' + G.made));
     R.shade(); for(const b of all) R.draw(MC.ball, MC.sheet, ballAt(b), b.fire ? '#ffb070' : null);
-    netOf(G.balls.filter(b => b.made && b.st === 'fly'), G.net/0.35, MC.net); R.draw(MC.net);
+    netOf(G.balls.filter(b => b.made && b.st === 'fly').map(b => ({ x: b.x - G.hx, y: b.y, z: b.z })), G.net/0.35, MC.net); R.draw(MC.net, null, hp);
     R.clear(true); R.draw(MC.cage, MC.sheet, nb); R.draw(MC.cage, MC.sheet); R.clear(false);
     const ch = Math.floor(tt*(G.streak >= 3 ? 16 : 7)), w = HALF + 0.08; for(const m of [-1, 0]) for(let k = 0; k < 17; k++){ const t = k/16, on = (k + ch) % 3 === 0; R.glow(-w + 2*w*t + m*PITCH, TOP + 0.02 + 0.5*(0.72 + 0.28*Math.sin(Math.PI*t)), BOARD_Z - 0.15, on ? 0.085 : 0.035, '#ffe6a0', on ? 1 : 0.5); }
     for(const b of all) if(b.fire) for(let k = 0; k < 5; k++) R.glow(b.x + Math.sin(tt*23 + k*2)*0.03, b.y + k*0.045*(b.st === 'fly' ? -b.vy*0.25 : 1), b.z - (b.st === 'fly' ? k*0.05 : 0), 0.19 - k*0.025, k < 2 ? '#ffb040' : '#ff4a1a', 0.5);
-    if(G.net > 0) for(let k = 0; k < 10; k++){ const a = k*0.628, u = 1 - G.net/0.35; R.glow(Math.cos(a)*(RIM_R + u*0.35), RIM_Y + 0.05 + u*0.1, RIM_Z + Math.sin(a)*(RIM_R + u*0.2), 0.06, k % 2 ? '#ffd34a' : '#fff6e4', 1 - u); }
+    if(G.net > 0) for(let k = 0; k < 10; k++){ const a = k*0.628, u = 1 - G.net/0.35; R.glow(G.hx + Math.cos(a)*(RIM_R + u*0.35), RIM_Y + 0.05 + u*0.1, RIM_Z + Math.sin(a)*(RIM_R + u*0.2), 0.06, k % 2 ? '#ffd34a' : '#fff6e4', 1 - u); }
     R.end();
   }
   function draw(){
     if(R) world();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if(G.swipe && G.st === 'play'){ ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(G.swipe.x0, G.swipe.y0); ctx.lineTo(G.swipe.x, G.swipe.y); ctx.stroke(); }
-    for(const x of G.fx){ ctx.globalAlpha = Math.min(1, 2.5*(1 - x.t/0.9)); txt(x.txt, x.x, x.y - x.t*H*0.08, H*0.055, x.col, 'center', 'rgba(20,10,30,.85)'); ctx.globalAlpha = 1; }
+    for(const x of G.fx){ ctx.globalAlpha = Math.min(1, 2.5*(1 - x.t/0.9)); txt(x.txt, x.x, x.y - Math.max(0, x.t)*H*0.08, H*(x.sm ? 0.034 : 0.055), x.col, 'center', 'rgba(20,10,30,.85)'); ctx.globalAlpha = 1; }
     /* the HUD */
     const top = sat + 10, hs = Math.max(16, Math.min(26, H*0.032));
     ctx.fillStyle = 'rgba(15,10,25,.6)'; ctx.fillRect(0, 0, W, top + hs*2.2);

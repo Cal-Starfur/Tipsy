@@ -661,7 +661,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same flick, rules and best score; the arcade and its people behind; the net moves with the ball, the eye follows a shot; replaces the flat one",
+"note": "same flick, rules and best score; the arcade and its people behind; the net moves with the ball, the eye follows a shot; replaces the flat one; gameplay dialed in (2027-01-02, \"let's dial in the game play of each now 1 by 1\"): smoother aim help, a miss says SHORT / LONG / LEFT / RIGHT, on fire each basket adds a second (10 at most), the hoop slides for the last 15 seconds, a shot in the air at the buzzer counts",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=hoops"
 },
 {
