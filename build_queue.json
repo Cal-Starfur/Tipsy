@@ -635,6 +635,16 @@
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=space-cats"
 },
 {
+"id": "buck-ridge",
+"title": "BUCK RIDGE in 3D: the arcade's hunting game rebuilt like the 3D side games -- three stands, the 3D pad, real animals and woods",
+"spec": "Sir, 2027-01-02: \"I want to do a pass on the hunting game in the arcade and make it more inline with our 3d side games\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same rules, guns and best score as before; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
+},
+{
 "id": "rr-harbor",
 "title": "Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip",
 "spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
