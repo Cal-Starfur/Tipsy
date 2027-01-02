@@ -279965,7 +279965,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        postupdate writes landing on a frame already drawn. */
     this._frameDt = dt;
     const _nwLive = typeof nwLiveFrame === "function" ? nwLiveFrame(this) : null;   // (a Night Watch feed asking: this frame is drawn at its camera)
-    if(!(typeof tdrFrame === "function" && tdrFrame(this, dt)) && !(typeof mnFrame === "function" && mnFrame(this, dt)) && !(typeof crFrame === "function" && crFrame(this, dt)) && !(typeof daFrame === "function" && daFrame(this, dt)) && !kgvFrame(this, dt) && _nwLive !== NW_LIVE_SKIP) this.drawWorld(t);   // (or he is down the Old Seam Mine: mnFrame)   // (a kart race is seen from behind him: THE CHASE VIEW)
+    if(!(typeof tdrFrame === "function" && tdrFrame(this, dt)) && !(typeof mnFrame === "function" && mnFrame(this, dt)) && !(typeof crFrame === "function" && crFrame(this, dt)) && !(typeof daFrame === "function" && daFrame(this, dt)) && !(typeof nw3Frame === "function" && nw3Frame(this, dt)) && !kgvFrame(this, dt) && _nwLive !== NW_LIVE_SKIP) this.drawWorld(t);   // (or he is down the Old Seam Mine: mnFrame)   // (a kart race is seen from behind him: THE CHASE VIEW)
     if(_nwLive){ _nwLive(); } else
     /* drawRobot is NOT called here any more -- he is queued into
        worldVQ at his own depth and drawn in sort order with every other
@@ -316744,6 +316744,144 @@ MISSIONS['dead-air'] = { name: 'Dead Air', giver: 'Mara Quill, KTDE\'s night eng
   next: () => DAS.stage === 'wait' ? "Stop in front of the radio mast's hut" : "Mara Quill",
   start: () => ({ x: DA.start.x, y: DA.start.y, name: 'the radio mast' }) };
 SEASON_HOOKS.tick.push(daTick); SEASON_HOOKS.people.push(daQueue); SEASON_HOOKS.bays.push(daBayNow);
+
+/* ==================== NIGHT WATCH IN 3D (Sir, 2027-01-02: "before we go any further with this version in 3d let's remake the original in 3d"; Night Watch, to play "Like Dead Air").
+   STAGE 1: the Sierra Vista estate in the round about its eleven cameras, and each camera's view of it at night in the CCTV tint. Built once, from the game's
+   own drawing: the ground the city paints there (its streets, the estate's shelves, drives, ramps and retaining walls) and its bodies (the perimeter wall,
+   the gate's piers, booth and booms, the tennis court's fence) caught with the world point of every corner they are drawn with (nw3Catcher); its homes in
+   the round (kgvShop), each on its lot, turned as it stands, at its shelf's height; the wall's far face, piers and lamps added in its own stone. Only what
+   the cameras can see (nw3Seen). The ground is laid in the order the city paints it (so a decal lies on what it is painted on), writing its depth; what
+   stands is depth tested against it. nw3View(i) shows camera i, taking the frame as Dead Air's does (nw3Frame); nw3View(-1) puts it away ==================== */
+var NW3 = { on: false, cam: 0, gl: null, pr: null, u: null, site: null, job: null, hud: null, go: 0 };
+/* each camera's eye, from its feed's world spot (NW_SHIFT.cams[i].world): from the town's own side, as the feed's iso eye is (az 45 degrees: from +x +y),
+   back D along it and up el, looking at the spot's ground lz up; D by default the feed's own width (its K) across the view. Tuned per camera:
+   az / el in degrees, dx, dy moving the spot looked at, D, lz, fov */
+const NW3_FOV = 64;
+/* its shader: Dead Air's (DA_VS, DA_FS's lights and fog), the tint the 2D feed's own night vision (nwNightVision: the picture's levels stretched, a gamma, in its green), grain over it */
+const NW3_FS = DA_FS.replace(/if\(Q\.x>0\.0\)\{.*\}gl_FragColor/, "if(Q.x>0.0){float g=dot(c,vec3(0.3,0.59,0.11));float t=pow(clamp((g-0.03)/0.6,0.0,1.0),0.85);float z=fract(sin(dot(gl_FragCoord.xy+vec2(Q.y,Q.y*1.7),vec2(12.9898,78.233)))*43758.5453);c=mix(c,vec3(0.5,0.95,0.62)*(0.05+0.78*t)+0.06*(z-0.5),Q.x);}gl_FragColor");
+const NW3_CAMS = [
+  { n: 'MAIN GATE' }, { n: 'FRONT WALL W' }, { n: 'FRONT WALL E' }, { n: 'SE CORNER' }, { n: 'EAST WALL', dx: -260, dy: -120 }, { n: 'EAST EDGE' }, { n: 'HILL SIDE' }, { n: 'BIG HOUSE' },
+  { n: 'PORCH  ELM CT' }, { n: 'PORCH  RIDGE LN' }, { n: 'PORCH  VISTA DR' } ];
+function nw3Eye(i){ const C = NW3_CAMS[i]; if(C.E) return C; const w = NW_SHIFT.cams[i].world, az = (C.az != null ? C.az : 45)*Math.PI/180, el = (C.el != null ? C.el : 34)*Math.PI/180, fov = C.fov || NW3_FOV;
+  const D = C.D || 2.1*(NW_PHOTO.W/w.K)/Math.SQRT2/2/Math.tan(fov/2*Math.PI/180), x = w.x + (C.dx || 0), y = w.y + (C.dy || 0), z = (w.z != null ? w.z : sierraZ(x, y)) + (C.lz != null ? C.lz : 30);
+  C.L = [x, y, z]; C.E = [x + Math.cos(az)*Math.cos(el)*D, y + Math.sin(az)*Math.cos(el)*D, z + Math.sin(el)*D]; C.fov = fov; return C; }
+/* is a place (x, y, reach r) in front of any camera, near enough to be seen */
+function nw3Seen(x, y, r){ for(let i = 0; i < NW3_CAMS.length; i++){ const C = nw3Eye(i), fx = C.L[0] - C.E[0], fy = C.L[1] - C.E[1], l = Math.hypot(fx, fy) || 1, ux = fx/l, uy = fy/l, dx = x - C.E[0], dy = y - C.E[1], d = dx*ux + dy*uy;
+    if(d > -r - 100 && d < 4200 + r && Math.abs(dy*ux - dx*uy) < Math.max(0, d)*0.95 + r + 250) return true; } return false; }
+function nw3Init(){
+  if(!kgvInit()) return false; const gl = KGV.gl; if(NW3.gl === gl) return true; KGV.prog = KGV.prog || gl.getParameter(gl.CURRENT_PROGRAM);
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if(!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; }, pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, DA_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, NW3_FS)); ['p', 'n', 'c'].forEach((k, i) => gl.bindAttribLocation(pr, KGV.at[i], k)); gl.linkProgram(pr);
+  NW3.pr = pr; NW3.u = {}; for(const k of ['V', 'M', 'L', 'A', 'T', 'G', 'F', 'Q']) NW3.u[k] = gl.getUniformLocation(pr, k); NW3.gl = gl; NW3.site = null; NW3.job = null; return true; }
+/* A CATCHER: a stand-in of the world scene whose W hands back, with each screen point, the world point it was made from (_wx, _wy, _wz), and whose
+   quadOn and graphics keep every face drawn, in order, with its color: L. A point made on the screen by hand (no world point) is worked back off the view
+   at the height of its face's others (or the estate's ground there: nw3Lift) */
+function nw3Catcher(cx, cy, edges){ const s = scn(), S = Object.create(s), L = []; let f = [0, 1], st = [1, 0, 1];
+  S.K = 1; S.camX = cx; S.camY = cy; S.camZ = 0; S.cx = 0; S.cy = 0; S._inside = null; S._bcActive = false; S._photoOn = true;
+  S.W = (x, y, z) => { const X = x - cx, Y = y - cy; z = z || 0; return { x: X - Y, y: (X + Y)/2 - z, _wx: x, _wy: y, _wz: z }; };
+  const pt = p => p._wx !== undefined ? [p._wx, p._wy, p._wz] : [p.x, p.y, null], add = (P, c, a) => { if(P && P.length > 2 && !(a < 0.03)) L.push({ P: P.map(pt), c, a: a == null ? 1 : a }); };
+  const line = (p, q, w, c, a) => { if(!(w >= 1.2) || !(a >= 0.1)) return; const A = pt(p), B = pt(q); if(A[2] === null || B[2] === null) return; const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], h = Math.hypot(d[0], d[1]);
+    const k = h > Math.abs(d[2]) ? [-d[1]/h*w/2, d[0]/h*w/2, 0] : [w/2.83, -w/2.83, 0]; L.push({ P: [[A[0] + k[0], A[1] + k[1], A[2]], [B[0] + k[0], B[1] + k[1], B[2]], [B[0] - k[0], B[1] - k[1], B[2]], [A[0] - k[0], A[1] - k[1], A[2]]], c, a }); };
+  const g = { commandBuffer: [], fillStyle(c, a){ f = [c, a == null ? 1 : a]; return G; }, lineStyle(w, c, a){ st = [w, c, a == null ? 1 : a]; return G; }, fillPoints(P){ add(P, f[0], f[1]); return G; },
+    strokePoints(P, cl){ for(let i = 0; i < P.length - (cl ? 0 : 1); i++) line(P[i], P[(i + 1) % P.length], st[0], st[1], st[2]); return G; } };
+  const G = new Proxy(g, { get: (t, k) => k in t ? t[k] : typeof k === 'string' ? () => G : undefined });
+  S.quadOn = (gg, Q, c, a) => add(Q, c, a == null ? 1 : a); S.edgeOn = (gg, Q, c, w) => { if(!edges) return; const n = Q.length === 2 ? 1 : Q.length; for(let i = 0; i < n; i++) line(Q[i], Q[(i + 1) % Q.length], w == null ? 2 : w, c == null ? 0x222222 : c, 1); };   // (outlines: a body's posts and rails, never the ground's seams)
+  for(const k of ['visWorldPt', 'visProp', 'inView', 'ptsOnScreen']) S[k] = () => true; S.propLayer = () => G; S.layerFor = () => G; S.xrayPropCut = () => 0;
+  S.xrayBodyCut = (k, x, y, z, fn) => fn(); S.withFade = (g0, k, fn) => fn(); S.walkinShellSeen = () => {}; for(const k of ['drawPersonHull', 'drawPersonHullBody', 'drawDogHull']) S[k] = () => {};
+  return { S, g: G, L }; }
+function nw3Lift(P, cx, cy){ const kn = P.filter(p => p[2] !== null), z0 = kn.length ? kn.reduce((a, p) => a + p[2], 0)/kn.length : null;
+  return P.map(p => { if(p[2] !== null) return p; let z = z0 == null ? 0 : z0, x, y; for(let i = 0; i < (z0 == null ? 3 : 1); i++){ const sm = 2*(p[1] + z); x = cx + (sm + p[0])/2; y = cy + (sm - p[0])/2; if(z0 == null) z = sierraZ(x, y); } return [x, y, z]; }); }
+/* faces caught into a mesh (unlit: the city's own shading is in its colors); lift: each face of one plane a hair out over the one painted before it */
+function nw3Lay(M, L, cx, cy, lift){ const planes = lift ? new Map() : null;
+  for(const q of L){ let V = nw3Lift(q.P, cx, cy); if(V.some(v => !isFinite(v[0] + v[1] + v[2]))) continue; let n = [0, 0, 0]; for(let j = 0; j < V.length; j++){ const a = V[j], b = V[(j + 1) % V.length]; n[0] += (a[1] - b[1])*(a[2] + b[2]); n[1] += (a[2] - b[2])*(a[0] + b[0]); n[2] += (a[0] - b[0])*(a[1] + b[1]); }
+    const m = Math.hypot(...n); if(m < 1e-6) continue; n = n.map(v => v/m); if(n[0] + n[1] + n[2] < 0) n = n.map(v => -v);
+    if(lift){ const o = V[0][0]*n[0] + V[0][1]*n[1] + V[0][2]*n[2], key = n.map(v => Math.round(v*12)).join() + '|' + Math.round(o/3); const k = planes.get(key) || 0; planes.set(key, k + 1); if(k){ const h = Math.min(k, 8)*0.35; V = V.map(v => [v[0] + n[0]*h, v[1] + n[1]*h, v[2] + n[2]*h]); } }
+    const N = [0, 0, 1]; if(V.length < 5){ for(let j = 1; j < V.length - 1; j++) M.tri(V[0], V[j], V[j + 1], N, q.c, q.a); continue; }
+    const ax = Math.abs(n[2]) > 0.6 ? [0, 1] : Math.abs(n[0]) > Math.abs(n[1]) ? [1, 2] : [0, 2], F = []; for(const v of V) F.push(v[ax[0]], v[ax[1]]); const I = Phaser.Geom.Polygon.Earcut(F); for(let j = 0; j < I.length; j += 3) M.tri(V[I[j]], V[I[j + 1]], V[I[j + 2]], N, q.c, q.a); } }
+/* THE PERIMETER WALL IN THE ROUND: the city draws its face, coursing and cap toward the town (caught with the bodies); its far face, its piers at even
+   centres along it (a cap on each) and a lantern on every other pier are laid here in its stone. The lanterns are the night's lights (NW3.lamps) */
+function nw3Wall(M, Gl, lamps){ const S = sierraGeo(), yw = S.wallY, H = 96, ST = 0xc9bd9f, CAP = 0xe2d8c0, PIER = S.gate.open + 60, gx = S.gate.x, o = { x: 0, y: 0, yaw: 0 }, CUT = SP_PLAN.SITE.y1;
+  const pier = (x, y, lamp) => { M.box(o, x - 30, x + 30, y - 30, y + 30, 0, H + 30, mnShade(ST, 0.96)); M.box(o, x - 37, x + 37, y - 37, y + 37, H + 30, H + 40, CAP); if(!lamp) return;
+    M.box(o, x - 9, x + 9, y - 9, y + 9, H + 40, H + 52, 0x2b2e33); M.box(o, x - 13, x + 13, y - 13, y + 13, H + 52, H + 56, 0x2b2e33); Gl.box(o, x - 10, x + 10, y - 10, y + 10, H + 56, H + 84, 0xffe6a8); M.box(o, x - 15, x + 15, y - 15, y + 15, H + 84, H + 90, 0x2b2e33); M.cyl(o, x, y, H + 90, H + 100, 12, 2, 6, 0x2b2e33); lamps.push([x, y, H + 70]); };
+  for(const [x0, x1] of [[S.xw, gx - PIER - 30], [gx + PIER + 30, S.xe]]){ M.quad([x1, yw - 36, 0], [x0, yw - 36, 0], [x0, yw - 36, H], [x1, yw - 36, H], mnShade(ST, 0.9)); const n = Math.max(1, Math.round((x1 - x0)/840)); for(let i = 0; i <= n; i++){ const x = x0 + (x1 - x0)*i/n; if(Math.abs(x - S.xe) < 40) continue; pier(x, yw - 14, i % 2 === 0); } }
+  M.quad([S.xe - 36, CUT, 0], [S.xe - 36, yw, 0], [S.xe - 36, yw, H], [S.xe - 36, CUT, H], mnShade(ST, 0.9)); pier(S.xe - 14, yw - 14, true);
+  { const n = Math.max(1, Math.round((yw - CUT)/840)); for(let i = 1; i < n; i++) pier(S.xe - 14, yw - (yw - CUT)*i/n, i % 2 === 0); } }
+/* THE ESTATE'S GARDENS IN THE ROUND (svGardens: the verges' olives and pepper trees, the cypress rows, palms, clipped shrubs; its beds are caught as the city draws
+   them, flat on the lawn): each plant from its nearest of the courses' own (kgvFarTree's trunk and crown, DA's cypress and shrub balls), at its spot and height */
+function nw3Plant(M, p){ const o = { x: p.x, y: p.y, z: p.z || 0, yaw: (p.x*0.37 + p.y*0.11) % 6.28 }, sh = mnShade;
+  if(p.kind === 'tree'){ const h = (p.h || 1)*(PARK_TREE_SIZE[p.sz] || 1), c = p.col || 0x4f8f3f; M.cyl(o, 0, 0, 0, 120*h, 9*h, 6*h, 6, 0x5a4434); M.ball(o, 0, 0, 205*h, 105*h, sh(c, 0.82), 78*h, 7);
+    for(let k = 0; k < 3; k++){ const a = k*2.09 + 0.4; M.ball(o, Math.cos(a)*60*h, Math.sin(a)*60*h, 190*h + (k % 2)*34*h, 66*h, sh(c, 0.92 + 0.08*(k % 2)), 52*h, 6); } M.ball(o, -14*h, 10*h, 268*h, 60*h, sh(c, 1.08), 46*h, 6); return; }
+  if(p.kind === 'cypress'){ const H = 300*(p.h || 1), R = 30*Math.min(1.2, p.h || 1), pr = u => u < 0.12 ? 0.55 + u*3.5 : Math.pow(Math.sin(Math.PI*Math.min(1, 0.35 + 0.65*(u - 0.12)/0.88*1.05)), 0.8); M.cyl(o, 0, 0, 0, 24, 5, 4, 6, 0x6b5038);
+    for(let i = 0; i < 7; i++){ const u0 = i/7, u1 = (i + 1)/7; M.cyl(o, 0, 0, 16 + (H - 16)*u0, 16 + (H - 16)*u1, Math.max(1.5, R*pr(u0)), i === 6 ? 0.5 : Math.max(1.5, R*pr(u1)), 8, sh(0x2f4a2e, 0.92 + 0.03*(i % 3))); } return; }
+  if(p.kind === 'palm' || p.kind === 'palmDwarf'){ const H = p.kind === 'palm' ? 560 : 130, r = p.kind === 'palm' ? 90 : 60; M.cyl(o, 0, 0, 0, H, p.kind === 'palm' ? 10 : 14, 7, 7, 0x7a6248);
+    for(let k = 0; k < 9; k++){ const a = k/9*6.2832, c = Math.cos(a), s = Math.sin(a), P = M.at(o), b = [0, 0, H + 6], m = [c*r*0.6, s*r*0.6, H + 26], e = [c*r*1.25, s*r*1.25, H - 30], w = [-s*16, c*16, 0];
+      const q = v => P(v[0], v[1], v[2]); M.quad(q(b), q([m[0] + w[0], m[1] + w[1], m[2]]), q(e), q([m[0] - w[0], m[1] - w[1], m[2]]), sh(0x4f7f3e, 0.9 + 0.06*(k % 3))); } M.ball(o, 0, 0, H + 6, 14, 0x6b5a3a, 12, 6); return; }
+  if(p.kind === 'shrub'){ const r = p.r || 30, c = p.col || 0x4f7f3e; M.ball(o, 0, 0, r*0.62, r*1.05, sh(c, 0.9), r*0.72, 6); if(p.bloom) for(let i = 0; i < 6; i++){ const a = i*1.05 + p.x; M.ball(o, Math.cos(a)*r*0.72, Math.sin(a)*r*0.72, r*(0.75 + (i % 3)*0.16), 4, p.bloom, 4, 5); } } }
+/* THE SITE, in steps (a few ms a frame: nw3Frame), or whole (nw3SiteNow) */
+function* nw3Build(){
+  const s = scn(), SG = sierraGeo(), cx = (SG.xw + SG.xe)/2, cy = -9000, pal = s.route.pal, t0 = performance.now(), R = { ms: {} };
+  /* the ground, in the order the city paints it: the pass's own steps (the city round the estate, the estate's shelves), kept only where a camera looks */
+  const Gm = kgvMesh(1), Bm = kgvMesh(1), Hm = kgvMesh(1), Lw = kgvMesh(1), Gl = kgvMesh(), lamps = [];
+  { const C = nw3Catcher(cx, cy); C.S._vp = { w: 34000, h: 20000 }; C.S.cx = 17000; C.S.cy = 10000; const W0 = C.S.W; C.S.W = (x, y, z) => { const p = W0(x, y, z); p.x += 17000; p.y += 10000; return p; }; C.S._sierraPart = 'ground';
+    const it = C.S.groundPassSteps(C.g); let n = 0; while(true){ let d; try { d = it.next().done; } catch(e){ console.warn('nw3 ground', e); d = true; } const L = C.L.splice(0); n += L.length;
+      nw3Lay(Gm, L.map(q => (q.P = nw3Lift(q.P.map(p => p[2] === null ? [p[0] - 17000, p[1] - 10000, null] : p), cx, cy), q)).filter(q => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, X = 0, Y = 0; for(const p of q.P){ X += p[0]; Y += p[1]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return nw3Seen(X/q.P.length, Y/q.P.length, Math.hypot(x1 - x0, y1 - y0)/2); }), cx, cy, false);
+      if(d) break; yield; }
+    R.ground = n; }
+  R.ms.ground = Math.round(performance.now() - t0); yield;
+  /* the estate's bodies, as drawSierraVista queues them (its homes are laid in the round below: theirs are left out here) */
+  { const C = nw3Catcher(cx, cy, true); C.S._sierraPart = 'bodies'; C.S._vp = { w: 34000, h: 20000 }; /* (its reach the whole estate's: the tennis court's fence is left out past the view's span) */ let home = false; C.S.bcDraw = (g, key) => { if(String(key).startsWith('sv|')) home = true; };
+    try { C.S.drawSierraVista(C.g, () => true, pal.road, pal); } catch(e){ console.warn('nw3 bodies', e); }
+    const B = (C.S._sierraBodies || []).slice().sort((p, q) => p.depth - q.depth); R.bodies = B.length;
+    for(const b of B){ home = false; C.L.length = 0; try { b.fn(C.g, 0); } catch(e){ console.warn('nw3 body', e); } if(home || !C.L.length) continue; nw3Lay(Bm, C.L.splice(0), cx, cy, true); } }
+  nw3Wall(Bm, Gl, lamps); R.ms.bodies = Math.round(performance.now() - t0); yield;
+  /* THE HOMES, IN THE ROUND: each lot's own entry (a walk-in's, a garage's), in its livery, at its shelf's height; a turned lot (the grand estate and its
+     garage wings) laid on its turn: the kit's a along world y, its b along world x */
+  const doors = []; R.homes = 0;
+  for(const lt of SG.lots){ const nm = lt.lib || lt.name, E = LIB.get(nm); if(!E) continue; const cxL = (lt.x0 + lt.x1)/2, cyL = (lt.yF + lt.yB)/2; if(!nw3Seen(cxL, cyL, Math.hypot(lt.x1 - lt.x0, lt.yF - lt.yB)/2 + 300)) continue;
+    const T = kgvMesh(); E._deck = lt.deck || null; E._walk = lt.walk || 0; E._paved = !!lt.paved; try { kgvShop(T, nm, 30, { lu: 1, lib: nm, sc: E.sc || 1, pal: lt.liv || 0, lhost: lt.host || null, over: false }); } catch(e){ console.warn('nw3 home', nm, e); continue; }
+    const Pn = kgvMesh(); kgvPanes(Pn, T.a, lt.i % 3);   // (some of its windows lit, as the town's are by night: kgvPanes)
+    for(const [a, O] of [[T.a, Hm], [Pn.a, Lw]]) for(let i = 0; i < a.length; i += 10){ const x = a[i], y = a[i + 1], X = lt.rot ? lt.ox + y : lt.x0 + x, Y = lt.rot ? lt.oy + x : lt.yF + y; O.a.push(X, Y, a[i + 2] + lt.z, 0, 0, 1, a[i + 6], a[i + 7], a[i + 8], a[i + 9]); if(O.a.length > 240000) kgvSpill(O); }
+    if(!lt.garage && !lt.rot) doors.push([cxL, lt.yF - 60, lt.z + 80]); R.homes++; yield; }
+  R.ms.homes = Math.round(performance.now() - t0);
+  /* the gardens: its beds caught as drawn (flat on the lawn, over the ground), the rest in the round */
+  { const GL = s.svGardens().list, C = nw3Catcher(cx, cy); R.plants = 0; for(const p of GL){ if(!nw3Seen(p.x, p.y, p.kind === 'bed' ? (p.len || 100) + 80 : 200)) continue; R.plants++;
+      if(p.kind === 'bed'){ C.L.length = 0; try { C.S.hillLift(p.z, () => C.S.drawParkBed(C.g, p, mulberry32(((p.x*7919) ^ (p.y*104729)) >>> 0))); } catch(e){ try { C.S.drawParkBed(C.g, p, mulberry32(1)); } catch(e2){} } nw3Lay(Bm, C.L.splice(0), cx, cy, true); }
+      else nw3Plant(Bm, p); } }
+  R.ms.plants = Math.round(performance.now() - t0);
+  NW3.site = { ground: kgvRuns(Gm), bodies: kgvRuns(Bm, 1), homes: kgvRuns(Hm, 1), lit: kgvRuns(Lw, 1), glow: kgvBuf(Gl), lamps, doors, R }; R.ms.all = Math.round(performance.now() - t0); NW3.job = null; }
+function nw3SiteNow(){ if(!nw3Init()) return null; if(NW3.site) return NW3.site.R; const it = NW3.job || (NW3.job = nw3Build()); while(!it.next().done); return NW3.site && NW3.site.R; }
+/* THE VIEW: camera i of the estate, at night, in the feed's night vision (Dead Air's shader: its lights the lanterns, the gate's and the porches') */
+function nw3Draw(scene, now){
+  const gl = KGV.gl, cv = KGV.cv, dpr = Math.min(2, window.devicePixelRatio || 1), Wd = Math.round(innerWidth*dpr), Ht = Math.round(innerHeight*dpr); if(cv.width !== Wd || cv.height !== Ht){ cv.width = Wd; cv.height = Ht; }
+  gl.viewport(0, 0, Wd, Ht); gl.useProgram(NW3.pr); const U = NW3.u, asp = Wd/Ht, tall = asp < 1, C = nw3Eye(NW3.cam), E = C.E, Lk = C.L, sky = [0.03, 0.04, 0.07];
+  let f = [Lk[0] - E[0], Lk[1] - E[1], Lk[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); } const rl = Math.hypot(f[0], f[1]), r = [-f[1]/rl, f[0]/rl, 0], u = [-f[2]*f[0]/rl, -f[2]*f[1]/rl, rl];
+  const hf = C.fov*Math.PI/180, vf = tall ? hf*1.25 : 2*Math.atan(Math.tan(hf/2)/asp), k = 1/Math.tan(vf/2), zn = 20, zf = 16000, A = (zf + zn)/(zf - zn), B = -2*zf*zn/(zf - zn), kx = k/asp;
+  const V = [kx*r[0], k*u[0], A*f[0], f[0], kx*r[1], k*u[1], A*f[1], f[1], kx*r[2], k*u[2], A*f[2], f[2], 0, 0, B, 0];
+  gl.clearColor(...sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky);
+  gl.uniform3f(U.A, 0.3, 0.32, 0.4); gl.uniform2f(U.Q, 0.86, (now*0.37) % 97);   // (a touch of the true color left under the green: lawn from paving)
+  const Y = NW3.site, Ls = []; if(Y){ const cand = Y.lamps.map(q => [q[0], q[1], 480, 0.5]).concat(Y.doors.map(q => [q[0], q[1], 420, 0.45]), [[sierraGeo().gate.x, sierraGeo().gate.y, 700, 0.6]]);
+    cand.sort((p, q) => Math.hypot(p[0] - Lk[0], p[1] - Lk[1]) - Math.hypot(q[0] - Lk[0], q[1] - Lk[1])); Ls.push(...cand.slice(0, 8)); } while(Ls.length < 8) Ls.push([0, 0, 1, 0]);
+  gl.uniform4fv(U.L, Ls.flatMap(q => [q[0] - E[0], q[1] - E[1], q[2], q[3]]));
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], ux = f[0]/rl, uy = f[1]/rl, tv = Math.tan(hf/2)*1.3;
+  const put = (b, G) => { if(!b || !b.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); { const pk = b.pk, w = pk ? 20 : 40; gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, w, 0); gl.vertexAttribPointer(KGV.at[1], 3, pk ? gl.BYTE : gl.FLOAT, !!pk, w, 12); gl.vertexAttribPointer(KGV.at[2], 4, pk ? gl.UNSIGNED_BYTE : gl.FLOAT, !!pk, w, pk ? 16 : 24); }
+    const q = I.slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); gl.uniform1f(U.G, G || 0); gl.uniform4f(U.T, 1, 1, 1, 1); if(!b.runs){ gl.drawArrays(gl.TRIANGLES, 0, b.n); return; }
+    let o = -1, n = 0; for(const R of b.runs){ const dx = R.x - E[0], dy = R.y - E[1], dd = dx*ux + dy*uy; if(dd < -R.r - 200 || dd > 9000 + R.r || Math.abs(dy*ux - dx*uy) > (Math.max(0, dd) + R.r)*tv + R.r*1.5 + 300) continue; if(o + n === R.o){ n += R.n; continue; } if(n) gl.drawArrays(gl.TRIANGLES, o, n); o = R.o; n = R.n; } if(n) gl.drawArrays(gl.TRIANGLES, o, n); };
+  if(Y){ /* the ground laid as painted, each piece over the last, its depth kept; then what stands, against it */
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.ALWAYS); put(Y.ground); gl.depthFunc(gl.LEQUAL);
+    put(Y.bodies); put(Y.homes); put(Y.lit, 1); put(Y.glow, 1); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); }
+  cv.style.filter = ''; }
+/* the feed's own marks over it: its name, REC, and the lens's dark round its edge */
+function nw3HudShow(on){ let h = NW3.hud; if(!on){ if(h) h.remove(); NW3.hud = null; return; } if(!h){ h = NW3.hud = document.createElement('div'); h.id = 'nw3Hud'; h.style.cssText = "position:fixed;inset:0;z-index:61;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(0,0,0,.5) 100%)"; h.innerHTML = '<div style="position:absolute;left:16px;top:12px;font:600 15px/1.3 ui-monospace,Menlo,monospace;color:#d8f5d0;text-shadow:0 0 4px #000;letter-spacing:.06em"></div>'; document.body.appendChild(h); }
+  h.firstChild.textContent = '\u25cf REC  CAM ' + String(NW3.cam + 1).padStart(2, '0') + '  ' + NW3_CAMS[NW3.cam].n.replace(/\s+/g, ' ') + (NW3.site ? '' : '  \u00b7 NO SIGNAL'); NW3.hudSig = !!NW3.site; }   // (no signal while the estate is still being built)
+/* ITS PICTURES LET GO (as a race's are: kgvLetGo) a few seconds after the view is put away, so the iPad never keeps the estate's some 17 MB for nothing */
+function nw3LetGo(){ const gl = NW3.gl, Y = NW3.site; NW3.site = null; NW3.job = null; if(!gl || !Y) return; for(const k of ['ground', 'bodies', 'homes', 'lit', 'glow']) if(Y[k] && Y[k].b) gl.deleteBuffer(Y[k].b); }
+/* the test entry: camera i of the estate in 3D, over the game; -1 puts it away */
+function nw3View(i){ const sc = scn(); if(i == null || i < 0){ NW3.on = false; clearTimeout(NW3.go); NW3.go = setTimeout(() => { if(!NW3.on) nw3LetGo(); }, 8000); nw3HudShow(false); document.body.classList.remove('kgvMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; cv.style.filter = ''; setTimeout(() => { if(!NW3.on && !DAS.on && !CRS.on && !MN.on && !KGV.on) cv.style.display = 'none'; }, 480); } if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog); return false; }
+  if(!sc || !nw3Init()) return false; clearTimeout(NW3.go); NW3.cam = Math.max(0, Math.min(NW3_CAMS.length - 1, i | 0)); NW3.on = true; if(!NW3.site && !NW3.job) NW3.job = nw3Build();
+  KGV.cv.style.display = 'block'; KGV.cv.style.zIndex = 60; KGV.cv.style.transition = 'opacity .45s'; void KGV.cv.offsetWidth; KGV.cv.style.opacity = 1; document.body.classList.add('kgvMode'); nw3HudShow(true); return true; }
+function nw3Frame(scene, dt){ if(!NW3.on) return false; if(!nw3Init()){ NW3.on = false; return false; } if(scene.ow) scene.ow.vel = 0;
+  if(NW3.job){ const t0 = performance.now(); try { while(NW3.job && performance.now() - t0 < 24) if(NW3.job.next().done) break; } catch(e){ console.warn('nw3 build', e); NW3.job = null; } }
+  if(NW3.hudSig !== !!NW3.site) nw3HudShow(true); nw3Draw(scene, scene.time.now); return true; }
 
 /* ==================== THE OLD SEAM MINE (Sir, 2026-12-30: "the two dead end spots we will connect underground via a mine shaft system";
    "a new robot here it's an auto mouse rail mine bot and tipsy can drive the rails too"; "Timbered adit"; "I want it to be 3d like the race
