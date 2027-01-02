@@ -7871,8 +7871,20 @@
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=130460,32080&view=3&free=1"
 },
 {
+"id": "bike-run-creatures",
+"title": "Two of the bike champions are creatures: a yeti on WHITEOUT, a Bigfoot on THE OLD FLUME, in the town and in the 3D ride",
+"spec": "docs/kits/races.md RK41",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-sugar",
+"bike-run-oldtown"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged."
+},
+{
 "id": "bike-runs-away",
-"title": "Six more bike runs out of the city, each in a themed place of its own, as the kart championship's courses are (KGL_CUP, races.md RK31): themes, champions and how they open to be planned once the five hood runs ride",
+"title": "The out-of-city bike runs' kit: where they start at the Mirador Bike Park, opening one after another once the six hood runs are won, each in a place of its own; room on the shelf, a named section each",
 "spec": "docs/bike-runs-plan.md",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
@@ -7883,7 +7895,73 @@
 "bike-run-bluffs"
 ],
 "status": "pending",
-"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\""
+"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\"."
+},
+{
+"id": "bike-away-volcano",
+"title": "CALDERA, Volcano: Lava rivers, black rock and ash, ember light. A jump across the crater. Champion Ignacio Reyes",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: an obsidian arrowhead on a cord."
+},
+{
+"id": "bike-away-dinosaur",
+"title": "BONEYARD, Dinosaur valley: Down the spine of a giant skeleton, through its ribs and out of its jaws, fossil digs either side. Champion Billie Stroud",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth."
+},
+{
+"id": "bike-away-sky",
+"title": "CLOUDBREAK, Sky islands: Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands. Champion Amara Finch",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a brass altimeter."
+},
+{
+"id": "bike-away-haunted",
+"title": "MIDNIGHT MANOR, Haunted hill: A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar. Champion Mortimer Gray, a friendly ghost",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a dripping candelabra."
+},
+{
+"id": "bike-away-temple",
+"title": "THE LOST STEPS, Lost temple: Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him. Champion Idris Vale",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a golden sun disc."
+},
+{
+"id": "bike-away-toyroom",
+"title": "TOP BUNK, Giant's toy room: Off the top bunk, down book ramps and toy train track, everything huge. Champion Captain Cog, a wind-up tin rider",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a giant wind-up key."
 },
 {
 "id": "kart-memory",

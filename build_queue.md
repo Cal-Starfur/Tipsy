@@ -388,11 +388,19 @@ graph LR
   bike-runs-kit --> bike-run-oldtown
   bike-runs-kit --> bike-run-palm
   bike-runs-kit --> bike-run-bluffs
+  bike-run-sugar --> bike-run-creatures
+  bike-run-oldtown --> bike-run-creatures
   bike-run-flats --> bike-runs-away
   bike-run-sugar --> bike-runs-away
   bike-run-oldtown --> bike-runs-away
   bike-run-palm --> bike-runs-away
   bike-run-bluffs --> bike-runs-away
+  bike-runs-away --> bike-away-volcano
+  bike-runs-away --> bike-away-dinosaur
+  bike-runs-away --> bike-away-sky
+  bike-runs-away --> bike-away-haunted
+  bike-runs-away --> bike-away-temple
+  bike-runs-away --> bike-away-toyroom
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1264,4 +1272,11 @@ graph LR
 - [?] `bike-run-oldtown` THE OLD FLUME, Old Town: The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma. The broken trestle: the middle is gone, and he jumps it. Champion Cruz Hadley (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 98 s, Cruz Hadley 7,500, the dented flume lantern.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=60560,-24720&view=3&free=1) [docs/kits/races.md RK41]
 - [?] `bike-run-palm` MONSOON, Palm Gardens: Warm rain in a green ravine. Mud, ferns, rope bridges and big roots, down to the cliffs over the south sea. A leap through a waterfall. Champion Nalani Brooks (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 1:54, Nalani Brooks 9,600, the torn red umbrella.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=129560,78680&view=3&free=1) [docs/kits/races.md RK41]
 - [?] `bike-run-bluffs` KNIFE EDGE, The Bluffs: A bare rock ridge with a drop on both sides, straight down the spine of the east range to the middle lake. The shortest and the fastest. Three ridge gaps in a row with no flat between them. Champion Ottoline Crane (Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 65 s, Ottoline Crane 9,600, the snapped bike chain.) [test](https://cal-starfur.github.io/Tipsy/game/index.html?go=130460,32080&view=3&free=1) [docs/kits/races.md RK41]
-- [ ] `bike-runs-away` Six more bike runs out of the city, each in a themed place of its own, as the kart championship's courses are (KGL_CUP, races.md RK31): themes, champions and how they open to be planned once the five hood runs ride (Sir, 2027-01-01: "Then we will do 6 more out of city tracks like the cart races") [docs/bike-runs-plan.md]
+- [ ] `bike-run-creatures` Two of the bike champions are creatures: a yeti on WHITEOUT, a Bigfoot on THE OLD FLUME, in the town and in the 3D ride (The owner, 2027-01-02: "One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged.) [docs/kits/races.md RK41]
+- [ ] `bike-runs-away` The out-of-city bike runs' kit: where they start at the Mirador Bike Park, opening one after another once the six hood runs are won, each in a place of its own; room on the shelf, a named section each (Sir, 2027-01-01: "Then we will do 6 more out of city tracks like the cart races". 2027-01-02, on the six themes: "Build all the suggested tracks".) [docs/bike-runs-plan.md]
+- [ ] `bike-away-volcano` CALDERA, Volcano: Lava rivers, black rock and ash, ember light. A jump across the crater. Champion Ignacio Reyes (The owner, 2027-01-02: "Build all the suggested tracks". Prize: an obsidian arrowhead on a cord.) [docs/bike-runs-plan.md]
+- [ ] `bike-away-dinosaur` BONEYARD, Dinosaur valley: Down the spine of a giant skeleton, through its ribs and out of its jaws, fossil digs either side. Champion Billie Stroud (The owner, 2027-01-02: "Build all the suggested tracks". Prize: a fossil tooth.) [docs/bike-runs-plan.md]
+- [ ] `bike-away-sky` CLOUDBREAK, Sky islands: Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands. Champion Amara Finch (The owner, 2027-01-02: "Build all the suggested tracks". Prize: a brass altimeter.) [docs/bike-runs-plan.md]
+- [ ] `bike-away-haunted` MIDNIGHT MANOR, Haunted hill: A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar. Champion Mortimer Gray, a friendly ghost (The owner, 2027-01-02: "Build all the suggested tracks". Prize: a dripping candelabra.) [docs/bike-runs-plan.md]
+- [ ] `bike-away-temple` THE LOST STEPS, Lost temple: Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him. Champion Idris Vale (The owner, 2027-01-02: "Build all the suggested tracks". Prize: a golden sun disc.) [docs/bike-runs-plan.md]
+- [ ] `bike-away-toyroom` TOP BUNK, Giant's toy room: Off the top bunk, down book ramps and toy train track, everything huge. Champion Captain Cog, a wind-up tin rider (The owner, 2027-01-02: "Build all the suggested tracks". Prize: a giant wind-up key.) [docs/bike-runs-plan.md]
