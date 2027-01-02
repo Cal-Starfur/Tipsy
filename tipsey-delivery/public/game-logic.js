@@ -15917,7 +15917,7 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
    served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
    fills STOP_NODES, so everything that reads a light's clock asks stopNodeIs first. */
 const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100, walkR: 130, walkSoon: 1500, pull: 0.6, turnMs: 5000 };   // walkR: how near its way a walker stops it; walkSoon: one about to step off counts; pull: a car's mean speed pulling away, of its cruise; turnMs: a rider's or rig's turn through it
-const STOP_NODES = new Set(), RING_NODES = new Set();                // (RING_NODES: by a roundabout, on a street nothing crosses: no sign, no light, no box -- PLJ)
+const STOP_NODES = new Set(), RING_NODES = new Set();                // (RING_NODES: on a street nothing crosses, by a roundabout or by the plan's junction that has its stop now: no sign, no light, no box -- PLJ)
 const stopNodeIs = node => !!node && (RING_NODES.has(node.i + "," + node.j) || STOP_NODES.has(node.i + "," + node.j) || (!!node.pl && PLJ_YIELD.has(node.i + "," + node.j)));   // (and the plan's junctions with no light: PLJ)
 /* WHO IS ON AN ALL-WAY STOP'S ZEBRAS, AND WHERE (Sir, 2026-12-19: "is everything aware of stop signs like they were the lights?"). At a
    light the clock kept walkers and wheels apart; at a stop nothing does, so the walkers -- a pure plan on the world clock (pedPlan), and
@@ -16095,6 +16095,9 @@ function buildOutboundFurniture(grid){
      light          where avenues cross, and by the Flats' own rule where the shops are (stopNodePick): the Flats' mast-arm signals, one an
                     approach on the kerb to its right, and the Flats' clock (signalPhaseAt) -- the two arms most in line share a green
      yield          everywhere else: the street running through goes, the side street waits at its line for a gap. No sign: the line says it
+     stop           where a street of the plan comes onto the Flats' border street by one of its all-way stops, a little along from the lattice's own corner
+                    (nothing of the lattice crosses there any more): the stop is moved to where the streets meet, in full (Sir, 2027-01-02: "Add stop
+                    signs"): the Flats' sign on every approach, a stop line on each, and the cars taking turns by the Flats' rule (STOP_NODES has its key)
      ring           a roundabout: a yield at every way in (Sir, 2027-01-02: "No signals at a round about no stop sign it should be a yield"). No light,
                     sign or stop line: a line of white triangles pointing at the driver (plYields), and the cars ease off, roll in on a gap, and
                     stand only while something on the ring is about to pass in front of them. The first junction out of a ring has no light either
@@ -16102,7 +16105,8 @@ function buildOutboundFurniture(grid){
    The cars are the Flats' (updateSignalHolds): only where a car's next box is, and which way in it takes, are asked of plJnSpans here,
    which has each plan loop's boxes worked out once. Keys are "i,j" as the lattice's, i from PLJ.base up (no lattice node has one). */
 const PLJ = { base: 1000, back: WORLD_RAMP.cross - ROAD_HALF, inset: 24, room: 740, ahead: 2000, hit: 150, gapMs: 1500, clear: 180, patience: 12000, turn: 36000, loopMax: 24, armMax: 1600, reach: 2600,
-  ringBy: 1200, ringNear: BLOCK*1.18, ringLat: BLOCK*1.25, ease: 0.55, easeFrom: 420, easeTo: 280, roll: 44, tooth: 68,   // ringBy: a junction nearer a ring's box than this along its street has no light (two cars could not wait at it clear of the ring), if its middle is within ringNear of the ring's or its street comes straight off the ring; ringLat: nor a stop sign on a street nothing crosses, this near one; ease: a car's speed up to a ring, of its cruise, from easeFrom short of its line to easeTo past it; roll: it brakes to a stand only this close to the line; tooth: how deep the yield line's triangles are
+  seam: 1050, door: 90, ringBy: 1200, ringNear: BLOCK*1.18, ringLat: BLOCK*1.25, ease: 0.55, easeFrom: 420, easeTo: 280, roll: 44, tooth: 68,   // ringBy: a junction nearer a ring's box than this along its street has no light (two cars could not wait at it clear of the ring), if its middle is within ringNear of the ring's or its street comes straight off the ring; ringLat: nor a stop sign on a street nothing crosses, this near one; ease: a car's speed up to a ring, of its cruise, from easeFrom short of its line to easeTo past it; roll: it brakes to a stand only this close to the line; tooth: how deep the yield line's triangles are
+  // seam: how far along the border from the lattice's corner a plan street may meet it and have that corner's all-way stop; door: a sign's distance from a door's way out
   lat: SIGNAL_APEX - ROAD_HALF, along: SIGNAL_APEX - (ROAD_HALF - 24) };
 const PLJ_YIELD = new Set();                                        // (the keys with no light: a walker on a zebra there has the cars wait, as at an all-way stop)
 const sigDirv = f => DIRV[f] || { x: Math.cos(f*Math.PI/2), y: Math.sin(f*Math.PI/2) };   // (a post's heading in quarter turns: whole ones the lattice's, any other a plan street's)
@@ -16116,21 +16120,26 @@ function plJunctions(grid){
     arms[ni].push({ k, ni, E, rim, art: e.kind === "art", half, len, at, w, Dc: E.Dc || 0, x: p.x, y: p.y, ux: (q.x - r.x)/l, uy: (q.y - r.y)/l, ang: Math.atan2(p.y - n.y, p.x - n.x) }); };
   /* (a street is the plan's edges end to end through every node where it only bends: an arm runs on to the next junction, or PLJ.reach) */
   const open = N.map(() => []), stOf = new Map(KT.streets.map(st => [st.k, st])); P.edges.forEach((e, k) => { if(e.kind === "river" || e.indClosed || e.under) return; open[e.a].push([k, 0]); open[e.b].push([k, 1]); });
-  const way = (k, end) => { const pts = [], on = []; let n = -1; for(let g = 0, l = 0; g < 40 && l < PLJ.reach; g++){ const e = P.edges[k], q = end ? e.pts.slice().reverse() : e.pts; for(let i = pts.length ? 1 : 0; i < q.length; i++) pts.push(q[i]); const l0 = l; for(let i = 1; i < q.length; i++) l += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); on.push([k, end, l0, l]);
-      n = end ? e.a : e.b; const O = open[n]; if(O.length !== 2 || N[n].ring || N[n].ovEnd != null) break; const t = O[0][0] === k && O[0][1] === 1 - end ? O[1] : O[0]; if(P.edges[t[0]].kind === "rim") break; k = t[0]; end = t[1]; }
-    return { C: plCurve(pts), n, k, end: 1 - end, on }; };
+  /* (the border street runs straight on through a corner of the lattice nothing crosses any more) */
+  const latNear = n => { const i = Math.round(n.x/BLOCK), j = Math.round(n.y/BLOCK); return Math.hypot(n.x - i*BLOCK, n.y - j*BLOCK) < ROAD_HALF*0.8 ? grid.nodeAt(i, j) : null; };
+  const plain = m => m.conn[0] === m.conn[2] && m.conn[1] === m.conn[3] && m.conn[0] !== m.conn[1], bare = n => { const m = latNear(n); return !!m && !m.harbor && !m.svGate && plain(m); };
+  const way = (k, end) => { const pts = [], on = []; let n = -1, past = false; for(let g = 0, l = 0; g < 40 && l < PLJ.reach; g++){ const e = P.edges[k], q = end ? e.pts.slice().reverse() : e.pts; for(let i = pts.length ? 1 : 0; i < q.length; i++) pts.push(q[i]); const l0 = l; for(let i = 1; i < q.length; i++) l += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); on.push([k, end, l0, l]);
+      n = end ? e.a : e.b; const O = open[n]; if(O.length !== 2 || N[n].ring || N[n].ovEnd != null) break; const t = O[0][0] === k && O[0][1] === 1 - end ? O[1] : O[0]; if(P.edges[t[0]].kind === "rim" && !(P.edges[k].kind === "rim" && bare(N[n]))) break; if(P.edges[k].kind === "rim") past = true; k = t[0]; end = t[1]; }
+    return { C: plCurve(pts), n, k, end: 1 - end, on, past }; };
   open.forEach((O, ni) => { if(O.length < 3 && !N[ni].ring) return; for(const [k, end] of O){ const e = P.edges[k], st = stOf.get(k), R = way(k, end); if(e.kind !== "rim" && !st) continue;
-      arm(ni, e, k, s => R.C.at(s, 0), R.C.len, st ? (end ? st.B : st.A) : {}, st ? st.w : ROAD_HALF); Object.assign(arms[ni][arms[ni].length - 1], { end, to: R.n, toK: R.k, toEnd: R.end, on: R.on }); } });
+      arm(ni, e, k, s => R.C.at(s, 0), R.C.len, st ? (end ? st.B : st.A) : {}, st ? st.w : ROAD_HALF); Object.assign(arms[ni][arms[ni].length - 1], { end, to: R.n, toK: R.k, toEnd: R.end, on: R.on, past: R.past }); } });
   /* a plan street's end on the lattice's own border: where the lattice has a junction there, it is that junction's (its light, its box) */
   for(const q of grid.signals || []) if(!q.node.pl) out.lat.set(q.node.i + "," + q.node.j, q.stop ? "stop" : "light");
-  const latAt = n => { const i = Math.round(n.x/BLOCK), j = Math.round(n.y/BLOCK), m = Math.hypot(n.x - i*BLOCK, n.y - j*BLOCK) < ROAD_HALF*0.8 ? grid.nodeAt(i, j) : null; return m && !m.harbor && !m.svGate && m.conn.some(Boolean) ? m : null; };
+  const latAt = n => { const m = latNear(n); return m && !m.harbor && !m.svGate && m.conn.some(Boolean) && !(STOP_NODES.has(m.i + "," + m.j) && plain(m) && !knot.has(n) && Math.hypot(n.x - m.x, n.y - m.y) > 40) ? m : null; };   // (an all-way stop nothing of the lattice crosses, the streets meeting off its middle: the plan's own junction, below)
   const isJ = ni => { const n = N[ni], A = arms[ni]; return !n.over && !n.ovT && (n.ring || A.length >= 3) && A.some(a => !a.rim); };
-  N.forEach((n, ni) => { if(!isJ(ni)) return; const m = latAt(n); if(m){ n._lat = m; out.lat.set(m.i + "," + m.j, out.lat.get(m.i + "," + m.j) || "light"); } else n._lat = null; });
-  const own = ni => isJ(ni) && !N[ni]._lat, par = N.map((n, i) => i), root = i => par[i] === i ? i : (par[i] = root(par[i]));
-  const inner = new Set();
-  N.forEach((n, ni) => { if(own(ni)) for(const a of arms[ni]){ const b = own(a.to) && arms[a.to].find(q => q.k === a.toK && q.end === a.toEnd && q.to === ni); if(!b || b === a || a.len - a.half - b.half >= PLJ.room) continue;
-      par[root(ni)] = root(a.to); inner.add(a); inner.add(b); } });
-  const G = new Map(); N.forEach((n, ni) => { if(own(ni)){ const r = root(ni); if(!G.has(r)) G.set(r, []); G.get(r).push(ni); } });
+  const knot = new Set(), joined = new Set(), par = [], inner = new Set(), G = new Map(), own = ni => isJ(ni) && !N[ni]._lat, root = i => par[i] === i ? i : (par[i] = root(par[i]));
+  const group = () => { for(const q of [joined, inner, G]) q.clear();
+    N.forEach((n, ni) => { par[ni] = ni; if(!isJ(ni)) return; const m = latAt(n); if(m){ n._lat = m; const k = m.i + "," + m.j; joined.add(k); out.lat.set(k, STOP_NODES.has(k) ? "stop" : out.lat.get(k) || "light"); } else n._lat = null; });
+    N.forEach((n, ni) => { if(own(ni)) for(const a of arms[ni]){ if(a.past) continue; const b = own(a.to) && arms[a.to].find(q => q.k === a.toK && q.end === a.toEnd && q.to === ni); if(!b || b === a || a.len - a.half - b.half >= PLJ.room) continue;
+        par[root(ni)] = root(a.to); inner.add(a); inner.add(b); } });
+    N.forEach((n, ni) => { if(own(ni)){ const r = root(ni); if(!G.has(r)) G.set(r, []); G.get(r).push(ni); } }); };
+  /* (a knot of many nodes is no place for an all-way stop: one in the lattice's own corner stays that corner's) */
+  group(); for(const ns of G.values()) if(ns.length > 3) for(const i of ns){ const m = latNear(N[i]); if(m && STOP_NODES.has(m.i + "," + m.j)) knot.add(N[i]); } if(knot.size) group();
   const TAU = Math.PI*2, apart = (a, b) => Math.abs(((a - b) % TAU + TAU + Math.PI) % TAU - Math.PI);
   PLJ_YIELD.clear();
   for(const [r, ns] of G){
@@ -16155,25 +16164,39 @@ function plJunctions(grid){
     for(const i of ns) out.byNode.set(i, J); out.byKey.set(J.key, J); out.list.push(J);
     for(const i of ns){ const n = N[i], R = Math.max(...arms[i].map(a => a.half)) + 60, q = { n, arms: arms[i], J, R };
       for(let u = Math.floor((n.x - R)/2048); u <= Math.floor((n.x + R)/2048); u++) for(let v = Math.floor((n.y - R)/2048); v <= Math.floor((n.y + R)/2048); v++){ const k = u*4096 + v; let L = out.H.get(k); if(!L) out.H.set(k, L = []); L.push(q); } } }
+  /* the seams' all-way stops: a stop on the border street with nothing of the lattice crossing it goes to the plan's junction just along from it
+     (never one by a roundabout: that stays a yield), and its own corner is no junction any more (RING_NODES) */
+  for(const m of grid.nodes){ const k = m.i + "," + m.j; if(!STOP_NODES.has(k) || joined.has(k) || !plain(m)) continue;
+    let J = null, bd = PLJ.seam; for(const q of out.list){ const d = Math.hypot(q.x - m.x, q.y - m.y); if(d < bd && q.mode === "yield" && !q.byRing && q.arms.length >= 3 && (d < ROAD_HALF*0.8 || q.arms.some(a => a.rim))){ bd = d; J = q; } }
+    if(!J) continue;
+    J.mode = "stop"; J.from = k; for(const a of J.arms) a.main = false;
+    STOP_NODES.delete(k); RING_NODES.add(k); out.lat.delete(k); STOP_NODES.add(J.key); }
   out.arms = arms; plYields(grid, out, inner); return (P._jn = out);
 }
 /* THE YIELD LINES round a ring: one on each lane coming in, where its stop line would be (behind the zebra, or as far back where there is none; a
    short leg from another junction of the ring's own has it at the ring's mouth). A zebra on a way out of it has no line. X.yl: 1 a yield line in
-   place of the stop line, 2 no line; KT.yl: those with no zebra, { x, y, ux, uy, nx, ny, w, u } */
+   place of the stop line, 2 no line; KT.yl: those with no zebra, { x, y, ux, uy, nx, ny, w, u }. And KT.sl, the same: an all-way stop's line on an
+   approach with no zebra (its other lines are its zebras' own) */
 function plYields(grid, JN, inner){
-  const KT = JN.KT, P = grid.plan, at = new Map(); for(const X of KT.cross){ delete X.yl; if(X.ok) at.set(X.end, X); } KT.yl = [];
+  const KT = JN.KT, P = grid.plan, at = new Map(); for(const X of KT.cross){ delete X.yl; if(X.ok) at.set(X.end, X); } KT.yl = []; KT.sl = [];
   const back = STOP_LINE_AT - ROAD_HALF, r0 = BLOCK*STREETPLAN.ringR, stOf = new Map(KT.streets.map(st => [st.k, st])); for(const st of KT.streets) delete st.A.yu, delete st.B.yu;
+  const clear = (a, s, kerbs) => { if(s + PLJ.tooth > a.len - 60) return false; const c = a.at(s), q = a.at(s + 20), l = Math.hypot(q.x - c.x, q.y - c.y) || 1, ux = (q.x - c.x)/l, uy = (q.y - c.y)/l, w = a.w - KERB_STONE.w - 20;
+    for(const u of [0, PLJ.tooth]) for(const t of [-w, -w/2, 0, w]) if(grid.classify(c.x + ux*u - uy*t, c.y + uy*u + ux*t) !== "road") return false;
+    for(const t of [[-a.w - 60, a.w + 60], [-a.w - 60], []][kerbs]) if(grid.classify(c.x - uy*t, c.y + ux*t) === "road") return false;      // (between its own two kerbs, or where streets run together at the ring along its own on the near side, or as far out as ever its lane is clear road)
+    return { x: c.x, y: c.y, ux, uy, nx: -uy, ny: ux, w: a.w, u: 0, ni: a.ni }; };
   for(const J of JN.list){ if(!J.ring && !J.byRing) continue;
     for(const ni of J.ns) for(const a of JN.arms[ni]){ const X = at.get(a.E), ring = P.nodes[ni].ring, on = J.ring ? ring || !inner.has(a) : !a.main && !a.rim;
       if(X){ X.yl = on ? 1 : 2; if(on) a.E.yu = X.end.Dc + ZEBRA.half + ZEBRA.gap + PLJ.tooth; continue; }
       if(!on || a.rim || !J.ring) continue;
-      const clear = (s, kerbs) => { if(s + PLJ.tooth > a.len - 60) return false; const c = a.at(s), q = a.at(s + 20), l = Math.hypot(q.x - c.x, q.y - c.y) || 1, ux = (q.x - c.x)/l, uy = (q.y - c.y)/l, w = a.w - KERB_STONE.w - 20;
-        for(const u of [0, PLJ.tooth]) for(const t of [-w, -w/2, 0, w]) if(grid.classify(c.x + ux*u - uy*t, c.y + uy*u + ux*t) !== "road") return false;
-        for(const t of [[-a.w - 60, a.w + 60], [-a.w - 60], []][kerbs]) if(grid.classify(c.x - uy*t, c.y + ux*t) === "road") return false;      // (between its own two kerbs, or where streets run together at the ring along its own on the near side, or as far out as ever its lane is clear road)
-        return { x: c.x, y: c.y, ux, uy, nx: -uy, ny: ux, w: a.w, u: 0, ni }; };
-      let Y = null, s = 0; const s0 = inner.has(a) ? r0 + 30 : a.half + back; for(let k = 0; k < 63 && !Y; k++){ const j = k % 21; s = s0 + (inner.has(a) ? 16*j : j % 2 ? 40*(j + 1)/2 : -20*j); Y = clear(s, Math.floor(k/21)); }
+      let Y = null, s = 0; const s0 = inner.has(a) ? r0 + 30 : a.half + back; for(let k = 0; k < 63 && !Y; k++){ const j = k % 21; s = s0 + (inner.has(a) ? 16*j : j % 2 ? 40*(j + 1)/2 : -20*j); Y = clear(a, s, Math.floor(k/21)); }
       if(Y){ KT.yl.push(Y);      // (and the street's bike lanes begin behind it: yu, along whichever of the plan's edges it falls on)
         for(const [k, end, l0, l1] of a.on){ const st = stOf.get(k), u = s + PLJ.tooth + 20 - l0; if(u <= 0) break; if(st) (end ? st.B : st.A).yu = Math.min(u, l1 - l0); } } } }
+  /* (the all-way stops' lines: where the cars' noses stop, if the lane is road there) */
+  const zeb = a => { const c = a.at(WORLD_RAMP.cross); return (grid.curbRamps || []).some(r => Math.abs(r.x - c.x) < 520 && Math.abs(r.y - c.y) < 520); };   // (the lattice's own zebra on it)
+  const bar = a => { if(at.has(a.E) || a.half + PLJ.tooth > a.len - back - 60 || (a.rim && zeb(a))) return; const Y = clear(a, a.half + back, 0) || clear(a, a.half + back, 1) || clear(a, a.half + back, 2); if(!Y) return; KT.sl.push(Y); Y.arm = a;
+    for(const [k, end, l0, l1] of a.on){ const st = stOf.get(k), u = a.half + back + ZEBRA.w + 20 - l0; if(u <= 0) break; if(st) (end ? st.B : st.A).yu = Math.min(u, l1 - l0); } };
+  for(const J of JN.list) if(J.mode === "stop") J.arms.forEach(bar);
+  P.nodes.forEach((n, ni) => { if(n._lat && STOP_NODES.has(n._lat.i + "," + n._lat.j)) JN.arms[ni].forEach(bar); });
 }
 /* the junction (and its arm) whose box a point of road is in: the arm it lies along, short of that arm's box edge */
 function plJnAt(JN, x, y){
@@ -16252,7 +16275,7 @@ function plJnGap(c, P, o, Q, merge){
    junction gets the post (or the stop sign) its other approaches have. Added to the city's own list (grid.signals) */
 function plSignals(grid){
   const JN = plJunctions(grid); if(!JN || JN.posts === grid.signals) return grid.signals;
-  const L = (grid.signals || []).filter(q => !q.plan);
+  const L = (grid.signals || []).filter(q => !q.plan && !RING_NODES.has(q.node.i + "," + q.node.j));      // (a stop moved to the junction along from it: its old signs are gone)
   const P = grid.plan, K = JN.KT, bi = (x, y) => Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK), RH = new Map();
   for(const r of K.ramps) { const k = bi(r.x, r.y); if(!RH.has(k)) RH.set(k, []); RH.get(k).push(r); }
   const F = new Map(), fk = (x, y) => Math.floor(x/512)*4096 + Math.floor(y/512), put = q => { const k = fk(q.x, q.y); if(!F.has(k)) F.set(k, []); F.get(k).push(q); };
@@ -16262,15 +16285,22 @@ function plSignals(grid){
     if(plBlockAt(P, x, y) || spOverIn(P, x, y, OVP_LOOK.clearSide) || fleetPlanOnDrive(P, x, y)) return false; if(near(x, y, 70)) return false;
     for(let i = -1; i <= 1; i++) for(let j = -1; j <= 1; j++) for(const r of RH.get(bi(x + i*BLOCK, y + j*BLOCK)) || []){ const dx = x - r.x, dy = y - r.y; if(Math.abs(dx*r.fy - dy*r.fx) < TILE + T2 + 8 && Math.abs(dx*r.fx + dy*r.fy) < T2*1.5) return false; }
     return true; };
+  /* a stop sign keeps off every drive's mouth and its flares, and out of a door's way */
+  const HD = hoodDrivewaysOf(grid), PD = plDrives(P);
+  const way = (x, y) => HD.some(d => { const q = driveFrame(d, x, y); return q.al > d.al0 - T2 - 40 && q.al < d.al1 + T2 + 40 && q.lat > -40 && q.lat < SIDEWALK_W + 40; })
+    || PD.some(D => { const dx = x - D.x, dy = y - D.y; return Math.abs(dx*D.e[0] + dy*D.e[1]) < D.w + T2 + 40 && Math.abs(dx*D.n[0] + dy*D.n[1]) < SIDEWALK_W + 60; })
+    || planHomesNear(grid, x, y).some(rec => rec.homes.some(h => { const dx = x - h.ux, dy = y - h.uy, o = dx*h.e.rv.x + dy*h.e.rv.y; if(o < -40 || o > 2*SIDEWALK_W) return false;
+      return Math.abs(dx*h.e.dv.x + dy*h.e.dv.y - houseDoorOf(h.e, { shop: h.u.shop, w: h.u.w }).al*h.sc/(LIB.get(h.lib).sc || 1)) < PLJ.door; }));
   const quart = (x, y) => Math.round(((Math.atan2(y, x)/(Math.PI/2)) % 4 + 4) % 4*1000)/1000;
   const post = (a, node, axis, stop) => { const tries = [PLJ.along]; if(a.Dc) for(let u = PLJ.back + TILE + T2 + 22; u <= 900; u += 30) tries.push(u); else for(let u = PLJ.along + 30; u <= 800; u += 30) tries.push(u);
-    /* (the left kerb only where the right has no room) */
-    for(const sd of [1, -1]) for(const u of tries){ const s = a.half + u; if(s > a.len - 60) break; const c = a.at(s), q = a.at(Math.min(a.len, s + 20)), p = a.at(Math.max(0, s - 20)), l = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x)/l, uy = (q.y - p.y)/l, W = a.w + PLJ.lat;
-      const x = c.x + uy*W*sd, y = c.y - ux*W*sd; if(!ok(x, y)) continue;
-      const g = { x, y, node, axis, armF: quart(-uy*sd, ux*sd), headF: quart(ux, uy), plan: true, cont: true }; if(stop) g.stop = true; L.push(g); put(g); return g; }
-    return null; };
+    /* (the left kerb only where the right has no room; a stop sign where neither has by its line goes further back) */
+    const NR = STOP_LINE_D + 150;
+    for(const [sd, lo, hi] of stop ? [[1, 0, NR], [-1, 0, NR], [1, NR, 1e9], [-1, NR, 1e9]] : [[1, 0, 1e9], [-1, 0, 1e9]]) for(const u of tries){ if(u < lo || u >= hi) continue; const s = a.half + u; if(s > a.len - 60) break; const c = a.at(s), q = a.at(Math.min(a.len, s + 20)), p = a.at(Math.max(0, s - 20)), l = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x)/l, uy = (q.y - p.y)/l, W = a.w + PLJ.lat;
+      const x = c.x + uy*W*sd, y = c.y - ux*W*sd; if(!ok(x, y) || stop && way(x, y)) continue;
+      const g = { x, y, node, axis, armF: quart(-uy*sd, ux*sd), headF: quart(ux, uy), plan: true, cont: true }; if(stop) g.stop = true; L.push(g); put(g); return (a.sign = g); }
+    return (a.sign = null); };
   let miss = 0;                                     // (an approach with no clear pavement for a post has its cars stop all the same)
-  for(const J of JN.list) if(J.mode === "light") for(const a of J.arms) if(!post(a, J.node, a.ax)) miss++;
+  for(const J of JN.list) if(J.mode === "light" || J.mode === "stop") for(const a of J.arms) if(!post(a, J.node, a.ax, J.mode === "stop")) miss++;
   P.nodes.forEach((n, ni) => { const m = n._lat; if(!m) return; const stop = JN.lat.get(m.i + "," + m.j) === "stop", key = m.i + "," + m.j;
     for(const a of JN.arms[ni]){ const dx = a.x - n.x, dy = a.y - n.y, ax = Math.abs(dx) >= Math.abs(dy) ? 0 : 1, hf = ax ? (dy > 0 ? 1 : 3) : (dx > 0 ? 0 : 2);
       if(a.rim && L.some(q => q.node.i === m.i && q.node.j === m.j && Math.round(q.headF) % 4 === hf)) continue;
@@ -274618,7 +274648,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(mine && mine.key === key && t - mine.t < STOP_SIGN.turnMs) return true;
     if(who.stopKey !== key || t - who.stopT < STOP_SIGN.dwell) return false;
     /* (a walker on its zebras or in the box: the junction's and its four zebras' ground, none of the pavements) */
-    const [ki, kj] = key.split(",").map(Number), cx = ki*BLOCK, cy = kj*BLOCK, Z = STOP_LINE_AT;
+    const JN = plJunctions(this.route && this.route.grid), PJ = JN && JN.byKey.get(key);      // (one of the plan's: PLJ)
+    const [ki, kj] = key.split(",").map(Number), cx = PJ ? PJ.x : ki*BLOCK, cy = PJ ? PJ.y : kj*BLOCK, Z = STOP_LINE_AT;
     const way = []; for(let u = -Z; u <= Z; u += 60) way.push({ x: cx + u, y: cy - 200 }, { x: cx + u, y: cy + 200 }, { x: cx - 200, y: cy + u }, { x: cx + 200, y: cy + u });
     if(stopWalkerOn(key, stopWc(t), way, 190) || this.stopOthersGoing(key, t, who)) return false;
     const fleet = this.trafficActive(t) || [];
@@ -274661,7 +274692,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         const r = PLJ.hit + o.c.half; if(due && o.c.tr.v !== undefined && o.c.tr.v < 0.05 && !P.some(p => Math.hypot(p.x - o.c.wp.x, p.y - o.c.wp.y) < r)) continue;
         return false; }
       return true; }
-    if(J.mode === "light" || c.sp.main || due) return true;
+    if(J.mode === "light" || J.mode === "stop" || c.sp.main || due) return true;      // (at an all-way stop, whoever stopped first: the caller's)
     for(const o of cars){ if(o === c || o.tr.claim === J.key) continue;          // (one that has the box: the crossing test's)
       if(o.sp){ if(o.far && o.far.q.key === J.key && o.far.q.main && !plJnGap(c, P, o, plJnWay(o.far.q, o.trS, o.tr.walk.totalLen, o.half))) return false; continue; }
       if(!J.arms.some(a => a.rim) || Math.abs(o.wp.x - J.x) + Math.abs(o.wp.y - J.y) > PLJ.ahead + J.r) continue;
@@ -274732,7 +274763,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
          centre, or tail still in it */
       if(tr.stopKey && tr.stopKey !== c.key) tr.stopKey = null;   // (a stop made at a junction behind it: STOP_SIGN)
       const tailKey = SJ ? (c.tsp ? c.tsp.key : null) : boxOf(this._trafPathPt(tr, trS, -HALF));
-      const bodyKey = (c.key && c.d - HALF < LINE) ? c.key : tailKey;
+      /* (a plan car stood at an all-way stop, its turn not come, is at the line and not in the box, its nose a little over it or not: two of them
+         would each have waited for the other to come out) */
+      const bodyKey = (c.key && c.d - HALF < LINE && !(SJ && tr.stopKey === c.key && tr.claim !== c.key)) ? c.key : tailKey;
       if(SJ && !bodyKey) tr.jnKey = null;                         // (a dealt loop may come through the same one again, another way)
       if(bodyKey){
         if(tr.jnKey !== bodyKey){
@@ -307123,6 +307156,7 @@ function spGroundPaint(S, g, onScreen, cullSpan){
     for(let k = 0; k < NB; k++){ const t0 = -ZE + 2*k*bw; Q(-ZW, ZW, t0, t0 + bw, 3.4, 0xece7da, 0.6 + 0.4*roadPaintWear(X.x + X.nx*t0, X.y + X.ny*t0 + k)); }
     if(X.yl === 1) yieldLine(X, ZW + ZEBRA.gap); else if(!X.yl) Q(ZW + ZEBRA.gap, ZW + ZEBRA.gap + ZEBRA.w, -ZE, 0, 3.4, 0xece7da, 1); }      // the stop line, on the lane coming in (keeping right); round a ring a yield line (plYields)
   for(const Y of KT.yl || []) if(nearP(Y.x, Y.y, 400)) yieldLine(Y, 0);
+  for(const X of KT.sl || []) if(nearP(X.x, X.y, 400)){ const E = X.w - KERB_STONE.w - 20, q = (u, t) => [X.x + X.ux*u + X.nx*t, X.y + X.uy*u + X.ny*t]; quad([q(0, -E), q(ZEBRA.w, -E), q(ZEBRA.w, 0), q(0, 0)], 0xece7da, 1, 3.4); }   // (an all-way stop's, where there is no zebra)
   /* 5. THE RAMPS, before the stone (as the Flats'): the city's sidewalkend, turned to the street it crosses */
   for(const r of KT.ramps){ if(!nearP(r.x, r.y, 300) || !S.visProp("sidewalkend", r.x, r.y)) continue;
     S.drawProp(g, "sidewalkend", r.x, r.y, S._matT || 0, Math.atan2(r.fy, r.fx)/(Math.PI/2), 0, null, null, Object.assign({}, WORLD_RAMP, { cont: true })); }
