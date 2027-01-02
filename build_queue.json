@@ -8245,6 +8245,17 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "pending",
 "note": "Found 2027-01-02 while the stop signs came down; cars stuck there before that too."
+},
+{
+"id": "night-watch-3d",
+"title": "Night Watch remade in 3D, the way Dead Air plays",
+"spec": "Sir, 2027-01-02: \"before we go any further with this version in 3d let's remake the original in 3d\" (Night Watch), \"Like Dead Air\": the same night and rules (critters at lenses scared by the floodlight, porch pirates at the parcels, pairs, jump scares, 6 AM), but the feeds are live 3D views of the real Sierra Vista, and Send bot takes him out to drive a patrol bot himself on the 3D pad (d-pad, Gas, Brake, Net, Shock), chasing and catching the pirates. Dead Air's further work waits on this.",
+"group": "Night Watch shifts in the new hoods",
+"deps": [
+"night-watch"
+],
+"status": "pending",
+"note": "Stages: 1 the estate in 3D round the cameras (gate, walls, porches, homes through kgvShop/kgvOwn, at sierraZ's heights); 2 the desk's feeds live in 3D with the cast; 3 Send bot: driving a patrol bot in the pursuit with Net and Shock; 4 the jolts, the card, the checks."
 }
 ],
 "meta": {
