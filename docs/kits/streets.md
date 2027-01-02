@@ -526,6 +526,18 @@ The Flats' parked cars (`KERB_PARK`: the same cars, pickups and vans, home at ni
 - **Used as the Flats' are**: people come to a shop or a house by car and drive off in it, a passing car pulls into a free space by a shop, food trucks post up and have customers.
 - Each has an edge of its own (`e`, `al`) for `edgePt`; `ei`, `pal` are the block's frontage it is by and how far along that.
 
+## SP26: what stands out on the shops' walks (2027-01-02)
+
+Benches, planters, cafe tables, goods stands, chalk boards, tubs and bike racks outside the plan's shops (`PLAN_WALK`, `planWalkLay`, drawn by `queuePlanWalk`), all the game's own pieces. Laid once, straight after the parked cars.
+- **Two bands, the walk between them open**: at the front, within about 75 of a shop's wall; at the kerb, in the lamps' row. At least 200 of clear paving is left between, where the passers-by (130 to 290 out) and he go.
+- **At the front, by the shop's trade**: tables for the `PLAN_COURT.cafe` trades, goods on a stand for `PLAN_COURT.stand`, a bench for some of the rest, then a chalk board and tubs in the shop's colours on rolls of their own. Some shops have nothing.
+  Only fronts the eye sees; never a corner shop with its own forecourt, nor a shop whose kit already stands things on the walk (`PLAN_WALK.own`: add a new kit that does).
+- **At the kerb**: a bench alone or with a bin or a planter, a pair of planters or tubs, a bike rack with a bike or two. Every hood has them all and only leans one way (`PLAN_WALK.lean`): never one look a hood.
+- **Kept clear**: every door and the way out from it (the pickup mat), a house's path, whatever the kerb props and the parked cars keep off (ramps, crossings, junctions, drives, depots, mission places, race courses), lamps,
+  trees, hydrants, a parked car's whole length, and the line the passers-by take round a bend or a sharp corner (`ways`).
+- **Parking**: a free space whose people would have to climb over a piece is not a space any more (`given`).
+- They are solid to him (`planWalkSolidAt`); the bins and planters are the city's own (`plFurniture`'s list), so they tip.
+
 ## SP21: a monument on every roundabout (Sir, 2027-01-02: "For reach round about we should be using that central spot for a monument of some type")
 
 A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a
