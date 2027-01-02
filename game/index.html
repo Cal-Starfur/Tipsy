@@ -2338,10 +2338,9 @@ const DISTRICT_W = 9, DISTRICT_H = 9;          // blocks per district, each side
    blades shorten it. sg: { node: { i, j }, armF } */
 function signalStreetName(sg){
   if(!sg || !sg.node) return '';
-  if(sg.node.pl) return '';                                          // (the plan's streets have no names on the map yet: the blade's strokes)
+  if(sg.node.pl) return plBladeName(sg).replace(/\s+\S+$/, '').toUpperCase();   // (a junction of the street plan: SP24)
   const { i, j } = sg.node, d = sigDirv(sg.armF), alongX = Math.abs(d.x) > Math.abs(d.y);
-  if(alongX){ const h = hoodAt(i, j); const nm = h && h.streets ? h.streets[((j % h.streets.length) + h.streets.length) % h.streets.length] : '';
-    return String(nm || '').replace(/\s+(Ave|St|Way|Blvd|Rd|Dr|Ln|Ct|Pl)\.?$/i, '').toUpperCase(); }
+  if(alongX){ return String(streetRowName(i, j)).replace(/\s+(Ave|St|Way|Blvd|Rd|Dr|Ln|Ct|Pl)\.?$/i, '').toUpperCase(); }
   const n = i + 1, suf = (n % 10 === 1 && n !== 11) ? 'ST' : (n % 10 === 2 && n !== 12) ? 'ND' : (n % 10 === 3 && n !== 13) ? 'RD' : 'TH';
   return n + suf + ' ST';
 }
@@ -21529,6 +21528,201 @@ function getPickupShops(grid){
   return _pickupShopsCache;
 }
 
+/* ==================== THE STREETS' NAMES (SP24; docs/kits/streets.md) ====================
+   Past the Flats every street of the plan has a name of its own (Sir, 2027-01-02: "Name them all: every street gets its own name in its hood's theme, shown on the signs and in
+   addresses"). Everything that says a street asks here: an address (plAddressBook, plAddressAt), a light's blade (signalStreetName), the map's labels and its search.
+     a street   the plan's pieces end to end: at a junction it runs on into the piece most nearly straight ahead (PL_NAME.turn at most, an avenue into an avenue first), round a bend
+                always. A roundabout has no name: a street that leaves it straight across is the street that came in
+     its name   PL_NAMES: written down with a place on it (blocks), and the street nearest that place has it, so no house, shop or block laid again can rename one. A street no place
+                is on (one the plan has gained) takes one of its hood's spares, by where it lies; tools/review/street_names.js fails until it is given a line of its own
+     the edge   the plan's edge is lattice streets (kind "rim"): the names the map and the Flats' blades have for them (streetRowName, numbered up and down)
+     numbers    from the end nearest the Flats, a hundred a block of its length, odd on the left and even on the right, by how far along it the door is: no count of houses in it
+   The first word of every name is the city's only one (a blade has no room for St or Ave), nine letters at most (so view 2 still has letters on it, not strokes). */
+const PL_NAME = { turn: 0.6, look: 0.12, reach: 0.5, label: 0.5, home: [4.5, 4.5] };   // turn: radians off straight a street may run on by at a junction; look: how far out its heading there is taken (blocks); reach: how far a name's place may be off its street; label: the map's label spots, this far apart; home: numbers go up away from here
+const PL_NAMES = {
+  "Sugar Hill": { at: "Molasses Blvd@15.676,6.2|Carousel St@13.176,4.054|Maple Ave@14.529,5.773|Larkspur St@11.474,3.817|Honeycomb St@14.985,4.034|Caramel St@13.672,5.611" + "|" +
+    "Hilltop Ave@11.807,0.838|Treacle Rd@16.876,4.748|Cane Way@13.709,2.33|Bramble St@12.113,6.744|Sugarloaf St@11.046,0.56|Toffee Rd@10.805,3.268" + "|" +
+    "Hazel Way@11.671,8.399|Sorghum Ave@12.622,1.462|Marzipan St@15.73,3.72|Thistle Way@12.146,7.377|Cherry Rd@13.326,6.777|Plum Rd@11.002,2.535" + "|" +
+    "Clover St@14.215,0.515|Nougat Rd@17.504,7.678|Praline Ave@13.103,0.48|Licorice Pl@17.371,8.305|Vanilla Ln@15.167,5.788|Cocoa Pl@17.162,3.057" + "|" +
+    "Gumdrop Ln@9.861,1.038|Nutmeg Way@13.993,5.067|Sherbet Way@14.232,7.75|Ginger Ln@14.532,3.758|Pecan Ct@15.172,5.069|Almond Pl@12.455,4.468" + "|" +
+    "Custard Pl@15.057,6.937|Fudge Ln@11.025,1.861|Waffle Ln@13.078,5.475|Biscuit Ln@15.008,7.871|Quince Ln@12.109,5.807|Lollipop Ln@12.66,7.041" + "|" +
+    "Marmalade Ct@13.361,5.073|Mint Ct@13.211,5.212",
+    spare: ["Syrup Pl","Meringue Ln","Jellybean Ln","Apple Way","Sundae Way","Candy Pl"] },
+  "Old Town": { at: "Cobble St@21.248,5.61|Lantern Row@21.385,4.289|Turnpike Ave@26.022,5.585|Steeple Ave@20.296,3.718|Heritage Ave@17.685,4.583|Tannery Rd@18.311,6.545" + "|" +
+    "Gaslight St@21.149,7.829|Archway Ave@25.908,6.371|Candle Ave@18.788,1.081|Cooper St@26.028,3.456|Inkwell Rd@17.577,2.292|Parchment Rd@20.059,4.347" + "|" +
+    "Chapel St@19.776,5.097|Quill St@22.387,7.598|Belfry St@18.576,4.677|Cloister Rd@23.89,4.49|Almshouse Way@21.394,2.069|Hearth St@21.251,0.564" + "|" +
+    "Wagon Rd@21.955,0.517|Mason St@22.948,6.594|Abbey Ave@25.779,1.126|Weaver Way@23.267,7.26|Smithy St@24.901,2.55|Pewter Ln@22.609,1.083" + "|" +
+    "Spindle St@18.869,1.821|Anvil Ln@22.534,2.253|Flagstone St@24.508,5.499|Printers Pl@23.582,5.581|Brick Way@26.453,4.902|Fountain Ct@26.55,3.658" + "|" +
+    "Tinker Ln@23.33,0.942|Drover Ln@25.84,8.25|Gatehouse Ct@22.615,4.806|Thatch Ln@19.129,7.768|Loom Pl@26.418,0.397|Miller Ln@21.875,3.88" + "|" +
+    "Stable Pl@24.74,0.863|Almanac Ln@20.407,5.911|Fiddler Ln@23.764,2.408",
+    spare: ["Courtyard Ln","Mortar Pl","Coachman Pl","Saddle Ln","Forge Pl"] },
+  "Scooter Row": { at: "Charger Way@30.697,4.198|Kickstand St@34.212,5.386|Throttle Rd@29.212,2.361|Redline St@32.579,2.68|Overdrive Ave@27.214,4.434|Speedway St@31.791,2.711" + "|" +
+    "Turbo Rd@33.58,10.246|Volt Ave@25.037,8.843|Freewheel Rd@28.738,6.302|Torque Ave@24.561,3.331|Ignition Way@31.035,6.354|Dynamo Ave@33.266,2.84" + "|" +
+    "Chrome Rd@28.835,8.128|Handlebar Way@30.756,0.761|Sidecar St@30.351,8.338|Neon Rd@29.191,1.304|Flywheel Way@30.253,1.149|Gearbox Rd@28.658,0.765" + "|" +
+    "Clutch St@32.901,0.449|Moped Ln@28.726,4.413|Halfshaft Ln@33.587,3.657|Piston Ln@29.689,5.621|Camshaft Ln@31.955,4.715|Spoke Ln@30.181,2.353" + "|" +
+    "Chicane Pl@33.701,4.743|Axle Pl@26.977,0.639|Ampere Way@34.293,0.732|Fender St@26.975,6.734|Pedal Pl@32.33,5.539|Hairpin St@31.338,7.718" + "|" +
+    "Cruiser Ln@33.892,8.164|Headlamp Ln@27.565,1.836|Magneto St@32.437,4.136|Pinion Ln@31.019,2.697|Ratchet Pl@32.841,7.714|Tandem Ln@27.653,3.368" + "|" +
+    "Hubcap Pl@27.806,5.973|Rotor Ln@34.549,6.192|Pitstop Ln@29.581,7.022|Gasket Ct@30.189,5.721",
+    spare: ["Coaster Pl","Bearing Way","Muffler Pl","Sparkplug Ln","Tailpipe Pl","Radiator Way"] },
+  "University": { at: "Scholar Ave@3.526,15.856|Alumni Ave@3.769,11.992|Varsity Rd@5.006,9.698|Library Ave@4.895,15.767|Laurel Ave@6.887,15.782|Academy St@3.115,12.791" + "|" +
+    "Semester Way@4.222,16.01|Belltower St@1.011,11.909|Ivy St@1.416,14.164|Chancery Way@2.546,11.274|Honors Way@0.925,17.183|Castellan Rd@2.489,10.25" + "|" +
+    "Bursar Way@3.455,17.26|Faculty Ave@6.924,12.037|Lyceum St@3.254,13.322|Thesis Ave@2.012,11.959|Seminar St@3,9.702|Chapter Rd@5.917,16.687" + "|" +
+    "Museum Way@5.771,13.593|Rector Way@4.001,9.701|Dean Rd@6.362,15.432|Lecture Ave@1.492,15.302|Sophomore Ave@2.423,15.244|Diploma St@6.597,13.518" + "|" +
+    "Footnote Pl@7.795,16.94|Freshman St@7.614,15.074|Atrium Way@0.698,14.483|Athenaeum Ln@1.407,16.654|Botany Ln@7.019,9.81|Tassel Way@7.256,14.17" + "|" +
+    "Sonnet St@2.513,16.461|Theorem Ln@6.918,17.318|Grammar Ln@6.089,11.706|Algebra Pl@4.878,12.855|Compass Pl@7.844,14.543|Logic Ln@6,14.986" + "|" +
+    "Geometry Ct@0.345,14.872|Latin Pl@2.982,14.652|Syllabus Ct@6.905,16.883|Essay Pl@2.047,13.77|Notebook Ln@5.295,16.168|Chalk Ln@0.153,13.818" + "|" +
+    "Abacus Ln@2.305,13.609",
+    spare: ["Pencil Ln","Tutor Pl","Recital Way","Anthem Way","Textbook Pl","Rhetoric Ln"] },
+  "Warehouse Dist.": { at: "Freight St@10.729,16.531|Dock Ave@16.733,12.142|Foundry St@12.3,10.538|Cargo Ave@12.676,16.837|Pallet Way@8.216,18.26|Gantry Ave@16.249,7.261" + "|" +
+    "Rustwater St@11.278,9.611|Boxcar St@16.87,11.435|Ballast Ave@17.362,16.738|Girder Ave@10.119,13.464|Siding St@8.301,13.691|Cannery Ave@13.309,12.662" + "|" +
+    "Silo Rd@12.836,10.847|Trestle Rd@14.798,14.878|Crane Rd@15.831,14.673|Boiler St@15.248,9.344|Millrace St@16.188,14.283|Steam Rd@12.106,12.767" + "|" +
+    "Tarpaulin St@11.33,10.729|Derrick Way@9.788,12.701|Stevedore Rd@9.012,11.519|Conveyor St@14.164,9.246|Rivet St@8.321,11.379|Sawmill Way@14.545,16.989" + "|" +
+    "Turbine Pl@12.949,9.154|Forklift Way@15.608,9.922|Winch St@13.243,11.347|Hopper Way@13.814,15.891|Ingot Ln@16.975,10.786|Kiln St@13.496,14.088" + "|" +
+    "Lathe Pl@17.496,10.49|Packing Ln@13.519,8.601|Chimney Ln@9.428,12.233|Hoist Ln@9.555,13.81|Bobbin Ln@14.19,9.859|Barge Pl@11.962,15.301" + "|" +
+    "Plank Pl@12.283,11.757|Caboose Pl@15.962,10.409",
+    spare: ["Culvert Ln","Welder Pl","Tonnage Pl","Smelter Ln","Bulkhead Way","Manifest Ln"] },
+  "Sunset Terrace": { at: "Vista Dr@19.535,18.975|Terrace Dr@20.758,10.566|Horizon Rd@21.968,11.252|Evening Dr@25.017,15.39|Twilight Dr@23.954,13.649|Marigold St@25.92,17.634" + "|" +
+    "Westview Way@25.12,16.249|Amber Dr@18.361,12.636|Afterglow Rd@19.592,9.262|Lamplight Way@24.721,8.127|Apricot Dr@24.783,10.478|Saffron Rd@22.29,13.374" + "|" +
+    "Rosewater Way@21.934,15.026|Ember Rd@25.762,8.924|Firefly Way@18.359,11.896|Sundial Rd@22.505,17.69|Skyglow Ave@18.354,9.448|Topaz Dr@26.018,12.214" + "|" +
+    "Sienna Way@18.968,16.967|Sunflare Way@20.17,15.369|Dusk Way@23.269,13.669|Vesper Ln@20.237,16.137|Coral Ln@20.662,16.818|Tangerine Ln@22.449,12.561" + "|" +
+    "Persimmon Ln@24.271,11.643|Garnet Ln@26.328,13.082|Poppy Pl@23.177,17.145|Russet Ln@25.34,9.361|Ochre Ln@18.591,8.79|Solstice Ln@25.625,15.043" + "|" +
+    "Halcyon Ln@20.796,17.396|Zinnia Pl@19.29,13.644|Dahlia Ln@22.424,11.762|Campfire Ct@17.919,14.629|Moonrise Ln@21.235,13.029|Evenstar Pl@24.311,10.92" + "|" +
+    "Velvet Ln@22.84,8.951|Adobe Ln@21.35,14.012|Violet Ln@20.473,8.29|Daybreak Ln@22.425,16.02|Sunbeam Ln@21.668,17.013|Crimson Ln@23.416,12.132" + "|" +
+    "Peach Ct@21.111,14.517|Blush Pl@24.503,16.433|Starling Pl@19.597,8.5|Nightjar Ct@20.584,10.035|Daylily Ln@26.413,9.969",
+    spare: ["Carnelian Way","Cinder Ln","Bonfire Pl","Scarlet Way","Mauve Pl","Glowworm Way","Gloaming Way"] },
+  "The Bluffs": { at: "Crestline Dr@30.376,12.787|Overlook Ave@29.854,12.247|Ridge Rd@31.738,9.514|Windward Dr@34.018,15.829|Eagle Dr@27.363,10.159|Vantage Rd@27.458,17.216" + "|" +
+    "Headwall Ave@33.075,15.297|Ladder St@33.055,16.929|Granite Rd@29.307,10.9|Timber Ave@27.708,15.905|Falcon Way@31.315,16.849|Cliffside Way@28.668,9.958" + "|" +
+    "Raven Way@30.504,11.293|Cairn Dr@28.028,10.55|Alder Way@27.407,8.43|Updraft Way@32.699,13.146|Lichen Rd@27.997,12.633|Belay Way@31.11,8.966" + "|" +
+    "Basalt Dr@33.207,14.113|Precipice Rd@28.827,9.358|Cedar Dr@33.747,11.802|Boulder Way@33.137,9.718|Scree Pl@29.363,11.764|Summerset Way@30.711,15.566" + "|" +
+    "Cornice Way@34.232,12.966|Osprey Way@30.426,9.058|Spruce Ct@28.705,12.336|Talus Ln@33.363,14.721|Aspen Ln@33.04,8.847|Heather Ln@29.36,9.092" + "|" +
+    "Slate Ln@29.054,16.754|Ravine Ln@31.783,14.143|Plateau Pl@31.781,14.209|Marmot Ln@29.152,13.29|Foothill Ln@31.607,13.912",
+    spare: ["Bighorn Way","Flint Way","Ledge Pl","Shale Pl","Gully Way","Piton Pl","Sagebrush Way"] },
+  "Meridian Hts.": { at: "Meridian Ave@8.135,19.303|Skyline Ave@3.205,23.988|Summit Ave@2.505,20.3|Highline Ave@2.389,17.849|Zenith Rd@6.765,23.267|Tramline Rd@4.326,19.549" + "|" +
+    "Uptown Ave@4.705,23.856|Azimuth St@0.463,19.782|Ascent Rd@5.94,20.995|Skylark Rd@7.313,23.875|Parapet Dr@8.174,19.884|Gradient St@2.985,18.879" + "|" +
+    "Cogwheel Way@3.809,20.975|Altitude St@3.06,24.79|Terminus Dr@1.972,23.031|Turntable Way@3.439,21.548|Belvedere Dr@0.605,21.404" + "|" +
+    "Funicular Rd@8.049,22.703|Crescent St@1.184,22.413|Penthouse Rd@7.017,18.089|Balcony Ln@0.953,25.08|Belltop Ln@0.155,20.986|Mezzanine Ln@6.7,24.97" + "|" +
+    "Cupola Ave@5.149,18.852|Trolley Way@6.433,17.805|Rooftop Pl@0.462,24.733|Gable Pl@3.967,25.225|Incline St@5.394,25.206|Latitude St@1.673,20.314" + "|" +
+    "Polaris St@1.514,20.876|Spire St@4.083,18.244|Dormer Ln@0.639,23.056|Comet Ct@3.378,25.305|Transom Ln@2.036,24.033|Conductor Ct@6.592,20.478" + "|" +
+    "Landing Pl@1.861,17.85|Sextant Ln@6.447,19.185|Orbit Ln@5.663,21.908|Cirrus Ln@0.722,24.174|Nimbus Pl@7.309,19.676|Stairway Ln@0.562,25.746" + "|" +
+    "Signal Ct@5.335,22.881",
+    spare: ["Longitude Ln","Equator Way","Astral Way","Eclipse Pl","Promenade Ln","Tower Way"] },
+  "Market Dist.": { at: "Grocer Ave@12.83,21.989|Stall St@9.695,20.701|Harvest Blvd@14.565,20.352|Bazaar Ave@12.024,20.103|Cardamom St@10.557,20.017|Basket Rd@15.59,22.735" + "|" +
+    "Awning Ave@13.478,22.513|Barrel St@16.357,22.873|Pomelo Ave@7.932,21.376|Vendor Way@14.358,18.078|Pantry St@14.251,22.538|Farmstand St@12.907,23.299" + "|" +
+    "Peddler St@10.263,24.511|Larder Way@12.814,24.55|Turnip St@16.072,18.24|Coster Rd@8.003,25.05|Haggler Rd@16.719,25.369|Butter Rd@10.517,25.168" + "|" +
+    "Pepper St@16.897,23.272|Olive Pl@17.416,18.695|Barley Pl@15.508,18.681|Rosemary Way@11.149,25.211|Basil St@8.898,18.339|Paprika Ln@13.066,19.054" + "|" +
+    "Fennel Ct@12.772,20.669|Clove Ln@8.609,23.845|Thyme Ln@9.697,18.481|Mustard Ln@9.08,17.63|Pumpkin Ln@10.327,18.553|Radish Ct@10.258,23.727" + "|" +
+    "Anise Pl@10.266,22.675|Bushel Ln@17.412,25.502|Melon Ln@12.992,21.334|Wheat Ct@16.257,21.178|Parsley Pl@8.946,19.777|Shallot Pl@17.485,17.74" + "|" +
+    "Penny Ct@9.914,19.124|Cumin Ln@12.473,19.214|Tally Ct@16.531,24.431|Satchel Ct@11.233,17.848|Artichoke Ln@9.152,24.825|Turmeric Ct@10.132,18.593" + "|" +
+    "Carrot Ln@8.823,25.85",
+    spare: ["Oregano Pl","Lentil Ln","Cheddar Pl","Ledger Ln","Squash Pl","Vinegar Pl","Pickle Way","Leek Way"] },
+  "Little Harbor": { at: "Anchor Ave@19.864,21.33|Wharf St@23.402,22.353|Starboard Ave@23.224,25.383|Foghorn Rd@24.979,21.993|Beacon Ave@18.275,20.182|Skipper Rd@23.302,17.949" + "|" +
+    "Spindrift Ave@19.692,24.497|Capstan Way@26.306,22.917|Kittiwake St@18.188,23.654|Jetty Way@21.388,22.739|Mooring Way@21.084,25.47" + "|" +
+    "Trawler Way@20.479,23.835|Bosun St@25.52,24.847|Fathom Rd@23.662,18.555|Oyster Rd@19.187,20.589|Keel Way@23.679,24.815|Cutlass St@23.107,21.375" + "|" +
+    "Rigger Pl@24.686,19.903|Topsail St@22.552,23.876|Schooner St@25.655,21.851|Netloft Way@24.893,23.84|Sandbar St@22.001,23.529|Clipper Ln@24.041,20.225" + "|" +
+    "Rudder Ln@19.45,25.409|Dory St@24.12,24.525|Spinnaker Ln@23.181,20.129|Bowline Pl@18.155,18.128|Gangway Ct@18.322,24.374|Tugboat Pl@22.841,19.565" + "|" +
+    "Lobster Pl@24.416,20.72|Mackerel Ln@18.091,18.806|Herring Ln@20.25,22.282|Plover Ct@26.226,24.777|Seaglass Ln@25.17,19.11|Ferry Ln@26.088,19.262" + "|" +
+    "Galley Ln@19.825,19.601|Sloop Ct@23.128,24.303|Tiller Pl@21.619,24.796|Ketch Pl@17.581,23.886|Buoy Ln@24.989,18.493|Cockle Pl@24.285,25.998" + "|" +
+    "Mussel Ln@20.367,24.945|Scallop Ln@24.574,19.199",
+    spare: ["Ebb Way","Porthole Ln","Dolphin Ln","Kelp Pl","Brine Ln","Driftnet Way","Longshore Ln"] },
+  "Palm Gardens": { at: "Frond Ave@22.553,20.305|Banyan Blvd@29.569,21.784|Hibiscus Rd@29.464,25.254|Flamingo St@27.683,18.1|Coconut Dr@31.242,23.038|Jacaranda St@33.059,21.861" + "|" +
+    "Tamarind Ave@34.491,16.442|Orchid St@26.357,23.582|Canopy Ave@30.699,18.27|Veranda Rd@27.858,20.608|Bromeliad Ave@31.845,24.067|Oasis St@25.997,20.788" + "|" +
+    "Mango Rd@31.749,20.264|Palmetto Ave@28.456,24.697|Papaya St@27.307,24.233|Guava St@34.166,23.758|Macaw St@26.765,19.579|Plantain Ln@28.937,18.122" + "|" +
+    "Heliconia Pl@27.672,23.046|Hammock Ln@31.079,20.619|Lagarto Pl@26.963,21.893|Fanpalm Ln@29.716,20.23|Magnolia Pl@29.752,19.251|Jasmine Ln@30.38,22.297" + "|" +
+    "Plumeria Pl@34.397,22.26|Gardenia Pl@32.17,22.781|Toucan St@33.917,20.557|Parakeet Pl@33.152,20.45|Bamboo Way@34.335,21.531|Oleander St@33.789,22.018" + "|" +
+    "Mangrove Pl@29.036,20.556|Acacia Ln@29.544,17.766|Monstera Ln@33.528,18.874|Lotus Ln@33.053,24.366|Citrus Ln@34.265,17.855|Lagoon Ln@27.275,20.417" + "|" +
+    "Pergola Ct@33.266,18.322|Trellis Ct@30.001,24.711|Mimosa Ln@32.669,23.113|Gecko Ct@34.538,18.448|Kumquat Ln@27.749,24.72|Camellia Ct@31.885,21.441" + "|" +
+    "Cabana Ln@30.75,23.957|Royalpalm Ln@27.712,21.327|Lantana Pl@34.865,20.785|Arbor Ln@27.77,25.955|Begonia Ln@26.97,25.96",
+    spare: ["Iguana Way","Lily Way","Fern Way","Lime Pl","Tiki Way","Croton Ln","Rumba Ln","Cassava Pl"] }
+};
+/* the lattice's streets along x, as the map and the blades name them: by hood and row; with the plan, what is left of them past the Flats each a name of its own */
+function streetRowName(i, j){
+  if(STREETPLAN.on){ if(j === DISTRICT_H && i <= DISTRICT_W + 1) return "Campus Loop";               // (the Flats' south edge, one street to its end)
+    if(i === DISTRICT_W && j === 6) return "Taffy St";                                                // (by the kept blocks: Pier Ave is the top street)
+    if(i === DISTRICT_W && j > 0 && j < DISTRICT_H) i--; }                                            // (the Flats' own, to where it meets 10th)
+  const h = hoodAt(i, j), L = h && h.streets; return L ? L[((j % L.length) + L.length) % L.length] : "";
+}
+function streetColName(i){ const n = i + 1; return n + ((n % 10 === 1 && n % 100 !== 11) ? "st" : (n % 10 === 2 && n % 100 !== 12) ? "nd" : (n % 10 === 3 && n % 100 !== 13) ? "rd" : "th") + " St"; }
+/* the streets, once a plan: { list: [{ name, hood, pts, at: how far along each point is, len, loop, spots }], of: a piece's street and where on it it starts, H } */
+function plStreetNames(P){
+  if(P._names) return P._names;
+  const B = BLOCK, E = P.edges, TAU = Math.PI*2, run = e => e.kind !== "river" && e.kind !== "rim", inc = P.nodes.map(() => []), len = p => { let l = 0; for(let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+  const head = (p, D) => { let l = 0; for(let i = 1; i < p.length; i++){ l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if(l >= D || i === p.length - 1) return Math.atan2(p[i][1] - p[0][1], p[i][0] - p[0][0]); } return 0; };
+  E.forEach((e, k) => { if(run(e)){ inc[e.a].push({ k, end: 0, t: head(e.pts, PL_NAME.look*B) }); inc[e.b].push({ k, end: 1, t: head(e.pts.slice().reverse(), PL_NAME.look*B) }); } });
+  const nx = E.map(() => [null, null]), join = (p, q) => { nx[p.k][p.end] = q; nx[q.k][q.end] = p; };   // (nx: what each end of a piece runs on into)
+  for(const A of inc){ if(A.length === 2){ join(A[0], A[1]); continue; }
+    const L = []; for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const d = Math.abs(((A[i].t - A[j].t) % TAU + TAU) % TAU - Math.PI); if(d < PL_NAME.turn) L.push([d + (E[A[i].k].kind === E[A[j].k].kind ? 0 : 0.25), i, j]); }
+    const used = new Set(); for(const [, i, j] of L.sort((p, q) => p[0] - q[0])) if(!used.has(i) && !used.has(j)){ used.add(i); used.add(j); join(A[i], A[j]); } }
+  const list = [], of = new Map(), hx = PL_NAME.home[0]*B, hy = PL_NAME.home[1]*B, far = p => Math.hypot(p[0] - hx, p[1] - hy);
+  E.forEach((e, k0) => { if(!run(e) || of.has(k0)) return;
+    let k = k0, end = 0, loop = false; for(;;){ const q = nx[k][end]; if(!q) break; k = q.k; end = 1 - q.end; if(k === k0){ loop = true; break; } }   // (back to an end of it)
+    const S = { name: "", hood: null, pts: [], at: [], len: 0, loop, art: 0, ks: [] }; for(let a = end;;){ const p = a ? E[k].pts.slice().reverse() : E[k].pts; of.set(k, S); S.ks.push(k); if(E[k].kind === "art") S.art += len(p);
+      for(let i = S.pts.length ? 1 : 0; i < p.length; i++) S.pts.push(p[i]); const q = nx[k][1 - a]; if(!q || of.has(q.k)) break; k = q.k; a = q.end; }
+    if(loop){ S.pts.pop(); let m = 0; S.pts.forEach((p, i) => { if(far(p) < far(S.pts[m])) m = i; }); S.pts = S.pts.slice(m).concat(S.pts.slice(0, m + 1)); }
+    else if(far(S.pts[S.pts.length - 1]) < far(S.pts[0])) S.pts.reverse();
+    S.pts.forEach((p, i) => S.at.push(i ? S.at[i - 1] + Math.hypot(p[0] - S.pts[i - 1][0], p[1] - S.pts[i - 1][1]) : 0)); S.len = S.at[S.at.length - 1]; list.push(S); });
+  /* (the edge: each line of the lattice a street, its length from the lattice's own 0) */
+  const rims = new Map(); for(const e of E){ if(e.kind !== "rim") continue; const p = e.pts[0], q = e.pts[e.pts.length - 1], row = Math.abs(p[1] - q[1]) < Math.abs(p[0] - q[0]), i = Math.floor((p[0] + q[0])/2/B + (row ? 0 : 0.5)), j = Math.floor((p[1] + q[1])/2/B + (row ? 0.5 : 0)), name = row ? streetRowName(i, j) : streetColName(i);
+    let S = rims.get(name); if(!S) rims.set(name, S = { name, rim: true, row, hood: hoodAtWorld((p[0] + q[0])/2, (p[1] + q[1])/2), segs: [], len: 0 }); S.segs.push([p, q]); S.len += Math.hypot(p[0] - q[0], p[1] - q[1]); }
+  const H = new Map(), put = (S, p, q, s) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/(B/4))), c0 = new Set(); for(let i = 0; i <= n; i++) c0.add(Math.floor((p[0] + (q[0] - p[0])*i/n)/B)*4096 + Math.floor((p[1] + (q[1] - p[1])*i/n)/B)); for(const c of c0){ let L = H.get(c); if(!L) H.set(c, L = []); L.push({ S, p, q, s }); } };
+  for(const S of list) for(let i = 1; i < S.pts.length; i++) put(S, S.pts[i - 1], S.pts[i], S.at[i - 1]);
+  for(const S of rims.values()) for(const [p, q] of S.segs){ const up = S.row ? p[0] <= q[0] : p[1] <= q[1], a = up ? p : q; put(S, a, up ? q : p, S.row ? a[0] : a[1]); }
+  const N = P._names = { list, of, H, rims: [...rims.values()] };
+  /* (where each is, for its hood, its spare and the map's labels) */
+  for(const S of list){ const n = Math.max(1, Math.round(S.len/(PL_NAME.label*B))), c = new Map(); S.spots = []; for(let i = 0; i < n; i++){ const q = plStreetPt(S, (i + 0.5)/n*S.len); S.spots.push(q); const h = hoodAtWorld(q.x, q.y); c.set(h, (c.get(h) || 0) + 1); } S.hood = [...c].sort((p, q) => q[1] - p[1])[0][0]; }
+  const had = new Set(), give = (S, name, how) => { S.name = name; S.how = how; had.add(name); };
+  for(const h of HOODS) for(const t of (PL_NAMES[h.n] || { at: "" }).at.split("|")){ const m = /^(.+)@([\d.]+),([\d.]+)$/.exec(t.trim()); if(!m) continue; const q = plStreetNear(N, m[2]*B, m[3]*B, PL_NAME.reach*B, S => !S.rim); if(q && !q.S.name) give(q.S, m[1], "named"); }
+  let left = 0; for(const S of list.filter(S => !S.name).sort((a, b) => a.pts[0][0] - b.pts[0][0] || a.pts[0][1] - b.pts[0][1])){ const L = (PL_NAMES[S.hood.n] || {}).spare || [], m = S.spots[S.spots.length >> 1], k = L.length ? hashStr(Math.round(m.x/B) + "," + Math.round(m.y/B)) % L.length : 0;
+    let nm = null; for(let i = 0; i < L.length && !nm; i++) if(!had.has(L[(k + i) % L.length])) nm = L[(k + i) % L.length]; give(S, nm || "Byway " + (++left), "spare"); }
+  return N;
+}
+function plStreetPt(S, s){ let i = 1; while(i < S.at.length - 1 && S.at[i] < s) i++; const p = S.pts[i - 1], q = S.pts[i], l = (S.at[i] - S.at[i - 1]) || 1, f = Math.max(0, Math.min(1, (s - S.at[i - 1])/l)); return { x: p[0] + (q[0] - p[0])*f, y: p[1] + (q[1] - p[1])*f, ux: (q[0] - p[0])/l, uy: (q[1] - p[1])/l }; }
+/* the street nearest (x, y), and how far along it: { S, s, d, side: 1 on its right } or null */
+function plStreetNear(N, x, y, R, ok){
+  const B = BLOCK, n = Math.ceil(R/B), ci = Math.floor(x/B), cj = Math.floor(y/B); let best = null, bd = R;
+  for(let i = ci - n; i <= ci + n; i++) for(let j = cj - n; j <= cj + n; j++) for(const g of N.H.get(i*4096 + j) || []){ if(ok && !ok(g.S)) continue; const vx = g.q[0] - g.p[0], vy = g.q[1] - g.p[1], L2 = vx*vx + vy*vy || 1, u = Math.max(0, Math.min(1, ((x - g.p[0])*vx + (y - g.p[1])*vy)/L2)), d = Math.hypot(x - g.p[0] - vx*u, y - g.p[1] - vy*u);
+    if(d < bd){ bd = d; best = { S: g.S, s: g.s + u*Math.sqrt(L2), d, vx, vy, px: g.p[0], py: g.p[1] }; } }
+  return best;
+}
+/* the number at q (plStreetNear's) of a place at (x, y): odd on the left of the street, even on the right */
+function plNumberAt(q, x, y){ const v = Math.max(0, q.s/BLOCK), n = Math.floor(v); return 100*(n + 1) + 2*Math.min(49, Math.floor((v - n)*50)) + (q.vx*(y - q.py) - q.vy*(x - q.px) > 0 ? 2 : 1); }
+/* the address of the place at (x, y): on the street nearest it, "314 Molasses Blvd" (null: none within two blocks) */
+function plAddressAt(grid, x, y){ const P = grid && grid.plan, q = P && plStreetNear(plStreetNames(P), x, y, BLOCK*2); return q ? plNumberAt(q, x, y) + " " + q.S.name : null; }
+/* every house and shop of the plan in the address book, once: its own (the plan's record of it) to its address, on the street at the road before it. Two at one place along
+   a street (a yard's or a corner's, set back behind another): the one nearer the street has the number, the other the next free one on its side */
+function plAddressBook(grid){
+  const P = grid.plan; if(P._book) return P._book;
+  const N = plStreetNames(P), out = P._book = new Map(), L = [], had = new Set();
+  for(const rec of planHomes(grid).recs) for(const h of rec.homes){ if(h.host) continue;
+    const e = h.e, x = h.ux + e.dv.x*h.u.w/2, y = h.uy + e.dv.y*h.u.w/2, at = o => plStreetNear(N, x + e.rv.x*o, y + e.rv.y*o, BLOCK*2); let q = null; for(let o = SIDEWALK_W; o < BLOCK/2 && !q; o += 100){ const r = at(o); if(r && r.d < ROAD_HALF/2) q = r; }   // (the first road straight out from it)
+    if(!q) q = at(SIDEWALK_W + ROAD_HALF); if(q) L.push({ h, q, x, y }); }
+  for(const { h, q, x, y } of L.sort((a, b) => a.q.d - b.q.d || a.x - b.x || a.y - b.y)){ let n = plNumberAt(q, x, y); while(had.has(n + q.S.name)) n += 2; had.add(n + q.S.name); out.set(h, n + " " + q.S.name); if(h.shop) out.set(h.shop.name, n + " " + q.S.name); }
+  return out;
+}
+/* the street a plan light's arm reaches over: of those meeting at its junction, the one that runs most nearly along the arm and is not the one its cars are on. Asked once a post */
+function plBladeName(sg){
+  if(sg._street !== undefined) return sg._street;
+  const s = scn(), grid = s && s.route && s.route.grid, JN = grid && grid.plan && plJunctions(grid), J = JN && JN.byKey.get(sg.node.i + "," + sg.node.j); if(!J) return "";
+  const N = plStreetNames(grid.plan), nm = a => { const S = N.of.get(a.k); if(S) return S.name; const q = plStreetNear(N, a.x, a.y, BLOCK, S => S.rim); return q ? q.S.name : ""; };
+  const d = sigDirv(sg.armF), h = sigDirv(sg.headF); let own = null, od = -2, best = "", bd = -1;
+  for(const a of J.arms){ const c = a.ux*h.x + a.uy*h.y; if(c > od){ od = c; own = nm(a); } }
+  for(const a of J.arms){ const n = nm(a), c = Math.abs(a.ux*d.x + a.uy*d.y); if(n !== own && c > bd){ bd = c; best = n; } }
+  return (sg._street = best || own || "");
+}
+/* the map's labels for the streets in sight: each once, at its spot nearest the middle, along it ({ text, x, y, ang, d }) */
+function plStreetLabels(P, toScreen, inView, cx, cy){
+  const out = [], N = plStreetNames(P), px = (() => { const a = toScreen({ x: 0, y: 0 }), b = toScreen({ x: BLOCK, y: 0 }); return Math.hypot(a.x - b.x, a.y - b.y)/BLOCK; })();
+  for(const S of N.list){ if(S.len*px < S.name.length*4.5) continue; let b = null;
+    for(const q of S.spots){ if(!inView(q.x, q.y)) continue; const p = toScreen(q), d = Math.hypot(p.x - cx, p.y - cy); if(!b || d < b.d) b = { d, p, q }; }
+    if(!b) continue; const e = toScreen({ x: b.q.x + b.q.ux*40, y: b.q.y + b.q.uy*40 }); let a = Math.atan2(e.y - b.p.y, e.x - b.p.x); if(a > Math.PI/2) a -= Math.PI; else if(a <= -Math.PI/2) a += Math.PI;
+    out.push({ d: b.d, text: S.name, x: b.p.x, y: b.p.y, ang: a }); }
+  return out;
+}
+/* every street the map's search can find past the Flats, where its label stands */
+function plStreetRows(grid){ const N = plStreetNames(grid.plan), out = [];
+  for(const S of N.list){ const m = S.spots[S.spots.length >> 1]; out.push({ name: S.name, kind: "street", x: m.x, y: m.y, hood: S.hood.n }); }
+  for(const S of N.rims){ const [p, q] = S.segs[S.segs.length >> 1]; out.push({ name: S.name, kind: "street", x: (p[0] + q[0])/2, y: (p[1] + q[1])/2, hood: S.hood.n }); }
+  return out; }
+
 /* ==================== PLAN LIFE: THE STREET PLAN'S SHOPS AND HOUSES, ALIVE ====================
    (queue ul-s1-house-life, ul-shop-life.) Past the Flats the shops (PLAN_SHOPS) and houses (PLAN_HOMES) stand on the street plan, on no lattice
    block. In the hoods of PLAN_LIFE.hoods they join the Flats' own orders, doors and people once their slice is open (SLICES, sliceCellAt):
@@ -21663,27 +21857,7 @@ function planLifeSpread(pool, today, rung){
   _planSpread = { key, out }; return out;
 }
 /* ---- the addresses ---- */
-/* the plan's streets by name: the pieces that run on into each other at a junction are one street, which takes one of its hood's names (HOODS[].streets); the number
-   goes up along it, odd on one side and even on the other, its thousands by how far across the hood the street lies. */
-function planLifeStreets(P){
-  if(P._lifeStreets) return P._lifeStreets;
-  const E = plStreetsOnly(P).edges, up = E.map((e, k) => k), root = k => { while(up[k] !== k) k = up[k] = up[up[k]]; return k; }, inc = P.nodes.map(() => []);
-  E.forEach((e, k) => { const p = e.pts, m = p.length; inc[e.a].push({ k, t: Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) }); inc[e.b].push({ k, t: Math.atan2(p[m - 2][1] - p[m - 1][1], p[m - 2][0] - p[m - 1][0]) }); });
-  for(const A of inc){ const L = []; for(let i = 0; i < A.length; i++) for(let j = i + 1; j < A.length; j++){ const t = Math.abs(Math.abs(Math.atan2(Math.sin(A[i].t - A[j].t), Math.cos(A[i].t - A[j].t))) - Math.PI); if(t < 0.6) L.push([t, i, j]); }
-    const used = new Set(); for(const [, i, j] of L.sort((p, q) => p[0] - q[0])) if(!used.has(i) && !used.has(j)){ used.add(i); used.add(j); up[root(A[i].k)] = root(A[j].k); } }
-  const H = new Map(); E.forEach((e, k) => { const p = e.pts; for(let i = 1; i < p.length; i++){ const n = Math.max(1, Math.ceil(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])/(BLOCK/3)));
-    for(let q = 0; q <= n; q++){ const c = Math.floor((p[i - 1][0] + (p[i][0] - p[i - 1][0])*q/n)/BLOCK) + ',' + Math.floor((p[i - 1][1] + (p[i][1] - p[i - 1][1])*q/n)/BLOCK); let S = H.get(c); if(!S) H.set(c, S = new Set()); S.add(k); } } });
-  return (P._lifeStreets = { E, root, H });
-}
-function planLifeAddress(grid, d){
-  if(d.addr) return d.addr;
-  const S = planLifeStreets(grid.plan), hood = HOODS[d.hoodIndex], ci = Math.floor(d.mx/BLOCK), cj = Math.floor(d.my/BLOCK); let best = null, bd = Infinity;
-  for(let i = ci - 1; i <= ci + 1; i++) for(let j = cj - 1; j <= cj + 1; j++) for(const k of S.H.get(i + ',' + j) || []){ const p = S.E[k].pts;
-    for(let q = 1; q < p.length; q++){ const ax = p[q - 1][0], ay = p[q - 1][1], vx = p[q][0] - ax, vy = p[q][1] - ay, L2 = vx*vx + vy*vy || 1, u = Math.max(0, Math.min(1, ((d.mx - ax)*vx + (d.my - ay)*vy)/L2)), D = Math.hypot(d.mx - ax - vx*u, d.my - ay - vy*u);
-      if(D < bd){ bd = D; best = { k, vx, vy }; } } }
-  const id = best ? S.root(best.k) : d.edge, dv = d.e.dv, ew = Math.abs(dv.x) >= Math.abs(dv.y), along = ew ? d.x : d.y, cross = ew ? d.y : d.x, span = (ew ? DISTRICT_W : DISTRICT_H)*BLOCK, side = (ew ? d.e.rv.y : d.e.rv.x) > 0 ? 1 : 0;
-  return (d.addr = (1000*Math.floor((((cross % span) + span) % span)/span*9) + 100 + 2*Math.floor((((along % span) + span) % span)/80) + side) + ' ' + hood.streets[(Math.imul(id + 1, 0x9e3779b1) >>> 7) % hood.streets.length]);
-}
+function planLifeAddress(grid, d){ return d.addr || (d.addr = plAddressBook(grid).get(d.plan) || HOODS[d.hoodIndex].n); }
 function planLifeShopAddress(name){ const d = planLifeShop(name), s = d && scn(); return d && s && s.route && s.route.grid ? planLifeAddress(s.route.grid, d) + ', ' + HOODS[d.hoodIndex].n : null; }
 /* the drive from a to b: its length, its corners, and whether any of it lies past the lock's line (no order is sent that way) */
 function planLifeDrive(grid, a, b){
@@ -28775,6 +28949,7 @@ function hoodDogTallyLine(scene, hood){
 /* the address on its tag: a number off the door's key, the street off its edge (as tpPlaceAddress names a place) */
 function lostDogAddress(d){
   const hood = hoodAtWorld(d.x, d.y);
+  if(d.plan && d.mx !== undefined) return planLifeAddress(scn().route.grid, d) + ", " + HOODS[d.hoodIndex].n;   // (a house on the street plan: its own street)
   let h = 0; for(const ch of d.key) h = (h*31 + ch.charCodeAt(0)) >>> 0;
   const street = hood ? hood.streets[(d.edge || 0) % hood.streets.length] : null;
   return street ? (100 + (h % 880)) + " " + street + ", " + hood.n : (hood ? hood.n : "Costa Palma");
@@ -29869,7 +30044,7 @@ function bkrParts(kind, pts){
   if(C){
     P.body = mk(M => { const ham = (u, v, p) => p[0] < -44 ? coat(u, v, [p[0], p[1], Math.max(-6, p[2])]) : tdrMixC(tdrRGB(C.side), tdrRGB(C.back), tdrSm(3, 17, p[2])), coat = (u, v, p) => { const z = p[2]; let c = tdrMixC(tdrRGB(C.belly), tdrRGB(C.side), tdrSm(-17, -8, z)); c = tdrMixC(c, tdrRGB(C.back), tdrSm(3, 17, z)); return p[0] < -44 ? tdrMixC(c, tdrRGB(elk ? 0xecd6a8 : 0xfdf6ea), tdrSm(-44, -50, p[0])) : c; };
       crHide(M, [[-53, 7, 0.6, 0.6], [-50, 6, 9, 11], [-38, 5, 15, 15, 17], [-18, 2, 15.5, 14, 17], [4, 0, 15.5, 14.5, 19], [23, 2, 14.5, 17, 21], [37, 6, 10.5, 15, 17], [47, 9, 5, 8, 9], [49, 9, 0.5, 0.5]], 44, 24, coat); for(const y of [-1, 1]){ crEgg(M, -35, y*8, -3, 15, 9.5, 20, ham, 22); crEgg(M, 25, y*8, -3, 11, 7.5, 18, ham, 20); } });
-    P.neck = mk(M => crHide(M, [[-14, -12, 8, 14, 14], [2, 2, 8, 12, 13], [14, 20, 6.4, 9, elk ? 13 : 9.5], [22, 36, 5.6, 7.4, elk ? 12 : 7.5], [27, 46, 5, 6.5, 7], [30, 51, 2, 3]], 26, 18, (u, v) => { const t = Math.sin(v*6.2832), c = tdrMixC(tdrRGB(C.nk), tdrRGB(C.back), tdrSm(0.2, 0.9, t)); return elk ? tdrMixC(tdrMixC(tdrRGB(C.side), tdrRGB(C.back), tdrSm(0.1, 0.8, t)), tdrMixC(c, [0.17, 0.10, 0.07], tdrSm(0.1, -0.7, t)), tdrSm(0.22, 0.5, u)) : tdrMixC(c, tdrRGB(C.belly), tdrSm(-0.55, -0.95, t)*tdrSm(0.5, 0.78, u)); }));
+    P.neck = mk(M => crHide(M, [[-14, -12, 8, 7, 14], [0, 1, 8, 10.5, 13], [14, 20, 6.4, 9, elk ? 13 : 9.5], [22, 36, 5.6, 7.4, elk ? 12 : 7.5], [27, 46, 5, 6.5, 7], [30, 51, 2, 3]], 26, 18, (u, v) => { const t = Math.sin(v*6.2832), c = tdrMixC(tdrRGB(C.nk), tdrRGB(C.back), tdrSm(0.2, 0.9, t)); return elk ? tdrMixC(tdrMixC(tdrRGB(C.side), tdrRGB(C.back), tdrSm(0.1, 0.8, t)), tdrMixC(c, [0.17, 0.10, 0.07], tdrSm(0.1, -0.7, t)), tdrSm(0.22, 0.5, u)) : tdrMixC(c, tdrRGB(C.belly), tdrSm(-0.55, -0.95, t)*tdrSm(0.5, 0.78, u)); }));
     P.head = mk(M => { const top = tdrRGB(elk ? 0x5a3a26 : C.back), sd = tdrRGB(elk ? 0x6e4a30 : C.side), wh = tdrRGB(elk ? 0x8a684a : 0xf8efe0); crHide(M, [[-10, 1, 0.5, 0.5], [-8, 1, 5, 6], [1, 2, 7, 7.2, 7], [11, -1, 5.8, 5.6, 6], [21, -5, 3.9, 3.8, 4], [28, -7.5, 3.7, 3.3, 3.5], [32, -8.5, 2, 2], [32.8, -8.6, 0.3, 0.3]], 34, 18, (u, v) => { const t = Math.sin(v*6.2832); let c = tdrMixC(sd, top, tdrSm(0, 0.8, t)); c = tdrMixC(c, wh, tdrSm(-0.35, -0.8, t)*tdrSm(0.3, 0.45, u)); return tdrMixC(c, u > 0.9 ? [0.07, 0.05, 0.05] : wh, u > 0.9 ? 1 : tdrSm(0.72, 0.78, u)*(1 - tdrSm(0.3, 0.8, t))*0.9); });
       for(const s of [-1, 1]) crEgg(M, 5, s*5.9, 2.4, 4.2, 1.8, 3.9, wh, 12); eyes(M, 5.6, 6.9, 2.5, 2.5); });
     P.ear = mk(M => { crSkin(M, 10, 9, (u, v) => { const w = 5.4*Math.sin(Math.min(1, u*0.94 + 0.08)*Math.PI*0.97), a = (v - 0.5)*2.5; return [-Math.cos(a)*w*0.55, Math.sin(a)*w, u*22]; }, tdrRGB(elk ? 0x6a4830 : C.side), 1); crSkin(M, 10, 9, (u, v) => { const w = 4.4*Math.sin(Math.min(1, u*0.94 + 0.08)*Math.PI*0.97), a = (v - 0.5)*2.5; return [-Math.cos(a)*w*0.55 + 0.8, Math.sin(a)*w, u*20]; }, [0.93, 0.76, 0.66], -1); });
@@ -29898,17 +30073,32 @@ function bkrParts(kind, pts){
   }
   return P; }
 /* where its parts are this frame: put(part, frame). a: { x, y, z, th, ph, mv 0..1, dn 0..1 (down), look (its head turned to him), fan, up 0..1 (alert) } */
+/* HOW THEY GO. Each kind has its gaits (bkrGait): `D` the part of a stride a foot is down, `S` how far it goes back under him while it is, `L` what one
+   stride covers, `o` when each foot comes down (fore left and right, hind left and right). A foot that is down stays where it was put: it goes back
+   under him at just the speed he goes over the ground (L = S/D, and `ph` counts strides by the ground covered), so nothing slides. By his speed he
+   walks (four beats), trots (two feet across from each other), then runs in bounds (hinds, off the ground, fores, gathered under him) */
+const BKR_GAIT = { deer: [{ D: 0.62, S: 42, o: [0.22, 0.72, 0, 0.5], up: 9 }, { D: 0.42, S: 54, o: [0.5, 0, 0, 0.5], up: 16 }, { D: 0.25, S: 56, o: [0.46, 0.58, 0, 0.1], up: 26 }],
+  bear: [{ D: 0.62, S: 34, o: [0.24, 0.74, 0, 0.5], up: 7 }, { D: 0.52, S: 40, o: [0.4, 0.86, 0, 0.5], up: 9 }, { D: 0.38, S: 46, o: [0.44, 0.6, 0, 0.15], up: 13 }], turkey: [{ D: 0.60, S: 20, o: [0, 0.5], up: 8 }, { D: 0.48, S: 25, o: [0, 0.5], up: 10 }, { D: 0.42, S: 28, o: [0, 0.5], up: 12 }] };
+function bkrGait(a){ const sc = BKR_BODY[a.kind].sc, v = a.sp/sc, T = BKR_GAIT[a.kind === 'bear' || a.kind === 'turkey' ? a.kind : 'deer'], g = tdrSm(45, 105, v) + (a.kind === 'elk' && !a.hurry ? 0 : a.kind === 'bear' ? tdrSm(95, 135, v) : tdrSm(150, 215, v)), i = Math.min(1, Math.floor(g)), f = g - i, A = T[i], B = T[i + 1], m = (p, q) => p + (q - p)*f, D = m(A.D, B.D), S = m(A.S, B.S)*(0.45 + 0.55*tdrSm(0, 50, v)); return { g, D, S, L: S/D*sc, up: m(A.up, B.up), o: A.o.map((p, n) => m(p, B.o[n])) }; }
+/* one foot at `u` of its stride: how far ahead of its middle, how high, and whether it is down */
+function bkrFoot(u, G){ u -= Math.floor(u); if(u < G.D) return [G.S*(0.5 - u/G.D), 0, 1]; const q = (u - G.D)/(1 - G.D), e = q*q*(3 - 2*q), far = Math.max(0, G.g - 1); return [G.S*(e - 0.5) - (5 + 9*far)*Math.sin(q*6.2832), G.up*Math.pow(Math.sin(q*3.1416), 0.85), 0]; }
 function bkrPose(a, put, t){
-  const B = BKR_BODY[a.kind], dn = a.dn, k = tdrSm(0, 1, dn), w = a.mv*(1 - k), p = a.ph, turk = a.kind === 'turkey', bear = a.kind === 'bear', br = Math.sin(t*2 + a.seed), m = crAtt(TDR_I, a.x, a.y, a.z, 0, a.th, 0, B.sc), F = crN([m[0], m[1], m[2]]), up = a.up*(1 - w)*(1 - k), sit = bear ? 24 : turk ? 13 : 19;
-  const bob = turk ? w*2*Math.abs(Math.sin(p)) : bear ? w*(4*Math.sin(p*1 + 0.4)) : w*(9 + 11*Math.sin(p + 0.5)), pit = (turk ? 0.02 : bear ? 0.07 : 0.15)*w*Math.cos(p + 0.5), b = crAtt(m, 0, 0, tdrMix(B.hip + bob + br*0.5, sit, k), pit + (turk ? 0.15*up : 0), 0, 0.10*k); put('body', b);
-  a.cA = crPt(b, turk ? -8 : bear ? -36 : -34, 0, 2); a.cB = crPt(b, turk ? 12 : bear ? 34 : 32, 0, 2); a.cr = (turk ? 17 : bear ? 27 : 19)*B.sc;
-  const bow = turk ? 0 : bear ? 0.05 : 0.62*w + 0.10*w*Math.cos(p) + 1.18*k, lk = a.look*(1 - k), nb = turk ? crAtt(b, 22, 0, 9, -0.25*up*0 - 1.1*k - 0.35*w, lk*0.4, 0) : bear ? crAtt(b, 44, 0, 8, -0.35*k - 0.12*w + 0.16*up + w*0.06*Math.sin(p*2), lk*0.3, 0) : crAtt(b, 36, 0, 10, 0.10*up - bow, lk*0.25, 0); put('neck', nb);
-  const hb = turk ? crAtt(nb, 7, 0, 23, 0.9*k + 0.3*w, lk*0.7, 0) : bear ? crAtt(nb, 24, 0, 2, -0.12 + 0.1*up - 0.1*k, lk*0.6, 0) : crAtt(nb, 27, 0, 49, -0.14*(1 - w) + bow*0.72 - 0.05 + br*0.02, lk*0.75, 0); put('head', hb); a.hd = crPt(hb, 6, 0, 2); a.hr = (turk ? 7 : bear ? 17 : 12)*B.sc; a.top = crPt(hb, 0, 0, turk ? 8 : a.pts ? 40 : 16);
+  const B = BKR_BODY[a.kind], dn = a.dn, k = tdrSm(0, 1, dn), G = bkrGait(a), sc = B.sc, w = tdrSm(4, 46, a.sp/sc)*(1 - k), p = a.ph, turk = a.kind === 'turkey', bear = a.kind === 'bear', far = Math.max(0, G.g - 1)*w, tr = (1 - Math.abs(G.g - 1))*w*(G.g < 2 ? 1 : 0), cs = (u, n) => Math.cos(6.2832*(p*(n || 1) - u)), br = Math.sin(t*2 + a.seed), m = crAtt(TDR_I, a.x, a.y, a.z, 0, a.th, 0, sc), F = crN([m[0], m[1], m[2]]), up = a.up*(1 - w)*(1 - k), sit = bear ? 24 : turk ? 13 : 19;
+  /* his weight: up as he leaves the ground, down as his feet take it; in a run the rump goes up as the fores come down and his chest as the hinds
+     drive, and his back opens out and gathers */
+  const pk = turk ? 0 : bear ? 2 : 1, wl = w*(1 - Math.min(1, G.g)), bob = turk ? w*1.6*cs(0.48, 2) : [[1.2*wl*cs(0.2, 2) + 3.4*tr*cs(0.46, 2) + far*(6.5*cs(0.36) + 2.5*cs(0.42, 2) - 4.5)], [1*wl*cs(0.2, 2) + 1.4*tr*cs(0.46, 2) + far*(4*cs(0.34) - 4.5)]][pk - 1][0] - 1.5*w, pit = turk ? -0.16*w : far*(bear ? 0.085 : 0.12)*cs(0.24) + (1 - far)*w*0.012*cs(0.3, 2), str = turk ? 1 : 1 + far*(bear ? 0.03 : 0.05)*cs(0.34);
+  const sway = turk ? w*0.09*cs(0.24) : w*(1 - far)*0.03*cs(0.25), b = crAtt(m, 0, turk ? w*1.4*cs(0.24) : 0, tdrMix(B.hip + bob + br*0.5, sit, k), pit + (turk ? 0.15*up : 0), turk ? 0 : w*(1 - far)*0.025*cs(0), 0.10*k + sway), bs = b.slice ? b.slice() : Array.from(b); for(let i = 0; i < 3; i++) bs[i] *= str; put('body', bs);
+  a.cA = crPt(b, turk ? -8 : bear ? -36 : -34, 0, 2); a.cB = crPt(b, turk ? 12 : bear ? 34 : 32, 0, 2); a.cr = (turk ? 17 : bear ? 27 : 19)*sc;
+  /* the head is held: his neck gives as his chest goes, a moment after it */
+  const nod = pit*0.75 + far*0.07*cs(0.34) + (1 - far)*w*0.035*cs(0.05, 2), dip = a.peck || 0, bow = turk ? 0 : bear ? 0.06*w + nod : 0.34*w + 0.14*far + nod + 1.18*k, lk = a.look*(1 - k), jab = turk ? w*(2.2*cs(0.1, 2) + 0.8*cs(0.2, 4)) : 0;
+  const nb = turk ? crAtt(b, 22, 0, 9, -1.1*k - 0.30*w - 1.9*dip, lk*0.4, 0) : bear ? crAtt(b, 44*str, 0, 8, -0.35*k - bow + 0.16*up, lk*0.3, 0) : crAtt(b, 36*str, 0, 10, 0.10*up - bow, lk*0.25, 0); put('neck', nb);
+  const hb = turk ? crAtt(nb, 7 + jab*0.6, 0, 23 - Math.abs(jab)*0.2, 0.9*k + 0.44*w + 0.5*dip, lk*0.7, 0) : bear ? crAtt(nb, 24, 0, 2, -0.12 + 0.1*up - 0.1*k - pit*0.3, lk*0.6, 0) : crAtt(nb, 27, 0, 49, -0.14*(1 - w) + bow*0.78 - pit*0.6 - 0.05 + br*0.02, lk*0.75, 0); put('head', hb); a.hd = crPt(hb, 6, 0, 2); a.hr = (turk ? 7 : bear ? 17 : 12)*sc; a.top = crPt(hb, 0, 0, turk ? 8 : a.pts ? 40 : 16);
   if(turk){ put('fan', crAtt(b, -20, 0, 6, (1 - a.fan)*-1.25, 0, 0, 0.55 + 0.45*a.fan)); }
-  else if(!bear){ const fl = Math.sin(t*2.6 + a.seed*3) > 0.93 ? 0.4 : 0; for(const s of [-1, 1]) put('ear', crAtt(hb, -4.5, s*5, 5.5, 0.35 - 0.5*w, 0, s*(-0.75 - 0.25*w - (s > 0 ? fl : 0)))); if(a.pts) put('rack', hb); put('tail', crAtt(b, -49, 0, 9, a.kind === 'elk' ? 0.9 : tdrMix(1.25, -1.0 - 0.25*Math.sin(p), w), 0, 0)); }
-  const legs = turk ? [[0, 2, -6, 0], [0, 2, 6, Math.PI]] : bear ? [[0, 30, -13, 0], [0, 30, 13, Math.PI], [1, -36, -14, Math.PI + 0.5], [1, -36, 14, 0.5]] : [[0, 27, -9, 0.3], [0, 27, 9, 0.95], [1, -36, -9, 3.3], [1, -36, 9, 3.85]];
-  for(const [i, x, y, o] of legs){ const q = p + o, st = turk ? 13 : bear ? 26 : 38, lf = turk ? 9 : bear ? 13 : 27, ra = turk ? 0 : 3, A = crPt(b, x, y, turk ? -10 : -6), fx = x + (i ? -3 : 2) + Math.sin(q)*st*w, fz = Math.max(0, Math.cos(q))*lf*w + Math.max(0, bob)*0.55*w, g = [tdrMix(fx, i ? x + 24 : x + 20, k), y*tdrMix(0.95, 1.5, k), tdrMix(fz, 5, k) + ra*0];
-    crLimb(put, A, crPt(m, ...g), B.l*B.sc, i && !turk ? [-F[0], -F[1], 0.1] : turk ? [-F[0], -F[1], 0] : [F[0], F[1], 0], [i ? 'hu' : 'fu', B.sc], ['low', B.sc], F); } }
+  else if(!bear){ const fl = Math.sin(t*2.6 + a.seed*3) > 0.93 ? 0.4 : 0, tw = a.kind === 'elk' ? 0 : Math.max(0, Math.sin(t*1.7 + a.seed*5) - 0.86)*5*Math.sin(t*26)*(1 - w); for(const s of [-1, 1]) put('ear', crAtt(hb, -4.5, s*5, 5.5, 0.35 - 0.5*w - far*0.12*cs(0.5), 0, s*(-0.75 - 0.25*w - (s > 0 ? fl : 0)))); if(a.pts) put('rack', hb); put('tail', crAtt(b, -49*str, 0, 9, a.kind === 'elk' ? 0.9 - 0.25*w : tdrMix(1.25 - tw*0.3, -0.95 - 0.22*cs(0.55), w), (a.kind === 'elk' ? 0.1 : 0.34)*w*cs(0.2) + tw*0.15, 0)); }
+  /* (each: fore or hind, where it hangs from him, how far ahead of that it stands) */
+  const legs = turk ? [[0, 2, -6, 2], [0, 2, 6, 2]] : bear ? [[0, 30, -13, 2], [0, 30, 13, 2], [1, -36, -14, 2], [1, -36, 14, 2]] : [[0, 27, -9, 3], [0, 27, 9, 3], [1, -36, -9, 1], [1, -36, 9, 1]], feet = [];
+  legs.forEach(([i, x, y, ah], n) => { const f = bkrFoot(p + 1 - G.o[n], G), A = crPt(b, x*str, y, turk ? -10 : -6), fx = x + ah + (i && !turk ? 7*far : 0) + f[0]*w, g = [tdrMix(fx, i ? x + 24 : x + 20, k), y*tdrMix(0.95 - 0.25*far, 1.5, k), 0], q = crPt(m, ...g); q[2] = (a.gz ? a.gz(q[0], q[1]) : a.z) + tdrMix(f[1]*w, 5, k)*sc + (turk || bear ? 0 : 0.5); feet.push([q, f[2]]);
+    const e = crLimb(put, A, q, B.l*sc, i && !turk ? [-F[0], -F[1], 0.1] : turk ? [-F[0], -F[1], 0] : [F[0], F[1], 0], [i ? 'hu' : 'fu', sc], ['low', sc], F); feet[n].push(e); }); a.feet = feet; }
 /* a duck, flying: its body, and a wing (its right, mirrored for the other) */
 function bkrDuck(){ const M = kgvMesh(), W = kgvMesh(); crHide(M, [[-17, 1, 0.5, 0.5], [-12, 0, 5, 3.5], [0, 0, 7.5, 6, 6.5], [10, 1, 5.5, 5], [17, 3, 3, 3], [24, 5, 3, 3], [26, 5, 0.5, 0.5]], 22, 14, (u, v, p) => p[0] > 15 ? [0.10, 0.42, 0.28] : p[0] > 12.5 ? [0.95, 0.95, 0.92] : p[0] > 3 ? [0.42, 0.25, 0.18] : p[2] < -1 ? [0.84, 0.82, 0.80] : [0.48, 0.44, 0.42]); crEgg(M, 25, 0, 5.5, 4.6, 3.6, 3.8, 0x1a6b47, 12); crHide(M, [[28, 5, 2, 1.6], [33, 4, 2.4, 0.8], [35.5, 3.8, 0.4, 0.3]], 6, 8, 0xf2b63a);
   for(const [x0, x1, y0, y1, c] of [[7, -7, 0, 12, 0x6a6058], [7, -8, 12, 22, 0x584e48], [5, -6, 22, 36, 0x3a3230]]){ W.quad([x0, y0, 0], [x1, y0, 0], [x1 - 2, y1, 0], [x0 - 3, y1, 0], c); } W.quad([-3, 3, 0.4], [-7, 3, 0.4], [-9, 17, 0.4], [-4.5, 17, 0.4], 0x2f62d8); return { body: M.a, wing: W.a }; }
@@ -29924,6 +30114,16 @@ function bkrGun(kind){ const M = kgvMesh(), Q = kgvMesh(), o = { x: 0, y: 0, z: 
     if(kind === 'scope'){ crRod(M, [-5, 0, 8], [20, 0, 8], [2.6, 2, 1.7, 1.7, 2.9, 3], dk, 14); crRod(M, [19.9, 0, 8], [20.2, 0, 8], [2.5, 2.5], hi, 12); crRod(M, [-5.2, 0, 8], [-4.9, 0, 8], [2.1, 2.1], 0x9fe6ff, 12); for(const x of [1, 11]) M.box(o, x, x + 2.2, -1.2, 1.2, 3.6, 7, st); crEgg(M, 7, 0, 10.4, 1.4, 1.4, 1.2, hi, 8); }
     if(kind === 'lockon'){ M.box(o, 0, 9, -2, 2, 3.8, 5.6, dk, 0.3); for(let i = 0; i < 18; i++){ const P = t => [5, Math.cos(t/18*6.2832)*3.8, 9.6 + Math.sin(t/18*6.2832)*3.8]; crRod(M, P(i), P(i + 1), [0.6, 0.6], hi, 6); } M.box(o, 2, 11, 2.5, 4, -1, 2.6, dk, 0.3); for(const x of [3.6, 6.4, 9.2]) crEgg(M, x, 4, 1, 0.8, 0.5, 0.8, hi, 8); } }
   return { gun: M.a, pump: Q.a, at: [0, 0, 0] }; }
+/* the hunter's hands on it: grey-green leather gloves, a blaze plaid sleeve. The fore hand lies under the fore-end (`r` round, its middle at `x`, `z`), thumb on
+   the near side, fingers up the far one; the other round the grip, a finger at the trigger, its thumb over the top */
+function bkrHands(kind){ const gl = [0.44, 0.50, 0.44], gd = [0.22, 0.26, 0.24], lea = (u, v) => tdrMixC(gd, gl, 0.62 + 0.38*Math.sin(v*6.2832)), M = kgvMesh(), N = kgvMesh(), [x, z, r] = { boom: [23, 0.4, 3.9], thunder: [20, 1.6, 3], buzz: [13.6, 0.4, 4.7], scope: [24, -0.4, 2.9] }[kind] || [25.5, -1.6, 2.9];
+  const fing = (M, P, R) => { for(let i = 0; i + 1 < P.length; i++){ crRod(M, P[i], P[i + 1], [R*(1 - i*0.06), R*(0.94 - i*0.06)], lea, 9); crEgg(M, ...P[i + 1], R*(0.96 - i*0.06), R*(0.96 - i*0.06), R*(0.96 - i*0.06), gl, 9); } },
+    arm = (M, p, q) => { const d = crSub(q, p), at = t => p.map((v, i) => v + d[i]*t); crRod(M, p, at(0.2), [2.5, 2.7, 3.5], lea, 14); crRod(M, at(0.185), at(0.215), [3.75, 3.75], gd, 14); crRod(M, at(0.2), at(0.27), [3.0, 3.2], (u, v) => Math.sin(v*6.2832*13) > 0 ? [0.17, 0.16, 0.17] : [0.25, 0.24, 0.25], 26); crRod(M, at(0.262), at(0.29), [4.1, 4.5], [0.72, 0.24, 0.05], 18); const n = 15, A = at(0.285), B = at(1), e = crSub(B, A); for(let i = 0; i < n; i++) crRod(M, A.map((v, j) => v + e[j]*i/n), A.map((v, j) => v + e[j]*(i + 1)/n), [4.5 + 3*i/n, 4.5 + 3*(i + 1)/n], (u, v) => { const a = i % 4 === 3, b = Math.sin(v*6.2832*4) > 0.62; return a && b ? [0.13, 0.08, 0.07] : a || b ? [0.50, 0.17, 0.05] : [0.98, 0.42, 0.08]; }, 32); };
+  /* the fore hand */
+  const Z = -r - 1; crEgg(M, x - 0.4, 0.3, z + Z - 0.2, 5, 3.9, 1.8, lea, 16); crEgg(M, x - 4.6, 1.5, z + Z - 0.3, 3.2, 3.1, 2.3, lea, 14); for(let i = 0; i < 4; i++){ const X = x - 3.5 + i*2.35, h = [0.3, 0.9, 0.8, 0.1][i]; fing(M, [[X, -r*0.55, z + Z], [X, -r - 1.25, z - r*0.35], [X + 0.2, -r - 0.95, z + r*0.35 + h*0.5], [X + 0.3, -r + 0.5, z + r*0.72 + h]], 1.22); } fing(M, [[x - 4.4, 3, z + Z + 0.7], [x - 1.6, r + 1.3, z - r*0.25], [x + 1.8, r + 1.05, z + r*0.3]], 1.5); arm(M, [x - 5.6, 1.9, z + Z - 0.6], [x - 52, 17, z - 31]);
+  /* the trigger hand */
+  const gx = q => -3 + (q + 2)*0.5; crEgg(N, -6.2, -2.7, -5.2, 3.6, 1.8, 4.5, lea, 16); crEgg(N, -8.8, -0.9, -4.2, 2.7, 2.9, 3.6, lea, 14); fing(N, [[-9, -2.6, -1.6], [-7.4, -0.9, 2], [-4, 2.2, 1.7], [-1.6, 3, 0.5]], 1.4); fing(N, [[-4.4, -3.2, -3.2], [-0.6, -3, -3.7], [2, -1, -4.5]], 1.15); for(const q of [-5.2, -7.5, -9.7]) fing(N, [[gx(q) - 1.6, -3.2, q], [gx(q) + 2.9, -2.1, q + 0.3], [gx(q) + 3, 1.6, q + 0.3], [gx(q) + 1, 3.3, q + 0.3], [gx(q) - 2.4, 3.5, q + 0.5]], 1.25); arm(N, [-10, -2.4, -5.6], [-54, -17, -25]);
+  return [M.a, N.a]; }
 /* the thing to shoot for a gun: a bullseye on a post */
 function bkrMark(kind){ const M = kgvMesh(), hi = parseInt(BKR_GUNS[kind].col.slice(1), 16); crRod(M, [0, 6, -40], [0, 6, 84], [5, 4.4], (u, v) => tdrMixC([0.30, 0.20, 0.13], [0.52, 0.36, 0.24], 0.5 + 0.5*Math.sin(v*19 + u*8)), 9); for(const [r, y, c] of [[46, 3, hi], [38, 1.6, 0xfff6e4], [30, 0.4, hi], [22, -0.8, 0xfff6e4]]){ const n = 36, P = (i, y) => [Math.cos(i/n*6.2832)*r, y, 124 + Math.sin(i/n*6.2832)*r]; for(let i = 0; i < n; i++){ M.tri([0, y - 2, 124], P(i, y - 2), P(i + 1, y - 2), [0, -1, 0], c); M.quad(P(i, y - 2), P(i + 1, y - 2), P(i + 1, y + 2), P(i, y + 2), _pmix(c, 0, 0.3)); } } return M.a; }
 /* its buttons are the races' cluster (KGP_BTN's places, sizes and colours, as SPACE CATS has them: "I want the 3d games to have the same buttons"):
@@ -29966,7 +30166,7 @@ function buckGame(onDone){
     smT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, smT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for(const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     smF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, smF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, smT, 0); const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   const beastOf = (kind, pts) => { const k = kind + (pts || ''); if(!MESH[k]){ const P = bkrParts(kind, pts), o = {}; for(const q in P) o[q] = pack(P[q]); MESH[k] = o; } return MESH[k]; };
-  const gunOf = k => MESH['g' + k] || (MESH['g' + k] = (() => { const g = bkrGun(k); return { gun: pack(g.gun), pump: g.pump.length ? pack(g.pump) : null, at: g.at, spin: g.spin }; })()), markOf = k => MESH['m' + k] || (MESH['m' + k] = pack(bkrMark(k)));
+  const gunOf = k => MESH['g' + k] || (MESH['g' + k] = (() => { const g = bkrGun(k); return { gun: pack(g.gun), pump: g.pump.length ? pack(g.pump) : null, at: g.at, spin: g.spin }; })()), handsOf = k => MESH['h' + k] || (MESH['h' + k] = bkrHands(k).map(pack)), markOf = k => MESH['m' + k] || (MESH['m' + k] = pack(bkrMark(k)));
   const duck = () => MESH.duck || (MESH.duck = (() => { const d = bkrDuck(); return { body: pack(d.body), wing: pack(d.wing) }; })()), shellM = () => MESH.shell || (MESH.shell = (() => { const M = kgvMesh(); crRod(M, [-3.4, 0, 0], [3, 0, 0], [1.5, 1.5], 0xd8333a, 8); crRod(M, [-4.4, 0, 0], [-2, 0, 0], [1.65, 1.6], 0xf2c14a, 8); return pack(M.a); })());
   /* a stand: laid out, and its own shade worked out once (nothing of it moves) */
   const shM = new Float32Array(16);
@@ -29993,7 +30193,7 @@ function buckGame(onDone){
     for(let i = 0; i < 24; i++){ const lane = i % 3 < 2 ? BKR_RUNS[Math.random()*(kind === 'turkey' ? 2 : 3) | 0] + rnd(-28, 28) : 0, s = Math.random() < 0.5 ? 1 : -1, hf = half(), D0 = lane || (kind === 'turkey' ? rnd(600, 1200) : rnd(660, 2050)), a0 = clampN(G.yaw - s*(far ? rnd(-0.7, 0.9)*hf : hf + 0.05 + 110/D0), -1.15, 1.15), D = lane ? lane/Math.cos(a0) : D0, x = Math.sin(a0)*D, y = Math.cos(a0)*D, th = (s > 0 ? 0 : Math.PI) + (lane ? rnd(-0.02, 0.02) : rnd(-0.16, 0.16) - G.yaw), c2 = Math.cos(th), s2 = Math.sin(th), len = lane ? Math.abs(x) + lane*Math.tan(Math.min(1.1, hf + 0.1)) : 2.3*D*Math.tan(hf) + 300; let ok = true;
       for(let u = 0; ok && u <= len; u += 45){ const X = x + c2*u, Y = y + s2*u; if(Y < 330 || S.pond && !S.ice && A.W.wet(X, Y) < 24) ok = false; } const rr = BKR_BODY[kind].sc*46; for(const o of A.sol){ if(!ok) break; const dx = o.x - x, dy = o.y - y, u = dx*c2 + dy*s2; if(u < -60 || u > len) continue; if(Math.abs(dx*s2 - dy*c2) < (o.ball ? Math.abs(o.z - A.g(o.x, o.y)) < 120 ? o.r : 0 : o.cyl ? o.r : o.r*0.72) + rr*0.5) ok = false; }
       if(!ok && i < 23) continue; if(!ok) return;
-      G.beasts.push({ kind, pts, x, y, z: A.g(x, y), th, v: (rnd(165, 235) + D*0.05)*({ gold: 1.35, elk: 0.95, bear: 0.72, turkey: 0.62 }[kind] || 1)*(1 + G.t/150), ph: rnd(0, 6), seed: rnd(0, 9), hp: kind === 'bear' ? 2 : 1, hurt: 0, st: 'run', stT: rnd(0.6, 2), stops: Math.random() < (kind === 'turkey' ? 1 : 0.78) ? 1 + (Math.random() < (kind === 'turkey' ? 0.8 : 0.35)) : 0, mv: 1, up: 0, fan: 0, look: 0, dn: 0, dead: 0, D }); return; } }
+      G.beasts.push({ kind, pts, x, y, z: A.g(x, y), th, v: (rnd(165, 235) + D*0.05)*({ gold: 1.35, elk: 0.95, bear: 0.72, turkey: 0.62 }[kind] || 1)*(1 + G.t/150), sp: 0, gz: A.g, ph: Math.random(), seed: rnd(0, 9), hp: kind === 'bear' ? 2 : 1, hurt: 0, st: 'run', stT: rnd(0.6, 2), stops: Math.random() < (kind === 'turkey' ? 1 : 0.78) ? 1 + (Math.random() < (kind === 'turkey' ? 0.8 : 0.35)) : 0, up: 0, fan: 0, look: 0, dn: 0, dead: 0, D }); const a = G.beasts[G.beasts.length - 1]; a.sp = a.v; return; } }
   function spawnPick(){ let r = Math.random()*Object.values(BKR_GUNS).reduce((n, g) => n + (g.w || 0), 0), kind = 'scope'; for(const k in BKR_GUNS){ if(!BKR_GUNS[k].w) continue; r -= BKR_GUNS[k].w; if(r <= 0){ kind = k; break; } }
     for(let i = 0; i < 40; i++){ const D = rnd(520, 1050), a = G.yaw + rnd(-0.72, 0.72)*half(), x = Math.sin(a)*D, y = Math.cos(a)*D; if(A.W.wet(x, y) < 40) continue; const E = [0, 0, eye], c = [x, y, A.g(x, y) + 124], d = crSub(c, E), l = Math.hypot(...d), sd = crN([d[1], -d[0], 0]); if([0, -44, 44].some(u => { const e = d.map((v, j) => v + sd[j]*u), m = Math.hypot(...e); return stop(E, e.map(v => v/m), m) < l - 50; })) continue; G.pick = { kind, x, y, z: A.g(x, y), a, t: 0, life: 5 }; if(typeof sfxSkeeChime === 'function') sfxSkeeChime(false); return; } G.pickT = 1; }
   function spawnBirds(){ const s = Math.random() < 0.5 ? 1 : -1, n = 1 + (Math.random()*3 | 0), D = rnd(800, 1300), z = eye + D*rnd(0.16, 0.30), a = G.yaw - s*(half() + 0.1); for(let i = 0; i < n; i++) G.birds.push({ x: Math.sin(a)*D - s*i*60, y: Math.cos(a)*D + i*50, z: z + i*16, s, v: rnd(330, 420), ph: rnd(0, 6), dead: 0, vz: 0, rl: 0, D }); }
@@ -30040,8 +30240,11 @@ function buckGame(onDone){
   function step(dt){ G.clock += dt; if(G.st === 'hunt' || G.st === 'walk') aim(dt); if(G.st === 'count'){ G.walk += dt; if(G.walk > 2){ G.st = 'hunt'; if(G.w === 0) pads(true); } }
     if(G.st === 'hunt') hunt(dt); else if(G.st === 'walk'){ G.walk += dt; if(G.walk > 0.9){ stand(G.w + 1); } } else if(G.st === 'title' || G.st === 'over'){ G.spawnT -= dt; if(G.spawnT <= 0 && A && G.beasts.length < 4){ spawn(); G.spawnT = rnd(1, 2.4); } }
     G.wash = clampN(G.st === 'walk' ? G.walk/0.8 : G.wash - dt*1.6, 0, 1);
-    for(const a of G.beasts){ a.hurt = Math.max(0, a.hurt - dt*3); if(a.dead){ a.dead += dt; a.dn = Math.min(1, a.dn + dt*2.6); a.mv *= 1 - Math.min(1, dt*6); continue; } const run = a.st === 'run'; a.mv += ((run ? 1 : 0) - a.mv)*Math.min(1, dt*6); a.up += ((run ? 0 : 1) - a.up)*Math.min(1, dt*6); a.fan += ((run ? 0 : 1) - a.fan)*Math.min(1, dt*4);
-      const me = Math.atan2(-a.y, -a.x) - a.th, lk = run ? 0 : clampN(Math.atan2(Math.sin(me), Math.cos(me)), -1.2, 1.2); a.look += (lk - a.look)*Math.min(1, dt*5); const v = a.v*a.mv; a.x += Math.cos(a.th)*v*dt; a.y += Math.sin(a.th)*v*dt; a.z = A.g(a.x, a.y); const sc = BKR_BODY[a.kind].sc; a.ph += dt*v/(a.kind === 'turkey' ? 9*sc : a.kind === 'bear' ? 25*sc : 41*sc); if(S.creek && run && A.W.wet(a.x, a.y) < 0 && Math.random() < dt*26) burst([a.x, a.y, A.W.w], 3, 50, [[0.9, 0.97, 1], [0.7, 0.85, 0.92]], 0.5, 8, 1, 420, 170); else if(S.ice && run && a.D < 1300 && Math.random() < dt*12) burst([a.x, a.y, a.z + 4], 1, 24, [[0.97, 0.99, 1]], 0.6, 10, 1, 60, 50);
+    for(const a of G.beasts){ a.hurt = Math.max(0, a.hurt - dt*3); const run = a.st === 'run' && !a.dead, sc = BKR_BODY[a.kind].sc, turk = a.kind === 'turkey'; a.hurry = a.hurry || a.hurt > 0.5;
+      /* his speed, got up and let go of over a stride or two, and the ground he covers (his feet are counted off it: bkrGait) */
+      const to = run ? a.v : 0; a.sp += clampN(to - a.sp, -(a.dead ? 620 : turk ? 380 : 460)*dt, (turk ? 420 : 560)*dt); a.x += Math.cos(a.th)*a.sp*dt; a.y += Math.sin(a.th)*a.sp*dt; a.z = A.g(a.x, a.y); a.ph += dt*a.sp/bkrGait(a).L;
+      if(a.dead){ a.dead += dt; a.dn = Math.min(1, a.dn + dt*2.3); continue; } a.up += ((run ? 0 : 1) - a.up)*Math.min(1, dt*6); a.fan += ((run ? 0 : 1) - a.fan)*Math.min(1, dt*4); if(turk){ const c = (G.clock*0.55 + a.seed) % 1; a.peck = a.sp < 8 ? tdrSm(0.45, 0.55, c)*tdrSm(0.9, 0.78, c)*(0.8 + 0.2*Math.sin(G.clock*16)) : (a.peck || 0)*Math.exp(-dt*12); }
+      const me = Math.atan2(-a.y, -a.x) - a.th, lk = run ? 0 : clampN(Math.atan2(Math.sin(me), Math.cos(me)), -1.2, 1.2); a.look += (lk - a.look)*Math.min(1, dt*(run ? 5 : 7)); if(S.creek && run && A.W.wet(a.x, a.y) < 0 && Math.random() < dt*26) burst([a.x, a.y, A.W.w], 3, 50, [[0.9, 0.97, 1], [0.7, 0.85, 0.92]], 0.5, 8, 1, 420, 170); else if(S.ice && run && a.D < 1300 && Math.random() < dt*12) burst([a.x, a.y, a.z + 4], 1, 24, [[0.97, 0.99, 1]], 0.6, 10, 1, 60, 50);
       a.stT -= dt; const rel = Math.atan2(a.x, a.y) - G.yaw, in1 = Math.abs(rel) < half()*0.8; if(run && a.stT <= 0 && a.stops > 0 && in1){ a.st = 'stop'; a.stT = rnd(0.7, 1.6); a.stops--; } else if(!run && a.stT <= 0){ a.st = 'run'; a.v *= 1.25; a.stT = rnd(0.8, 2); } const s = Math.cos(a.th) > 0 ? 1 : -1; if(s*rel > half() + 0.12 + 130/Math.hypot(a.x, a.y)) a.gone = true; }
     G.beasts = G.beasts.filter(a => !a.gone && a.dead < 1.7);
     for(const b of G.birds){ if(b.dead){ b.dead += dt; b.vz -= 620*dt; b.z += b.vz*dt; b.x += b.s*b.v*0.45*dt; b.rl += dt*7; if(b.z < A.g(b.x, b.y)){ b.gone = true; dust([b.x, b.y, b.z + 8], 6, 40, 14); } } else { b.x += b.s*b.v*dt; b.ph += dt*15; if(b.s*(Math.atan2(b.x, b.y) - G.yaw) > half() + 0.2) b.gone = true; } } G.birds = G.birds.filter(b => !b.gone);
@@ -30082,7 +30285,8 @@ function buckGame(onDone){
     for(const f of G.fx) if(f.k === 'tr' && tip){ const q = f.t/0.14, a = Math.min(f.far, 200 + f.far*q*1.5), e = f.d.map((v, i) => cam.E[i] + v*a); streak(tip.map((v, i) => v + (e[i] - v)*q*0.6), e, 1.2 + a*0.002, f.c, 1 - q); }
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); attr(3); const flush = () => { if(!SP.length) return; attr(3); gl.useProgram(PS.p); gl.uniformMatrix4fv(PS.u.V, false, cam.V); gl.bindBuffer(gl.ARRAY_BUFFER, spb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(SP), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24); gl.drawArrays(gl.TRIANGLES, 0, SP.length/10); SP = []; }; flush();
     /* his gun, over it all */
-    if(gm){ gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(PM.p); gl.uniform1f(u.gl, G.gun === 'golden' ? 1 : 0.42); const fl = G.flash > 0 ? [1, 0.8, 0.45, 0.22] : null; gl.uniformMatrix4fv(u.Q, false, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 0, 1]); mesh(g.gun, gm, null, fl); if(g.pump){ const pu = G.gun === 'rifle' ? 9*(G.reload > 0 ? Math.abs(Math.sin((1 - G.reload/0.6)*Math.PI*2)) : tdrSm(0.1, 0.5, G.kick)*tdrSm(0.95, 0.6, G.kick)) : 0; mesh(g.pump, crAtt(gm, g.at[0] - pu, g.at[1], g.at[2], 0, 0, g.spin ? G.spin : 0), null, fl); }
+    if(gm){ gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(PM.p); gl.uniform1f(u.gl, G.gun === 'golden' ? 1 : 0.42); const fl = G.flash > 0 ? [1, 0.8, 0.45, 0.22] : null; gl.uniformMatrix4fv(u.Q, false, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 5, 0, 1]); mesh(g.gun, gm, null, fl); const pu = ['rifle', 'golden', 'lockon'].includes(G.gun) ? 9*(G.reload > 0 ? Math.abs(Math.sin((1 - G.reload/0.6)*Math.PI*2)) : tdrSm(0.1, 0.5, G.kick)*tdrSm(0.95, 0.6, G.kick)) : 0, [lh, rh] = handsOf(G.gun); if(g.pump) mesh(g.pump, crAtt(gm, g.at[0] - pu, g.at[1], g.at[2], 0, 0, g.spin ? G.spin : 0), null, fl);
+      gl.uniform1f(u.gl, 0.04); mesh(lh, crAtt(gm, -pu, 0, 0), null, fl); mesh(rh, gm, null, fl); gl.uniform1f(u.gl, 0.42);
       for(const s of G.shells){ const q = s.t; mesh(shellM(), crAtt(gm, 5 - q*10, -6 - q*72, 6 + q*70 - q*q*210, q*16, q*9, 0, 1)); } gl.enable(gl.BLEND); gl.depthMask(false); if(G.flash > 0){ const k = gu.heavy ? 1.7 : gu.auto ? 0.8 : 1.15; spot(tip, 15*k*K, [1, 0.72, 0.3], 1, 0); spot(tip, 7*k*K, [1, 1, 0.9], 1, 0); for(let i = 0; i < 5; i++){ const a = Math.random()*6.28; streak(tip, tip.map((v, j) => v + (cam.r[j]*Math.cos(a) + cam.u[j]*Math.sin(a))*17*k), 1.6*k, [1, 0.7, 0.25], 0.9); } flush(); } }
     over2(); }
   /* ---- over it: the sight, the scope, what a shot was worth ---- */
@@ -32882,9 +33086,9 @@ const SPC_SF = 'precision highp float;varying vec3 u;varying vec4 k;void main(){
 function spcMesh(){
   const a = [], sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
   const M = { a, T: p => p,
-    tri(p, q, r, c, o, e){ p = M.T(p); q = M.T(q); r = M.T(r); const u = sub(q, p), v = sub(r, p); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; const l = Math.hypot(...n); if(l < 1e-9) return; n = n.map(t => t/l);
+    tri(p, q, r, c, o, e, N){ p = M.T(p); q = M.T(q); r = M.T(r); const u = sub(q, p), v = sub(r, p); let n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]]; const l = Math.hypot(...n); if(l < 1e-9) return; n = n.map(t => t/l);
       if(o){ const k = M.T(o), m = [(p[0] + q[0] + r[0])/3 - k[0], (p[1] + q[1] + r[1])/3 - k[1], (p[2] + q[2] + r[2])/3 - k[2]]; if(n[0]*m[0] + n[1]*m[1] + n[2]*m[2] < 0) n = n.map(t => -t); }
-      [p, q, r].forEach((s, i) => { const k = Array.isArray(c) ? c[i] : c; a.push(s[0], s[1], s[2], n[0], n[1], n[2], (k >> 16 & 255)/255, (k >> 8 & 255)/255, (k & 255)/255, e || 0); }); },   // (c: one color, or one a corner)
+      [p, q, r].forEach((s, i) => { const k = Array.isArray(c) ? c[i] : c, v = N ? N[i] : n; a.push(s[0], s[1], s[2], v[0], v[1], v[2], (k >> 16 & 255)/255, (k >> 8 & 255)/255, (k & 255)/255, e || 0); }); },   // (c: one color, or one a corner)
     quad(p, q, r, s, c, o, e){ M.tri(p, q, r, c, o, e); M.tri(p, r, s, c, o, e); },
     /* a hull along x: S = [[x, y, z, half across, half up, the corners cut off]...]; col: one color, or side (0 the right one, round by the top) => color */
     loft(S, col, e, open){ const pts = ([x, y, z, w, h, k]) => [[x, y + w, z - h + k], [x, y + w, z + h - k], [x, y + w - k, z + h], [x, y - w + k, z + h], [x, y - w, z + h - k], [x, y - w, z - h + k], [x, y - w + k, z - h], [x, y + w - k, z - h]], f = typeof col === 'function' ? col : () => col;
@@ -32897,6 +33101,18 @@ function spcMesh(){
     box(x0, x1, y0, y1, z0, z1, c, e){ M.loft([[x0, (y0 + y1)/2, (z0 + z1)/2, (y1 - y0)/2, (z1 - z0)/2, 0.001], [x1, (y0 + y1)/2, (z0 + z1)/2, (y1 - y0)/2, (z1 - z0)/2, 0.001]], c, e); },
     spike(p, q, r, c, n, e){ n = n || 5; const d = sub(q, p), l = Math.hypot(...d), s = Math.abs(d[2])/l > 0.9 ? [1, 0, 0] : [0, 0, 1]; let u = [d[1]*s[2] - d[2]*s[1], d[2]*s[0] - d[0]*s[2], d[0]*s[1] - d[1]*s[0]]; const ul = Math.hypot(...u); u = u.map(t => t/ul); const v = [(d[1]*u[2] - d[2]*u[1])/l, (d[2]*u[0] - d[0]*u[2])/l, (d[0]*u[1] - d[1]*u[0])/l];
       const at = i => { const h = i/n*6.28319; return [0, 1, 2].map(k => p[k] + (u[k]*Math.cos(h) + v[k]*Math.sin(h))*r); }; for(let i = 0; i < n; i++) M.tri(at(i), at(i + 1), q, c, [0, 1, 2].map(k => p[k] + d[k]*0.1), e); } };
+  /* ROUND things, shaded round (each corner its own way out): P(u, v), both 0 to 1, over n by m; o: a point inside, or v => one; c: a color or (u, v) => one */
+  M.surf = (P, n, m, c, o, e) => { const f = typeof c === 'function' ? c : () => c, O = typeof o === 'function' ? o : () => o, h = 0.003, V = [], at = (u, v) => M.T(P(u, v));
+    for(let i = 0; i <= n; i++){ V.push([]); for(let j = 0; j <= m; j++){ const u = i/n, v = j/m, w = Math.max(0.012, Math.min(0.988, v)), A = sub(at(u + h, w), at(u - h, w)), B = sub(at(u, w + h), at(u, w - h)); let N = [A[1]*B[2] - A[2]*B[1], A[2]*B[0] - A[0]*B[2], A[0]*B[1] - A[1]*B[0]]; const l = Math.hypot(...N) || 1, d = sub(at(u, w), M.T(O(w))), k = (N[0]*d[0] + N[1]*d[1] + N[2]*d[2] < 0 ? -1 : 1)/l; V[i].push([P(u, v), N.map(t => t*k), f(u, v)]); } }
+    for(let i = 0; i < n; i++) for(let j = 0; j < m; j++){ const A = V[i][j], B = V[i + 1][j], C = V[i + 1][j + 1], D = V[i][j + 1]; M.tri(A[0], B[0], C[0], [A[2], B[2], C[2]], null, e, [A[1], B[1], C[1]]); M.tri(A[0], C[0], D[0], [A[2], C[2], D[2]], null, e, [A[1], C[1], D[1]]); } };
+  const TAU = 6.28319, sp = (t, k) => Math.sign(t)*Math.pow(Math.abs(t), k);
+  /* an egg; k under 1 squares it off, to a pillow */
+  M.egg = (x, y, z, a, b, c, col, e, k, n) => M.surf((u, v) => { const t = u*TAU, q = (v - 0.5)*Math.PI, w = sp(Math.cos(q), k || 1); return [x + a*w*sp(Math.cos(t), k || 1), y + b*w*sp(Math.sin(t), k || 1), z + c*sp(Math.sin(q), k || 1)]; }, n || 16, Math.round((n || 16)*0.6), col, [x, y, z], e);
+  /* turned, standing: S = [[z, r]...], each length of it crisp from the next; c by length */
+  M.lathe = (x, y, S, c, e, n) => { for(let i = 0; i < S.length - 1; i++){ const [z0, r0] = S[i], [z1, r1] = S[i + 1], up = r1 < r0 ? -1 : 1, flat = Math.abs(z1 - z0) < 0.02; M.surf((u, v) => [x + (r0 + (r1 - r0)*v)*Math.cos(u*TAU), y + (r0 + (r1 - r0)*v)*Math.sin(u*TAU), z0 + (z1 - z0)*v], n || 18, 1, typeof c === 'function' ? c(i) : c, flat ? [x, y, z0 + (i ? -up*4 : 4)*(i ? -1 : 1)] : [x, y, (z0 + z1)/2], e); } };
+  /* a rod along points */
+  M.rod = (Q, r, c, e, shut, n) => { const N = Q.length, F = Q.map((q, i) => { const a = Q[shut ? (i + N - 1) % N : Math.max(0, i - 1)], b = Q[shut ? (i + 1) % N : Math.min(N - 1, i + 1)], t = sub(b, a), l = Math.hypot(...t) || 1, d = t.map(v => v/l), g = Math.abs(d[0]) > 0.9 ? [0, 0, 1] : [1, 0, 0]; let s = [d[1]*g[2] - d[2]*g[1], d[2]*g[0] - d[0]*g[2], d[0]*g[1] - d[1]*g[0]]; const k = Math.hypot(...s); s = s.map(v => v/k); return [s, [d[1]*s[2] - d[2]*s[1], d[2]*s[0] - d[0]*s[2], d[0]*s[1] - d[1]*s[0]]]; }), R = typeof r === 'function' ? r : () => r;
+    for(let i = 0; i < N - (shut ? 0 : 1); i++){ const j = (i + 1) % N, A = Q[i], B = Q[j], C = typeof c === 'function' ? c(i/N) : c; M.surf((u, v) => { const a = u*TAU, x = Math.cos(a), y = Math.sin(a), w = R(i/N)*(1 - v) + R((i + 1)/N)*v; return [0, 1, 2].map(k => A[k] + (B[k] - A[k])*v + w*(x*(F[i][0][k]*(1 - v) + F[j][0][k]*v) + y*(F[i][1][k]*(1 - v) + F[j][1][k]*v))); }, n || 7, 1, C, v => [0, 1, 2].map(k => A[k] + (B[k] - A[k])*v), e); } if(!shut) for(const i of [0, N - 1]) M.egg(...Q[i], R(i/N), R(i/N), R(i/N), typeof c === 'function' ? c(i/N) : c, e, 1, 6); };
   return M; }
 const spcShade = (c, f) => [16, 8, 0].reduce((s, b) => s | Math.max(0, Math.min(255, Math.round((c >> b & 255)*f))) << b, 0);
 /* a cat (or a sea lion) at the controls, looking along +x: the head in its helmet */
@@ -32996,46 +33212,49 @@ function spcPaw(){ const M = spcMesh(); M.turn(0, 0, [[-2, 0.01], [-2, 11], [2, 
    stood on each, four boosters, and Chonkers himself, brown and round-eared, under a clear dome. `mad`: his last stand, all of it gone red,
    the dome thrown open and the console lit. An arm apart (spcBossArm), as each can be shot off */
 const SPC_BK = 67;
-function spcBoss(mad){ const M = spcMesh(), K = SPC_BK, C = mad ? { a: 0x8a1414, b: 0x5c0808, c: 0x3a0505, t: 0xff4a3a, d: 0x1c0404, m: 0x4a1010, n: 0xff2a22, n2: 0xffb0a8 } : { a: 0x1a7488, b: 0x0a5668, c: 0x063c4a, t: 0x3fb4c8, d: 0x0d2630, m: 0x23505f, n: 0x8a14e6, n2: 0xd49cff };
-  M.T = ([x, y, z]) => [x, y*K, -z*K]; const both = f => { f(P => P, 1); f(P => P.map(([y, z]) => [-y, z]), -1); }, mid = P => [P.reduce((s, p) => s + p[0], 0)/P.length, P.reduce((s, p) => s + p[1], 0)/P.length];
-  const face = (P, x, c, c2, e) => { const m = mid(P); P.forEach((p, i) => { const q = P[(i + 1) % P.length]; M.tri([x, ...m], [x, ...p], [x, ...q], [c, c2, c2], [x + 9, ...m], e); }); };
-  const line = (P, x, w, c, e, shut) => { for(let i = 0; i < P.length - (shut ? 0 : 1); i++){ const p = P[i], q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = (q[0] - p[0])/l*w/2, v = (q[1] - p[1])/l*w/2; M.quad([x, p[0] - u - v, p[1] - v + u], [x, p[0] - u + v, p[1] - v - u], [x, q[0] + u + v, q[1] + v - u], [x, q[0] + u - v, q[1] + v + u], c, [x + 9, p[0], p[1]], e); } };
-  /* an outline from x0 (near him) back to x1, its front faced */
-  const slab = (P, x0, x1, c, c2, side) => { const m = mid(P); P.forEach((p, i) => { const q = P[(i + 1) % P.length]; M.quad([x0, ...p], [x0, ...q], [x1, ...q], [x1, ...p], side, [(x0 + x1)/2, ...m]); }); face(P, x0, c, c2); };
-  const oct = (y, z, w, h, k) => [[y - w + k, z - h], [y + w - k, z - h], [y + w, z - h + k], [y + w, z + h - k], [y + w - k, z + h], [y - w + k, z + h], [y - w, z + h - k], [y - w, z - h + k]];
-  /* the barrel */
-  const bz = (a, b, c, d) => [0, 0.17, 0.34, 0.5, 0.67, 0.84].map(t => { const u = 1 - t; return [0, 1].map(k => u*u*u*a[k] + 3*u*u*t*b[k] + 3*u*t*t*c[k] + t*t*t*d[k]); });
-  const R = [...bz([0.58, -0.38], [0.76, -0.38], [0.70, -0.10], [0.62, 0.05]), ...bz([0.62, 0.05], [0.60, 0.20], [0.48, 0.36], [0.38, 0.48]), [0.33, 0.505]], H = [...R, ...R.slice().reverse().map(([y, z]) => [-y, z])];
-  { const S = [[-29, 0.86], [-25, 0.95], [-10, 1], [12, 0.96], [25, 0.74]], at = ([x, k], [y, z]) => [x, y*k, 0.04 + (z - 0.04)*(0.35 + 0.65*k)]; for(let n = 0; n < S.length - 1; n++) H.forEach((p, i) => { const q = H[(i + 1) % H.length]; M.quad(at(S[n], p), at(S[n], q), at(S[n + 1], q), at(S[n + 1], p), n === 0 ? C.b : n === 1 ? C.c : C.d, [(S[n][0] + S[n + 1][0])/2, 0, 0.04]); });
-    face(H.map(q => at(S[0], q).slice(1)), -29, C.a, C.b); face(H.map(q => at(S[4], q).slice(1)), 25, C.d, C.d); line(H.map(q => at(S[0], q).slice(1)), -29.3, 0.014, C.c, 0, true); }
-  for(const z of [-0.26, 0.3]) line([[-0.5 + Math.max(0, z)*0.5, z], [0.5 - Math.max(0, z)*0.5, z]], -29.4, 0.009, C.c); line([[-0.28, -0.18], [0.28, -0.18]], -29.8, 0.014, C.t, 0.45);
-  both(f => { line(f([[0.32, -0.16], [0.41, -0.06], [0.32, 0.04], [0.41, 0.14], [0.32, 0.24]]), -29.8, 0.017, C.t, 0.45); line(f([[0.28, -0.16], [0.46, -0.16]]), -29.8, 0.017, C.t, 0.45); line(f([[0.28, 0.24], [0.44, 0.24]]), -29.8, 0.017, C.t, 0.45); });
-  /* the chest: the octagon, the gear, three lamps (the eye in it is its own piece, spcBossEye) */
-  { const P = oct(0, 0.048, 0.21, 0.2, 0.06); slab(P, -32, -28, mad ? 0x6a0a0a : 0x14303c, mad ? 0x2a0404 : 0x050e14, C.d); line(P, -32.3, 0.016, C.t, 0.6, true); line(Array.from({ length: 8 }, (_, i) => { const a = i/8*6.28319 - 0.3927; return [0.13*Math.cos(a), 0.008 + 0.13*Math.sin(a)]; }), -32.6, 0.014, C.t, 0.45, true);
-    for(let i = 0; i < 12; i++){ const a = i/12*6.28319, d = [Math.cos(a), Math.sin(a)]; line([[0.085*d[0], 0.008 + 0.085*d[1]], [0.107*d[0], 0.008 + 0.107*d[1]]], -32.8, 0.026, C.m); } const G = k => Array.from({ length: 20 }, (_, i) => [k*Math.cos(i/20*6.28319), 0.008 + k*Math.sin(i/20*6.28319)]); face(G(0.09), -33, C.m, C.d); line(G(0.088), -33.3, 0.012, C.t, 0.6, true);
-    for(const y of [-0.08, 0, 0.08]) M.ball(-32.4, y, 0.2, 1, mad ? 0xff3a4a : 0x3a86ff, { n: 8, m: 6, sx: 1, sy: 0.02, sz: 0.02, e: 1 }); }
-  both((f, s) => {
-    /* the shoulder pad, edged in neon, and the cannon stood on it */
-    const P = f([[0.33, -0.37], [0.36, -0.385], [0.88, -0.385], [0.91, -0.37], [0.915, -0.34], [0.765, -0.09], [0.735, -0.07], [0.505, -0.07], [0.475, -0.09], [0.325, -0.34]]); slab(P, -35, 6, C.b, C.c, C.c); line(P, -35.5, 0.032, C.n, 0.95, true); line(P.map(([y, z]) => { const m = mid(P); return [m[0] + (y - m[0])*0.93, m[1] + (z - m[1])*0.87]; }), -35.8, 0.01, C.n2, 0.7, true);
-    slab(f(oct(0.62, -0.28, 0.09, 0.06, 0.02)), -41, -35, C.m, C.d, C.d);
-    { const T = M.T; M.T = ([x, y, z]) => T([-38 + z, s*0.62 + y/K, -0.3 - x/K]); M.turn(0, 0, [[0, 3.9], [13, 3.7]], C.m, 12); for(const x of [4.5, 8.5]) M.turn(0, 0, [[x, 4], [x + 0.5, 4.5], [x + 1, 4]], C.t, 12, 0.5); M.ball(16.2, 0, 0, 4.3, mad ? 0xff3030 : 0xa020ff, { n: 12, m: 8, e: 0.9 }); M.T = T; } line(Array.from({ length: 20 }, (_, i) => [s*0.62 + 0.077*Math.cos(i/20*6.28319), -0.542 + 0.077*Math.sin(i/20*6.28319)]), -38, 0.014, C.n, 0.9, true);
-    /* two boosters: the big one before the barrel's foot, the small one behind */
-    for(const [y, z0, w, h, x0, x1] of [[0.38, 0.36, 0.12, 0.16, -34, -12], [0.24, 0.42, 0.09, 0.12, 2, 18]]){ slab(f(oct(y, z0 + h/2, w, h/2, 0.035)), x0, x1, C.a, C.c, C.c); slab(f(oct(y, z0 + h + 0.018, w*0.9, 0.028, 0.012)), x0 + 1, x1 - 1, C.d, C.d, C.d); } });
-  /* the collar, Chonkers, and the dome's bright rim */
-  slab(oct(0, -0.38, 0.27, 0.035, 0.015), -20, 12, C.m, C.d, C.m);
-  { const T = M.T, Z = mad ? 0.47 : 0.455, k = 1.12, el = (y, z, a, b, x, c, e, d) => M.ball(x, y*k, -(Z - z*k), 1, c, { n: 12, m: 8, sx: d || Math.max(a, b)*K*0.8, sy: a*k, sz: b*k, e: e || 0 }), F = 0x7a6355, F2 = 0x5e4a3e; M.T = T;
-    el(0, 0.01, 0.092, 0.08, -6, (i, j) => j > 4 ? F : F2, 0.12); for(const s of [-1, 1]){ el(s*0.066, -0.06, 0.02, 0.024, -6, 0x4e3e34, 0.1); el(s*0.074, 0.038, 0.042, 0.048, -8, 0x54423a, 0.1); el(s*0.044, -0.016, 0.02, 0.018, -11.5, 0x0a0808, 0, 1.6); el(s*0.044 - 0.005, -0.022, 0.007, 0.006, -13, mad ? 0x10ffd0 : 0x8ad0ff, 1, 0.8); }
-    el(0, 0.026, 0.05, 0.035, -11, 0x8a7060, 0.1, 3); el(0, 0.012, 0.019, 0.013, -14, 0x100c08, 0, 1.2); for(const s of [-1, 1]) for(const q of [0, 1, 2]) M.spike([-13, s*0.04*k, -(Z - (0.024 + q*0.01)*k)], [-12, s*0.13, -(Z - (0.012 + q*0.022)*k)], 0.005, 0xd8ccc0, 3, 0.3);
-    if(mad){ el(0, 0.055, 0.02, 0.01, -13.5, 0xff2a2a, 1, 1); slab(oct(0, -0.37, 0.14, 0.03, 0.02), -31, -20, 0x0e4a5e, 0x0a3040, 0x0a3040); [[-0.09, 0x00ffaa], [0, 0xcc44ff], [0.09, 0x00aaff]].forEach(([y, c]) => M.ball(-31, y, -0.37, 1, c, { n: 8, m: 5, sx: 1, sy: 0.013, sz: 0.013, e: 1 })); }
-    else line(Array.from({ length: 25 }, (_, i) => { const a = Math.PI*i/24; return [0.27*Math.cos(a), -0.36 - 0.27*Math.sin(a)]; }), -5, 0.02, 0xc4e4f6, 0.85); }
+const SPC_BARREL = (() => { const bz = (a, b, c, d) => [0, 0.17, 0.34, 0.5, 0.67, 0.84].map(t => { const u = 1 - t; return [0, 1].map(k => u*u*u*a[k] + 3*u*u*t*b[k] + 3*u*t*t*c[k] + t*t*t*d[k]); }), R = [[0.2, -0.38], [0.4, -0.38], ...bz([0.58, -0.38], [0.76, -0.38], [0.70, -0.10], [0.62, 0.05]), ...bz([0.62, 0.05], [0.60, 0.20], [0.48, 0.36], [0.38, 0.48]), [0.33, 0.505], [0.15, 0.515]]; return [...R, ...R.slice().reverse().map(([y, z]) => [-y, z])].map(([y, z]) => [y*SPC_BK, -z*SPC_BK]); })();
+/* (rounded, Sir, 2027-01-02: "make [Chonkers] more 3d now but just based on our design": every piece of the drawing a round body of its own -- the
+   barrel bellied out, its trim rods laid over the belly, the pads thick, cannons, boosters and arms turned -- and the gear a piece apart, as it goes round) */
+function spcBoss(mad){ const M = spcMesh(), K = SPC_BK, TAU = 6.28319, C = mad ? { a: 0x9a1818, b: 0x6c0c0c, c: 0x420606, t: 0xff4a3a, d: 0x2a0808, m: 0x5c1616, n: 0xff2a22 } : { a: 0x1c7c90, b: 0x0d6074, c: 0x07404e, t: 0x3fb4c8, d: 0x12303c, m: 0x2a5c6c, n: 0x9020f0 };
+  const both = f => { f(1); f(-1); }, V = (y, z) => [y*K, -z*K], circ = (x, y, z, r, n) => Array.from({ length: n || 24 }, (_, i) => [x, y + r*Math.cos(i/(n || 24)*TAU), z + r*Math.sin(i/(n || 24)*TAU)]), flat = (x, y, z, r, n) => Array.from({ length: n || 24 }, (_, i) => [x + r*Math.cos(i/(n || 24)*TAU), y + r*Math.sin(i/(n || 24)*TAU), z]);
+  /* an outline [[y, z]...] bellied out D each way from x: a its roundness round the edge, b across the front */
+  const along = (P, u) => { u = (u % 1 + 1) % 1*P.length; const i = Math.floor(u), f = u - i, p = P[i % P.length], q = P[(i + 1) % P.length]; return [p[0] + (q[0] - p[0])*f, p[1] + (q[1] - p[1])*f]; };
+  const belly = (P, x, D, a, b, col, n, m) => { const o = [P.reduce((s, p) => s + p[0], 0)/P.length, P.reduce((s, p) => s + p[1], 0)/P.length]; M.surf((u, v) => { const t = v*Math.PI, k = Math.pow(Math.abs(Math.sin(t)), a), c = Math.cos(t), q = along(P, u); return [x - D*Math.sign(c)*Math.pow(Math.abs(c), b), o[0] + (q[0] - o[0])*k, o[1] + (q[1] - o[1])*k]; }, n, m, col, [x, ...o]); };
+  const BO = [0, SPC_BARREL.reduce((s, p) => s + p[1], 0)/SPC_BARREL.length], BD = 32;
+  /* how far out the barrel's front is at (y, z) */
+  const front = (y, z) => { const dy = y - BO[0], dz = z - BO[1]; let k = 0; for(let i = 0; i < SPC_BARREL.length; i++){ const p = SPC_BARREL[i], q = SPC_BARREL[(i + 1) % SPC_BARREL.length], ay = p[0] - BO[0], az = p[1] - BO[1], ey = q[0] - p[0], ez = q[1] - p[1], den = dy*ez - dz*ey; if(Math.abs(den) < 1e-6) continue; const t = (ay*ez - az*ey)/den, w = (ay*dz - az*dy)/den; if(t > 0 && w >= -1e-6 && w <= 1.000001) k = Math.max(k, 1/t); } return -BD*Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, k), 4.4)), 0.35); };
+  const over = (P, r, c, e) => { const Q = []; for(let i = 0; i < P.length - 1; i++){ const n = Math.max(1, Math.round(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])*K/6)); for(let j = 0; j < n; j++) Q.push([0, 1].map(k => P[i][k] + (P[i + 1][k] - P[i][k])*j/n)); } Q.push(P[P.length - 1]); M.rod(Q.map(([y, z]) => { const q = V(y, z); return [front(...q) - r*0.3, ...q]; }), r, c, e, false, 6); };
+  belly(SPC_BARREL, 0, BD, 0.455, 0.7, (u, v) => v < 0.3 ? C.a : v < 0.42 ? C.b : C.c, 56, 22);
+  over([[-0.5, -0.3], [0.5, -0.3]], 0.45, C.d); over([[-0.47, 0.33], [0.47, 0.33]], 0.45, C.d); for(const s of [-1, 1]) over([[s*0.25, -0.34], [s*0.25, 0.46]], 0.4, C.d);
+  over([[-0.28, -0.2], [0.28, -0.2]], 0.8, C.t, 0.4); both(s => { over([[s*0.32, -0.16], [s*0.41, -0.06], [s*0.32, 0.04], [s*0.41, 0.14], [s*0.32, 0.24]], 0.9, C.t, 0.4); over([[s*0.28, -0.16], [s*0.44, -0.16]], 0.9, C.t, 0.4); over([[s*0.28, 0.24], [s*0.43, 0.24]], 0.9, C.t, 0.4); });
+  /* the chest: an eight-sided housing stood out, its lit frame, the well in it, three lamps */
+  { const O = k => [[-0.15, -0.152], [0.15, -0.152], [0.21, -0.092], [0.21, 0.188], [0.15, 0.248], [-0.15, 0.248], [-0.21, 0.188], [-0.21, -0.092]].map(([y, z]) => [y*K*k, -(0.048 + (z - 0.048)*k)*K]), S = [[-24, 1.06, C.d], [-34, 1.06, C.m], [-38, 0.99, C.m], [-38, 0.9, C.d], [-34, 0.84, C.d]]; for(let i = 0; i < S.length - 1; i++) O(S[i][1]).forEach((p, j) => { const q = O(S[i][1])[(j + 1) % 8], a = O(S[i + 1][1]), P2 = a[j], Q2 = a[(j + 1) % 8]; M.quad([S[i][0], ...p], [S[i][0], ...q], [S[i + 1][0], ...Q2], [S[i + 1][0], ...P2], i === 3 ? C.d : C.m, i === 3 ? [S[i][0] - 5, p[0]*1.6, -3 + (p[1] + 3)*1.6] : i === 2 ? [0, 0, -3] : [-20, 0, -3]); });
+    const W = O(0.84); W.forEach((p, j) => M.tri([-34, 0, -3], [-34, ...p], [-34, ...W[(j + 1) % 8]], mad ? [0x3a0808, 0x160303, 0x160303] : [0x12303c, 0x050e14, 0x050e14], [0, 0, 0])); M.rod(O(0.95).map(p => [-38.3, ...p]), 0.9, C.t, 0.55, true, 6);
+    for(const y of [-0.08, 0, 0.08]){ M.egg(-34.4, y*K, -0.2*K, 1.6, 1.5, 1.5, mad ? 0xff3a4a : 0x3a86ff, 1, 1, 10); M.rod(circ(-34.3, y*K, -0.2*K, 1.9, 12), 0.35, C.m, 0, true, 5); } }
+  both(s => {
+    /* the shoulder pad, thick, its neon round the front edge, and the cannon stood on it */
+    const P = [[0.33, -0.37], [0.37, -0.39], [0.62, -0.392], [0.87, -0.39], [0.91, -0.37], [0.915, -0.33], [0.84, -0.21], [0.765, -0.09], [0.73, -0.07], [0.62, -0.068], [0.51, -0.07], [0.475, -0.09], [0.4, -0.21], [0.325, -0.33]].map(([y, z]) => [s*y*K, -z*K]); belly(P, -12, 24, 0.2, 0.5, (u, v) => v < 0.3 ? C.b : C.c, 42, 16); M.rod(P.map(p => [-33, ...p]), 1.35, C.n, 0.95, true, 8);
+    { const o = [s*0.62*K, 0.235*K]; M.rod(P.map(([y, z]) => [-35.4, o[0] + (y - o[0])*0.8, o[1] + (z - o[1])*0.74]), 0.5, C.t, 0.35, true, 5); }
+    const y = s*0.62*K; M.egg(-22, y, 20, 13, 6.4, 5, C.m, 0, 0.45); M.lathe(-22, y, [[22, 5], [25, 5.4], [27, 4], [36, 3.7]], i => i === 1 ? C.d : C.m); for(const z of [28.5, 32]) M.rod(flat(-22, y, z, 4.1), 0.75, C.t, 0.45, true, 6); M.egg(-22, y, 38.5, 4.6, 4.6, 4.6, mad ? 0xff3030 : 0xa828ff, 0.75, 1, 18); M.rod(flat(-22, y, 38.5, 5), 0.55, C.n, 0.9, true, 6);
+    /* two boosters, turned: the big one before the barrel's foot, the small one behind */
+    for(const [yy, x, z, w, h] of [[0.38, -19, -0.36, 8, 11], [0.24, 10, -0.42, 6, 8]]){ const Y = s*yy*K, Z = z*K; M.lathe(x, Y, [[Z + 4, w*0.5], [Z + 2, w*0.9], [Z - h + 2, w], [Z - h, w*0.92], [Z - h - 0.6, w*0.72], [Z - h - 4, w*0.98], [Z - h - 4, w*0.6], [Z - h + 1, w*0.5]], i => i < 2 ? C.a : i < 4 ? C.m : i === 5 ? C.t : C.d, 0, 20); M.rod(flat(x, Y, Z - h*0.45, w*0.97), 0.55, C.d, 0, true, 5); } });
+  /* the collar, its bolts, Chonkers, and the dome's rim */
+  M.lathe(-3, 0, [[22, 21], [25, 21], [27, 19.5], [27, 0.01]], i => i === 3 ? C.d : C.m, 0, 30); M.rod(flat(-3, 0, 27, 19), 0.9, C.t, 0.3, true, 6); for(let i = 0; i < 14; i++) M.egg(-3 + 21*Math.cos(i/14*TAU), 21*Math.sin(i/14*TAU), 24, 0.9, 0.9, 0.9, C.t, 0.1, 1, 6);
+  { const k = 84, X = -7, Z = mad ? 35 : 34, F = 0x86695a, el = (x, y, z, a, b, c, col, e, n) => M.egg(X - x, y*k, Z - z*k, a, b*k, c*k, col, e || 0, 1, n || 14), lit = 0.1;
+    M.egg(X + 2, 0, Z - 11, 7, 9.5, 7, 0x5e4a3e, lit); el(0, 0, 0, 7.4, 0.09, 0.08, (u, v) => v > 0.62 ? F : 0x6e5548, lit, 20); for(const s of [-1, 1]){ el(-1, s*0.068, -0.064, 1.8, 0.022, 0.026, 0x54423a, lit, 10); el(0.6, s*0.068, -0.062, 1.5, 0.012, 0.015, 0x9a7a6a, lit, 8); el(2.4, s*0.066, 0.034, 5, 0.04, 0.044, 0x66503f, lit); el(6, s*0.04, -0.016, 1.9, 0.02, 0.02, 0x0c0a0a, 0, 12); el(7.5, s*0.04 - 0.006, -0.024, 0.7, 0.007, 0.007, mad ? 0x10ffd0 : 0xb0e4ff, 1, 8); }
+    el(5.5, 0, 0.026, 4, 0.046, 0.032, 0xa08470, lit); el(9, 0, 0.01, 1.4, 0.018, 0.013, 0x140e0a, 0, 10); for(const s of [-1, 1]) for(const q of [0, 1, 2]) M.spike([X - 8, s*0.03*k, Z - (0.022 + q*0.009)*k], [X - 7, s*0.125*k, Z - (0.006 + q*0.022)*k], 0.28, 0xe8dcd0, 3, 0.3);
+    if(mad){ el(8.6, 0, 0.05, 1.2, 0.022, 0.012, 0xff3a3a, 0.9, 10); M.egg(-20, 0, 27.5, 4, 11, 2.6, 0x0e4a5e, 0, 0.4); for(const [y, q] of [[-7, 0x00ffaa], [0, 0xcc44ff], [7, 0x00aaff]]) M.egg(-24, y, 28.4, 1, 1.1, 1.1, q, 1, 1, 8); M.surf((u, v) => { const a = u*TAU, q = v*1.5; return [17 + 18*Math.sin(q)*Math.cos(a)*0.5 + 7*Math.cos(q), 18*Math.sin(q)*Math.sin(a), 36 + 18*Math.sin(q)*Math.cos(a)]; }, 20, 6, 0x6a3a42, [10, 0, 36], 0.1); }
+    else M.rod(Array.from({ length: 25 }, (_, i) => { const a = Math.PI*i/24; return [-3, 18.3*Math.cos(a), 27 + 19*Math.sin(a)]; }), 0.75, 0xc4e4f6, 0.7); }
   return M; }
-function spcBossEye(){ const M = spcMesh(); M.ball(-33, 0, -0.5, 3.7, 0xffffff, { n: 14, m: 8, e: 1 }); return M; }
-function spcBossDome(){ const M = spcMesh(); M.ball(-4, 0, 24, 18, 0xbfe8ff, { n: 18, m: 7, b0: 0, b1: Math.PI/2 }); return M; }
-function spcBossArm(){ const M = spcMesh(), K = SPC_BK, A = 0x1a7488, B = 0x0a5668, D = 0x0d2630, T = 0x3fb4c8; M.T = ([x, y, z]) => [z + 2, y, -x*K - 2];   // (built down it)
-  const blk = (z0, z1, w, cuts) => { const Z = [z0, ...cuts, z1]; for(let i = 0; i < Z.length - 1; i++){ const a = Z[i], b = Z[i + 1]; M.loft([[a, 0, 0, w*K, w*K*0.9, 2.4], [b - 0.008, 0, 0, w*K, w*K*0.9, 2.4]], j => j === 5 || j === 6 ? A : B); M.loft([[b - 0.008, 0, 0, w*K*0.94, w*K*0.84, 2.4], [b, 0, 0, w*K*0.94, w*K*0.84, 2.4]], D); } };
-  blk(-0.37, 0.05, 0.12, [-0.24, -0.1]); blk(0.05, 0.25, 0.11, [0.1, 0.155, 0.2]);
-  M.turn(0, 0, [[0.25, 5], [0.27, 7], [0.32, 7.4], [0.44, 7.4], [0.49, 5.5], [0.5, 0.01]], k => k < 3 ? 0x145a6c : D, 14); for(const z of [0.29, 0.355, 0.42]) M.turn(0, 0, [[z, 7.4], [z + 0.008, 8.1], [z + 0.016, 7.4]], T, 14, 0.5);
-  M.ball(0.53, 0, 0, 1, 0xa020ff, { n: 14, m: 8, sx: 0.078, sy: 5.2, sz: 5.2, e: 0.9 }); return M; }
+/* the gear in the chest, about its own middle */
+function spcBossGear(){ const M = spcMesh(), TAU = 6.28319, G = 0x3a7080; M.T = ([x, y, z]) => [-z, y, x]; M.lathe(0, 0, [[34, 7.2], [37, 7.2], [38, 6.4], [38, 4.6], [35, 4.2]], i => i === 3 ? 0x12303c : G, 0, 24); for(let i = 0; i < 12; i++){ const a = i/12*TAU, c = Math.cos(a), s = Math.sin(a), P = (r, w, z) => [r*c - w*s, r*s + w*c, z]; for(const z of [37]) M.quad(P(6.8, -1, z), P(8.8, -0.8, z), P(8.8, 0.8, z), P(6.8, 1, z), G, [0, 0, 30]); M.quad(P(8.8, -0.8, 34), P(8.8, 0.8, 34), P(8.8, 0.8, 37), P(8.8, -0.8, 37), 0x1c4450, [0, 0, 35]); for(const w of [-1, 1]) M.quad(P(6.8, w, 34), P(8.8, w*0.8, 34), P(8.8, w*0.8, 37), P(6.8, w, 37), 0x1c4450, P(7.8, 0, 35)); }
+  M.rod(Array.from({ length: 24 }, (_, i) => [5.6*Math.cos(i/24*TAU), 5.6*Math.sin(i/24*TAU), 38.1]), 0.5, 0x3fb4c8, 0.6, true, 6); return M; }
+function spcBossEye(){ const M = spcMesh(); M.egg(-35.5, 0, -0.5, 4, 4.1, 4.1, 0xffffff, 0.75, 1, 20); return M; }
+function spcBossDome(){ const M = spcMesh(); M.surf((u, v) => { const a = u*6.28319, q = v*Math.PI/2; return [-3 + 18*Math.cos(q)*Math.cos(a), 18*Math.cos(q)*Math.sin(a), 27 + 19*Math.sin(q)]; }, 24, 9, 0xbfe8ff, [-3, 0, 27]); return M; }
+function spcBossArm(){ const M = spcMesh(), TAU = 6.28319, A = 0x1c7c90, B = 0x0d6074, D = 0x12303c, T = 0x3fb4c8, ring = (z, r, w, c, e) => M.rod(Array.from({ length: 22 }, (_, i) => [2 + r*Math.cos(i/22*TAU), r*Math.sin(i/22*TAU), z]), w, c, e, true, 6);
+  M.egg(2, 0, 10, 9, 8.4, 15.5, A, 0, 0.5, 20); for(const z of [14, 5]) ring(z, 8.5, 0.5, D); M.egg(2, 0, -6.5, 6.8, 6.8, 6.8, 0x2a5c6c, 0, 1, 18); ring(-6.5, 7, 0.6, T, 0.35);   // the upper arm, the elbow
+  M.egg(2, 0, -14, 8.2, 7.8, 7, B, 0, 0.5, 20); for(const z of [-11, -14, -17]) ring(z, 8, 0.45, D);
+  M.lathe(2, 0, [[-19, 6.5], [-21, 7.6], [-32, 7.6], [-35, 5.6], [-35, 3]], i => i === 1 ? 0x1a5262 : D, 0, 22); for(const z of [-22.5, -26, -29.5]) ring(z, 7.9, 0.85, T, 0.4); M.egg(2, 0, -37.4, 5.2, 5.2, 5.2, 0xa828ff, 0.75, 1, 18); ring(-35.4, 5.2, 0.6, 0xb060ff, 0.8); return M; }
 /* PERTH: seas, land and cloud, and the two peaks that give it its ears */
 function spcPerth(){ const M = spcMesh(), N = (i, j) => { i *= 6.28319/72; j *= 0.5; return Math.sin(i*3 + 1.3*Math.sin(j*0.7)) + Math.sin(j*0.9 - i*2) + 0.5*Math.sin(i*6 + j) + 0.25*Math.sin(i*13 + j*2.7); }; M.ball(0, 0, 0, 1, (i, j) => { const v = N(i % 72, j); return j < 3 || j > 36 ? 0xf2fbff : v > 1.05 ? 0xffffff : v > 0.35 ? 0x5fbf5a : v > 0.15 ? 0xe8d48a : 0x2a7fd8; }, { n: 72, m: 40, e: 0.15 }); for(const s of [-1, 1]){ M.spike([0, s*0.5, 0.8], [0, s*0.78, 1.36], 0.26, 0x5fbf5a, 6, 0.1); M.spike([-0.1, s*0.52, 0.84], [-0.05, s*0.74, 1.24], 0.15, 0xffb0c0, 5, 0.3); } return M; }
 
@@ -33057,8 +33276,23 @@ function spcField(){ const M = spcMesh(), rr = k => Math.abs(Math.sin(k*127.1 + 
   return M; }
 /* the sky over it, drawn round the eye */
 function spcDusk(){ const M = spcMesh(), Z = [[-0.3, 0xffb27a], [0, 0xffb27a], [0.09, 0xf08a80], [0.2, 0xa85a98], [0.36, 0x4c3a84], [0.6, 0x1c2158], [1.3, 0x0a0e2c]], n = 20, P = (a, i) => [60*Math.cos(a)*Math.cos(i/n*6.28319), 60*Math.cos(a)*Math.sin(i/n*6.28319), 60*Math.sin(a)]; for(let k = 0; k < Z.length - 1; k++) for(let i = 0; i < n; i++){ const [a0, c0] = Z[k], [a1, c1] = Z[k + 1]; M.tri(P(a0, i), P(a0, i + 1), P(a1, i + 1), [c0, c0, c1], null, 1); M.tri(P(a0, i), P(a1, i + 1), P(a1, i), [c0, c1, c1], null, 1); } return M; }
-/* a cat come out to meet them, looking back along -x */
-function spcFan(fur, top){ const M = spcMesh(); M.T = ([x, y, z]) => [-x, y, z]; M.turn(0, 0, [[-3, 0.01]], 0, 3); { const T = M.T; M.T = ([x, y, z]) => T([z, y, x]); M.turn(0, 0, [[0, 3.6], [2, 4.2], [7, 3.2], [9, 2.2]], top, 10); M.T = T; } for(const s of [-1, 1]){ M.spike([0.5, s*3, 7.5], [1.5, s*7, 14], 1.3, fur, 5); M.ball(1.6, s*7, 14, 1.3, fur, { n: 6, m: 4 }); } spcPilot(M, 0, 0, 12.5, 4.4, fur, 0xf0b0b4); return M; }
+/* THE SPACE CAT, WHOLE (Sir, 2027-01-02, of the crowd: "We have a space cat character these don't align with him"): Cal as he is on the radio and on his trophy
+   (spcFace, 'calhelmet') -- the round grey head with its pale muzzle, pink nose, big green eyes and three dark bars, the glass helmet with its white
+   glint, the navy collar with the orange stripe -- with the suit, boots and tail the portrait leaves out. Looking back along -x, stood on z 0; L: [fur, its
+   pale, its bars (0 none), eyes, suit]. His arms (spcCatArm) and his glass (spcCatGlass) are pieces apart */
+const SPC_CATS = [[0x9a9ea4, 0xd4d7dc, 0x4a4e56, 0x7fe86a, 0x3b5fb0], [0xf08a2a, 0xffd8ae, 0xa8541a, 0xffe14a, 0xc8302a], [0x4a5856, 0x7a8a86, 0, 0x9ff0d0, 0x8a3a9a], [0xf0e6d8, 0xffffff, 0, 0x7ac8ff, 0x1f8a90], [0xa07850, 0xe8d0b0, 0x5a3c22, 0xb8f06a, 0xd8dce4], [0x3a3c44, 0x6a6e78, 0, 0xffd23e, 0xe08a2a]];
+function spcCat(L){ const M = spcMesh(), TAU = 6.28319, [F, P, S, E, U] = L, U2 = spcShade(U, 0.72), lit = 0.08, ring = (x, y, z, r, w, c, e) => M.rod(Array.from({ length: 20 }, (_, i) => [x + r*Math.cos(i/20*TAU), y + r*Math.sin(i/20*TAU), z]), w, c, e, true, 6);
+  for(const s of [-1, 1]){ M.egg(-0.7, s*2, 1.1, 2.4, 1.6, 1.3, 0x2b2e38, 0, 0.8, 12); M.egg(0, s*1.9, 3.4, 1.7, 1.6, 2.6, U2, lit, 1, 12); ring(0, s*1.9, 2.3, 1.6, 0.3, 0xe8ecf2, 0.1); }
+  M.egg(0, 0, 7.6, 3.5, 3.9, 4.4, (u, v) => v < 0.3 ? U2 : U, lit, 1, 18); ring(0, 0, 5.6, 3.55, 0.42, 0x2b2e38); M.egg(-3.5, 0, 5.6, 0.5, 0.9, 0.7, 0xffc62e, 0.3, 1, 8); M.egg(-3.1, 0, 8.8, 0.9, 1.7, 1.1, 0xe8ecf2, 0.1, 0.5, 10); for(const [y, q] of [[-0.8, 0xff4a3a], [0, 0x6ae05a], [0.8, 0x4ab8ff]]) M.egg(-4, y, 8.9, 0.25, 0.3, 0.3, q, 1, 1, 6); M.egg(3.4, 0, 8.4, 1.6, 2.6, 2.9, 0xc4cad4, 0, 0.5, 12);   // the belt, the little panel, the pack
+  M.rod(Array.from({ length: 9 }, (_, i) => { const t = i/8; return [3 + 4.6*Math.sin(t*2.2), 2.2*t + 3.4*t*t, 4 + 7.5*t*t - 1.6*Math.sin(t*3.1)]; }), 0.85, t => S && Math.floor(t*9) % 2 ? S : F, lit, false, 8);
+  M.lathe(0, 0, [[10.8, 3.5], [11.5, 4.4], [13.2, 4.4], [13.7, 4]], 0x2b4c94, 0.1, 20); ring(0, 0, 12.3, 4.4, 0.4, 0xff7a1e, 0.5);   // the collar and its stripe
+  /* the head */
+  M.egg(0, 0, 17.3, 4.5, 4.9, 4.3, F, lit, 1, 22); for(const s of [-1, 1]){ M.spike([0.2, s*2.9, 20], [0.2, s*4.3, 23.7], 1.9, F, 10, lit); M.spike([-0.9, s*2.95, 20.2], [-0.35, s*4.1, 22.8], 1.1, 0xf0b0b4, 8, 0.2); M.egg(-3.9, s*1.9, 17.9, 0.85, 1.2, 1.15, E, 0.55, 1, 14); M.egg(-4.65, s*1.9, 17.9, 0.3, 0.36, 0.85, 0x101014, 0, 1, 8); M.egg(-4.85, s*1.9 + 0.35, 18.4, 0.16, 0.26, 0.26, 0xffffff, 1, 1, 6); M.egg(-3.9, s*1, 15.5, 1, 1.35, 1, P, lit, 1, 12); for(const q of [0, 1]) M.spike([-4.5, s*1.6, 15.5 - q*0.5], [-4, s*5, 15.9 - q*1.3], 0.09, 0xffffff, 3, 0.5); }
+  M.egg(-4.75, 0, 16.3, 0.4, 0.55, 0.4, 0xe88a92, 0.2, 1, 8); if(S) for(const y of [-1.3, 0, 1.3]) M.rod([[-2.6, y, 21], [-3.5, y*0.85, 20], [-4.05, y*0.6, 19.1]], 0.3, S, lit, false, 5);
+  M.rod(Array.from({ length: 7 }, (_, i) => { const a = 2.15 + i*0.11; return [-3.6, 5.6*Math.cos(a) , 17.6 + 5.6*Math.sin(a)]; }), i => 0.16 + 0.3*Math.sin(i*3.3), 0xffffff, 1, false, 5);   // the glint on his glass
+  return M; }
+function spcCatArm(L){ const M = spcMesh(), U = L[4]; M.rod([[0, 0, 0], [-0.3, 2, 1.6], [-0.5, 2.9, 4.6]], 1.25, U, 0.08, false, 9); M.rod(Array.from({ length: 14 }, (_, i) => [-0.5 + 1.25*Math.cos(i/14*6.28319), 2.9 + 1.25*Math.sin(i/14*6.28319), 4.7]), 0.35, 0xe8ecf2, 0.1, true, 5); M.egg(-0.5, 3, 6.1, 1.5, 1.5, 1.6, 0xf2f4f8, 0.1, 1, 12); return M; }
+function spcCatGlass(){ const M = spcMesh(); M.egg(0, 0, 17.8, 6.3, 6.3, 6, 0xbfe8ff, 0, 1, 22); return M; }
 
 /* ---- what is laid down a world, in order: seeded, so it is the same flight every time ---- */
 function spcLay(w){
@@ -33145,7 +33379,7 @@ function spaceCatsGame(onDone){
     PT = prog(SPC_TV, SPC_TF, ['g'], ['V', 'X0', 'R', 'A', 'K', 'E', 'S', 'F', 'L', 't', 'hit']); PM = prog(SPC_MV, SPC_MF, ['p', 'n', 'c'], ['V', 'M', 'E', 'F', 'L', 'T', 'W']); PS = prog(SPC_SV, SPC_SF, ['p', 'h', 'c'], ['V']);
     const q = []; for(let i = 0; i < TUBE.n; i++) for(let j = 0; j < TUBE.seg; j++){ const x0 = i*TUBE.step, x1 = x0 + TUBE.step, a0 = j/TUBE.seg*6.2831853, a1 = (j + 1)/TUBE.seg*6.2831853; q.push(x0, a0, x1, a0, x1, a1, x0, a0, x1, a1, x0, a1); }
     tube = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tube); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW); tubeN = q.length/2; spb = gl.createBuffer();
-    for(const [k, f] of [['ship', spcShip], ['glass', spcGlass], ['ring', spcRing], ['bar0', () => spcBar(false)], ['bar1', () => spcBar(true)], ['foe0', spcScarab], ['wing', spcWing], ['foe1', spcMine], ['paw', spcPaw], ['boss', () => spcBoss(false)], ['bossR', () => spcBoss(true)], ['field', spcField], ['dusk', spcDusk], ['shade', () => { const M = spcMesh(); for(let i = 0; i < 20; i++) M.tri([0, 0, 0], [Math.cos(i/20*6.28319), Math.sin(i/20*6.28319), 0], [Math.cos((i + 1)/20*6.28319), Math.sin((i + 1)/20*6.28319), 0], 0, null, 1); return M; }], ...[[0x9a9ea4, 0xd8483a], [0xf08a2a, 0x2f7fd8], [0x4a4650, 0xffc62e], [0xf0e6d8, 0x8a4ac8]].map((q, i) => ['fan' + i, () => spcFan(...q)]), ['eye', spcBossEye], ['dome', spcBossDome], ['arm', spcBossArm], ['perth', spcPerth], ...[0, 1, 2].flatMap(i => [['rock0' + i, () => spcRock(false, i)], ['rock1' + i, () => spcRock(true, i)]])]) mesh[k] = buf(f());
+    for(const [k, f] of [['ship', spcShip], ['glass', spcGlass], ['ring', spcRing], ['bar0', () => spcBar(false)], ['bar1', () => spcBar(true)], ['foe0', spcScarab], ['wing', spcWing], ['foe1', spcMine], ['paw', spcPaw], ['boss', () => spcBoss(false)], ['bossR', () => spcBoss(true)], ['field', spcField], ['dusk', spcDusk], ['shade', () => { const M = spcMesh(); for(let i = 0; i < 20; i++) M.tri([0, 0, 0], [Math.cos(i/20*6.28319), Math.sin(i/20*6.28319), 0], [Math.cos((i + 1)/20*6.28319), Math.sin((i + 1)/20*6.28319), 0], 0, null, 1); return M; }], ['gear', spcBossGear], ['catGlass', spcCatGlass], ...SPC_CATS.flatMap((q, i) => [['cat' + i, () => spcCat(q)], ['catArm' + i, () => spcCatArm(q)]]), ['eye', spcBossEye], ['dome', spcBossDome], ['arm', spcBossArm], ['perth', spcPerth], ...[0, 1, 2].flatMap(i => [['rock0' + i, () => spcRock(false, i)], ['rock1' + i, () => spcRock(true, i)]])]) mesh[k] = buf(f());
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   }
   const pathAt = x => { const A = SPC_WORLDS[G.w].amp*sm(x/700); return [A*(170*Math.sin(x/760) + 60*Math.sin(x/331 + 1)), A*(105*Math.sin(x/610 + 2) + 40*Math.sin(x/270))]; };
@@ -33261,7 +33495,7 @@ function spaceCatsGame(onDone){
   }
   const CHAT = [[[0.9, 'zara', "Homeward bound, Captain!"], [0.52, 'rolo', "She's purring, Cal!"]], [[0.9, 'rolo', "Brr! My whiskers froze."], [0.45, 'zara', "Steady, Captain."]]];
   /* ---- the landing, as his own game's goes: out of the warp, the world and its name, down on the jets, a bounce ---- */
-  const LAND = { slow: 2.2, cut: 5.8, down: 9.8, end: 12.6 }, FANS = Array.from({ length: 17 }, (_, i) => { const a = (i - 8)*0.155 + 0.03*Math.sin(i*5), r = 92 + (i*7 % 3)*9; return [r*Math.cos(a), r*Math.sin(a), i*2.4, i % 4]; });
+  const LAND = { slow: 2.2, cut: 5.8, down: 9.8, end: 12.6 }, FANS = Array.from({ length: 13 }, (_, i) => { const a = (i - 6)*0.215, r = 88 + (i % 2)*17; return [r*Math.cos(a), r*Math.sin(a), i*2.4, [3, 1, 5, 2, 4, 0, 1, 3, 2, 4, 5, 0, 1][i]]; });
   const landZ = t => t < LAND.down ? 330*Math.pow(1 - (t - LAND.cut)/(LAND.down - LAND.cut), 2.1) : 5*Math.abs(Math.sin((t - LAND.down)*6.5))*Math.exp(-(t - LAND.down)*5);
   function landing(dt){ const t = G.t, at = (n, k, f) => { if(G.hs === n && t > k){ G.hs++; f(); } };
     at(0, 0.02, () => spcTone('sawtooth', 620, 50, 2.1, 0.07)); at(1, 0.5, () => say('cal', "Systems holding.", 1700)); at(2, 2.7, () => { say('zara', "There she is. Home!", 2600); big('PERTH', 2.9); [523, 659, 784].forEach((f, i) => spcTone('triangle', f, f, 0.5, 0.08, i*0.18)); });
@@ -33304,7 +33538,7 @@ function spaceCatsGame(onDone){
     if(!home){ gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.useProgram(PT.p); const u = PT.u; gl.uniformMatrix4fv(u.V, false, cam.V); gl.uniform1f(u.X0, Math.floor((cam.E[0] - 20)/TUBE.step)*TUBE.step); gl.uniform1f(u.R, w.R); gl.uniform1f(u.A, w.amp); gl.uniform1f(u.K, w.kind); gl.uniform3fv(u.E, cam.E); gl.uniform3fv(u.S, S); gl.uniform3fv(u.F, F); gl.uniform3fv(u.L, LT); gl.uniform1f(u.t, G.t); gl.uniform1f(u.hit, G.flash); gl.bindBuffer(gl.ARRAY_BUFFER, tube); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.drawArrays(gl.TRIANGLES, 0, tubeN); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); }
     gl.useProgram(PM.p); gl.uniformMatrix4fv(PM.u.V, false, cam.V); gl.uniform3fv(PM.u.E, cam.E); gl.uniform3fv(PM.u.F, F); gl.uniform3fv(PM.u.L, LT);
     if(ground){ gl.depthMask(false); put('dusk', cam.E); gl.depthMask(true); for(const [x, y, z, r] of STARS) if(z > 120) glow([x*0.6 + 1500, y*3, z*3 + 500], r*2.2, WH, 0.55);
-      put('field', [0, 0, 0]); const S = [0, 0, hz + 15.7], up = G.t > LAND.down ? sm((G.t - LAND.down)/0.5) : 0; for(const [x, y, ph, k] of FANS) put('fan' + k, [x, y, (1.5 + 6.5*up)*Math.abs(Math.sin(G.t*(4 + up*2) + ph))], Math.atan2(y, x), 0, 0.12*up*Math.sin(G.t*9 + ph), 1.15);
+      put('field', [0, 0, 0]); const S = [0, 0, hz + 15.7], up = G.t > LAND.down ? sm((G.t - LAND.down)/0.5) : 0; for(const [x, y, ph, k] of FANS){ const z = (0.8 + 6*up)*Math.abs(Math.sin(G.t*(3 + up*3) + ph)), yaw = Math.atan2(y, x), rl = 0.07*(1 + up)*Math.sin(G.t*4 + ph), s = 1.45, q = [x, y, z]; put('cat' + k, q, yaw, 0, rl, s); const A = [...mm]; for(const d of [-1, 1]){ const h = [0, 1, 2].map(i => A[4 + i]*d*3 + A[8 + i]*9.6 + A[12 + i]); put('catArm' + k, h, yaw, 0, rl + d*(0.25 + 0.4*Math.sin(G.t*(5 + 4*up) + ph + d)), [s, s*d, s]); } see.push(() => put('catGlass', q, yaw, 0, rl, s, [0.85, 0.96, 1, 0.26])); }
       const n = clampN(1 - hz/300, 0, 1); see.unshift(() => put('shade', [0, 0, 0.9], 0, 0, 0, [(26 + 20*(1 - n)), 20 + 16*(1 - n), 1], [1, 1, 1, 0.15 + 0.4*n])); shipAt(S, 0, 0.1*(1 - n), 0.05*Math.sin(G.t*2.3)*(1 - n), see);
       /* the jets turned down */
       if(G.jet > 0.02) for(const [x, y, z] of [[-4, 11.8, -14.5], [-4, -11.8, -14.5], [9, 0, -9]]){ const a = [S[0] + x, S[1] + y, S[2] + z], l = Math.min(a[2], 46)*(0.85 + 0.15*Math.sin(G.t*47 + y)), b = [a[0], a[1], a[2] - l]; streak(a, b, 4.6, OR, G.jet); streak(a, [a[0], a[1], a[2] - l*0.6], 2.2, [1, 0.9, 0.6], G.jet); glow(a, 8, OR, G.jet); glow([a[0], a[1], 1.5], 20, OR, G.jet*n*n); }
@@ -33320,10 +33554,11 @@ function spaceCatsGame(onDone){
         else if(o.k === 'gate'){ put(o.m, at3(o.x, 0, 0)); const c = at3(o.x - 6, o.y, o.z); glow(c, o.r*1.22, ice ? CY : GO, 0.5 + 0.2*Math.sin(G.t*5), true); }
         else if(o.k === 'rock') put('rock' + (ice ? 1 : 0) + o.v, p, G.t*o.sp + o.ph, G.t*o.sp*0.7, 0, o.r, null, wash);
         else if(o.k === 'foe'){ const r = 0.25*Math.cos(o.ph*1.7); if(ice){ put('foe1', p, 0, 0, o.ph, 1, null, wash); glow([p[0] - 10, p[1], p[2]], 17, [1, 0.2, 0.5], 0.5 + 0.3*Math.sin(G.t*9)); } else { put('foe0', p, 0, 0, r, 1, null, wash); const fl = 0.5 + 0.45*Math.sin(G.t*40); for(const s of [-1, 1]) put('wing', [p[0] + 2, p[1] + s*4, p[2] + 6], 0, 0, s*fl + r, [1, s, 1]); } } }
-      const B = G.B; if(B && G.x + B.dx > cam.E[0] + 30){ const X = G.x + B.dx, mad = B.arm[0] <= 0 && B.arm[1] <= 0, sh = B.st === 'rush' && B.t < 0.9 ? 3 : B.st === 'dying' ? 5 : 0, p = at3(X, B.y + (Math.random() - 0.5)*sh, B.z + (Math.random() - 0.5)*sh + 2*Math.sin(G.t*2)), rl = clampN((B.ty - B.y)*0.006, -0.35, 0.35), ws = B.hit ? [1, 1, 1, B.hit*0.6] : mad ? [1, 0.1, 0.1, 0.07 + 0.07*Math.sin(G.t*7)] : null, c = Math.cos(rl), s = Math.sin(rl);
-        put(mad ? 'bossR' : 'boss', p, 0, 0, rl, 1, null, ws); put('eye', p, 0, 0, rl, 1, mad ? [1, 0.2, 0.15, 1] : [0.3, 0.9, 1, 1]); if(!mad) see.push(() => put('dome', p, 0, 0, rl, 1, [0.8, 0.95, 1, 0.2]));
-        const loc = (x, y, z) => [p[0] + x, p[1] + y*c - z*s, p[2] + y*s + z*c]; glow(loc(-40, 0, 0), 15, mad ? RE : CY, 0.9); for(const i of [-1, 1]){ glow(loc(-44, i*41.5, 36), 13, mad ? RE : PU, 0.9); glow(loc(-44, i*41.5, 36), 4, WH, 0.9); for(const [y, x, z, w, l] of [[25.5, -24, -38.5, 5.6, 22], [16, 8, -38.5, 4, 15]]){ const q = loc(x, i*y, z), t = loc(x, i*y, z - l*(mad ? 1.4 : 1)*(0.8 + 0.2*Math.sin(G.t*23 + i*2 + y))); streak(q, t, w, mad ? OR : [0.1, 0.5, 1], 0.9); streak(q, loc(x, i*y, z - l*0.5), w*0.45, WH, 0.8); glow(q, w*2.3, mad ? OR : [0.1, 0.5, 1], 0.5); } }
-        for(const i of [0, 1]){ const y = i ? 54 : -54; if(B.arm[i] > 0){ put('arm', loc(0, y, 2), 0, 0, rl, 1, null, B.hitArm[i] ? [1, 1, 1, B.hitArm[i]*0.7] : null); const m = loc(-10, y, -33), wind = B.st === 'beam' ? Math.min(1, B.t/0.95) : 0; glow(m, 12 + 16*wind, PU, 0.9); if(B.st === 'beam'){ const q = [cam.E[0] - 60, m[1] + (at3(cam.E[0], 0, 0)[1] - at3(X, 0, 0)[1]), m[2] + (at3(cam.E[0], 0, 0)[2] - at3(X, 0, 0)[2])], e = at3(G.x, 0, 0), g = at3(X, 0, 0), near = [G.x - 20, m[1] + e[1] - g[1], m[2] + e[2] - g[2]]; if(B.beam){ streak(m, near, 15, PU, 1); streak(near, q, 15, PU, 0.5); streak(m, near, 5, WH, 1); } else streak(m, near, 2.2, RE, 0.5 + 0.5*Math.sin(G.t*30)); } }
+      const B = G.B; if(B && G.x + B.dx > cam.E[0] + 30){ const X = G.x + B.dx, mad = B.arm[0] <= 0 && B.arm[1] <= 0, sh = B.st === 'rush' && B.t < 0.9 ? 3 : B.st === 'dying' ? 5 : 0, p = at3(X, B.y + (Math.random() - 0.5)*sh, B.z + (Math.random() - 0.5)*sh + 2*Math.sin(G.t*2)), rl = clampN((B.ty - B.y)*0.006, -0.35, 0.35), ws = B.hit ? [1, 1, 1, B.hit*0.6] : mad ? [1, 0.1, 0.1, 0.07 + 0.07*Math.sin(G.t*7)] : null, aim = B.st === 'beam' || B.st === 'dying' ? 0 : 1;
+        B.yaw = (B.yaw || 0) + (aim*clampN((B.y - G.y)*0.0075 + 0.1*Math.sin(G.t*0.9), -0.55, 0.55) - (B.yaw || 0))*Math.min(1, G.dt*3.5); B.pit = (B.pit || 0) + (aim*clampN((G.z - B.z)*0.005 - 0.06, -0.32, 0.32) - (B.pit || 0))*Math.min(1, G.dt*3.5); const yw = B.yaw, pt = -B.pit;   // (he turns to keep his face to Cal)
+        put(mad ? 'bossR' : 'boss', p, yw, pt, rl, 1, null, ws); const MB = [...mm]; put('gear', [0, 1, 2].map(i => MB[8 + i]*-0.5 + MB[12 + i]), yw, pt, rl + G.t*0.7, 1, mad ? [2.4, 0.5, 0.4, 1] : null, ws); put('eye', p, yw, pt, rl, 1, mad ? [1, 0.2, 0.15, 1] : [0.3, 0.9, 1, 1]); if(!mad) see.push(() => put('dome', p, yw, pt, rl, 1, [0.8, 0.95, 1, 0.2]));
+        const loc = (x, y, z) => [0, 1, 2].map(i => MB[i]*x + MB[4 + i]*y + MB[8 + i]*z + MB[12 + i]); glow(loc(-41, 0, 0), 13, mad ? RE : CY, 0.6); for(const i of [-1, 1]){ glow(loc(-27, i*41.5, 38.5), 12, mad ? RE : PU, 0.7); for(const [y, x, z, w, l] of [[25.5, -19, -39, 5.6, 22], [16, 10, -40, 4, 15]]){ const q = loc(x, i*y, z), t = loc(x, i*y, z - l*(mad ? 1.4 : 1)*(0.8 + 0.2*Math.sin(G.t*23 + i*2 + y))); streak(q, t, w, mad ? OR : [0.1, 0.5, 1], 0.9); streak(q, loc(x, i*y, z - l*0.5), w*0.45, WH, 0.8); glow(q, w*2.3, mad ? OR : [0.1, 0.5, 1], 0.5); } }
+        for(const i of [0, 1]){ const y = i ? 54 : -54; if(B.arm[i] > 0){ put('arm', loc(0, y, 2), yw, pt, rl, 1, null, B.hitArm[i] ? [1, 1, 1, B.hitArm[i]*0.7] : null); const m = loc(-10, y, -33), wind = B.st === 'beam' ? Math.min(1, B.t/0.95) : 0; glow(m, 11 + 16*wind, PU, 0.7); if(B.st === 'beam'){ const q = [cam.E[0] - 60, m[1] + (at3(cam.E[0], 0, 0)[1] - at3(X, 0, 0)[1]), m[2] + (at3(cam.E[0], 0, 0)[2] - at3(X, 0, 0)[2])], e = at3(G.x, 0, 0), g = at3(X, 0, 0), near = [G.x - 20, m[1] + e[1] - g[1], m[2] + e[2] - g[2]]; if(B.beam){ streak(m, near, 15, PU, 1); streak(near, q, 15, PU, 0.5); streak(m, near, 5, WH, 1); } else streak(m, near, 2.2, RE, 0.5 + 0.5*Math.sin(G.t*30)); } }
           else if(Math.random() < 0.3) G.parts.push({ x: p[0] - 10, y: p[1] + y*0.72, z: p[2] + 14, vx: G.v - 60, vy: 0, vz: 30, t: 0, l: 0.5, s: 9, c: OR }); }
         if(B.shield > 0 && B.st !== 'in') glow(at3(X - 40, B.y, B.z), 92, PU, 0.35 + 0.65*B.hitS, true); if(B.shield > 0 && B.hitS) glow(at3(X - 40, B.y, B.z), 84, PU, B.hitS*0.4); }
       if(G.st !== 'lost' && G.st !== 'over'){ const a = at3(G.x + 30, G.y, G.z), yw = Math.atan2(a[1] - S[1], 30); shipAt(S, yw + G.bank*0.22, G.pitch*0.3 + Math.atan2(a[2] - S[2], 30), G.bank*0.62, see);
@@ -318990,8 +319225,9 @@ function tpMapIndex(route){
      city-wide hood.streets list, which made no sense once the map holds
      12 different hoods' worth of streets. Placed at each district's own
      center, named from that district's own list. */
-  for(let dr = 0; dr < DISTRICT_ROWS; dr++){
-    for(let dc = 0; dc < DISTRICT_COLS; dc++){
+  const planN = STREETPLAN.on && g2.plan;             // (with the street plan: the Flats' own, and past them every street there is, SP24)
+  for(let dr = 0; dr < (planN ? 1 : DISTRICT_ROWS); dr++){
+    for(let dc = 0; dc < (planN ? 1 : DISTRICT_COLS); dc++){
       const h = HOODS[dr*DISTRICT_COLS + dc];
       const cj = dr*DISTRICT_H + DISTRICT_H/2, ci = dc*DISTRICT_W + DISTRICT_W/2;
       out.push({ name: h.streets[(dr*DISTRICT_COLS+dc) % h.streets.length], kind:"street",
@@ -318999,8 +319235,9 @@ function tpMapIndex(route){
     }
   }
   const ord = n2 => n2 + ((n2%10===1&&n2!==11)?"st":(n2%10===2&&n2!==12)?"nd":(n2%10===3&&n2!==13)?"rd":"th");
-  for(let i = 0; i < g2.cols; i++)
-    out.push({ name: ord(i+1) + " St", kind:"street", x: i*BLOCK, y: (g2.rows-1)*BLOCK/2 });
+  for(let i = 0; i < (planN ? DISTRICT_W : g2.cols); i++)
+    out.push({ name: ord(i+1) + " St", kind:"street", x: i*BLOCK, y: planN ? DISTRICT_H*BLOCK/2 : (g2.rows-1)*BLOCK/2 });
+  if(planN) for(const q of plStreetRows(g2)) if(!out.some(o => o.name === q.name)) out.push(q);
   /* ONE SEARCH ROW PER PARK, not per park BLOCK. This loop used to push
      every one of the 323 park blocks, so a merged park the map draws as
      a single label listed up to 17 identical rows in search -- invisible
@@ -319979,6 +320216,8 @@ function tpPlaceHours(c){
 }
 function tpPlaceAddress(pl){
   { const a = planLifeShopAddress(pl.name); if(a) return a; }   // (a shop on the street plan: on its own street)
+  { const s = scn(), g = s && s.route && s.route.grid; if(g && g.plan && Number.isFinite(pl.x) && spInPlan(pl.x/BLOCK, pl.y/BLOCK)){   // (a place past the Flats: SP24)
+      const hn = pl.hood || hoodAtWorld(pl.x, pl.y).n, a = pl.kind === "street" ? "" : plAddressBook(g).get(pl.name) || plAddressAt(g, pl.x, pl.y); return a ? a + ", " + hn : hn; } }
   const hood = Number.isInteger(pl.hoodIndex) && typeof HOODS !== "undefined" ? HOODS[pl.hoodIndex] : null;
   const h = tpPlaceHash(pl.name + "#addr");
   const street = hood ? hood.streets[(pl.edge || 0) % hood.streets.length] : null;
@@ -320890,8 +321129,7 @@ function drawRouteMap(route){
       if(e.f === 0){
         if(labeledRows.has(e.a.j)) continue;
         labeledRows.add(e.a.j);
-        const segHood = hoodAt(e.a.i, e.a.j);
-        const name = segHood.streets[e.a.j % segHood.streets.length];
+        const name = streetRowName(e.a.i, e.a.j);
         { const d = Math.hypot(p.x - _cx0, p.y - _cy0), o = _best.get(name);
           if(!o || d < o.d) _best.set(name, { d, text: name, x: p.x, y: p.y - 7, rot: false }); }
       } else {
@@ -320902,7 +321140,7 @@ function drawRouteMap(route){
           if(!o || d < o.d) _best.set(nm, { d, text: nm, x: p.x - 7, y: p.y, rot: true }); }
       }
     }
-    tpStreetLbls = [..._best.values()].sort((a, b) => a.d - b.d);
+    tpStreetLbls = [..._best.values()].concat(bgRoute.grid.plan ? plStreetLabels(bgRoute.grid.plan, toScreen, inView, _cx0, _cy0) : []).sort((a, b) => a.d - b.d);   // (the plan's: SP24)
   } else {
     /* neighborhood names instead — one per district, centered on that
        district's own block. hoodAt/HOODS/DISTRICT_* are the permanent,
@@ -321567,11 +321805,11 @@ function drawRouteMap(route){
     ctx.fillStyle = "#f1ecde"; ctx.strokeStyle = "rgba(30,32,38,.85)"; ctx.lineWidth = 3; ctx.lineJoin = "round";
     for(const L of tpStreetLbls){
       const w = ctx.measureText(L.text).width + 4, h = 15;
-      const bw = L.rot ? h : w, bh = L.rot ? w : h;
+      const an = L.rot ? -Math.PI/2 : L.ang || 0, ca = Math.abs(Math.cos(an)), sa = Math.abs(Math.sin(an)), bw = w*ca + h*sa, bh = w*sa + h*ca;
       const box = { x0: L.x - bw/2, x1: L.x + bw/2, y0: L.y - bh/2, y1: L.y + bh/2 };
       if(tpLblHit(box)) continue;
       tpLblBoxes.push(box);
-      ctx.save(); ctx.translate(L.x, L.y); if(L.rot) ctx.rotate(-Math.PI/2);
+      ctx.save(); ctx.translate(L.x, L.y); if(an) ctx.rotate(an);
       ctx.strokeText(L.text, 0, 0); ctx.fillText(L.text, 0, 0); ctx.restore();
     }
     ctx.restore();

@@ -631,7 +631,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02); the races' D-pad and four buttons with all his game's functions on tap and hold (Fire; Boost; Rockets / Plasma; Roll / Autopilot); Chonkers as his own game draws him, and the landing at Perth at the end",
+"note": "took ALIEN RAID's cabinet in the front row; keepsake Cal's space helmet (calhelmet), the shelf's last place; the ship is Sir's own from the Space Cats game (drawShipHull), in 3D and on the cabinet's screen (2027-01-02); the races' D-pad and four buttons with all his game's functions on tap and hold (Fire; Boost; Rockets / Plasma; Roll / Autopilot); Chonkers as his own game draws him, and the landing at Perth at the end; Chonkers in the round and turning to face Cal, the crowd at Perth cats in Cal's helmet and collar",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=space-cats"
 },
 {
@@ -641,7 +641,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same rules, guns and best score as before; replaces the flat one",
+"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
@@ -8075,8 +8075,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Sir, 2027-01-02: \"Name them all\"."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Name them all\". 455 names (streets.md SP24); node tools/review/street_names.js holds them."
 },
 {
 "id": "flats-seam-stops",
