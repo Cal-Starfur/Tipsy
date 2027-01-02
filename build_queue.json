@@ -8256,6 +8256,51 @@
 ],
 "status": "pending",
 "note": "Stages: 1 the estate in 3D round the cameras (gate, walls, porches, homes through kgvShop/kgvOwn, at sierraZ's heights); 2 the desk's feeds live in 3D with the cast; 3 Send bot: driving a patrol bot in the pursuit with Net and Shock; 4 the jolts, the card, the checks."
+},
+{
+"id": "house-fit-kit",
+"title": "The plan's houses fitted to odd lots: 1,233 to 1,683 houses, none over another, a walk or a kerb",
+"spec": "docs/kits/streets.md The house fit kit",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-01: \"I want to focus on all the houses we built and see what if any strange things need to be fixed ... building kits to adapt the houses like we've don the shops\""
+},
+{
+"id": "kerb-spikes",
+"title": "Round bites out of straight kerbs straightened across the plan (17 streets)",
+"spec": "docs/kits/streets.md No spikes",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-01: \"This indentation on the block shouldn't be here\""
+},
+{
+"id": "parks-furnish",
+"title": "Every park in the city gone through: trees, swing sets in some, fountains in some",
+"spec": "docs/kits/streets.md SP14",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-01: \"Let's go through the city map and address the parks with trees and what not. Swing sets in some fountains in some\""
+},
+{
+"id": "strip-fences",
+"title": "Sugar Hill's one-lot-deep row of houses fenced, each round its own lot",
+"spec": "docs/kits/streets.md The house fit kit",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-01: \"I want these to have fences\""
+},
+{
+"id": "house-sweep",
+"title": "Every plan house looked over: fences out to the yard's ends, villa and lighthouse from behind, grass slivers, stray paving in the road",
+"spec": "docs/kits/streets.md The house fit kit",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-02: \"Look over all the houses we built and find anomalies\""
 }
 ],
 "meta": {
