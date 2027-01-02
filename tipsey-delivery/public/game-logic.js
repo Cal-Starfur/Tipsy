@@ -226445,7 +226445,7 @@ function vrnNow(){ const s = scn(); if(!s || !s.ow) return false; if(VRN.st === 
               a dog (LID LOCK): he gets a sniff and no more
      flee     off with it, or off in a fright; gone once out of sight, and not about again for gapMs
    WHAT STOPS HIM: a DOG TREAT (jksTreat: the button comes up with the defences) -- he would rather have that, and lets him be; SMOKE -- a
-   sneeze, and the scent is gone; MARBLES -- legs every way; the TASER fires itself on the leap. He is never hurt: a yelp and away.
+   sneeze, and the scent is gone; MARBLES -- legs every way; the TASER fires itself on the leap: up in the air, his bones lit through him (jksDrawXray), a yelp and away. He is never hurt.
    Tipsey as himself, out on the street only, never in a story, a run or with a lost dog in tow (jksOk), nor while anyone else is after him.
    Live (he moves), one dog. Console: jksNow() sets him down close by. Link: ?jackson=1 the same, with a bag of treats */
 /* how often (Sir, 2027-01-02, "That seems to often"): not in the first five minutes, twelve between run-ins, five after he is passed by unseen or left behind */
@@ -226498,7 +226498,12 @@ function jksFlee(scene, now){ const V = JKS, ow = scene.ow, a = Math.atan2(V.y -
   V.fx = V.x + Math.cos(best)*3000; V.fy = V.y + Math.sin(best)*3000; jksSet('flee', now); }
 function jksLeave(scene, now){ jksFlee(scene, now); JKS.st = 'leave'; }
 /* smoke, marbles or the taser on him */
-function jksStop(scene, kind){ const now = scene.time.now; jksSet('def', now); JKS.def = kind; if(kind === 'smoke') jksSay(scene, 'sneeze', 1500); else { jksSay(scene, 'yelp', 1300); sfxBark(2); } }
+function jksStop(scene, kind){ const now = scene.time.now; jksSet('def', now); JKS.def = kind; if(kind === 'zap') jksBlown(scene); if(kind === 'smoke') jksSay(scene, 'sneeze', 1500); else { jksSay(scene, 'yelp', 1300); sfxBark(2); } }
+/* the shock throws him back off Tipsey, to where the whole of him is seen: straight away, or round to a side from right behind him or off a wall */
+function jksBlown(scene){ const V = JKS, ow = scene.ow, a = Math.atan2(V.y - ow.py, V.x - ow.px), hid = Math.cos(a - Math.PI/4) < -0.55, R = 112;
+  V.zx = V.zx0 = V.x; V.zy = V.zy0 = V.y; const side = Math.sin(a - Math.PI/4) >= 0 ? -1 : 1;
+  for(const k of hid ? [0.8*side, -0.8*side, 0] : [0, 0.5, -0.5, 1, -1]){ let ok = true; for(let d = 60; d <= R; d += 13) if(twkBlocked(scene, ow.px + Math.cos(a + k)*d, ow.py + Math.sin(a + k)*d, JKS_CFG.r)) ok = false;
+    if(ok){ V.zx = ow.px + Math.cos(a + k)*R; V.zy = ow.py + Math.sin(a + k)*R; return; } } }
 function jksDef(scene, kind){ if(jksHot()) jksStop(scene, kind); }
 function jksMarbleAt(ow){ if(!jksHot()) return null; const dx = JKS.x - ow.px, dy = JKS.y - ow.py, d = Math.hypot(dx, dy) || 1, k = Math.min(85, d*0.7)/d; return { x: ow.px + dx*k, y: ow.py + dy*k }; }
 function jksMarbles(scene, now){ if((JKS.st === 'chase' || JKS.st === 'crouch' || JKS.st === 'miss') && defMarbleHit(JKS.x, JKS.y, now, JKS)) jksStop(scene, 'slip'); }
@@ -226573,7 +226578,9 @@ function jksTick(scene, now){
   if(V.st === 'def'){
     if(V.def === 'smoke'){ V.sit = el > 500; V.th += Math.sin(el*0.006)*0.0022*dt; if(el > 2200) jksLeave(scene, now); return; }
     if(V.def === 'slip'){ if(el < 1100){ V.th += dt*0.014*(1 - el/1100); V.ph += dt*0.05; V.mv = 1; V.v = C.v; V.z = 9*Math.abs(Math.sin(el*0.012))*(1 - el/1100); } else { V.mv = 0; V.z = 0; V.sit = true; } if(el > 1900) jksFlee(scene, now); return; }
-    V.z = el < 420 ? 24*Math.sin(Math.PI*el/420) : 0; if(el > 620) jksFlee(scene, now); return; }   // (zap: straight up in the air, and off)
+    { const u = Math.min(1, el/220), e = u*(2 - u); V.x = V.zx0 + (V.zx - V.zx0)*e; V.y = V.zy0 + (V.zy - V.zy0)*e; }
+    const Z = DEF.zapMs; V.z = el < 160 ? 22*Math.sin(Math.PI/2*el/160) : el < Z ? 22 + Math.sin(el*0.09)*1.5 : Math.max(0, 22*(1 - Math.pow((el - Z)/170, 2)));   // (zap: up off the ground and held there, lit through -- jksDrawXray -- then down, and off)
+    if(el > Z + 330) jksFlee(scene, now); return; }
   /* flee, flat out; leave, at a trot, his mind on something else: gone once out of sight */
   if(V.st === 'flee' || V.st === 'leave'){
     jksStep(scene, V.fx, V.fy, V.st === 'flee' ? C.v : C.trotV, dt);
@@ -226625,6 +226632,44 @@ function jksBagDraw(scene, g, S, now){
   face([0, 0, -1], [[-w, -d, -h], [w, -d, -h], [w, d, -h], [-w, d, -h]]); face([0, 0, 1], [[-w, -d, h], [w, -d, h], [w, d, h], [-w, d, h]], 0x6e5232);
   g.lineStyle(Math.max(1, 1.3*K), 0x8a6236, 1); for(const e of [-1, 1]){ const A = P(0, e*3, h + 4), B = P(-w, e*3, h), C = P(w, e*3, h); g.lineBetween(B.x, B.y, A.x, A.y); g.lineBetween(A.x, A.y, C.x, C.y); }
 }
+/* THE X-RAY, HIS (Sir, 2027-01-02: "I was expecting a skeleton for the shock how the people react"): defDrawXray's look on a dog -- squared to the eye,
+   side on, the way he was facing across the screen; stiff in the air, legs flung out, tail up, jaw open; a dark body in a blue glow and his bones
+   white in it, back to front (the far legs, tail, spine and ribs, the near legs, the skull); the arc from Tipsey to his chest. His own hull's measures */
+function jksDrawXray(scene, g, x, y, z, th, t, el){
+  const B = JKS_BREED, L = jksLook().L, K = scene.K || 1, h = Math.SQRT1_2, sd = Math.cos(th) - Math.sin(th) >= 0 ? 1 : -1;
+  const jit = i => Math.sin(el*0.7 + i*2.3)*0.9, P = (a, up, b, i) => scene.W(x + (sd*a + jit(i || 0))*h + (b || 0)*h, y - (sd*a + jit(i || 0))*h + (b || 0)*h, z + up + jit((i || 0) + 5)*0.6);
+  const lg = DOG.legH*L*B.leg, hr = DOG.headR*L*B.head, top = lg + 8.5*L, chA = 6*L, reA = -6.5*L, hdA = chA + 5.6*L, hdH = top + 7.2*L;
+  const DARK = 0x10265e, GLOW = 0x8fd8ff, BONE = 0xf2fbff, BONED = 0xbfe6f5;
+  const ln = (a, b, w, c, al) => { g.lineStyle(Math.max(1, w*K), c, al == null ? 1 : al); g.lineBetween(a.x, a.y, b.x, b.y); }, dot = (p, r, c) => { g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*K); };
+  const limb = (a, r, w, c) => { for(let i = 0; i < a.length - 1; i++) ln(a[i], a[i + 1], w, c); for(const q of a) dot(q, r, c); };
+  /* a leg: its joint at the body, the knee, the paw; f the way it is flung (ahead +, back -), b its side of him */
+  const leg = (a, f, b, i) => [P(a, top - 2.5*L, b, i), P(a + f*3*L, lg*0.85, b, i + 1), P(a + f*6.5*L, lg*0.1, b, i + 2)];
+  const far = [leg(chA - L, 1.15, -4, 1), leg(reA + L, -0.75, -4, 4)], near = [leg(chA - L, 0.55, 4, 7), leg(reA + L, -1.25, 4, 10)];
+  const back = [P(reA, top, 0, 13), P(reA*0.4, top + 1.1*L, 0, 14), P(chA*0.45, top + 0.9*L, 0, 15), P(chA, top + 0.8*L, 0, 16)], neck = P(hdA - 2.2*L, hdH - 1.5*L, 0, 17);
+  const tail = [back[0], P(reA - 2.6*L, top + 3*L, 0, 18), P(reA - 3*L, top + 6.5*L, 0, 19)];
+  const sk = (a, u) => P(hdA + hr*a, hdH + hr*u, 0, 20), skull = [sk(-0.75, 0.1), sk(-0.45, 0.75), sk(0.1, 0.88), sk(0.8, 0.5), sk(1.6, -0.08), sk(1.66, -0.34), sk(0.5, -0.38), sk(-0.3, -0.6)],
+    jaw = [sk(-0.1, -0.5), sk(0.4, -0.66), sk(1.35, -0.98), sk(1.3, -1.2), sk(0.25, -1.02), sk(-0.22, -0.74)], ears = [[sk(-0.5, 0.6), sk(-0.55, 1.75), sk(0.02, 0.8)]];
+  /* the glow, then his body dark in it */
+  const c = P(1.5*L, top, 0, 0); g.fillStyle(GLOW, 0.22); g.fillEllipse(c.x, c.y, 34*L*K, 27*L*K); g.fillStyle(GLOW, 0.18); g.fillEllipse(c.x, c.y, 27*L*K, 20*L*K);
+  for(const q of far) limb(q, 1.5*L, 3*L, DARK);
+  limb(tail, 0.6*L, 1.2*L, DARK); limb([P(reA + L, top - 1.5*L, 0, 13), P(chA - L, top - 1.8*L, 0, 16)], 4.2*L, 8.4*L, DARK); limb([P(chA, top, 0, 16), neck], 2.3*L, 4.6*L, DARK);
+  for(const q of near) limb(q, 1.5*L, 3*L, DARK);
+  g.fillStyle(DARK, 1); for(const q of ears) g.fillPoints(q, true); g.lineStyle(Math.max(1, 1.8*L*K), DARK, 1); g.fillPoints(skull, true); g.strokePoints(skull, true); g.fillPoints(jaw, true); g.strokePoints(jaw, true);
+  /* the bones */
+  const paw = (q, c) => { limb(q, 1.5, 2, c); const e = q[2], k = q[1]; for(const i of [-1, 0, 1]) ln(e, { x: e.x + (e.x - k.x)*0.15 + i*1.8*K, y: e.y + 2.6*K }, 1, c); };
+  for(const q of far) paw(q, BONED);
+  for(let i = 0; i <= 5; i++){ const u = i/5*2, k = Math.min(1, Math.floor(u)), f = u - k; dot({ x: tail[k].x + (tail[k + 1].x - tail[k].x)*f, y: tail[k].y + (tail[k + 1].y - tail[k].y)*f }, 1.3 - i*0.1, BONE); }
+  const spine = back.concat([neck]); limb(spine, 1, 1.2, BONED);
+  for(let k = 0; k < spine.length - 1; k++) for(let i = 0; i < 3; i++){ const f = i/3; dot({ x: spine[k].x + (spine[k + 1].x - spine[k].x)*f, y: spine[k].y + (spine[k + 1].y - spine[k].y)*f }, 1.6, BONE); }
+  for(let i = 0; i < 5; i++){ const a = chA*0.95 - i*2.1*L, d = (5.6 - i*0.55)*L, r = [P(a, top + 0.8*L, 0, 16), P(a - 1.2*L, top - d*0.5, 0, 16), P(a - 0.2*L, top - d, 0, 16)]; ln(r[0], r[1], 1.5, BONE); ln(r[1], r[2], 1.5, BONE); }
+  limb([P(reA - 0.6*L, top + 0.4*L, 0, 13), P(reA + 1.6*L, top - 2.4*L, 0, 13)], 1.7, 3, BONE);   // (the hips)
+  limb([P(chA - 0.4*L, top + 0.6*L, 0, 16), P(chA - 0.9*L, top - 2.5*L, 0, 16)], 1.5, 2.6, BONE);   // (the shoulder blade)
+  for(const q of near) paw(q, BONE);
+  g.fillStyle(BONE, 1); g.fillPoints(jaw, true); g.fillPoints(skull, true);
+  dot(sk(0.28, 0.28), hr*0.2, DARK); dot(sk(1.42, -0.08), hr*0.09, DARK);
+  g.fillStyle(BONE, 1); for(let i = 0; i < 5; i++){ const a = 0.62 + i*0.22, w = i === 4 ? 0.1 : 0.07, d = i === 4 ? 0.26 : 0.15, T = [sk(a - w, -0.36), sk(a + w, -0.36), sk(a, -0.36 - d)]; g.fillPoints(T, true); }   // (his teeth, over the dark of his mouth)
+  defDrawArc(scene, g, P(chA*0.6, top - 1.5*L, 0, 0), t);
+}
 function jksQueue(scene, t, queuePerson, layerFor){
   const V = JKS; if(V.st === 'wait' || scene._inside) return;
   const S = V.spill; if(S && !S.got){ const q = jksSpillAt(S, scene.time.now); if(scene.visProp("dog", q.x, q.y)) queuePerson(q.x, q.y, g => jksBagDraw(scene, layerFor(q.x, q.y), S, scene.time.now)); }
@@ -226635,8 +226680,8 @@ function jksQueue(scene, t, queuePerson, layerFor){
   const eat = dig >= 0 ? (V.take ? 0.7 : 0.5)*nod(dig, D.digMs) : T && T.eatT && !T.done ? nod(now - T.eatT, D.eatMs) : st === 'idle' && V.sniff && !V.go && !V.sit ? 0.8*nod(now - V.sitT, 1200) : st === 'crouch' ? 0.35*Math.min(1, el/120) : 0;
   const snap = st === 'leap' ? 1 : st === 'chase' ? 0.35 + 0.35*Math.max(0, Math.sin(now*0.02)) : st === 'spot' ? 0.3 : st === 'crouch' ? 0.45 : 0;
   const P = { t: now, leap: st === 'leap' ? 1 : 0, walkPhase: V.ph, walkAmt: V.mv ? (run ? 1.7 : 1) : 0, sit: V.sit, tr: 0, eat, mouth: V.bag ? 0 : snap, bag: V.bag, bagSw: V.bag && V.mv ? Math.sin(V.ph)*0.9 : 0, startle: st === 'def' && V.def !== 'smoke' && el < 700 ? 1 : 0 };
-  const z = V.z, zap = st === 'def' && V.def === 'zap' && el < 420;
-  queuePerson(x, y, (g, tt) => { scene.drawDogHull(layerFor(x, y), x, y, z, V.th, jksLook(), P); if(zap) defDrawArc(scene, scene.g, scene.W(x, y, z + 24), tt || now); });
+  const z = V.z, zap = st === 'def' && V.def === 'zap' && el < DEF.zapMs, bones = zap && Math.floor(el/75) % 2 === 0;   // (bones and dog by turns: defXrayFrame's beat)
+  queuePerson(x, y, (g, tt) => { if(bones){ jksDrawXray(scene, layerFor(x, y), x, y, z, V.th, tt || now, el); return; } scene.drawDogHull(layerFor(x, y), x, y, z, V.th, jksLook(), P); if(zap) defDrawArc(scene, scene.g, scene.W(x, y, z + 24), tt || now); });
 }
 /* the pavement's walkers step round him */
 SEASON_HOOKS.crowd.push((scene, t, out) => { if(JKS.st !== 'wait') out.push({ x: JKS.x, y: JKS.y, r: 20 }); });
