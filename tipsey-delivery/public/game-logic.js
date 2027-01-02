@@ -29622,6 +29622,9 @@ function clawGame(onDone){
   const X0 = -0.5, X1 = 0.5, Z0 = 0.3, Z1 = 1.1, TOP = 0.7, CH = { x0: 0.28, z1: 0.54 }, HOME = { x: 0.39, z: 0.42 };
   const HUB = 0.18, TIP = 0.24;                                        // (the claw hangs this far under the gantry: clear of the header)
   const inChute = (x, z) => x > CH.x0 && z < CH.z1;
+  /* THE CHUTE (Sir, 2027-01-02: "not just a dark square please it should be a chute"): a slide from the back edge down under the glass to the prize door;
+     slideY: its bed's height at a depth. A prize dropped in lands on it and slides away toward him */
+  const slideY = z => { const q = Math.max(0, CH.z1 - z); return -0.05 - 0.5*q - 2.4*q*q; };
   const CAM_Y = 0.98, CAM_Z = -0.9, HEAD = 0.2;                         // (the eye a little over the case: looking down into the pile)
   const COLS = [['#e8c3c9', 'Pink'], ['#f3e2a6', 'Cream'], ['#bfe3c9', 'Mint'], ['#c8b2df', 'Lavender'], ['#f2b48a', 'Peach'], ['#6fc3d6', 'Blue'], ['#ff8ac0', 'Hot Pink'], ['#e2483d', 'Red'], ['#7fd36a', 'Green'], ['#ffd34a', 'Yellow']];
   /* THE TOY BOX (Sir, 2027-01-02: "The prizes in grabit need to be better ... a nod to Toy Story would be nice"): our own toys, nobody else's -- the little
@@ -29670,8 +29673,12 @@ function clawGame(onDone){
   function caseOf(){ const M = arcMesh(), Yl = '#ffc31f', Yd = '#d8950f', g = { g: 0.6, b: 0.02 }, Zf = Z0 - 0.02, Zb = Z1 + 0.03, X = 0.56;
     M.box(-X - 0.03, X + 0.03, FLOOR, -0.455, Zf, Zb, Yl, { g: 0.6, b: 0.005 }); M.box(-X - 0.03, CH.x0 - 0.004, -0.455, -0.004, Zf, Zb, Yl, { g: 0.6, b: 0.005 }); M.box(CH.x0 - 0.004, X + 0.03, -0.455, -0.004, CH.z1 + 0.004, Zb, Yl, { g: 0.6, b: 0.005 }); M.box(X1 + 0.004, X + 0.03, -0.455, -0.004, Zf, CH.z1 + 0.004, Yl, { g: 0.6, b: 0.005 }); M.box(CH.x0 - 0.004, X1 + 0.004, -0.455, -0.004, Zf, Z0 - 0.004, Yl, { g: 0.6, b: 0.004 });   // (round the chute, left open) M.box(-X - 0.05, X + 0.05, FLOOR, FLOOR + 0.1, Zf - 0.02, Zb + 0.02, '#2a2440', { g: 0.3 });
     M.quad([X0, 0, Z1], [X1, 0, Z1], [X1, 0, CH.z1], [X0, 0, CH.z1], '#4a2f8a', { g: 0.3 }); M.quad([X0, 0, CH.z1], [CH.x0, 0, CH.z1], [CH.x0, 0, Z0], [X0, 0, Z0], '#4a2f8a', { g: 0.3 });
-    for(const q of [[[CH.x0, 0, Z0], [CH.x0, 0, CH.z1]], [[CH.x0, 0, CH.z1], [X1, 0, CH.z1]], [[X1, 0, CH.z1], [X1, 0, Z0]], [[X1, 0, Z0], [CH.x0, 0, Z0]]]) M.quad(q[0], q[1], [q[1][0], -0.45, q[1][2]], [q[0][0], -0.45, q[0][2]], '#1a1228'); M.quad([CH.x0, -0.45, CH.z1], [X1, -0.45, CH.z1], [X1, -0.45, Z0], [CH.x0, -0.45, Z0], '#07050c');
-    for(const q of [[[CH.x0, 0.006, Z0], [CH.x0, 0.006, CH.z1]], [[CH.x0, 0.006, CH.z1], [X1, 0.006, CH.z1]]]) M.tube(q, 0.008, '#ff4fa3', { e: 1, n: 6 });
+    { const C = [[CH.x0, Z0], [CH.x0, CH.z1], [X1, CH.z1], [X1, Z0]]; for(let k = 0; k < 4; k++){ const q = C[k], w = C[(k + 1) % 4]; M.quad([q[0], 0, q[1]], [w[0], 0, w[1]], [w[0], -0.45, w[1]], [q[0], -0.45, q[1]], '#4a3488', { g: 0.2 }); } }
+    { const xm = (CH.x0 + X1)/2, hw = (X1 - CH.x0)/2 - 0.006, at = (u, q, n = 0) => { const z = CH.z1 - 0.004 - q, k = u*u; return [xm + hw*u, slideY(z) + 0.05*k*k + n, z - n*0.5]; }, LC = ['#3fe0ea', '#35d2de', '#2cc0ce', '#22a8b8', '#198c9c', '#11707f', '#0b5564', '#073e4a'], QE = CH.z1 - Z0 - 0.006;
+      LC.forEach((c, k) => M.grid(14, 2, (u, v) => at(u*2 - 1, QE*(k + v)/8), c, { g: 0.9 }));                                  // the slide, a rounded trough, going down into the shade
+      for(let k = 0; k < 4; k++){ const q = 0.012 + k*0.034, c = ['#ffffff', '#fff2b0', '#ffe070', '#ffc83a'][k]; for(const d of [-1, 1]) for(let n = 0; n < 4; n++){ const u0 = d*n*0.13, u1 = d*(n + 1)*0.13, y = u => q + (1 - Math.abs(u)/0.52)*0.022; M.quad(at(u0, y(u0), 0.003), at(u1, y(u1), 0.003), at(u1, y(u1) + 0.011, 0.003), at(u0, y(u0) + 0.011, 0.003), c, { e: 0.55 }); } }   // arrows down it
+      for(const u of [-1, 1]) M.tube(Array.from({ length: 9 }, (_, k) => at(u*0.97, QE*k/8, 0.006)), 0.0085, '#ffd34a', { g: 1, e: 0.15, n: 8 }); M.tube([[CH.x0, 0.004, CH.z1 - 0.004], [X1, 0.004, CH.z1 - 0.004]], 0.011, '#e6ebf2', { g: 1, n: 10 }); }
+    for(const q of [[[CH.x0, 0.008, Z0], [CH.x0, 0.008, CH.z1 + 0.008]], [[CH.x0, 0.008, CH.z1 + 0.008], [X1, 0.008, CH.z1 + 0.008]], [[X1, 0.008, CH.z1 + 0.008], [X1, 0.008, Z0]], [[CH.x0, 0.008, Z0], [X1, 0.008, Z0]]]) M.tube(q, 0.008, '#ff4fa3', { e: 1, n: 6 });
     M.quad([X0, 0.36, Z1 + 0.012], [X1, 0.36, Z1 + 0.012], [X1, 0, Z1 + 0.012], [X0, 0, Z1 + 0.012], '#ffffff', { uv: A.stars, e: 0.25 });
     for(const x of [-X, X]) for(const z of [Z0, Z1]){ M.box(x - 0.045, x + 0.045, -0.03, TOP + 0.02, z - 0.02, z + 0.035, Yl, g); M.tube([[x - Math.sign(x)*0.05, 0.03, z + (z === Z0 ? 0.01 : 0)], [x - Math.sign(x)*0.05, TOP - 0.03, z + (z === Z0 ? 0.01 : 0)]], 0.009, '#ffffff', { e: 1, n: 6 }); }
     /* the top: its box, the gantry's rails under it, lamps; the header leaning out */
@@ -29771,7 +29778,7 @@ function clawGame(onDone){
       G.aim -= dt; if(G.aim <= 0){ G.aim = 0; drop(); }
     } else if(G.ph === 'down'){
       c.drop += 0.55*dt;
-      const tip = TOP - TIP - c.drop, floor = inChute(c.x, c.z) ? -0.2 : surface(c.x, c.z) + 0.02;
+      const tip = TOP - TIP - c.drop, floor = inChute(c.x, c.z) ? -0.02 : surface(c.x, c.z) + 0.02;
       if(tip <= floor || c.drop > TOP){ G.ph = 'close'; G.phT = 0; }
     } else if(G.ph === 'close'){
       c.open = Math.max(0, 1 - G.phT/0.45);
@@ -29832,7 +29839,10 @@ function clawGame(onDone){
     for(const p of G.prizes) if(p.ease && (p.ease.t += dt) > 0.45) p.ease = null;
     for(const k in press) press[k] = Math.max(0, press[k] - dt*5);
     for(const x of G.fx){
-      if(x.k === 'fall'){ x.vy -= 9.8*dt; x.y += x.vy*dt; const fl = inChute(x.x, x.z) ? -0.3 : surface(x.x, x.z, x.p) + x.p.r*0.85; if(x.y <= fl){ x.done = true; landed(x); } }
+      if(x.k === 'fall'){ const r_ = x.p.r*0.8;
+        if(x.on){ x.vz += 1.2*dt; x.z -= x.vz*dt; x.y = slideY(x.z) + r_; x.x += ((CH.x0 + X1)/2 - x.x)*Math.min(1, dt*8); x.p.rx += (0.75 - x.p.rx)*Math.min(1, dt*7); if(x.z < Z0 - 0.06){ x.done = true; landed(x); } continue; }   // (down the slide, feet first, and out of sight)
+        x.vy -= 9.8*dt; x.y += x.vy*dt; if(inChute(x.x, x.z)){ if(x.y <= slideY(x.z) + r_){ x.on = true; x.vz = 0.08; } continue; }
+        const fl = surface(x.x, x.z, x.p) + x.p.r*0.85; if(x.y <= fl){ x.done = true; landed(x); } }
       else { x.t += dt; if(x.t > 2.2) x.done = true; }
     }
     G.fx = G.fx.filter(x => !x.done);
@@ -29867,6 +29877,7 @@ function clawGame(onDone){
     R.draw(M.stick, null, arcAt(sb[0], sb[1], sb[2], 1, 0, base + sw[1]*0.5, -sw[0]*0.5)); for(const [k, m] of [['drop', M.cap], ['side', SC.on ? M.capF : M.capS]]){ const q = up(BTN[k], -0.018*Math.min(1, press[k]*1.6)); R.draw(m, M.sheet, arcAt(q[0], q[1], q[2])); }
     if(lit){ const a = 0.3 + 0.25*Math.sin(SC.t*6); for(let k = 0; k < 14; k++){ const q = up({ x: BTN.drop.x + Math.cos(k*0.4488)*0.1, v: BTN.drop.v + Math.sin(k*0.4488)*0.1*DSQ/DL }, 0.02); R.glow(q[0], q[1], q[2], 0.03, '#ff8a5a', a); } }
     HIT.stick = pr(...sb); HIT.knob = pr(...deskAt(STICK.x, STICK.v, 0.118)); HIT.drop = pr(...up(BTN.drop, 0.02)); HIT.side = pr(...up(BTN.side, 0.02)); HIT.u = R.f/(deskAt(0, 0.5)[2] - CAM_Z);
+    for(let k = 0; k < 5; k++) for(const x of [CH.x0 + 0.01, X1 - 0.01]){ const q = ((k/5 + SC.t*0.45) % 1)*0.095, z = CH.z1 - q; R.glow(x, slideY(z) + 0.065, z - 0.01, 0.018, '#fff0a0', 0.75*(1 - q/0.1)); }
     /* what he won, held up before him, turning */
     const w = G.fx.find(x => x.k === 'txt'); SC.win = w || null; if(w){ const u = Math.min(1, w.t/0.35), e = 1 - (1 - u)**3, D = 0.75, hx = R.e[0] + Math.sin(R.yaw)*D, hz = R.e[2] + Math.cos(R.yaw)*D, y = R.e[1] - (H*0.64 - R.hz)/R.f*D; for(let k = 0; k < 12; k++){ const a = k*0.5236 + SC.t; R.glow(hx + Math.cos(a)*0.13, y + Math.sin(a)*0.13, hz + 0.1, 0.09, ARC_NEON[k % 5], 0.35*e); } const wm = arcAt(hx, y, hz, Math.min(0.085, W/R.f*0.2)*e*(w.t > 1.95 ? (2.2 - w.t)*4 : 1), Math.sin(w.t*3)*0.9 + R.yaw); R.draw(M.toys[w.p.kind], null, wm, w.p.c); if(w.p.kind === 'critter') gaze(wm, R.e); }
     R.end();

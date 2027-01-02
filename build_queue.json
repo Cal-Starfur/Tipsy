@@ -681,7 +681,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same grip odds; replaces the flat one; 2027-01-02, \"The prizes in grabit need to be be better and not moving around ... a nod to Toy Story ... use the controls on the machine\": a toy box of 36 (our own Moon Critters who watch the claw, tin robots, rockets, dinos, bears, bunnies, ducks, octopuses), the pile dead still, and the machine's own stick, view button and DROP are the controls",
+"note": "same grip odds; replaces the flat one; 2027-01-02, \"The prizes in grabit need to be be better and not moving around ... a nod to Toy Story ... use the controls on the machine\": a toy box of 36 (our own Moon Critters who watch the claw, tin robots, rockets, dinos, bears, bunnies, ducks, octopuses), the pile dead still, and the machine's own stick, view button and DROP are the controls; \"not just a dark square\": the drop is a real chute, a lit slide the prize rides down to the prize door",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=grab-it"
 },
 {
