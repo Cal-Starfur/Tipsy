@@ -655,9 +655,7 @@
   #amrLoadBtn.hidden, #amrPickBtn.hidden{display:none;}
   body.tpPanelOpen #amrLoadBtn, body.tpGarage #amrLoadBtn, body.attractBare #amrLoadBtn, body.tpPanelOpen #amrPickBtn, body.tpGarage #amrPickBtn, body.attractBare #amrPickBtn{display:none;}
   #trailerBtn.hidden{display:none;}
-  /* THE OLLIE (fv-ollie: OLLIE_JUMP): the action pill, skate pink, where the flyer's Take off sits (never both: the Ollie is Tipsey's own, the flyer a fleet craft's) */
-  /* (THE OLLIE's button is the street cluster's HOP now: STREET_PAD, Sir 2026-12-31) */
-  /* THE SPEED BOOST (fv-speed: SPEED_BOOST): the action pill, electric blue, beside the Ollie's (to its left, as the warehouse robot's Pick up sits); grey while it cools */
+  /* THE SPEED BOOST (fv-speed: SPEED_BOOST): the action pill, electric blue, to the left of the right edge's pills (as the warehouse robot's Pick up sits); grey while it cools */
   #boostBtn{position:fixed;right:calc(max(16px, env(safe-area-inset-right)) + 128px);bottom:calc(96px + env(safe-area-inset-bottom));z-index:61;
     min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#2f6fe0;color:#fff;
     font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;
@@ -13627,7 +13625,7 @@ function owStep(scene, dt){
        dragged on for ~10 s */
     const vRev = _gf ? D.vRev * 2 : D.vRev;
     if(ow.vel < -vRev) ow.vel = -vRev;
-  } else if(mag > 0){
+  } else if(mag > 0 && !(typeof STREET_PAD !== "undefined" && STREET_PAD.on && STREET_PAD.brake && ow.vel > 0)){   // (the cluster's brake held: the stick steers, it does not drive -- streetPadTick brakes him to a stop as firmly wherever he is)
     const _v0 = ow.vel;
     ow.vel += D.accel * align * mag * dt;
     if(errDeg > 90) ow.vel -= D.brake * 0.5 * dt;   // asking for behind you also sheds speed
@@ -69063,10 +69061,15 @@ const KC_DEMO = [KC_JW, { x: KC_LANE.jul, y: 20885 }, { x: 17724, y: 20872 }, { 
 const KC_LOOP = [KC_JS, { x: 17700, y: 21070 }, { x: 17745, y: 21112 }].concat(KC_DEMO);
 /* WHAT JULES CARRIES (pose.hold, P23): his board at his side, his hand on its edge (skbSideHold: THE SKATEBOARD AND HOW PEOPLE RIDE IT), and
    after Kerb Climb, till the Ollie, the two halves of it, snapped, in both forearms -- each the game's one board (skbPaint) */
-function kcBoardLook(){ return skbLook(0x5a8c3); }
+/* Jules's board: his old one (snapped at THE SNAP) till Dana's new deck is his (handed over at the gate: fv-ollie past fb:meet), then that one */
+function kcOldBoardLook(){ return skbLook(0x5a8c3); }
+function kcBoardLook(){ const R = fbRun('fv-ollie'); return fuDone('fv-ollie') || (R && /^fb:(box|oshow|ollie|owin)$/.test(R.stage)) ? DANA_DECK : kcOldBoardLook(); }
+/* DANA'S NEW DECK (library: the skateboard, skbPaint's look with its own parts): fresh and bright, clearly not his old board -- a teal-dyed edge ply, a
+   sunset-orange underside with a white stripe, white wheels, and a teal stripe down its grip, seen from above as he rides it */
+const DANA_DECK = { under: 0xf07a2a, stripe: 0xf8f6f0, wheel: 0xf4f1e6, edge: 0x2fb0b0, top: 0x3cc8c8 };
 const KC_HOLDS = {
   deck: function kcDeckHold(g, p, K, at){ return skbSideHold(kcBoardLook())(g, p, K, at); },
-  snapped: storyHold(34, 16, H => skbArmsDraw(H, kcBoardLook(), true))
+  snapped: storyHold(34, 16, H => skbArmsDraw(H, kcOldBoardLook(), true))   // (the old one, in two)
 };
 function kcHoldPose(H, moving){ if(H === KC_HOLDS.deck) return { lift: [0.06, 0.1], bend: [0.2, 0.32], hold: H };   // (at his side, walking or stood)
   return moving ? { lift: STORY_CARRY.lift, bend: STORY_CARRY.bend, hold: H.close } : { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H }; }
@@ -69333,7 +69336,7 @@ function kcSnapHalves(now){
 function kcSnapHalvesDraw(scene, queuePerson, layerFor){
   const Q = kcSnapHalves(scene.time.now); if(!Q) return;
   for(const h of Q){ if(!scene.visProp("people", h.x, h.y, 0)) continue; const d = h.x + h.y;
-    queuePerson(d/2, d/2, () => skbPaint(layerFor(h.x, h.y), skbFrame(scene, h.x, h.y, 0, h.th, 0, 0, 0, h.zh).pt, { look: kcBoardLook(), cut: h.cut })); }
+    queuePerson(d/2, d/2, () => skbPaint(layerFor(h.x, h.y), skbFrame(scene, h.x, h.y, 0, h.th, 0, 0, 0, h.zh).pt, { look: kcOldBoardLook(), cut: h.cut })); }
 }
 function kcSnapTick(scene, ow, now){
   const S = KC.snap; if(!S) return;
@@ -69791,9 +69794,8 @@ function fvoCallTick(scene, ow, now){
   if(D.st === 'meet'){
     const R = fbRun('fv-ollie'); if(!R || R.stage !== 'fb:ask'){ fvoCallAbort(now); return; }
     if(scene.state !== "play" || !ow.on || scene._inside){ hospSayCard(null); cineBars(false); FU.run = null; fvoCallAbort(now); return; }
-    const at = n => { const q = fvoJulesAt(n); return q ? { x: q.x, y: q.y, z: 0, h: 150 } : null; };
-    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board snapped.", btn: "I'll get you a new one!",
-      ok: () => hospSayCard({ who: "Jules", say: "Dana's got decks at home.", btn: "Be right back!", at, ok: fvoAccept }),
+    fbMeet(scene, ow, D.W2, (M, n) => hospWalkAt(M, n), { who: "Jules · Driftwood Skate Park", say: "My board snapped.", btn: "I'll get one from Dana!",
+      ok: fvoAccept,   // (Sir, 2027-01-02: "Let tipsey suggest it": Jules says only what is wrong, the idea of Dana's decks is Tipsey's answer)
       no: R.snap ? null : { btn: "Not now", ok: fvoDecline } });   // (straight after THE SNAP it is his to run; Jules's call at the gate can be let go)
     return;
   }
@@ -70186,7 +70188,7 @@ SEASON_HOOKS.bays.push(scene => { const R = fbRun('fv-speed'); return R && R.sta
 SEASON_HOOKS.bays.push(scene => { if(scene._inside || FV_SPEED.d.st !== 'in' || !fuOffered('fv-speed')) return null; const d = kerbClimbStart(); return d ? { x: d.x, y: d.y, icon: storyIcon('fv-speed', 'bikebottle'), beaconOnly: true } : null; });
 
 /* ==================== THE SPEED BOOST (fv-speed's skill; SPEED_BOOST) ====================
-   A short burst: the Boost button (the action pill, #boostBtn, beside the Ollie's) puts his top speed up by vMul and his pick-up by aMul for
+   A short burst: the Boost button (the action pill, #boostBtn) puts his top speed up by vMul and his pick-up by aMul for
    ms, then it cools for coolMs (the pill greys while it does). Over whatever numbers he drives on (boostPhys wraps owStep's D: his own, the
    Lightweight Chassis, the Speed Motor); never a fleet craft's. Past the burst he eases back down to his own top speed (owStep's cap). Seen on
    him while it runs: wind streaks off his back (boostQueue). Shown where the Ollie's is (ollieCan's place, but his own record), and also
@@ -71935,7 +71937,8 @@ function hospSayCardPlace(scene){
   /* (ON THEIR OWN GROUND -- Sir, 2026-12-29, the phone: "Rays bubble is still blocking": up on a shelf (the Heights, 180 up) a speaker with no z of
      his own is on Tipsey's ground beside him, not at 0 -- the card hung 180 low, over them both) */
   const gz = Math.max(p.z || 0, Math.hypot(p.x - scene.botX, p.y - scene.botY) < 600 ? (scene.botZ || 0) : 0);   // (a walk's z is 0 off the shelf's own: the higher)
-  const sp = scene.W(p.x, p.y, gz + (p.h || 185));   // (h: somebody taller than people are)
+  const ph = Math.max(185, p.h || 0), tall = ph > 185;   // (h: somebody taller than people are -- only ever raises it: the meet kit's and the bubbles' h 150 is a person's own height, fbMeet)
+  const sp = scene.W(p.x, p.y, gz + ph);
   const x = r.left + sp.x*kx, y = r.top + sp.y*ky;
   /* Tipsey, beside them: their bubbles grow AWAY from him, so his answer over his head stays clear */
   const RA = (() => { try { return el._replyAt ? el._replyAt(scene.time.now) : null; } catch(e){ return null; } })();
@@ -71961,8 +71964,8 @@ function hospSayCardPlace(scene){
     el.style.setProperty("--tail", Math.round(Math.max(18, Math.min(w - 18, w/2 + (x - cx)))) + "px");
   } else {
     /* beside the head, on the side away from him if there is room, its top a little over it */
-    const hy = r.top + scene.W(p.x, p.y, gz + (p.h || 185) - 25).y*ky;
-    const G = (p.h ? 70 : 44)*kx;                                      // clear of their head and shoulders
+    const hy = r.top + scene.W(p.x, p.y, gz + ph - 25).y*ky;
+    const G = (tall ? 70 : 44)*kx;                                      // clear of their head and shoulders
     const fitR = x + G + w <= vw - 8, fitL = x - G - w >= 8;
     const right = away > 0 ? (fitR || !fitL) : !(fitL || !fitR);
     const left = Math.max(8, Math.min(vw - w - 8, right ? x + G : x - G - w)), top = Math.max(8, Math.min(vh - h - 8, hy - 30));   // (kept on the screen when neither side has room: the phone close up -- Sir, 2026-12-29)
@@ -212838,6 +212841,14 @@ function skRideStep(S, i, now, dt){
   S.v = skRideV(S, i, skLineAt(i, S.s).z); S.s += S.v*dt; S.ph += dt*0.0042;
 }
 /* what a skater looks like on their board now (skbRide's state) */
+/* HELD SHORT OF HIM (Sir, 2027-01-02: a skater held for him "must never stand overlapping him"): stopped while he is within reach of where the
+   board is now or will be over the next stretch of the line (SK_CLEAR.ahead), not only at the one point ahead -- he came in from the side, or
+   stands on the line where a lesson holds them (skLessonHold) -- so they stop a board's length and his width short of him, never on him */
+const SK_CLEAR = { r: 66, ahead: 110, step: 22 };
+function skClearOf(i, S, bx, by){
+  for(let d = 0; d <= SK_CLEAR.ahead; d += SK_CLEAR.step){ const q = skLineAt(i, S.s + d); if(Math.hypot(q.x - bx, q.y - by) < SK_CLEAR.r) return true; }
+  return false;
+}
 function skRideState(p){
   const i = p.i, S = SK_LIFE.sk[i], seed = skSeed(p.k), T = skbTilt(skZ, p.x, p.y, p.th), R = SK_RIDE;
   const a = skLineAt(i, S.s - 10), b = skLineAt(i, S.s + 10), kap = Math.atan2(Math.sin(b.th - a.th), Math.cos(b.th - a.th))/20, v = S.v || SK_LINES[i].v;
@@ -212856,7 +212867,7 @@ function skLifeTick(scene, now, dt){
   if(L.sk) L.sk.forEach((S, i) => {
     if(S.knock) return;                                                 // (down off the board: held where they fell -- SK_KO)
     const a = skLineAt(i, S.s + 70);
-    S.held = Math.hypot(a.x - bx, a.y - by) < 92 || skLessonHold(i, S);   // (or off the fun box while the Ollie's lesson is on it)
+    S.held = Math.hypot(a.x - bx, a.y - by) < 92 || skClearOf(i, S, bx, by) || skLessonHold(i, S);   // (or off the fun box while the Ollie's lesson is on it)
     if(!S.held) skRideStep(S, i, now, dt);                              // (riding as a rider does: THE SKATERS RIDE)
   });
   /* who stands where, solid to him */
@@ -212902,7 +212913,7 @@ function skbGeo(){
 /* THE BOARD, PAINTED: pt(a, b, h) its frame to the screen; o.look (skbLook), o.roll (the deck tipped on its trucks about its length: + its +b edge
    down -- a carve), o.cut [a0, a1] (only that much of it: a snapped half, its broken end raw maple), o.noWheels */
 function skbPaint(g, pt, o){
-  o = o || {}; const S = SKB, Lk = o.look || skbLook(0), ink = !!g._heldInk;
+  o = o || {}; const S = SKB, Lk = o.look || skbLook(0), ink = !!g._heldInk, MP = Lk.edge || SKB.maple, GP = Lk.grip || SKB.grip;   // (a look's own edge ply and grip, if it has them: DANA_DECK)
   let E = heldEye(pt, 0, 0, S.deck); { const m = Math.hypot(E[0], E[1], E[2]) || 1; E = [E[0]/m, E[1]/m, E[2]/m]; }
   const dot = v => v[0]*E[0] + v[1]*E[1] + v[2]*E[2], fill = (P, c) => { if(P.length > 2){ g.fillStyle(c, 1); g.fillPoints(P, true); } };
   const shd = c => _pmix(c, PERSON_FOLK.shCol, PERSON_FOLK.sh), lt = c => _pmix(c, 0xffffff, 0.14);
@@ -212945,16 +212956,19 @@ function skbPaint(g, pt, o){
     if(seeTop && !ink) for(let i = 0; i + 1 < n; i++){ const p = G[i], q = G[i + 1]; if(Math.abs((p.a + q.a)/2) < S.flat) continue;
       const da = q.a - p.a, dh = q.h - p.h, nv = RV(dh, 0, -da); if(dot(nv) > 0.02) fill([B(i, -1), B(i, 1), B(i + 1, 1), B(i + 1, -1)].map(P3), shd(Lk.under)); }
     /* the near edge (maple), and the ends the eye sees: a tip's rounded end, or a snapped half's broken one in raw wood */
-    { const Q = edgeOf(nearS, false).concat(edgeOf(nearS, true).reverse()).map(P3), col = right(across.map(v => v*nearS)) ? shd(S.maple) : S.maple; fill(Q, col); }
+    { const Q = edgeOf(nearS, false).concat(edgeOf(nearS, true).reverse()).map(P3), col = right(across.map(v => v*nearS)) ? shd(MP) : MP; fill(Q, col); }
     for(const [i, sg, broken] of [[0, -1, cutLo], [n - 1, 1, cutHi]]){ const j = i + (sg > 0 ? -1 : 1), da = G[i].a - G[j].a, dh = G[i].h - G[j].h, L = Math.hypot(da, dh) || 1;
       if(dot(RV(da/L, 0, dh/L)) <= 0.02) continue;
       const Q = [B(i, -1), B(i, 1), T(i, 1), T(i, -1)].map(P3);
       if(broken){ const zz = []; for(let k = 0; k <= 6; k++){ const u = k/6, w = G[i].w*(2*u - 1), jag = (k % 2 ? 1.6 : -1.2)*sg; zz.push(P3(R(G[i].a + jag, w, G[i].h + S.t*0.55))); }
         fill(Q, S.raw); if(!ink && zz.length){ g.lineStyle(Math.max(0.6, Math.hypot(Q[1].x - Q[0].x, Q[1].y - Q[0].y)*0.08), 0xa8814e, 1); g.strokePoints(zz, false); } }
-      else fill(Q, S.maple); }
+      else fill(Q, MP); }
     /* the top (grip, a hair lighter on the kicks) seen from above, or the underside's graphic seen from below */
-    if(seeTop){ fill(edgeOf(-1, true).concat(edgeOf(1, true).reverse()).map(P3), S.grip);
-      if(!ink) for(let i = 0; i + 1 < n; i++) if(Math.abs((G[i].a + G[i + 1].a)/2) > S.flat) fill([T(i, -1), T(i + 1, -1), T(i + 1, 1), T(i, 1)].map(P3), _pmix(S.grip, 0xffffff, 0.07)); }
+    if(seeTop){ fill(edgeOf(-1, true).concat(edgeOf(1, true).reverse()).map(P3), GP);
+      if(!ink) for(let i = 0; i + 1 < n; i++) if(Math.abs((G[i].a + G[i + 1].a)/2) > S.flat) fill([T(i, -1), T(i + 1, -1), T(i + 1, 1), T(i, 1)].map(P3), _pmix(GP, 0xffffff, 0.07));
+      /* a look's own mark on its grip (Lk.top: a stripe down the middle, nose to tail over the flat -- a new deck's, DANA_DECK) */
+      if(!ink && Lk.top){ const fl = G.filter(q => Math.abs(q.a) <= S.flat + 0.01); if(fl.length > 1){ const a0 = fl[0].a, a1 = fl[fl.length - 1].a, w = S.hw*0.34, hz = fl[0].h + S.t + 0.05;
+        fill([R(a0, -w, hz), R(a1, -w, hz), R(a1, w, hz), R(a0, w, hz)].map(P3), Lk.top); } } }
     else { fill(edgeOf(-1, false).concat(edgeOf(1, false).reverse()).map(P3), Lk.under);
       if(!ink){ const fl = G.filter(s => Math.abs(s.a) <= S.flat + 0.01); if(fl.length > 1){ const a0 = fl[0].a, a1 = fl[fl.length - 1].a, w = S.hw*0.3, hz = S.deck - 0.05;
         fill([R(a0, -w, hz), R(a1, -w, hz), R(a1, w, hz), R(a0, w, hz)].map(P3), Lk.stripe); } } } };
