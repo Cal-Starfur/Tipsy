@@ -434,6 +434,23 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   street behind. The ground is cut by the block's edge, then by each neighbour's wall; every edge on a street is a shopfront, a sharp corner between two is cut off for a door, the roof
   is the shop's own. Never over a lot kept for something else, the kerb, or the ground before another shop's front (`walk`). Two corner shops at one end: the gap between them is filled
   out to the street, one straight front with a door at each corner. `node tools/review/shop_gaps.js` counts what is still bare.
+- **Elbows (2027-01-02; Sir, an inside corner circled: "we gotta figure out how to make these shops make more sense")**: where a street turns into its block, the
+  shop at the bend comes out to the street line both ways as one building (`planElbows`, `PLAN_ELBOW`): its front follows the bend with a door on the side that is
+  seen, a back room fills the pocket behind, one roof over it all. Its old front is indoors (`h.elbow`: no forecourt, no orders). A bend
+  with no room for that (a wall past the block's edge, a front under 60, or a shop already turned round a point there) keeps what it had. No shop front stands deep in a yard.
+- **Shops run through (2027-01-02; Sir, a roof cut to the scrap behind a row circled: "I see these shapes and think they can't be correct?"; "The buildings could extend to fill
+  that")**: ground between the backs of a row and the other street is never a building of its own shape: each shop runs straight on to that street in its own walls, height and
+  roof, split on lines square to its front halfway to its neighbours (`planThrough`); its deck is laid over its old back's coping (`planThroughSeam`). At a bend the shop on the
+  inside corner keeps both fronts of it under one roof ("This should be one shop on the interior corner"); the row runs through from the next shop on.
+- **Whose piece is it (2027-01-02; Sir: "use how we fixed this to improve the city's shops")**: a fill that touches no wall of its own shop goes to the shop it shares most wall with, asked
+  again after the rows have run through; a sliver narrower than `PLAN_THROUGH.spire` never goes up as a tower, the low shop beside it has it; "on the street" allows a curve
+  (`PLAN_THROUGH.near`). A side wall slanting across open ground is built square to its shop, same street front, as deep as the shop
+  (Sir, a florist's askew side and back circled: "I'm still seein a bad angle"); one with a neighbour along any of it keeps its line. All in `planThrough`.
+- **Where every shop stands (2027-01-02)** (`PLAN_SEATS`): the deal is written down, block by block, so a street moved in one place never changes a shop in another (three
+  straightened kerbs had re-dealt twelve blocks: shops on four stations, the flat iron and the courtyard gone). `planShops` seats these; on a changed outline each that still fits stays and only
+  the ground left over is dealt; a block not listed is dealt from its own sequence. `was`: a block whose shops face ground the kerb has since taken back keeps the outline they were built to.
+- **Gates between the shops (2027-01-02; Sir: "in each hood the gates would look different")**: every gap of 16 to 330 left along a shop block's street is shut by a gate
+  (`planShopGates`, `PLAN_GATES`, `planGateDraw`), flush with the front that stands further back, solid, each hood's own look: a new hood with shops needs its entry in `looks`.
 - **Strips (2026-12-31; Sir, a filled block end circled: "This should be a strip mall right it's filling every thing so it should share a roof let's put that in for this and little strips")**
   (`PLAN_STRIP`, `planStrips`, `planStripRoof`). Two to six low shops that touch, themselves or through their fills, are one strip mall: one flat roof over all of it at one height, one deck,
   one band along its streets in the anchor's trim; each keeps its own front, paint and sign under it. The thin slots between them are closed and a small well shut in by them is roofed over.
