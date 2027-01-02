@@ -63953,10 +63953,10 @@ function giftPayTip(id){
    once a day a hood, never per frame. */
 const GIFT_WORLD = {
   on: true,
-  perBlocks: 1.25,    // one gift for every this many blocks of ground he can reach in a hood (doubled from 2.5 -- Sir, 2026-12-04: "Let's double all of them")
-  apart: 1.05,        // never two closer than this many blocks (1.5 / sqrt 2: room for twice as many)
+  perBlocks: 0.417,   // one gift for every this many blocks of ground he can reach in a hood (doubled from 2.5 -- Sir, 2026-12-04: "Let's double all of them"; tripled from 1.25 -- Sir, 2027-01-02: "it's a big area maybe triple everything")
+  apart: 0.42,        // never two closer than this many blocks (1.05, closed up till three times as many fit)
   mix: { tips: 36, charge: 30, time: 20, crew: 14, smoke: 10, marbles: 10, taser: 8, treat: 14 },   // how the kinds are drawn (weights): tips commonest; the defences (DEF) about one in five
-  tipMax: 28,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
+  tipMax: 84,         // envelopes a hood a day at most: the server's slots (db.ts WORLD_TIP_SLOTS)
   seed: 0x9f17,       // with the day: the day's scatter
   /* how much a spot is worth, by what it is: alleys and car parks behind the shops, the parks and their trails,
      the boardwalk, the quay, behind a landmark, the beach, rather than a pavement */
@@ -63975,7 +63975,7 @@ const GIFT_WORLD = {
   budgetMs: 4         // the survey's time a frame
 };
 /* the day's ids: 'w' + YYYYMMDD + '.' + hood + '.' + kind + n (n counts that kind in the hood's set) */
-const SVL_TURF_GIFTS = { perTurf: 1.2, apart: 0.55, mix: { smoke: 10, marbles: 10, taser: 8 } };   // (extra defences lying in Silverline's turf: giftWorldSurvey)
+const SVL_TURF_GIFTS = { perTurf: 3.6, apart: 0.32, mix: { smoke: 10, marbles: 10, taser: 8 } };   // (extra defences lying in Silverline's turf: giftWorldSurvey)
 const GIFT_WORLD_RE = /^w(\d{8})\.(\d{1,2})\.([a-z]+)(\d{1,2})$/;
 function giftWorldItem(id){
   /* a starting crew pass (GIFT_START): 'gs' + its number, granted on each page load */
@@ -64201,9 +64201,9 @@ function giftWorldTick(scene, ow){
    hides nothing (it can wait in the bag). Left in the world at the day's end: gone with the day's scatter. */
 const LOST_ITEMS = {
   on: true,
-  perHood: 4,         // a hood a day (slots 0..perHood-1: the server's LOST_SLOTS)
-  apart: 3,           // blocks between two of them
-  giftGap: 0.8,       // blocks from any of the day's gifts
+  perHood: 12,        // a hood a day (slots 0..perHood-1: the server's LOST_SLOTS)
+  apart: 1.7,           // blocks between two of them
+  giftGap: 0.35,       // blocks from any of the day's gifts
   mix: { wallet: 22, phone: 20, keys: 24, purse: 12, collar: 10, lunch: 12 },
   seed: 0x1057,
   ownerR0: 1500, ownerR1: 7000,   // the owner's door this far from where it lies, if one is (a drive, not next door)

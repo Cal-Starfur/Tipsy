@@ -28,10 +28,10 @@ he carries (`collectLose`), and each dropped world gift goes back to its spot fo
 
 | Key | Value | Meaning |
 |---|---|---|
-| `perBlocks` | 2.5 | one gift for every 2.5 blocks of ground he can reach in a hood |
-| `apart` | 1.5 | never two gifts within 1.5 blocks of each other |
-| `mix` | tips 36, charge 30, time 20, crew 14 | how likely each kind is |
-| `tipMax` | 14 | at most 14 envelopes a hood a day. Extra envelopes become charge packs. Must match the server's `WORLD_TIP_SLOTS` |
+| `perBlocks` | 0.417 | (2.5, doubled 2026-12-04, tripled 2027-01-02) about 2.4 gifts for every block of ground he can reach in a hood |
+| `apart` | 0.42 | never two gifts within 0.42 blocks of each other |
+| `mix` | tips 36, charge 30, time 20, crew 14, treat 14, smoke 10, marbles 10, taser 8 | how likely each kind is |
+| `tipMax` | 84 | at most 84 envelopes a hood a day. Extra envelopes become charge packs. Must match the server's `WORLD_TIP_SLOTS` |
 | `interest` | plaza 3, boardwalk 3, quay 3, landmark 2.5, park 2.5, lot 2, beach 1.5, estate 1, buildable 1, sidewalk 0.5 | how much each kind of spot is worth. "landmark" is the grounds of a built landmark, such as an office tower's plaza |
 | `skipBases` | Car park, Airfield, Hospital | landmarks whose ground is driven: no gift on their cells |
 | `front` | 0.3 | a spot with a building standing right in front of it (toward the camera) is worth this fraction |
@@ -39,7 +39,7 @@ he carries (`collectLose`), and each dropped world gift goes back to its spot fo
 | `nearR` | 1300 | how close he must be for the glow to show |
 | `s`, `dz` | 0.7, -50 | the drawn size, and how far below a pickup beacon's height it floats |
 
-The Flats on 2026-09-30 (the harness's pinned date) gets 40 gifts: 13 tips, 12 charge, 8 time and 7 crew. They
+At the first density (2.5) The Flats on 2026-09-30 (the harness's pinned date) got 40 gifts: 13 tips, 12 charge, 8 time and 7 crew. They
 land as 25 in the city, 5 in Sierra Vista, 4 in Pelican Harbor, 5 on Sunset Shore and 1 on the boardwalk. The closest
 two are 1.53 blocks apart.
 
@@ -86,8 +86,8 @@ garage.
 An envelope pays through `api/tipsy/gift/tip` with the id `'w<hood>.<slot>'` (`giftServerId`), where the slot is
 the envelope's `n`. `dbClaimGiftTip` (tipsey-delivery/src/server/db.ts) pays `GIFT_TIP_CENTS` once per slot per
 **server** day. The claim is one `hIncrBy` on `tpworldtip:<user>:<date>`, a key that expires after 3 days. The slot
-must be below `WORLD_TIP_SLOTS` (14), and the hood must be The Flats or one the player owns (`tpHoodsKey`). So the
-most a forged webview can take in a day is 14 x $2.50 for each hood owned. The server's balance replaces the
+must be below `WORLD_TIP_SLOTS` (84), and the hood must be The Flats or one the player owns (`tpHoodsKey`). So the
+most a forged webview can take in a day is 84 x $2.50 for each hood owned. The server's balance replaces the
 client's, as for the hospital envelopes. The tests are in `gifts.test.ts`.
 
 ## Focus (R17)
@@ -114,9 +114,9 @@ All in `LOST_ITEMS` / `LOST_ITEM_KINDS` (game/index.html, after `giftWorldTick`)
 
 | Key | Value | Meaning |
 |---|---|---|
-| `perHood` | 4 | a hood a day (slots 0..3: the server's `LOST_SLOTS`) |
-| `apart` | 3 | blocks between two of them |
-| `giftGap` | 0.8 | blocks from any of the day's gifts |
+| `perHood` | 12 | a hood a day (slots 0..11: the server's `LOST_SLOTS`) |
+| `apart` | 1.7 | blocks between two of them |
+| `giftGap` | 0.35 | blocks from any of the day's gifts |
 | `mix` | wallet 22, phone 20, keys 24, purse 12, collar 10, lunch 12 | how likely each kind is |
 | `ownerR0`, `ownerR1` | 1500, 7000 | the owner's door this far from the item if one is, else the nearest few |
 | `hold` | 2 | in the bag at once; a third stays where it lies (a card says why) |
@@ -160,9 +160,9 @@ dog's collar $2, lunchbox $1.
 
 `api/tipsy/lost/return` `{ id }` (`dbClaimLostReturn`, db.ts) pays the kind's `LOST_RETURN_CENTS` once per item:
 one `hIncrBy` on `tplostret:<user>:<item day>` field `<hood>.<slot>` (expires after 4 days). The slot must be below
-`LOST_SLOTS` (4), the hood owned (The Flats or `tpHoodsKey`), and the item's day today or up to `LOST_RETURN_DAYS` (2)
+`LOST_SLOTS` (12), the hood owned (The Flats or `tpHoodsKey`), and the item's day today or up to `LOST_RETURN_DAYS` (2)
 before the server's today; an older one is thanked in the game but unpaid. A forged kind on a paid slot pays nothing.
-Most a forged webview can take: 4 x $5 a hood a day. The server's balance replaces the client's. Tests in
+Most a forged webview can take: 12 x $5 a hood a day. The server's balance replaces the client's. Tests in
 `gifts.test.ts`.
 
 ## Focus (R17)

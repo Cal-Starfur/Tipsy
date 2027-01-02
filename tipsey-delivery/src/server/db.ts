@@ -599,7 +599,7 @@ function tpGiftTipKey(username: string): string {
  *  owns (The Flats always; the rest from tpHoodsKey). So the most a
  *  webview can forge in a day is WORLD_TIP_SLOTS envelopes a hood owned.
  *  Keep WORLD_TIP_SLOTS in step with GIFT_WORLD.tipMax. */
-export const WORLD_TIP_SLOTS = 28
+export const WORLD_TIP_SLOTS = 84
 const WORLD_TIP_TTL_SECONDS = 3 * 24 * 60 * 60
 const WORLD_TIP_RE = /^w(\d{1,2})\.(\d{1,2})$/
 function tpWorldTipKey(username: string, dateStr: string): string {
@@ -713,7 +713,7 @@ export async function dbClaimDogRescue(
  *  the dearest kind a hood a day. No count is kept here: the return
  *  count is the game's collect save (Sir: "no new karma count").
  *  Keep in step with LOST_ITEMS.perHood and LOST_ITEM_KINDS' cents. */
-export const LOST_SLOTS = 4
+export const LOST_SLOTS = 12
 export const LOST_RETURN_DAYS = 2
 export const LOST_RETURN_CENTS: Readonly<Record<string, number>> = {
   wallet: 500,
