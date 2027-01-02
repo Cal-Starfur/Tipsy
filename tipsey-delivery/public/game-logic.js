@@ -301677,6 +301677,24 @@ tdrRun({ id: 'knife-edge', name: 'KNIFE EDGE', icon: 'brokenchain', hood: 'The B
   short: [["Ottoline keeps it, by % points.", "The big jumps pay the best."], ["% points short of Ottoline.", "When the dust blows, lean into it."], ["The ridge kept % points for Ottoline.", "A new trick pays more than the same one twice."]] });
 /* (end: RUN: KNIFE EDGE) */
 
+/* ==================== RUN: CALDERA (out of the city; queue: bike-away-volcano) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: CALDERA) */
+
+/* ==================== RUN: BONEYARD (out of the city; queue: bike-away-dinosaur) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: BONEYARD) */
+
+/* ==================== RUN: CLOUDBREAK (out of the city; queue: bike-away-sky) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: CLOUDBREAK) */
+
+/* ==================== RUN: MIDNIGHT MANOR (out of the city; queue: bike-away-haunted) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: MIDNIGHT MANOR) */
+
+/* ==================== RUN: THE LOST STEPS (out of the city; queue: bike-away-temple) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: THE LOST STEPS) */
+
+/* ==================== RUN: TOP BUNK (out of the city; queue: bike-away-toyroom) ==================== everything of this run's own goes between these two lines */
+/* (end: RUN: TOP BUNK) */
+
 /* (end: the bike runs) */
 
 const FAIR = { name: "Fairgrounds", icon: "\u{1F3A1}", at: [53250, 4700], num: 224, westX: 49080, H: 112, half: 13, inset: 20, post: 420, run: 84,
