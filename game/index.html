@@ -29925,7 +29925,7 @@ const ARC_GAMES = [
   { id: 'hoops', a: 5930, b: 1250, r: 140, yaw: -0.37,      name: 'HOOPS',      run: d => hoopsGame(d) },
   { id: 'skee',  a: 6095, b: 530,  r: 100, yaw: -Math.PI/2, name: 'SKEE-BALL',  run: d => skeeGame(d) },
   { id: 'claw',  a: 5700, b: 1270, r: 80,  yaw: -Math.PI/2, name: 'GRAB IT',    run: d => clawGame(d) },
-  { id: 'cats',  a: 5424, b: 420,  r: 90,  yaw: -Math.PI/2, name: 'SPACE CATS', run: d => spaceCatsGame(won => { d(); spcHome(won); }) },   // (in the front row, where ALIEN RAID was: nobody plays it)
+  { id: 'cats',  a: 6680, b: 726,  r: 250, face: true, yaw: -Math.PI/2, name: 'SPACE CATS', run: d => spaceCatsGame(won => { d(); spcHome(won); }) },   // (Cal's cruiser on its pad, from any side; face: he turns to the ship from where he is)
   { id: 'moto',  a: 6710, b: 1250, r: 100, yaw: Math.PI,    name: 'MOTO RUSH',  run: d => motoGame(d) } ];   // (beside the blue bike: both are ridden)   // (the claw machine nobody's at: a kid stands at CLAW)   // (the middle lane, the one nobody's playing)   // (beside the blue machine: its front is up against the arcade's glass)
 const BUCK = { open: false, snooze: null, ask: null, at: null, game: null };
 const BUCK_BEST_KEY = 'tipsyBuckBest';
@@ -29962,7 +29962,7 @@ function buckOpen(scene, g){
   BUCK.open = true;
   if(BUCK.ask) BUCK.ask.classList.remove('show');
   const ow = scene.ow;
-  if(ow){ ow.vel = 0; ow.yaw = g.yaw; }   // facing the machine
+  if(ow){ ow.vel = 0; if(g.face){ const P = gothW(g.a, g.b); ow.yaw = Math.atan2(P.y - ow.py, P.x - ow.px); } else ow.yaw = g.yaw; }   // facing the machine (g.face: toward its middle, from wherever he came up)
   scene.throttle = 0;
   try { game.loop.sleep(); } catch(e){}
   BUCK.game = g.run(() => {
@@ -33202,10 +33202,13 @@ function motoGame(onDone){
   raf = requestAnimationFrame(frame);
   return { G, start, close, N, LEN, BOARD_ART, ATTR_ART, PROP_ART, COAST, BEACHY, FIN, segs };
 }
+/* THE CREW'S SHIP (drawCatCruiser): its build and paint */
+const CRUISER = { len: 236, wid: 150, podHi: 148, podLo: 62, white: 0xeef0f3, blue: 0x2f45c8, blueDk: 0x1e2c8c, grille: 0x2a2f3a, jet: 0x7fd8ff,
+  glass: 0xbfe0f6, floor: 0x3a3f4a, seat: 0x3048c8, dash: 0x2a3a9a, dark: 0x1c2028 };
 /* ==================== SPACE CATS, PLAYABLE (Sir, 2027-01-02: "Can we get the game space ca[t]s in the arcade to be like one of our 3d missions
    you can pull from the space cats repo to see the direction I was going but I think our 3d mini games are better here") ====================
    Sir's own game (the Space-Cats-Game-2026 repo: Capt. Cal Starfur, Lt. Zara Mewton and Eng. Rolo Pawkins going home to Perth by wormhole), made
-   again in 3D for HIGH TIDE ARCADE: a cabinet in the front row (ARC_GAMES 'cats'), its screen laid over everything as the others' are, its own
+   again in 3D for HIGH TIDE ARCADE: Cal's cruiser on its launch pad, right of MOTO RUSH (ARC_GAMES 'cats'), its screen laid over everything as the others' are, its own
    small WebGL renderer (nothing of the city draws under it; the context is let go on the way out). Cal's ship is seen from behind, flying
    down the inside of a wormhole, the stick moving him anywhere across it:
      1 KEPHARA   a shaft of sandstone blocks with lit glyphs: obelisks across it, stone gates with one way through, gold scarabs
@@ -178359,14 +178362,14 @@ function houseCanopy(fn){
         /* THE FRONT ROW: nods to the classics (Sir, 2026-10-15: "nods to classic
            arcade. like mortal kombat, ninja turtles, tekken") -- our own names,
            each its own cabinet colours and its own kind of screen: two
-           fighters, a four-shell beat-'em-up, a ghost maze, Space Cats, a
+           fighters, a four-shell beat-'em-up, a ghost maze, an alien raid, a
            street brawler */
         const CLASSICS = [
           { title: 'FATAL FISTS', body: '#1a1a1e', mq: '#e8b020', scr: 'fight' },
           { title: 'SHELL SQUAD', body: '#2f6a32', mq: '#7fe86a', scr: 'shells' },
           { title: 'IRON TOURNEY', body: '#3a1a1a', mq: '#e2483d', ink: '#fff6e4', scr: 'fight2' },
           { title: 'GHOST MAZE', body: '#1a2560', mq: '#ffd34a', scr: 'maze' },
-          { title: 'SPACE CATS', body: '#1b2a6a', mq: '#ffd34a', scr: 'cats' },
+          { title: 'ALIEN RAID', body: '#101418', mq: '#4fd8ff', scr: 'aliens' },
           { title: 'ALLEY KINGS', body: '#3a2a5c', mq: '#ff8a3a', scr: 'brawl' } ];
         { let k = 3, i = 0; for(let ca = 5040; ca < 5600; ca += 96, i++) cab(ca, 300, k++, CLASSICS[i]); }   // (its last two gave way to BUCK RIDGE)   // (a second row in front of the back wall's, clear of the way in from the mall: Sir, 2026-10-15, "the entrance has games right in it")
         /* PEOPLE PLAYING (Sir, 2026-10-14: "populate ... the arcade with people"):
@@ -178531,6 +178534,24 @@ function houseCanopy(fn){
         }, { fx: { kind: 'moto', a: 0, b: 0 } });
         upItem(6510, 1300, { live: [{ a: 6445, b: 1236, z: Z2, th: -Math.PI/2, sit: 58, astride: true, seed: 0x707, kind: 'kid', anim: 'ride', ph: 0 },
                                     { a: 6575, b: 1236, z: Z2, th: -Math.PI/2, sit: 54, astride: true, racer: true, seed: 0x70b, kind: 'dad', anim: 'ride', ph: 1.7 }] });
+        /* SPACE CATS, THE RIDE (Sir, 2026-11-30: "find a stand out place to put Space Cats and make it more like the motorcycle ride so the player
+           gets into a space ship like Cal's"): on the open floor right of MOTO RUSH, in front of the back row -- a launch pad, Cal's cruiser on it
+           hovering nose to the wall (drawn live, fx 'spacecats': it bobs), and ahead of its nose a big screen tower with the wormhole running on it
+           (fx) under a lit gold header. He parks at the cruiser's side to play (ARC_GAMES 'cats'). Sir, 2027-01-02: "there was a ride in version of the ship before not a single cabinet" -- brought in from the branch it was left on */
+        fit(6556, 6804, 456, 500, 290, 1, z => {
+          box(6560, 6800, 460, 496, z, z + 226, '#0b1030', '#141a44', '#080c24');                       // the screen tower
+          F(6572, 6788, z + 66, z + 212, '#05060f', null, 0, 496.3);                                     // the screen (fx)
+          F(6566, 6794, z + 212, z + 218, '#ffd34a', null, 0, 496.4); F(6566, 6794, z + 60, z + 66, '#ffd34a', null, 0, 496.4);
+          for(let j = 0; j < 12; j++) ball(6572 + j*19.6, 497, z + 30, 2.8, j % 2 ? '#ffd34a' : '#9a6aff');   // a row of lights under it
+          box(6552, 6808, 452, 500, z + 226, z + 282, '#ffd34a', '#e0b030', '#c09020');                 // the header
+          F(6560, 6800, z + 232, z + 276, '#ffe680', null, 0, 500.3);
+          blockWordIn('SPACE CATS', 6572, 6788, z + 238, z + 270, 500.6, '#0b1030', null, 4);
+        }, { fx: { kind: 'spacecats', part: 'screen' } });
+        fit(6530, 6830, 576, 876, 22, 1, z => {
+          cyl(6680, 726, z, z + 10, 150, '#1a1d40', '#22265a');                                          // the launch pad
+          cyl(6680, 726, z + 10, z + 13, 136, '#ffd34a', '#2a2f6a');                                     // its lit ring
+          cyl(6680, 726, z + 13, z + 14, 120, '#2a2f6a', '#2a2f6a');
+        }, { fx: { kind: 'spacecats', part: 'ship', a: 6680, b: 726 } });
         /* THE CLAW MACHINES: a lit base with the prize chute and the stick,
            the glass case, a heap of plush in it, the gantry and the claw on
            its cable, a lit header */
@@ -227284,7 +227305,7 @@ function ssDone(){ if(SS.test) return !!SS.testWon;   // (the test link: open wh
    upstairs in High Tide Arcade before it. SPACE CATS: The win is saved once home (grant: tpProfile.missionsCompleted.add('space-cats'); tpSaveProfile()
    clear: ...delete('space-cats'); tpSaveProfile()) */
 (function(){
-  let on = null; try { const q = new URLSearchParams(location.search).get('test'); on = { 'space-cats': [5424, 440], 'buck-ridge': [5664, 490] }[q || location.hash.slice(1)]; } catch(e){}
+  let on = null; try { const q = new URLSearchParams(location.search).get('test'); on = { 'space-cats': [6680, 930], 'buck-ridge': [5664, 490] }[q || location.hash.slice(1)]; } catch(e){}
   if(!on) return;
   const open = () => { const st = tixState(); if(!st.pass || (st.credits | 0) < 1){ st.pass = true; st.credits = Math.max(st.credits | 0, 10); tixSave(st); } }, at = () => gothW(on[0], on[1]);
   const go = s => { const p = at(); MALL_LVL = 1; owStandUpAt(s, p.x, p.y, -Math.PI/2); MALL_LVL = 1; };
@@ -258296,6 +258317,310 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     d.u = want ? Math.min(1, d.u + dt/380) : Math.max(0, d.u - dt/650);
     return d.u;
   }
+  /* ==================== THE CREW'S SHIP (Sir, 2026-11-30: "this is there ship its a 3 seat space cruiser can you make this") ====================
+     Cal, Rolo and Zara's cruiser, built the AV pod's way (drawAvPod: the vehicle kit's solids in the ship's own frame -- a forward, b across,
+     h up -- each face painted as it faces the eye): a white hull rounded at the nose with a blue band and a sill, a tower at the back over the
+     engines, a bubble canopy over three blue seats in a row (glass a light tint, the cabin seen through it: doors kit D17), a thruster pod
+     high and low on each side on blue struts, blue braided hoses from the flank to the low pods, a skid rail under the nose. It hovers: no
+     wheels, a slow bob (data.bob false holds it still), blue jets at the nozzles. Its pieces back to front: the far pods, the hull, the tower
+     and the cabin by their depth, the near pods and hoses. data.crew: who sits in the three seats (astroLook names), drawn by the person hull */
+  drawCatCruiser(g, x, y, z, t, fdir, data){
+    const D = data || {}, bob = D.bob === false ? 0 : Math.sin((t || 0)*0.0021)*3, V = this.vehKit(g, x, y, z + (D.hover != null ? D.hover : 14) + bob, fdir);
+    const { P, sees, solid, prismB, prismH, loftSeg, Q, shadeC, paint, depth } = V;
+    const C = CRUISER, hl = C.len/2, hw = C.wid/2, WH = C.white, BL = C.blue, BD = C.blueDk;
+    const nearB = sees(0, 1, 0) ? 1 : -1, front = sees(1, 0, 0);
+    /* ONE LIGHT for every face of the ship (the shell, the pods, the struts, the skids): from above, a little to the front and its near side --
+       a face's tone by how much it faces it, so white and blue shade alike everywhere */
+    const LV = [0.35, 0.45, 0.82], lk = n => { const L2 = Math.hypot(n[0], n[1], n[2]) || 1; return Math.max(0, (n[0]*LV[0] + n[1]*LV[1]*nearB + n[2]*LV[2])/L2); };
+    const lit = n => shadeC(WH, 0.74 + 0.3*lk(n)), litB = n => shadeC(BL, 0.78 + 0.34*lk(n));
+    this.drawVehicleShadow(g, (a, b, h) => this.W(x + a*Math.cos(fdir*Math.PI/2) - b*Math.sin(fdir*Math.PI/2), y + a*Math.sin(fdir*Math.PI/2) + b*Math.cos(fdir*Math.PI/2), z + h), hl + 20, hw + 30);
+    /* a ring in (b, h) about (bc, hc), n sides */
+    const ring = (bc, hc, R, n) => { const o = []; for(let i = 0; i < n; i++){ const t2 = (i + 0.5)/n*Math.PI*2; o.push([bc + Math.cos(t2)*R, hc + Math.sin(t2)*R]); } return o; };
+    /* A THRUSTER POD: a rounded case along a, its intake grille at the front, the nozzle behind (a blue cuff, the dark throat, the jet) */
+    const pod = (sd, a0, a1, hc, R) => {
+      const bc = sd*(hw + R + 6), Rn = R*0.62, aN = a0 - 12, PD = [];
+      /* the strut to the tower's side: a blue X-braced bracket */
+      PD.push({ d: depth((a0 + a1)/2, sd*(hw + 3), hc), draw: () => solid(prismB([[a0 + 10, hc - R*0.5], [a1 - 14, hc - R*0.5], [a1 - 14, hc + R*0.5], [a0 + 10, hc + R*0.5]], sd > 0 ? hw - 2 : -hw - 8 - 2, sd > 0 ? hw + 8 + 2 : -hw + 2), BL, (i, n) => litB(n)) });
+      PD.push({ d: depth((a0 + a1)/2, bc, hc), draw: () => {
+        const S = ring(bc, hc, R, 12), S2 = ring(bc, hc, R*0.9, 12);
+        solid(loftSeg(a0, S2, a0 + 5, S, 1).concat(loftSeg(a0 + 5, S, a1 - 6, S, 0)).concat(loftSeg(a1 - 6, S, a1, S2, 2)), WH, (i, n) => lit(n));
+        /* the blue band round it, the grille on its front */
+        const band = ring(bc, hc, R + 0.6, 12); solid(Object.assign(loftSeg(a1 - 22, band, a1 - 15, band, 0), { open: true }), BL, (i, n) => litB(n));
+        if(sees(1, 0, 0)){ const G2 = ring(bc, hc, R*0.66, 12); Q(G2.map(([b, h]) => P(a1 + 0.3, b, h)), C.grille);
+          for(let k = -3; k <= 3; k++){ const h = hc + k*R*0.17, w = Math.sqrt(Math.max(0, (R*0.62)**2 - (k*R*0.17)**2)); Q([P(a1 + 0.5, bc - w, h - 0.9), P(a1 + 0.5, bc + w, h - 0.9), P(a1 + 0.5, bc + w, h + 0.9), P(a1 + 0.5, bc - w, h + 0.9)], shadeC(C.grille, 1.6)); } }
+        /* the nozzle */
+        const N0 = ring(bc, hc, Rn, 12), N1 = ring(bc, hc, Rn*0.92, 12);
+        solid(loftSeg(aN, N1, a0, N0, 1), BL, (i, n) => litB(n));
+        if(sees(-1, 0, 0)){ Q(ring(bc, hc, Rn*0.7, 12).map(([b, h]) => P(aN - 0.3, b, h)), 0x14182a);
+          const fl = 0.55 + 0.45*Math.sin((t || 0)*0.03 + sd + hc);
+          Q(ring(bc, hc, Rn*0.5*(0.8 + 0.2*fl), 12).map(([b, h]) => P(aN - 0.6, b, h)), C.jet, 0.85); }
+      } });
+      return PD;
+    };
+    const pods = sd => pod(sd, -hl - 8, -hl + 66, C.podHi, 24).concat(pod(sd, -hl + 4, -hl + 74, C.podLo, 21));
+    /* THE HOSES: braided blue tubes from the flank's ports, sagging, to the low pod's side -- a ribbon along a curve on screen, its weave
+       a darker stroke every few units (near side only: the far ones are behind the hull) */
+    const hose = (sd, a0, h0, a1, h1, sag, off) => {
+      const N = 18, pts = [];
+      for(let i = 0; i <= N; i++){ const u = i/N, a = a0 + (a1 - a0)*u, h = h0 + (h1 - h0)*u - Math.sin(u*Math.PI)*sag, b = sd*(hw + 2 + off + Math.sin(u*Math.PI)*8 + u*14); pts.push(P(a, b, h)); }
+      const w = 2.6*this.K, rib = (k, col) => { for(let i = 0; i < N; i++){ const A = pts[i], B = pts[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, nx = -dy/d*w*k, ny = dx/d*w*k, ex = dx/d*0.5, ey = dy/d*0.5;
+        Q([{ x: A.x + nx - ex, y: A.y + ny - ey }, { x: B.x + nx + ex, y: B.y + ny + ey }, { x: B.x - nx + ex, y: B.y - ny + ey }, { x: A.x - nx - ex, y: A.y - ny - ey }], col); } };
+      rib(1, BD); rib(0.55, BL);
+      for(let i = 1; i < N; i += 2){ const A = pts[i], B = pts[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, nx = -dy/d*w*0.8, ny = dx/d*w*0.8;
+        Q([{ x: A.x + nx, y: A.y + ny }, { x: A.x + nx + dx*0.35, y: A.y + ny + dy*0.35 }, { x: A.x - nx + dx*0.65, y: A.y - ny + dy*0.65 }, { x: A.x - nx + dx*0.3, y: A.y - ny + dy*0.3 }], shadeC(BD, 0.85)); }
+      for(const q of [[a0, h0, 0], [a1, h1, 1]]){ const bb = sd*(hw + 2 + off + q[2]*14); Q(ring(0, 0, 3.6, 10).map(([db, dh]) => P(q[0], bb, q[1] + dh + db*0)), 0x9aa3ad); }
+    };
+    /* THE SKID: a blue rail under the nose on two legs a side */
+    const skid = () => { for(const sd of nearB > 0 ? [-1, 1] : [1, -1]){ const b = sd*(hw - 22), r = 2.4;
+      /* the whole length of the body (Sir, 2026-11-30: "lets get that landing gear to run the whole length of the body"): a runner from tail to
+         nose, turned up at both ends, on four legs up into the belly (their tops hidden in it: the hull is drawn after) */
+      for(const a of [-hl + 18, -hl + 74, hl - 66, hl - 20]) solid(prismB([[a - r, -12], [a + r, -12], [a + r, 44], [a - r, 44]], b - r, b + r), BD, (i, n) => litB(n));
+      solid(prismB([[-hl + 4, -14], [hl - 4, -14], [hl + 4, -6], [hl - 2, -10], [-hl + 2, -10], [-hl - 4, -6]], b - r, b + r), BL, (i, n) => litB(n)); } };
+    /* ONE BODY (Sir, 2026-11-30: "it still seems like separate pieces lets do a make over to get some unification and consistency"): hull,
+       engine block and dome are now one closed shell, lofted tail to nose through egg-shaped sections of one exponent -- tall and square-
+       shouldered over the engines at the back, the full egg over the cabin, low and narrow at the nose -- so there are no seams between pieces.
+       Along a cut line (all shell at the back, sloping down to the sill at the nose) every section is glass above and white below, split at the
+       same counts so the faces line up and the cut runs smooth. One light for every white face (the pods' too), one blue for every trim. Drawn as
+       a closed shell: its far faces first (its inside, seen through the glass), the cabin, then its near faces */
+    const EX = 2.6, NG = 14, NW = 28, capA0 = -hl + 62, capA1 = hl - 8;
+    const SEC = [[-hl, hw - 18, 44, 196], [-hl + 14, hw - 3, 28, 212], [-hl + 44, hw, 18, 216], [-hl + 70, hw, 14, 214], [-hl + 100, hw, 14, 212],
+                 [hl - 70, hw - 1, 14, 204], [hl - 46, hw - 6, 16, 180], [hl - 26, hw - 16, 20, 154], [hl - 10, hw - 30, 28, 122], [hl, hw - 44, 38, 96]];
+    const cutH = a => { if(a < capA0 + 6) return 999; const u = Math.min(1, (a - capA0 - 6)/((hl - 26) - (capA0 + 6))); return Math.max(92, 214 - (214 - 92)*Math.pow(u, 1.3)); };   // (eased at its start: the glass's back end rounds over, no point)
+    const secAt = a => { for(let i = 0; i + 1 < SEC.length; i++){ const p = SEC[i], q = SEC[i + 1]; if(a >= p[0] && a <= q[0]){ const t2 = (a - p[0])/(q[0] - p[0]); return [p[1] + (q[1] - p[1])*t2, p[2] + (q[2] - p[2])*t2, p[3] + (q[3] - p[3])*t2]; } }
+      const e = a < SEC[0][0] ? SEC[0] : SEC[SEC.length - 1]; return [e[1], e[2], e[3]]; };
+    const widthAt = (a, h) => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2, u = Math.min(1, Math.abs(h - hc)/hh); return w*Math.pow(1 - Math.pow(u, EX), 1/EX); };
+    const secPt = (w, hc, hh, th) => { const c = Math.cos(th), s2 = Math.sin(th); return [w*Math.sign(c)*Math.pow(Math.abs(c), 2/EX), hc + hh*Math.sign(s2)*Math.pow(Math.abs(s2), 2/EX)]; };
+    const thCut = (hc, hh, cut) => { const u = (cut - hc)/hh; if(u >= 1) return Math.PI/2; const s2 = Math.sign(u)*Math.pow(Math.abs(u), EX/2); return Math.asin(Math.max(-1, Math.min(1, s2))); };
+    /* a section's ring: the glass over the top from its right cut to its left, then the shell round the bottom back to the start */
+    const ringOf = ([a, w, hb, ht]) => { const hc = (hb + ht)/2, hh = (ht - hb)/2, tc = thCut(hc, hh, cutH(a)), o = [];
+      for(let k = 0; k <= NG; k++) o.push(secPt(w, hc, hh, tc + (Math.PI - 2*tc)*k/NG));
+      for(let k = 1; k < NW; k++) o.push(secPt(w, hc, hh, Math.PI - tc + (Math.PI + 2*tc)*k/NW));
+      return { a, hc, tc, w, hh, pts: o }; };
+    /* (rings every few units along it, not only at the key sections: the glass's edge is drawn between rings, and with them far apart its back
+       end came to a point -- Sir, 2026-11-30: "get rid of this point and make that body line a clean curve") */
+    const RG = (() => { const As = SEC.map(q => q[0]); for(let a = capA0 - 4; a < hl - 20; a += 6) As.push(a);
+      /* and one ring exactly where the glass begins (its cut meets the top): the glass's back end is that ring's top point, so the edge closes
+         there in one curve and the two sides' blue frames meet over the top -- Sir, 2026-11-30, "the blue line should meet itself" */
+      { let lo = capA0 + 6, hi = hl - 26; const over = a => cutH(a) >= secAt(a)[2] - 0.05; if(over(lo)){ for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(over(m)) lo = m; else hi = m; } } As.push(lo); }
+      As.sort((p2, q2) => p2 - q2);
+      return As.filter((a, k) => k === 0 || a - As[k - 1] > 1.5).map(a => { const [w, hb, ht] = secAt(a); return ringOf([a, w, hb, ht]); }); })();
+    const shellF = (() => { const F = [], n = NG + NW;
+      for(let i = 0; i + 1 < RG.length; i++){ const A = RG[i], B = RG[i + 1];
+        for(let k = 0; k < n; k++){ const j = (k + 1) % n, f = [[A.a, A.pts[k][0], A.pts[k][1]], [A.a, A.pts[j][0], A.pts[j][1]], [B.a, B.pts[j][0], B.pts[j][1]], [B.a, B.pts[k][0], B.pts[k][1]]];
+          f.glass = k < NG; f.ax = [(A.a + B.a)/2, (A.hc + B.hc)/2]; F.push(f); } }
+      const T = RG[0], tail = T.pts.map(([b, h]) => [T.a, b, h]); tail.ax = [T.a + 10, T.hc]; F.push(tail);
+      const N2 = RG[RG.length - 1], gl = N2.pts.slice(0, NG + 1).map(([b, h]) => [N2.a, b, h]), wh = N2.pts.slice(NG).concat([N2.pts[0]]).map(([b, h]) => [N2.a, b, h]);
+      gl.glass = true; gl.ax = [N2.a - 10, N2.hc]; wh.ax = [N2.a - 10, N2.hc]; F.push(gl, wh);
+      return F; })();
+    /* a face's outward normal: Newell's, turned away from the body's axis at its place */
+    const nrmOf = f => { let nx = 0, ny = 0, nz = 0; for(let i = 0; i < f.length; i++){ const p = f[i], q = f[(i + 1) % f.length]; nx += (p[1] - q[1])*(p[2] + q[2]); ny += (p[2] - q[2])*(p[0] + q[0]); nz += (p[0] - q[0])*(p[1] + q[1]); }
+      let cx = 0, cy = 0, cz = 0; for(const p of f){ cx += p[0]; cy += p[1]; cz += p[2]; } cx /= f.length; cy /= f.length; cz /= f.length;
+      const ax = f.ax || [cx, 110]; if(nx*(cx - ax[0])*0.2 + ny*cy + nz*(cz - ax[1]) < 0){ nx = -nx; ny = -ny; nz = -nz; } const L2 = Math.hypot(nx, ny, nz) || 1; return [nx/L2, ny/L2, nz/L2]; };
+    /* (each white face grown most of a pixel about its middle: no hairline between two) */
+    const growQ = pts => { let cx = 0, cy = 0; for(const q of pts){ cx += q.x; cy += q.y; } cx /= pts.length; cy /= pts.length; return pts.map(q => { const dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy) || 1; return { x: q.x + dx/d*0.8, y: q.y + dy/d*0.8 }; }); };
+    const FN = shellF.map(f => ({ f, n: nrmOf(f) }));
+    /* on the shell: a point on its near or far flank at (a, h), stood off it by lift */
+    const SP = (a, h, sd, lift = 0.4) => P(a, sd*(widthAt(a, h) + lift), h);
+    const flankQ = (a0, a1, h0, h1, col, sd = nearB, step = 8) => { const n = Math.max(1, Math.ceil((a1 - a0)/step));
+      for(let i = 0; i < n; i++){ const p = a0 + (a1 - a0)*i/n, q = a0 + (a1 - a0)*(i + 1)/n; Q([SP(p, h0, sd), SP(q + 0.3, h0, sd), SP(q + 0.3, h1, sd), SP(p, h1, sd)], col); } };
+    /* THE CABIN'S WALLS FITTED OUT (Sir, 2026-11-30: "put some more stuff on the interior all around them, like screens and such on these
+       interior walls"): on the inside of the shell on the side away from the eye (the one seen through the glass), below the glass's edge --
+       a big screen and a small one with their readouts, a row of switches under them, a strip of status lights over them, a vent grille and
+       a hatch further forward; each laid on the shell's own inner surface, stretch by stretch, so it follows the curve */
+    const wallKit = () => { const sd = sees(0, 1, 0) ? -1 : 1, IP = (a, h, d = 0) => P(a, sd*(widthAt(a, h) - 0.7 - d), h);
+      const top = a => cutH(a) - 4;
+      const wq = (a0, a1, h0, h1, col, d = 0, al) => { const n = Math.max(1, Math.ceil((a1 - a0)/5)); for(let i = 0; i < n; i++){ const p = a0 + (a1 - a0)*i/n, q = a0 + (a1 - a0)*(i + 1)/n;
+        const hp = Math.min(h1, top(p)), hq = Math.min(h1, top(q)); if(hp <= h0 + 0.5 && hq <= h0 + 0.5) continue;
+        Q([IP(p, h0, d), IP(q + 0.25, h0, d), IP(q + 0.25, Math.max(h0, hq), d), IP(p, Math.max(h0, hp), d)], col, al); } };
+      const screen = (a0, a1, h0, h1, glow) => { wq(a0, a1, h0, h1, C.dark, 0.2); wq(a0 + 1.5, a1 - 1.5, h0 + 1.5, h1 - 1.5, glow, 0.35);
+        for(let k = 1; k < 4; k++){ const h = h0 + (h1 - h0)*k/4; wq(a0 + 3, a0 + 3 + (a1 - a0 - 6)*(0.35 + 0.15*k), h - 0.5, h + 0.5, shadeC(glow, 1.6), 0.45); } };
+      const A0 = capA0 - 6, L = [0xd9493a, 0xe8b23a, 0x7ee06a, 0x5fd0e8];
+      wq(A0 + 2, hl - 40, 106, 110, shadeC(WH, 0.62), 0.1);                                                                    // (a ledge line along the wall)
+      /* EACH SIDE ITS OWN LAYOUT (Sir, 2026-11-30: "do both") */
+      if(sd > 0){
+        screen(A0 + 4, A0 + 44, 122, 152, 0x1f5a6e); screen(A0 + 50, A0 + 76, 126, 146, 0x2a4f3a);
+        for(let k = 0; k < 9; k++) wq(A0 + 6 + k*8, A0 + 10 + k*8, 113, 117, L[k % 4], 0.3);                                     // (switches)
+        for(let k = 0; k < 6; k++) wq(A0 + 8 + k*11, A0 + 11 + k*11, 160, 163, k % 3 ? 0x7ee06a : 0xe8b23a, 0.3);                 // (status lights)
+        wq(A0 + 86, A0 + 112, 112, 134, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 5; k++) wq(A0 + 88, A0 + 110, 115 + k*4, 116.6 + k*4, 0x3a3f4a, 0.3);   // (a vent grille)
+        wq(A0 + 118, A0 + 140, 110, 128, C.dash, 0.2); wq(A0 + 121, A0 + 137, 113, 125, shadeC(C.dash, 1.25), 0.3);              // (a stowage hatch)
+      } else {
+        /* the other wall: a long map display with a route on it, a bank of round gauges, a keypad, a first-aid locker, a fan vent */
+        wq(A0 + 4, A0 + 62, 124, 156, C.dark, 0.2); wq(A0 + 6, A0 + 60, 126, 154, 0x163a52, 0.35);
+        for(let k = 0; k < 6; k++) wq(A0 + 8 + k*9, A0 + 8.6 + k*9, 127, 153, 0x24587a, 0.4);                                     // (its grid)
+        for(let k = 0; k < 8; k++){ const p = A0 + 12 + k*5.5, h = 134 + 10*Math.sin(k*0.9); wq(p, p + 5.8, h - 0.7, h + 0.7, 0x7ee0ff, 0.45); }   // (the route)
+        wq(A0 + 41, A0 + 44, 141, 144, 0xe8b23a, 0.5);                                                                           // (where they are)
+        for(let k = 0; k < 4; k++){ const p = A0 + 68 + k*8; wq(p, p + 6, 136, 146, 0x2a2f3a, 0.3); wq(p + 1.2, p + 4.8, 138, 144, shadeC(WH, 0.92), 0.4); wq(p + 2.6, p + 3.4, 139, 143.5, L[k], 0.5); }   // (gauges)
+        wq(A0 + 68, A0 + 98, 114, 130, 0x2a2f3a, 0.2); for(let r = 0; r < 3; r++) for(let k = 0; k < 6; k++) wq(A0 + 70 + k*4.6, A0 + 73 + k*4.6, 116 + r*4.6, 119 + r*4.6, r === 2 && k > 3 ? L[k - 4] : 0x9aa3ad, 0.35);   // (a keypad)
+        wq(A0 + 104, A0 + 126, 110, 134, shadeC(WH, 0.86), 0.2); wq(A0 + 113, A0 + 117, 116, 128, 0xd9493a, 0.35); wq(A0 + 109, A0 + 121, 120, 124, 0xd9493a, 0.35);   // (first aid)
+        wq(A0 + 130, A0 + 146, 112, 126, shadeC(WH, 0.6), 0.15); for(let k = 0; k < 3; k++) wq(A0 + 132, A0 + 144, 114 + k*4, 115.6 + k*4, 0x3a3f4a, 0.3);   // (a fan vent)
+      } };
+    /* THE BULKHEAD behind the rear seat (Sir, 2026-11-30): a flat wall across the cabin closing its back, the shell's own section there, with a
+       big screen each side of the rear seat, gauge panels under them and a strip of lights along its top; seen through the glass from ahead */
+    const bkA = capA0 - 4;
+    const bulkhead = () => { if(!sees(1, 0, 0)) return;
+      const [w, hb, ht] = secAt(bkA), hc = (hb + ht)/2, hh = (ht - hb)/2, out = []; for(let k = 0; k <= 24; k++){ const th = k/24*Math.PI; const q = secPt(w - 1, hc, hh - 1, th); if(q[1] >= 80) out.push(q); }
+      const top = ht - 1, a = bkA + 0.2, bq = (b0, b1, h0, h1, col, d = 0) => Q([P(a + d, b0, h0), P(a + d, b1, h0), P(a + d, b1, h1), P(a + d, b0, h1)], col);
+      Q([P(a, w - 1, 80)].concat(out.map(([b, h]) => P(a, b, h))).concat([P(a, -(w - 1), 80)]), shadeC(WH, 0.82));
+      for(const sb of [-1, 1]){ const b0 = sb*24, b1 = sb*58; bq(Math.min(b0, b1), Math.max(b0, b1), 130, 176, C.dark, 0.2); bq(Math.min(b0, b1) + 2, Math.max(b0, b1) - 2, 132, 174, sb > 0 ? 0x3a2f6e : 0x1f5a6e, 0.35);
+        for(let k = 1; k < 5; k++){ const h = 132 + 42*k/5; bq(Math.min(b0, b1) + 4, Math.min(b0, b1) + 4 + 26*(0.4 + 0.12*k), h - 0.6, h + 0.6, sb > 0 ? 0x9a8aff : 0x7ee0ff, 0.45); }
+        for(let k = 0; k < 3; k++){ const c = sb*(30 + k*10); bq(c - 3.5, c + 3.5, 110, 122, 0x2a2f3a, 0.3); bq(c - 2, c + 2, 112.5, 119.5, L2[k], 0.45); } }
+      for(let k = -4; k <= 4; k++) bq(k*12 - 2, k*12 + 2, Math.min(top - 8, 196), Math.min(top - 5, 199), k % 2 ? 0x7ee06a : 0xe8b23a, 0.3); };
+    const L2 = [0x7ee06a, 0xe8b23a, 0x5fd0e8];
+    const shellFar = () => { for(const { f, n } of FN){ if(sees(n[0], n[1], n[2])) continue; const pts = f.map(p => P(p[0], p[1], p[2])); if(f.glass) Q(pts, C.glass, 0.18); else Q(growQ(pts), shadeC(WH, 0.74)); } bulkhead(); wallKit(); };
+    const shellNear = () => {
+      for(const { f, n } of FN) if(f.glass && sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), C.glass, 0.3);
+      for(const { f, n } of FN) if(!f.glass && sees(n[0], n[1], n[2])) Q(growQ(f.map(p => P(p[0], p[1], p[2]))), lit(n));
+      /* THE FRAME, ONE LOOP (Sir, 2026-11-30: "they touch but it's not a smooth connection"): the glass's edge as one curve -- up the near side,
+         round the back end, down the far side -- worked out on the shell's own surface opened flat (along it a, round it the angle times the
+         section's radius), offset outward by a constant width there and laid back on the shell; so the band keeps its width and turns smoothly
+         round the back end. Built once (CRUISER._rim), drawn segment by segment as each faces the eye */
+      const rim = C._rim || (C._rim = (() => {
+        let lo = capA0 + 6, hi = hl - 26; const over = a => cutH(a) >= secAt(a)[2] - 0.05; for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(over(m)) lo = m; else hi = m; }
+        const aT = hi, aE = hl - 0.5, geo = a => { const [w, hb, ht] = secAt(a), hc = (hb + ht)/2, hh = (ht - hb)/2; return { w, hc, hh, R: (w + hh)/2, tc: Math.min(Math.PI/2, thCut(hc, hh, cutH(a))) }; };
+        const side = []; for(let k = 0; k <= 48; k++){ const sN = k/48, a = aT + (aE - aT)*sN*sN; side.push([a, geo(a)]); }
+        /* the loop in the flat (x = a, y = (angle - 90deg)*R): the near (+) side from the nose back to the tip, then the far side forward */
+        const L = side.slice().reverse().map(([a, G2]) => [a, (Math.PI/2 - G2.tc)*G2.R]).concat(side.slice(1).map(([a, G2]) => [a, -(Math.PI/2 - G2.tc)*G2.R]));
+        const inGlass = (x, y) => { if(x < aT) return false; const G2 = geo(x); return Math.abs(y) < (Math.PI/2 - G2.tc)*G2.R; }, W = 3.6;
+        const out = L.map(([x, y], i) => { const p0 = L[Math.max(0, i - 1)], p1 = L[Math.min(L.length - 1, i + 1)], tx = p1[0] - p0[0], ty = p1[1] - p0[1], d = Math.hypot(tx, ty) || 1;
+          let nx = -ty/d, ny = tx/d; if(nx*Math.min(0, x - aT - 30) + ny*y < 0){ nx = -nx; ny = -ny; } if(x > aT + 30){ const k = Math.min(1, (x - aT - 30)/20); nx *= 1 - k; const q = Math.hypot(nx, ny) || 1; nx /= q; ny /= q; }   /* (along the sides straight down from the edge: toward the nose it had leaned forward and fattened) */   /* (out from the glass: away from its middle line along the sides, back at its back end) */ return [x + nx*W, y + ny*W]; });
+        const lay = ([x, y]) => { const G2 = geo(x), th = Math.PI/2 + y/G2.R, q = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, th); return [x, q[0], q[1]]; };
+        const F = []; for(let i = 0; i + 1 < L.length; i++){ const f = [lay(L[i]), lay(L[i + 1]), lay(out[i + 1]), lay(out[i])]; f.ax = [L[i][0], geo(L[i][0]).hc]; F.push(f); }
+        /* ACROSS THE NOSE (Sir, 2026-11-30: "clean this line up in the front too"): the glass ends at the nose cap on a line across it; the frame runs
+           on across the cap from one side's end to the other's, just under that line, the same width -- so the loop is closed round the front */
+        { const G2 = geo(aE), aN = hl + 0.5, pL = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, G2.tc), pR = secPt(G2.w + 0.8, G2.hc, G2.hh + 0.8, Math.PI - G2.tc), oL = lay(out[0]), oR = lay(out[out.length - 1]);
+          const f = [[aN, pR[0], pR[1]], [aN, pL[0], pL[1]], [aN, oR[1], oR[2]], [aN, oL[1], oL[2]]];   /* (L's first point is the angle 180 - tc side (pR), out[0] its outer; its last pL, out[last]) */ f.ax = [hl - 20, G2.hc]; F.push(f); }
+        return F; })());
+      for(const f of rim){ const n = nrmOf(f); if(sees(n[0], n[1], n[2])) Q(f.map(p => P(p[0], p[1], p[2])), BL); }
+      /* the trim, laid on the shell: a blue band along the flank, a hatch, a vent aft, a vent and two lamps on the tail, a band and a vent on the nose */
+      if(sees(0, nearB, 0)){
+        flankQ(-hl + 16, hl, 72, 78, BL, nearB, 4);   /* (on to the nose, and across it below: one stripe round the front -- Sir, 2026-11-30) */
+        flankQ(hl - 92, hl - 58, 30, 48, shadeC(WH, 0.9)); flankQ(hl - 91, hl - 59, 31, 47, shadeC(WH, 0.98)); flankQ(hl - 72, hl - 68, 38, 42, 0x9aa3ad);
+        flankQ(-hl + 26, -hl + 66, 128, 150, BL); for(let k = 0; k < 4; k++) flankQ(-hl + 30 + k*9, -hl + 34 + k*9, 131, 147, BD, nearB, 4);
+        flankQ(-hl + 18, capA0 - 4, 196, 200, BL); }
+      if(sees(-1, 0, 0)){ const ra = -hl - 0.4, rq = (b0, b1, h0, h1, col) => Q([P(ra, b0, h0), P(ra, b1, h0), P(ra, b1, h1), P(ra, b0, h1)], col);
+        for(const sb of [-1, 1]) rq(sb*34 - 5, sb*34 + 5, 172, 180, 0xd9493a); }
+      if(front){ const fa = hl + 0.4, wN = h => widthAt(hl, h) + 0.4; Q([P(fa, -wN(72), 72), P(fa, wN(72), 72), P(fa, wN(78), 78), P(fa, -wN(78), 78)], BL);
+        Q([P(fa, -12, 42), P(fa, 12, 42), P(fa, 12, 50), P(fa, -12, 50)], BL); for(let k = 0; k < 3; k++) Q([P(fa + 0.3, -9 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 43.5), P(fa + 0.3, -6 + k*7, 48.5), P(fa + 0.3, -9 + k*7, 48.5)], BD); }
+    };
+    const seatAt = [[-29, 0, capA0 + 74], [29, 1, capA0 + 74], [0, 2, capA0 + 26]];   // (the front pair wider apart: room between them -- Sir, 2026-11-30)
+      // (two up front side by side, one behind them in the middle -- Sir, 2026-11-30; in from the dome's leaning sides: their ears clear it)
+    const cabin = () => {
+      /* the floor at the shell's own width */
+      if(sees(0, 0, 1)){ const fl = []; for(let a = capA0; a <= capA1; a += 12) fl.push(a); fl.push(capA1); Q(fl.map(a => P(a, -widthAt(a, 80) + 1, 80.2)).concat(fl.slice().reverse().map(a => P(a, widthAt(a, 80) - 1, 80.2))), C.floor); }
+      /* CAPTAIN'S CHAIRS (Sir, 2026-11-30: "more captain seat vibes with armrests for their arms to rest on"): each on a pedestal with a foot
+         plate, a deep cushion, a tall winged back with its headrest, and a padded armrest on a post each side at the height of a sitter's
+         forearms -- who sits in it rests their arms on them (elbows bent, forearms along the pads). Back to front: the pedestal and cushion, the
+         back when the chair faces the eye, the far armrest, the sitter, the near armrest, the back when it faces away */
+      const seats = seatAt.map(([b, i, sa]) => ({ d: depth(sa, b, 100), draw: () => {
+        /* ROUNDED (Sir, 2026-11-30: "another pass on the captain's seats and make them more rounded"): every piece a stack of slices with a
+           rounded plan (a superellipse), each slice a little in from the one under it where it rounds over -- the cushion's edges, the back's
+           top, the wings, the headrest, the pads -- and shaded by the ship's one light */
+        const bw = 17, SB = C.seat, DK = 0x2a2f3a, sc = n => shadeC(SB, 0.8 + 0.34*lk(n));
+        const ov = (ca, cb, ra, rb, ex = 3, N = 18) => { const o = []; for(let k = 0; k < N; k++){ const t2 = (k + 0.5)/N*Math.PI*2, c = Math.cos(t2), s2 = Math.sin(t2); o.push([ca + ra*Math.sign(c)*Math.pow(Math.abs(c), 2/ex), cb + rb*Math.sign(s2)*Math.pow(Math.abs(s2), 2/ex)]); } return o; };
+        /* a rounded block: from h0 to h1, its plan (ca, cb, ra, rb) leaning forward by lean over its height, its top rounded over in r units --
+           ONE solid lofted up through its rings (Sir, 2026-11-30: "can we smooth them out, they look like step pyramids": stacked slices showed
+           each slice's ledge): the sides run straight up to the shoulder, then round over on a quarter circle of rings to a flat top */
+        const block = (ca, cb, ra, rb, h0, h1, col, o = {}) => { const lean = o.lean || 0, r = Math.min(o.round == null ? 4 : o.round, ra*0.9, rb*0.9, h1 - h0), ex = o.ex || 3, N = 18;
+          const rings = [[h0, 0]]; for(let k = 0; k <= 4; k++){ const th = k/4*Math.PI/2; rings.push([h1 - r + r*Math.sin(th), r*(1 - Math.cos(th))]); }
+          const R = rings.map(([h, ins]) => ({ h, pts: ov(ca + lean*(h - h0)/(h1 - h0 || 1), cb, Math.max(0.3, ra - ins), Math.max(0.3, rb - ins), ex, N) }));
+          const F = []; for(let i = 0; i + 1 < R.length; i++){ const A = R[i], B = R[i + 1]; if(B.h - A.h < 0.01) continue;
+            for(let k = 0; k < N; k++){ const j = (k + 1) % N; F.push([[A.pts[k][0], A.pts[k][1], A.h], [A.pts[j][0], A.pts[j][1], A.h], [B.pts[j][0], B.pts[j][1], B.h], [B.pts[k][0], B.pts[k][1], B.h]]); } }
+          const T = R[R.length - 1]; F.push(T.pts.map(([pa, pb]) => [pa, pb, T.h])); F.push(R[0].pts.map(([pa, pb]) => [pa, pb, R[0].h])); F.noRing = true;
+          solid(F, SB, (q, n) => col(n)); };
+        solid(prismH(ov(sa + 7, b, 15, 12, 4), 80, 84), DK, n => shadeC(DK, 0.9 + 0.4*lk(n)));                                                // (the foot plate)
+        solid(prismH(ov(sa + 7, b, 5, 5, 2), 84, 99), 0x5a616c, n => shadeC(0x5a616c, 0.85 + 0.3*lk(n)));                                     // (the pedestal, round)
+        block(sa + 7, b, 18, bw, 98, 114, sc, { round: 6 });                                                                                     // (the cushion, its edges rolled)
+        const back = () => {
+          block(sa - 13, b, 6, bw, 98, 168, sc, { lean: 6, round: 9 });                                                                         // (the back, its top rounded)
+          for(const sd of [-1, 1]) block(sa - 7, b + sd*(bw - 2.5), 6, 3.5, 116, 160, sc, { lean: 5, round: 7 });                             // (its wings)
+          if(sees(1, 0, 0)) for(let k = 1; k < 5; k++){ const h = 106 + k*12, aa = sa - 6.6 + 6*(h - 98)/70; Q([P(aa, b - bw + 6, h - 0.5), P(aa, b + bw - 6, h - 0.5), P(aa, b + bw - 6, h + 0.5), P(aa, b - bw + 6, h + 0.5)], shadeC(SB, 0.8)); }   // (its quilting)
+          block(sa - 8, b, 5.5, bw*0.62, 168, 186, sc, { lean: 1, round: 6 });                                                                    // (the headrest)
+        };
+        const arm = sd => { const ab = b + sd*(bw + 3);
+          solid(prismH(ov(sa + 12, ab, 2, 1.8, 2), 108, 126), DK, n => shadeC(DK, 0.9 + 0.4*lk(n)));                                          // (its post)
+          block(sa + 6, ab, 17, 3.8, 124, 132, sc, { round: 4, ex: 2.6 }); };                                                                    // (its pad, rounded)
+        const farSd = sees(0, 1, 0) ? -1 : 1, who = D.crew && D.crew[i], faceUs = sees(1, 0, 0);
+        if(faceUs) back();   // (the back is behind whoever sits in it when the chair faces the eye; in front of them when it does not)
+        arm(farSd);
+        if(who){ const L = astroLook(who), th = fdir*Math.PI/2, ca = Math.cos(th), sa2 = Math.sin(th), pa = sa + 4;   // (sat on it, facing the nose: the person hull at its place in the world, its seat 33 over the floor, forearms on the pads)
+          this.drawPersonHullBody(g, x + pa*ca - b*sa2, y + pa*sa2 + b*ca, z + (D.hover != null ? D.hover : 14) + bob + 80, th - Math.PI/2, L.build, L.skin, L.shirt, L.pants, L.hair, L.shoe, 0, false, 0, 0, null, L.uniform, false, { sit: 33, lift: [0.08, 0.08], bend: [1.3, 1.3] }); }
+        arm(-farSd);
+        if(!faceUs) back();
+      } }));
+      /* FULLY EQUIPPED (Sir, 2026-11-30: "make the cabin fully equiped"): the dash with two screens stood on it and a row of switches, no yoke (Sir, 2026-11-30: "the ship doesnt need a steering wheel"),
+         a centre console between the front seats with the throttle levers and buttons, a screen on its
+         back for the rear seat, and an oxygen tank and an extinguisher strapped either side of the rear seat */
+      const dc = n => n[2] > 0.3 ? shadeC(C.dash, 1.2) : Math.abs(n[1]) > 0.6 ? shadeC(C.dash, 0.8) : shadeC(C.dash, 0.95);
+      const dA = capA1 - 40, screen = (a0, b0, b1, h0, h1, lean, glow) => {   // (a panel stood on the dash, leaning back toward the seats; its face toward the cabin, -a)
+        solid(prismB([[a0, h0], [a0 + 3, h0], [a0 + 3 + lean, h1], [a0 + lean, h1]], b0, b1), C.dark, n => shadeC(C.dark, 1));
+        if(sees(-1, 0, lean/(h1 - h0))){ const f = (bb, h) => P(a0 - 0.3 + lean*(h - h0)/(h1 - h0), bb, h); Q([f(b0 + 1.5, h0 + 1.5), f(b1 - 1.5, h0 + 1.5), f(b1 - 1.5, h1 - 1.5), f(b0 + 1.5, h1 - 1.5)], glow);
+          for(let k = 1; k < 4; k++) Q([f(b0 + 3, h0 + k*(h1 - h0)/4 - 0.4), f(b0 + 3 + (b1 - b0 - 6)*(0.4 + 0.15*k), h0 + k*(h1 - h0)/4 - 0.4), f(b0 + 3 + (b1 - b0 - 6)*(0.4 + 0.15*k), h0 + k*(h1 - h0)/4 + 0.4), f(b0 + 3, h0 + k*(h1 - h0)/4 + 0.4)], shadeC(glow, 1.5)); } };
+      /* THE DASH WRAPS THE NOSE (Sir, 2026-11-30: "lets get this console in the front to wrap the front shape"): a horseshoe round the inside of
+         the shell from one flank, round the nose, to the other -- its outer edge the shell's own width at its height (a hair in), its inner
+         edge that line moved in by its depth -- laid as short stretches (each its own small prism, painted far to near), a row of lights along
+         its inner face, the two screens stood on its top over the middle */
+      /* (the first wrap -- Sir, 2026-11-30: "I liked how the console wrap looked better". A line comment had swallowed this loop, leaving only
+         the dash's nose: every stretch now sorts on its own with the chairs and sitters) */
+      const DH = 106, DD = 17, dOut = (() => { const L2 = [], R2 = [], As = [34, 50, 64, 76, 86, 94, 100, 104]; for(const a of As){ const w = widthAt(a, DH) - 3; L2.push([a, -w]); R2.unshift([a, w]); }
+        const wF = widthAt(106, DH) - 3, tip = []; for(let k = 1; k < 6; k++){ const an = -Math.PI/2 + Math.PI*k/6; tip.push([104 + Math.cos(an)*Math.min(5, wF*0.2), Math.sin(an)*wF]); }
+        return L2.concat(tip, R2); })();
+      /* (back beside the front chairs -- Sir, 2026-11-30, "expand the console again but try not to draw over our characters" -- it runs on as a low
+         narrow shelf against the wall, out past the chairs' armrests and under their cushions' height, and goes down before the chairs and
+         their sitters, so it never paints over them) */
+      const SH = 62, dDepth = () => DD, dTop = () => DH;
+      const dIn = dOut.map((p, i) => { const q0 = dOut[Math.max(0, i - 1)], q1 = dOut[Math.min(dOut.length - 1, i + 1)], ta = q1[0] - q0[0], tb = q1[1] - q0[1], L2 = Math.hypot(ta, tb) || 1;
+        let na = -tb/L2, nb = ta/L2; if(na*(40 - p[0]) + nb*(0 - p[1]) < 0){ na = -na; nb = -nb; } const dd = dDepth(p[0]); return [p[0] + na*dd, p[1] + nb*dd]; });
+      const dashParts = [];
+      for(let i = 0; i + 1 < dOut.length; i++){ const plan = [dOut[i], dOut[i + 1], dIn[i + 1], dIn[i]], ma = (dOut[i][0] + dIn[i + 1][0])/2, mb = (dOut[i][1] + dIn[i + 1][1])/2;
+        const shelf = false, top = dTop(ma);
+        dashParts.push({ d: depth(ma, mb, 96), draw: () => {
+          solid(prismH(plan, 80, top), C.dash, (k, n) => dc(n));
+          /* its lights, along the inner face where it faces the cabin and the eye */
+          const p0 = dIn[i], p1 = dIn[i + 1], na = -(p1[1] - p0[1]), nb = p1[0] - p0[0], toC = na*(40 - p0[0]) + nb*(0 - p0[1]) > 0 ? 1 : -1;
+          if(i % 2 === 0 && !shelf && sees(na*toC, nb*toC, 0)){ const m = [(p0[0] + p1[0])/2, (p0[1] + p1[1])/2], ux = (p1[0] - p0[0])*0.18, uy = (p1[1] - p0[1])*0.18, o = toC*0.4/(Math.hypot(na, nb) || 1);
+            const col = [0x5fd0e8, 0xe8b23a, 0x7ee06a, 0xd9493a][(i/2) % 4];
+            Q([P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 7), P(m[0] + ux + na*o, m[1] + uy + nb*o, DH - 3), P(m[0] - ux + na*o, m[1] - uy + nb*o, DH - 3)], col); }
+        } });
+      }
+      const consoleP = { d: depth(86, 0, DH + 9), draw: () => { screen(86, -26, -4, DH, DH + 18, 6, 0x1f5a6e); screen(86, 4, 26, DH, DH + 18, 6, 0x2a4f3a); } };   // (the screens; the dash's stretches each sort with the chairs on their own)
+      /* the centre console between the front seats: its box, two throttle levers with knobs, buttons; a small screen on its back */
+      const fsA = seatAt[0][2], ccP = { d: depth(fsA + 8, 0, 96), draw: () => {
+        solid(prismB([[fsA - 12, 80], [fsA + 34, 80], [fsA + 34, 104], [fsA - 12, 100]], -6, 6), C.dash, (k, n) => dc(n));
+        if(sees(0, 0, 1)) for(let k = 0; k < 3; k++) Q([P(fsA + 22, -5 + k*4, 104.4), P(fsA + 25, -5 + k*4, 104.4), P(fsA + 25, -3 + k*4, 104.4), P(fsA + 22, -3 + k*4, 104.4)], [0xd9493a, 0x7ee06a, 0xe8b23a][k]);
+        for(const lb of [-3, 3]){ solid(prismB([[fsA + 8, 102], [fsA + 10, 102], [fsA + 14, 116], [fsA + 12, 116]], lb - 0.8, lb + 0.8), 0x9aa3ad, () => 0x9aa3ad);
+          solid(prismB([[fsA + 11, 115], [fsA + 16, 115], [fsA + 16, 120], [fsA + 11, 120]], lb - 1.8, lb + 1.8), lb < 0 ? 0xd9493a : 0x23272f, n => n[2] > 0.6 ? 0xe86a5a : 0x23272f); }
+        if(sees(-1, 0, 0)) Q([P(fsA - 12.4, -5, 86), P(fsA - 12.4, 5, 86), P(fsA - 12.4, 5, 96), P(fsA - 12.4, -5, 96)], 0x1f5a6e);
+      } };
+      /* either side of the rear seat, against the tower: an oxygen tank (grey, a blue band) and an extinguisher (red), each strapped */
+      const tank = (b, R, h1, col, band) => ({ d: depth(capA0 + 10, b, 100), draw: () => {
+        const ring2 = (rr) => { const o = []; for(let k = 0; k < 12; k++){ const an = (k + 0.5)/12*Math.PI*2; o.push([capA0 + 10 + Math.cos(an)*rr, b + Math.sin(an)*rr]); } return o; };
+        solid(prismH(ring2(R), 80, h1 - 4), col, n => n[2] > 0.6 ? shadeC(col, 1.15) : shadeC(col, 0.85 + 0.25*Math.max(0, n[0]*0.7 + n[1]*0.3)));
+        solid(prismH(ring2(R*0.7), h1 - 4, h1), col, n => n[2] > 0.6 ? shadeC(col, 1.15) : shadeC(col, 0.9));
+        solid(prismH(ring2(R*0.3), h1, h1 + 4), 0x23272f, () => 0x2a2f38);
+        solid(prismH(ring2(R + 0.5), h1 - 22, h1 - 18), band, n => n[2] > 0.6 ? shadeC(band, 1.1) : band);
+      } });
+      paint(dashParts.concat([consoleP, ccP, tank(-50, 7, 140, 0xb7bcc2, BL), tank(50, 5.5, 118, 0xd23a32, 0x23272f)].concat(seats)));
+    };
+    /* THE MAIN THRUSTER (Sir, 2026-11-30: "the grate in the back needs to be a central rear thruster"): out of the middle of the tail, a white
+       housing, a blue cuff flared to its mouth, the dark throat and the jet; behind the body from the front, over its tail from behind */
+    const mainJet = () => { const hc = 118, R0 = 30, R1 = 24, Rn = 22, a0 = -hl + 2, a1 = -hl - 10, aN = -hl - 24;
+      solid(loftSeg(a0 + 6, ring(0, hc, R0, 16), a1, ring(0, hc, R0*0.96, 16), 2), WH, (i, n) => lit(n));                          // (its housing, out of the tail)
+      solid(loftSeg(a1, ring(0, hc, R1, 16), aN, ring(0, hc, Rn*1.12, 16), 2), BL, (i, n) => litB(n));                                // (the cuff, flared)
+      if(sees(-1, 0, 0)){ Q(ring(0, hc, Rn*0.92, 16).map(([b, h]) => P(aN - 0.3, b, h)), BD); Q(ring(0, hc, Rn*0.74, 16).map(([b, h]) => P(aN - 0.5, b, h)), 0x14182a);
+        const fl = 0.55 + 0.45*Math.sin((t || 0)*0.025);
+        Q(ring(0, hc, Rn*(0.5 + 0.08*fl), 16).map(([b, h]) => P(aN - 0.7, b, h)), C.jet, 0.9); Q(ring(0, hc, Rn*0.26, 12).map(([b, h]) => P(aN - 0.9, b, h)), 0xe8fbff, 0.9); } };
+    const tailOut = sees(-1, 0, 0);
+    /* back to front */
+    for(const p of pods(-nearB)) p.draw();
+    skid();
+    if(!tailOut) mainJet();
+    shellFar();
+    cabin();
+    shellNear();
+    if(tailOut) mainJet();
+    hose(nearB, hl - 60, 64, -hl + 50, C.podLo, 16, 0); hose(nearB, hl - 46, 70, -hl + 58, C.podLo + 8, 22, 3);
+    for(const p of pods(nearB)) p.draw();
+  }
   drawPlayFx(g, fx, x0, y0, sb, t){
     const K = this.K, G = (a, b, z) => this.W(x0 + a, y0 + sb*b, z), T = (t || 0);
     const fillP = (pts, col, al) => { g.fillStyle(col, al == null ? 1 : al); g.fillPoints(pts.map(p => new Phaser.Geom.Point(p.x, p.y)), true, true); };
@@ -258313,6 +258638,23 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       g.fillStyle(side, 1); g.fillEllipse(c0.x, c0.y, ex*2, ey*2); g.fillRect(c1.x - ex, c1.y, ex*2, c0.y - c1.y);
       g.fillStyle(head, 1); g.fillEllipse(c1.x, c1.y, ex*2, ey*2);
     };
+    /* SPACE CATS, the ride: its screen (the wormhole rushing at you, the ship in it) and Cal's cruiser on the pad, bobbing */
+    if(fx.kind === 'spacecats'){
+      const zb = Z_UP();
+      if(fx.part === 'ship'){ if(!this.ptsOnScreen([G(6520, 560, zb + 260), G(6840, 880, zb)])) return;
+        this.drawCatCruiser(g, x0 + fx.a, y0 + sb*fx.b, zb + 14, T, -sb, { hover: 16 }); return; }
+      const z0 = zb + 66, z1 = zb + 212, a0 = 6572, a1 = 6788, bF = 496.6, cA = (a0 + a1)/2, cz = (z0 + z1)/2;
+      if(!this.ptsOnScreen([G(a0, bF, z1), G(a1, bF, z0)])) return;
+      const R = (x0r, q0, x1r, q1, c, al) => fillP([G(x0r, bF, q0), G(x1r, bF, q0), G(x1r, bF, q1), G(x0r, bF, q1)], c, al);
+      R(a0, z0, a1, z1, 0x030414);
+      for(let i = 0; i < 26; i++){ const sx = a0 + 6 + ((i*67) % 204), sz = z0 + 6 + ((i*41) % 134); R(sx, sz, sx + 1.6, sz + 1.6, 0xbfd8ff, 0.7); }
+      for(let i = 7; i >= 0; i--){ const u = ((T*0.0009) + i/8) % 1, w = 6 + 98*u*u, h = 4 + 66*u*u, th = 1 + 3*u, c = i % 2 ? 0x4fd8ff : 0x9a6aff, al = 0.35 + 0.65*u;
+        R(cA - w, cz + h - th, cA + w, cz + h, c, al); R(cA - w, cz - h, cA + w, cz - h + th, c, al); R(cA - w, cz - h, cA - w + th, cz + h, c, al); R(cA + w - th, cz - h, cA + w, cz + h, c, al); }
+      const sx = cA + 18*Math.sin(T*0.0013), sz = z0 + 34 + 6*Math.sin(T*0.0021);
+      R(sx - 14, sz, sx + 14, sz + 6, 0xeef0f3); R(sx - 6, sz + 6, sx + 6, sz + 13, 0xbfe0f6); R(sx - 18, sz - 2, sx - 12, sz + 4, 0x2f45c8); R(sx + 12, sz - 2, sx + 18, sz + 4, 0x2f45c8);
+      if(Math.sin(T*0.02) > 0) R(sx - 1, sz + 13, sx + 1, sz + 40, 0xfde047, 0.8);
+      return;
+    }
     if(fx.kind === 'arcade'){
       const { ca, cb, k } = fx, z0 = Z_UP() + 108, z1 = Z_UP() + 156, ph = T*0.0011 + k*1.7;
       if(!this.ptsOnScreen([G(ca - 30, cb, z1), G(ca + 30, cb, z0)])) return;
@@ -258352,16 +258694,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             if(Math.sin(t*0.02) > 0) R(px + 0.5, 22.5, px + 2.5, 23.5, 0x05050f);
             [[0xff4a4a, -12], [0xff9ac8, -18]].forEach(([c, d]) => { const gx = px + d; R(gx - 2.5, 20.5, gx + 2.5, 26, c); R(gx - 1.5, 23.5, gx - 0.5, 24.5, 0xffffff); R(gx + 0.5, 23.5, gx + 1.5, 24.5, 0xffffff); });
             break; }
-          case 'cats': {                                                                     // SPACE CATS: hoops of the wormhole coming on, Cal's ship, a shot, the two ears of a cat in the middle
-            R(-28, 2, 28, H - 2, 0x0a0a2a);
-            for(let k = 0; k < 5; k++){ const u = (t*0.00035 + k/5) % 1, s = u*u, rx = 3 + 25*s, rz = 2 + (H/2 - 4)*s, zc = H/2, c = [0x4fd8ff, 0xffd34a, 0xb07aff][(k + Math.floor(t*0.00007)) % 3], w = 0.5 + 1.2*s;
-              R(-rx, zc - rz, rx, zc - rz + w, c); R(-rx, zc + rz - w, rx, zc + rz, c); R(-rx, zc - rz, -rx + w, zc + rz, c); R(rx - w, zc - rz, rx, zc + rz, c); }
-            const sx = 11*Math.sin(t*0.0016), sz = H*0.3 + 3*Math.sin(t*0.0023); const sh = (t*0.02) % 14; R(sx - 0.5, sz + 4 + sh, sx + 0.5, sz + 7 + sh, 0x9ff6ff);
-            const q = (x0, z0, x1, z1, c) => R(sx + x0*0.2, sz + z0*0.2, sx + x1*0.2, sz + z1*0.2, c), fl = Math.sin(t*0.03) > 0 ? 0xffd06a : 0xff9a3a;   // (spcShip's back, small: tower, band, flanks, pods, tail light, the engine blue)
-            q(-32, -33, 32, -19, 0x303238); q(-14, -37, 14, -26, 0x44464c); q(-30, -15, 30, 13, 0xc6cad3); q(-29, -3, 29, 12, 0x2a5596); q(-18, -27, 18, 30, 0xf4f6fa); q(-18, 24, 18, 37, 0x2a5596); q(-14, 36, 14, 44, 0xf4f6fa); q(-8, 19, 8, 30, 0xb4b9c4);
-            q(-13, -11, 13, 11, 0x3a3c42); q(-7, -6, 7, 6, t % 400 < 200 ? 0x8fd4ff : 0x5ab4ff); q(-7, -23, 7, -17, 0xff2a1a);
-            for(const e of [-1, 1]){ q(e*26 - 9, 12, e*26 + 9, 30, 0x2a5596); q(e*26 - 5, 16, e*26 + 5, 26, fl); q(e*35 - 10, -46, e*35 + 10, -11, 0x2a5596); q(e*35 - 5, -26, e*35 + 5, -16, fl); q(e*35 - 5, -41, e*35 + 5, -31, fl); }
-            break; }
+          case 'aliens': {                                                                   // a marching grid, the gun below, a shot
+            R(-28, 2, 28, H - 2, 0x020208);
+            const dx = 6*Math.sin(t*0.0015), dz = -((t*0.0004) % 6);
+            for(let r = 0; r < 3; r++) for(let c = 0; c < 6; c++){ const x = -17 + c*7 + dx, y = 34 - r*6 + dz;
+              R(x - 2, y, x + 2, y + 3, [0x7fff6a, 0x4fd8ff, 0xff4fa3][r]); R(x - 3, y, x - 2, y + 1.5, [0x7fff6a, 0x4fd8ff, 0xff4fa3][r]); R(x + 2, y, x + 3, y + 1.5, [0x7fff6a, 0x4fd8ff, 0xff4fa3][r]); }
+            const gx = 14*Math.sin(t*0.002); R(gx - 3, 4, gx + 3, 6, 0x7fff6a); R(gx - 0.8, 6, gx + 0.8, 8, 0x7fff6a);
+            const sh = (t*0.03) % 30; R(gx - 0.4, 8 + sh, gx + 0.4, 10 + sh, 0xffffff);
+            R(-28, 3, 28, 3.6, 0x7fff6a, 0.6); break; }
           case 'brawl': default: {                                                           // a neon alley at night, a brawler and a thug
             R(-28, 2, 28, H - 2, 0x1a1030); R(-28, 2, 28, 10, 0x2a2040);
             for(const [x, c] of [[-22, 0xff4fa3], [-8, 0x4fd8ff], [10, 0xffd34a]]) R(x, 28, x + 8, 34, c, 0.6);
@@ -259069,7 +259409,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     if(fx.kind === 'bardrinks') return this.drawBarDrinks(g, fx, x0, y0, sb, t);
     if(fx.kind === 'escalator') return this.drawEscalatorSteps(g, fx, x0, y0, sb, t);
     if(fx.kind === 'slide') return this.drawSlideFx(g, fx, x0, y0, sb, t);
-    if(fx.kind === 'band' || fx.kind === 'arcade' || fx.kind === 'skee' || fx.kind === 'pit' || fx.kind === 'moto' || fx.kind === 'buck' || fx.kind === 'hockey' || fx.kind === 'hoop' || fx.kind === 'claw' || fx.kind === 'chase') return this.drawPlayFx(g, fx, x0, y0, sb, t);
+    if(fx.kind === 'spacecats' || fx.kind === 'band' || fx.kind === 'arcade' || fx.kind === 'skee' || fx.kind === 'pit' || fx.kind === 'moto' || fx.kind === 'buck' || fx.kind === 'hockey' || fx.kind === 'hoop' || fx.kind === 'claw' || fx.kind === 'chase') return this.drawPlayFx(g, fx, x0, y0, sb, t);
     if(fx.kind !== 'fountain') return;
     const K = this.K, G = (a, b, z) => this.W(x0 + fx.a + a, y0 + sb*(fx.b + b), z);
     const front = fx.layer === 'front', near = th => Math.cos(th) + sb*Math.sin(th) > 0;   // this side toward the eye
@@ -323995,11 +324335,11 @@ const TP_SIDE_MISSIONS = [
     status:"playable", trophyId:"old-seam", icon:"minelamp", place:"The river lookout, Long Plateau Trail",
     note:"Rusty waits outside the mine at the river lookout, under the miner's lamp: drive up to him." },
   { id:"space-cats", name:"SPACE CATS",
-    desc:"The space game in High Tide Arcade's front row: fly Captain Cal and his crew home to Perth.",
+    desc:"The ride in Cal's ship at High Tide Arcade: fly Captain Cal and his crew home to Perth.",
     card:"the arcade's space game: Captain Cal's flight home",
     par:"Home to Perth",
     status:"playable", trophyId:"space-cats", icon:"calhelmet", place:"High Tide Arcade, Maritime Mall",
-    note:"In the front row at High Tide Arcade. A game card gets you in." },
+    note:"On the launch pad past MOTO RUSH at High Tide Arcade. A game card gets you in." },
   { id:"thunderhead", name:"THUNDERHEAD",
     desc:"The Mirador Bike Park's signature run, tower to arena, ridden by G1D30N, for a better score than the park champion's. Judged on air, tricks, landings and the clock.",
     card:"the bike park's signature run, top to bottom",
