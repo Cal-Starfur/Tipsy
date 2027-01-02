@@ -22638,7 +22638,7 @@ const PLAN_WALK = {
   half: { bench: 68, benchBin: 120, benchPot: 126, pots: 88, tubs: 70, rack: 98 }
 };
 function planWalkLay(grid, T){                     // (T: what planKerbCars has to hand -- the kerbs' points to keep off, the doors, the cars)
-  const P = grid.plan, PW = PLAN_WALK, F = plFurniture(grid), C = 800, items = [], H = new Map(), SH = new Map(), sol = [], props = [];
+  const P = grid.plan, PW = PLAN_WALK, F = plFurniture(grid), C = 800, items = [], H = new Map(), SH = new Map(), props = [];
   const cells = (M, x, y, r, v) => { for(let i = Math.floor((x - r)/C); i <= Math.floor((x + r)/C); i++) for(let j = Math.floor((y - r)/C); j <= Math.floor((y + r)/C); j++){ const k = i*4096 + j; let L = M.get(k); if(!L) M.set(k, L = []); L.push(v); } };
   const solid = (x0, y0, x1, y1, r) => cells(SH, (x0 + x1)/2, (y0 + y1)/2, Math.hypot(x1 - x0, y1 - y0)/2 + r + 60, [x0, y0, x1, y1, r]);
   const fxy = [], add = (k, x, y, ux, uy, hu, hv, o) => { const q = Object.assign({ k, x, y, key: null, h: 130, r: hu + 20, quad: [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]].map(([a, b]) => [x + ux*a - uy*b, y + uy*a + ux*b]) }, o); q.id = "pwk|" + k + "|" + Math.round(x) + "," + Math.round(y);
@@ -244822,8 +244822,8 @@ class WorldScene extends Phaser.Scene {
     cplQueueStatic(this, blockVQ);          // THE COSTA PALMA LETTERS, the stair, the ranger's kiosk; the floods at night
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
-    this.queuePlanWalk(blockVQ, cullSpan);        // ...and what stands out on its shops' walks (planWalkLay)
     this.queuePlanKerbCars(blockVQ, cullSpan);    // THE STREET PLAN'S PARKED CARS (planKerbCars)
+    this.queuePlanWalk(blockVQ, cullSpan);        // ...and what stands out on its shops' walks (planWalkLay)
     this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
     this.queuePlanLots(blockVQ, cullSpan);        // THE STREET PLAN'S BUILDINGS (plLots: the first test)
     this.queuePlanHomes(blockVQ, cullSpan);       // the plan's houses (planHomes)
@@ -253177,8 +253177,7 @@ class WorldScene extends Phaser.Scene {
       }) });
     }
   }
-  /* THE STREET PLAN'S PARKED CARS (planKerbCars): no blocks to ride with, so those of the cells in view, as the plan's furniture; each its own
-     cached picture, its own stretch of the kerb's line laid back over it where the stone is on the eye's side */
+  /* WHAT STANDS OUT ON THE SHOPS' WALKS (planWalkLay): those of the cells in view, each its own cached picture; near him, in front of or behind him by its own outline */
   queuePlanWalk(vq, cullSpan){
     const grid = this.route && this.route.grid, A = grid && grid.plan && grid.plan._walk; if(!A) return;
     const C = A.C, bx = this.botX, by = this.botY, bd = bx + by, on = this.ow && this.ow.on && !this.ow.deck; let he = null;
@@ -253188,6 +253187,8 @@ class WorldScene extends Phaser.Scene {
         let k = p.key === null ? planWalkKey(grid, p) : p.key; if(on && Math.abs(p.x - bx) < 260 && Math.abs(p.y - by) < 260){ he = he || [[bx - 6, by - 6], [bx + 6, by - 6], [bx + 6, by + 6], [bx - 6, by + 6]]; const d = planFront(p.quad, he); if(d > 0 && k > bd - 0.5) k = bd - 0.5; else if(d < 0 && k < bd + 0.5) k = bd + 0.5; }
         vq.push({ depth: k, fn: g => this.bcDraw(this.propLayer(g, p.x, p.y), p.id, p.x, p.y, gg => planWalkDraw(this, gg, p)) }); } }
   }
+  /* THE STREET PLAN'S PARKED CARS (planKerbCars): no blocks to ride with, so those of the cells in view, as the plan's furniture; each its own
+     cached picture, its own stretch of the kerb's line laid back over it where the stone is on the eye's side */
   queuePlanKerbCars(vq, cullSpan){
     const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
     const H = kerbCarsOf(grid, this.ow && this.ow.world).byCell, B = BLOCK;
@@ -294946,60 +294947,6 @@ function plKit(P){
   return (P._kit = { fills0: tris, kerbs, cross, ramps, streets, rampHash: rh, nodeW, bridgeKerbs, junctions });
 }
 /* the plan's ramp mouths, open to him (owAtRampMouth): from the stone's road face to the back of the pad, the pad and its flares across */
-/* THE PLAN'S STREET FURNITURE, the Flats' own (cityFurnitureForEdge's kerb passes, the same strides and gates): along each kerb line
-   in the plan, on the kerb row (TILE in from the stone, lane 0) -- lamps on the city's lamp stride, arms in over the walk; palms (or the
-   hood's street trees) half a stride off them, gated by the hood's palms; hydrants on their own stride, 55% of slots, 35% burst; a bin
-   now and then. Kept off the ramp pads and their flares, out of the junctions' corners and off the crossings. Built once, keyed by the
-   kerb line and the order made (the plan is fixed), hashed for cityFurnitureNear: the props ARE the city's, drawn, hit and harvested
-   with the rest. */
-function plFurniture(grid){
-  const P = grid.plan; if(!P) return null;
-  if(P._furn) return P._furn;
-  const K = plKit(P), out = [], step = LAMP_ACT.spacing*T2*CITY_FURN.lampInfra*CITY_FURN.cal.lamp, hstep = 1628*CITY_FURN.infra*CITY_FURN.cal.hydrant;
-  const junc = P.nodes.filter(n => n.ring || n.deg >= 3), CLR = CITY_FURN.cornerClear;
-  const RAMP_ALONG = TILE + T2 + 20, RAMP_LAT = TILE + 50;
-  const onPad = (x, y) => { for(const r of K.cross) if(Math.abs(r.x - x) + Math.abs(r.y - y) < r.w + SIDEWALK_W + RAMP_ALONG + 60){
-      const dx = x - r.x, dy = y - r.y; if(Math.abs(dx*r.ux + dy*r.uy) < RAMP_ALONG + TILE && Math.abs(dx*r.nx + dy*r.ny) < r.w + T2 + RAMP_LAT) return true; }
-    return false; };
-  const nearJunction = (x, y) => junc.some(n => Math.hypot(n.x - x, n.y - y) < (n.ring ? BLOCK*STREETPLAN.ringR + ROAD_HALF + SIDEWALK_W : 0) + ROAD_HALF*1.5 + SIDEWALK_W + CLR*0.5);
-  const onWalk = (x, y) => grid.classify(x, y) === "sidewalk";
-  const used = [];
-  const free = (x, y, r) => !used.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < r);
-  K.kerbs.forEach((L, li) => {
-    const R = mulberry32((0x51a3 ^ Math.imul(li + 1, 0x9e3779b1)) >>> 0), RT = mulberry32((0x7a3e ^ Math.imul(li + 7, 0x85ebca6b)) >>> 0);
-    const spot = u => { const q = plLoopAt(L, u); if(!L.mine[q.k]) return null;
-      const x = q.x + q.nx*TILE, y = q.y + q.ny*TILE;
-      if(!spInPlan(x/BLOCK, y/BLOCK) || nearJunction(x, y) || onPad(x, y) || !onWalk(x, y) || fleetPlanOnDrive(P, x, y)) return null;
-      if(spOverIn(P, x, y, OVP_LOOK.clearSide)) return null;   // (SP17: nothing at an overpass's walls -- a lamp's arm or a tree's crown would stand in them)
-      /* the prop's quadrant: the q whose across axis (DIRV[(q+1)%4]) runs toward the road */
-      let f = 0, bd = -2; for(let k = 0; k < 4; k++){ const d = DIRV[(k + 1) % 4], v = -(d.x*q.nx + d.y*q.ny); if(v > bd){ bd = v; f = k; } }
-      return { x, y, f }; };
-    const place = (type, sp, extra) => { const fdv = DIRV[sp.f];
-      const ob = { type, s: 0, row: 0, f: sp.f, wA: Math.atan2(-fdv.x, fdv.y), wx: Math.round(sp.x), wy: Math.round(sp.y), hit: false, cf: 1, plan: 1,
-                   key: "pl," + li + "," + out.length };
-      if(extra) Object.assign(ob, extra); out.push(ob); used.push([ob.wx, ob.wy]); return ob; };
-    const hood = u => { const q = plLoopAt(L, u); return hoodAtWorld(q.x, q.y) || BLEND; };
-    /* lamps, then hydrants, then palms (infrastructure first claim on the kerb), then a bin or two */
-    for(let u = step*0.25; u < L.len; u += step){ const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
-      place("lamp", sp, { armSign: -1, lampSeed: (R()*4294967296) >>> 0, mal: R() < LAMP_ACT.malRate }); }
-    for(let u = hstep*0.4; u < L.len; u += hstep){ const sp = spot(u); if(!sp || R() >= 0.55 || !free(sp.x, sp.y, T2*4)) continue;
-      const b = R() < 0.35; place("hydrant", sp, { burst: b, burstT: b ? -1e9 : undefined, pudDir: b ? (R() < 0.5 ? -1 : 1) : undefined }); }
-    let side = null;                                                   // (this kerb's kind of street tree, as a block side's)
-    for(let u = step*0.75; u < L.len; u += step){ const hd = hood(u); if(R() > hd.palms) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
-      const dwarf = R() < 0.25, tk = RT() < STREET_TREES.mixed ? streetTreePick(hd, RT()) : (side || (side = streetTreePick(hd, RT())));
-      if(tk === "palm") place(dwarf ? "palmDwarf" : "palm", sp); else place("palm", sp, { tree: tk }); }
-    for(let u = step*0.5; u < L.len; u += step*2.5){ if(R() > 0.35) continue; const sp = spot(u); if(!sp || !free(sp.x, sp.y, T2*3)) continue;
-      propSpawnState("bin", place("bin", sp), R, () => {}); }
-  });
-  const H = new Map(); for(const pr of out){ const k = Math.floor(pr.wx/BLOCK) + "," + Math.floor(pr.wy/BLOCK); if(!H.has(k)) H.set(k, []); H.get(k).push(pr); }
-  return (P._furn = { list: out, H });
-}
-function plFurnitureNear(grid, x, y, R, out){
-  const F = plFurniture(grid); if(!F) return;
-  for(let i = Math.floor((x - R)/BLOCK); i <= Math.floor((x + R)/BLOCK); i++) for(let j = Math.floor((y - R)/BLOCK); j <= Math.floor((y + R)/BLOCK); j++){
-    const L = F.H.get(i + "," + j); if(!L) continue;
-    for(const pr of L) if(!pr.taken && Math.abs(pr.wx - x) + Math.abs(pr.wy - y) <= R) out.push(pr); }
-}
 /* THE PLAN'S BLOCKS (stage 6): each face of the plan inside its kerbs, set back the walk's width (SIDEWALK_W) -- the block's own outline,
    as a lattice block is its cell less the road and walk -- with its kind rolled as buildBlockLayout rolls one (housing, park, commercial,
    by thirds; a pocket too small for a row of houses is a park). Its sides are its FRONTAGES: the outline simplified to straight runs, each
