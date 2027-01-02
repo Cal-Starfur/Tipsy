@@ -72,6 +72,8 @@ why['Old Town']='narrow old shopfronts and cottages, packed closer';why['Palm Ga
 why['Sunset Terrace']='plain houses and corner shops';why['Scooter Row']='downtown: the towers round the north roundabout';
 /* mid-rise pair in each hood away from downtown */
 for(const h of hoods)cand.filter(b=>b.hood===h&&!b.use&&Math.hypot(b.cx-core.cx,b.cy-core.cy)>B*5).sort((a,c)=>c.area*c.cmp-a.area*a.cmp).slice(0,2).forEach(b=>b.use='mid');
+/* (Sugar Hill's as built: Sweetbay House; the block the sizes give, 35896,1264, is the Plant Nursery's) */
+for(const b of BL)if(b.hood==='Sugar Hill'){if(b.use==='mid')b.use=null;if(b.key==='plb46510,9062')b.use='mid'}
 /* ---------- 2. SERVICES (whole blocks) ---------- */
 const svc=[];
 /* city hall: the downtown block nearest the roundabout's middle that is not one of the five tallest -> its civic square */

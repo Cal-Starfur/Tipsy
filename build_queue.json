@@ -251,7 +251,7 @@
 ],
 "status": "blocked",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "Waiting on Sir. Audited 2027-01-01: all of University's campus, dorms, mid-rises, school and police are built, and Sugar Hill's fire station. Left, each with something on its ground: Sugar Hill's school, police, post and two mid-rises; University's fire and post."
+"note": "2027-01-02: Sugar Hill's school and mid-rise built. Left: Sugar Hill's police and post, University's fire and post, each taking a shop's place (Sir, 2027-01-02)."
 },
 {
 "id": "ul-s1-rest",
@@ -552,9 +552,9 @@
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [],
-"status": "blocked",
+"status": "built",
 "orig_group": "Edge lands",
-"note": "Waiting on Sir: no Sugar Hill block is free (2027-01-01; the houses session fills the last ones). Options: plb46510,9062 if the school takes plb38634,10098 (3 homes go), or plb45388,13434 (one home goes)."
+"note": "Sir, 2027-01-02: \"Build both, 3 homes go\". Sweetbay House on plb46510,9062."
 },
 {
 "id": "map-pier-plaza",
@@ -7542,8 +7542,8 @@
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Waiting on your decision -- Needs Sir",
 "deps": [],
-"status": "blocked",
-"note": "Needs Sir: which block.",
+"status": "built",
+"note": "Sir, 2027-01-02: \"Build both, 3 homes go\". Gingerbell Elementary on plb38634,10098; its three homes came off.",
 "orig_group": "Needs Sir"
 },
 {

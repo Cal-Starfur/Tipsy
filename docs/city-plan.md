@@ -93,7 +93,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **General Hospital**, block `plb27644,70744` (51, Market Dist.), fronting its south street: the ward tower, the drop-off loop, EMERGENCY and its ambulances'
     lane on the east side, the car park in from the east street, the patients' garden to the west.
 - **Schools, built** (2027-01-01, the section THE SCHOOLS, straight below the civic one: `SCH_SITES`, added to `CV_SITES`; outside only, doors shut, children in
-  the yards 8 to 5): ten of the map's eleven school blocks, each its own building and yard.
+  the yards 8 to 5): all eleven of the map's school blocks, each its own building and yard.
   - **Driftwood Elementary** `plb37434,70583` (57, Market Dist.): red brick, slate hips and the bellcote. **Amberlight Elementary** `plb66674,39186` (532, Sunset
     Terrace): mid-century, one storey, covered walks. **Cable Hill Elementary** `plb9392,67192` (684, Meridian Hts.): three floors of colored panels.
     **Kitewind Elementary** `plb92207,41326` (92, The Bluffs): a grey shingled schoolhouse, its kite weathervane.
@@ -103,8 +103,9 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Tuberosa High School** `plb96421,66775` (146, Palm Gardens): mission front, arcade, gym, running track. **Quillstone High School** `plb20353,38325` (430,
     University): three floors, gym, running track and bleachers. **Girderworks Technical High** `plb47438,45900` (487, Warehouse Dist.): saw-toothed workshops.
   - Cable Hill and Lanterngate front a canal, so their drive runs across the block from one side street to the other.
-  - **Not built: Sugar Hill's**, block `plb38634,10098` (494): three houses with garages stand on it. The houses' `keep` list holds another Sugar Hill block empty,
-    `plb46510,9062`; which of the two it should be is open.
+  - **Gingerbell Elementary** `plb38634,10098` (494, Sugar Hill; built 2027-01-02, Sir: "Build both, 3 homes go": the three homes and their garages that stood there are
+    gone, the block in the houses' `keep`): pink boards and white cut-wood under plum roofs, the bell in an open belfry over the door, a lilac library. Its section is
+    SUGAR HILL'S SCHOOL AND ITS MID-RISE (`SUG_SITES`), straight below the civic blocks.
 - **Scooter Row's downtown, built** (2027-01-01, the section DOWNTOWN, straight below the schools: `DT_SITES`, added to `CV_SITES`; outside only, doors shut,
   the rooms seen through the glass): the map's tallest, tower, parking-garage and Scooter Row mid-rise blocks.
   - **Lodestar Square** `plb87812,4381` (414, tallest): Lodestar Tower, limestone stepped back to a copper spire, the highest thing in the city; Argosy Tower, blue
@@ -150,10 +151,9 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Fire, police and post still without a place** (looked at on the ground, 2027-01-01): what is free on the other planned frontages is a home's front yard, a side away
     from the eye, or a shop's alley. Fire: Little Harbor, Market, Meridian, Old Town, Palm Gardens, Scooter Row, Sunset, the Bluffs, University, Warehouse. Police: Market,
     Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs. Post: all but Meridian. They want a site of their own or a shop's place given up.
-  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), the mid-rise `plb35896,1264` (Sugar Hill: the Plant Nursery), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
-  - **Sugar Hill's mid-rise, no block free** (looked at 2027-01-01, counting the houses then being fitted to odd lots): block 225 went to the fairgrounds, and every other
-    Sugar Hill block has homes, shops, a park, a race or an edge site on it. The only bare one, `plb46510,9062`, is held for the school. It waits on where the school goes, or on
-    one house given up: `plb45388,13434` (a Bridgetown Chattel House and its garage) is the roomiest of the one-house blocks.
+  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
+  - **Sweetbay House** `plb46510,9062` (Sugar Hill's mid-rise, built 2027-01-02, `SUG_SITES`): a painted house grown to five floors, lilac boards behind white verandahs, a
+    round turret under a witch's hat, a blue wing over the Sugar Bowl tea room and a lower green one; the long garden behind with its summerhouse. Outside only.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.
