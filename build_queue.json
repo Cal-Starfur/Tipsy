@@ -8086,7 +8086,7 @@
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "built",
-"note": "Sir, 2027-01-02: \"Add stop signs\". 47 corners, the stop moved from the Flats' old corner to the real junction. Known: three cars lock for a while near 46730,1940 (there before). Ask Sir: about 50 old signs on straight road where nothing crosses -- take them down?"
+"note": "Sir, 2027-01-02: \"Add stop signs\". 47 corners, the stop moved from the Flats' old corner to the real junction. Known: three cars lock for a while near 46730,1940 (there before)."
 },
 {
 "id": "pier-plaza-orders",
@@ -8105,7 +8105,7 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
+"status": "built",
 "note": "Sir, 2027-01-02, University's plb24253,34724 circled: \"This is a mess\". Then, a line drawn round the corner from the one shop's front to the other's: \"Boost the depot to fill the area\": the depot itself grows, not shops beside it. The backs run together in its yard are mended by the City shops session's inside corners (its branch, not landed yet)."
 },
 {
@@ -8126,6 +8126,16 @@
 "status": "done",
 "note": "Done 2027-01-02.",
 "orig_group": "Robot races"
+},
+{
+"id": "dead-stop-signs",
+"title": "The old stop signs on straight road where nothing crosses (about 50 round the Flats' edge) come down, their stops with them",
+"spec": "docs/kits/streets.md (SP23)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Kill the stop signs that have no purpose\"."
 }
 ],
 "meta": {
