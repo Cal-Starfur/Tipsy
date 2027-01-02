@@ -514,6 +514,18 @@ Every street gets its own name in its hood's theme, shown on the signs and in ad
   its arm reaches over, asked once a post), the map's labels close in (`plStreetLabels`) and its search (`plStreetRows`). Never read `HOODS[].streets` for a place past the Flats.
 - **Check**: `node tools/review/street_names.js` must PASS after any change to the plan, its houses or the names (`--list`, `--addr`, `--map <png>` for the whole plan with its names on).
 
+## SP25: cars parked along the plan's kerbs (2027-01-02)
+
+The Flats' parked cars (`KERB_PARK`: the same cars, pickups and vans, home at night, solid, cached) stand down the plan's streets too: about 2,400, all in `PLAN_PARK`, `planKerbCars`.
+- **Turned to its own street**: each faces its stretch of kerb, curves included, the kerb on its right, `KERB_CAR_OUT` off it, its kerb stone laid back over it (`drawPlanKerbOver`) where the stone is on the eye's side.
+- **Never a solid row**: how full a stretch is goes by what it runs past (shops most, then homes, then the rest) times a roll of its own every 900 to 2,400 of kerb, and spaces are 290 to 430 apart.
+- **Kept clear**: every dropped kerb (ramps, drives, gates: `K.cuts`), crossings and stop lines, junctions, roundabouts, dead ends, sharp bends, hydrants, trees, overpasses, the river's bridges, industrial
+  complexes' own streets, the fairgrounds, charge depots, in front of a shop's door or a house's path, every mission's place and van, and the races' courses (`planKerbPlaces`: it asks `MISSIONS`, `FU_DEFS`, `KGL_CLUB`
+  and `RK_RACES`, so a new one is kept clear by itself; a place none of those know goes in there by hand).
+- **The traffic goes by**: a space is left out where the longest car (290), turning with its lane, would come nearer than `PLAN_PARK.gap` (48).
+- **Used as the Flats' are**: people come to a shop or a house by car and drive off in it, a passing car pulls into a free space by a shop, food trucks post up and have customers.
+- Each has an edge of its own (`e`, `al`) for `edgePt`; `ei`, `pal` are the block's frontage it is by and how far along that.
+
 ## SP21: a monument on every roundabout (Sir, 2027-01-02: "For reach round about we should be using that central spot for a monument of some type")
 
 A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a

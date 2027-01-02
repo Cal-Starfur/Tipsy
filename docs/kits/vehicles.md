@@ -35,6 +35,7 @@
 - Gap from a moving lane to parked bodies: 84; between opposing cars: 150.
 - Bays 120 × 260, aisles 240 (`PARK_LOT_BAY`): two rows parked back to back stand a bay (260) apart, centre to centre -- a pickup draws 124 behind its middle (Sir, 2026-12-22: Marina General's middle rows were 240 apart and Marina Parking's roof's 225, tailgates in each other).
 - Kerb parking keeps clear of the kerb row's hydrants (90, bumper to hydrant) and tree grates (the grate's half: no body alongside its frame): `KERB_PARK.clear`, read off the frontage's own furniture (`kerbClearOf`); a slot beside one is never parked in or pulled into.
+- The street plan's kerbs have parked cars by the same rules (`PLAN_PARK`, `planKerbCars`: streets.md SP25).
 - Drawn body sizes (h 2-45, measured off `drawProp`): car 230 × 92 (102 with mirrors), truck (pickup) 240 (its tailgate 124 behind the middle; `vehLen` says 225), crewcab 287 (272), towtruck 354 (300), fueltruck 422 × 122.
 - Exemplars:
   - the crew van giving way (126927d);
