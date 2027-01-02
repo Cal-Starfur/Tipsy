@@ -376,8 +376,11 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   out to the street, one straight front with a door at each corner. `node tools/review/shop_gaps.js` counts what is still bare.
 - **Elbows (2027-01-02; Sir, an inside corner circled: "we gotta figure out how to make these shops make more sense")**: where a street turns into its block, the
   shop at the bend comes out to the street line both ways as one building (`planElbows`, `PLAN_ELBOW`): its front follows the bend with a door on the side that is
-  seen, the wedges beside it are its own, a back room fills the pocket behind, one roof over it all. Its old front is indoors (`h.elbow`: no forecourt, no orders). A bend
+  seen, a back room fills the pocket behind, one roof over it all. Its old front is indoors (`h.elbow`: no forecourt, no orders). A bend
   with no room for that (a wall past the block's edge, a front under 60, or a shop already turned round a point there) keeps what it had. No shop front stands deep in a yard.
+- **Shops run through (2027-01-02; Sir, a roof cut to the scrap behind a row circled: "I see these shapes and think they can't be correct?"; "The buildings could extend to fill
+  that")**: ground between the backs of a row and the other street is never a building of its own shape: each shop runs straight on to that street in its own walls, height and
+  roof, split on lines square to its front halfway to its neighbours (`planThrough`); its deck is laid over its old back's coping (`planThroughSeam`).
 - **Gates between the shops (2027-01-02; Sir: "in each hood the gates would look different")**: every gap of 16 to 330 left along a shop block's street is shut by a gate
   (`planShopGates`, `PLAN_GATES`, `planGateDraw`), flush with the front that stands further back, solid, each hood's own look: a new hood with shops needs its entry in `looks`.
 - **Strips (2026-12-31; Sir, a filled block end circled: "This should be a strip mall right it's filling every thing so it should share a roof let's put that in for this and little strips")**
