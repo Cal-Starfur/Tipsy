@@ -8155,8 +8155,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Sir, 2027-01-02: \"Kill the stop signs that have no purpose\"."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Kill the stop signs that have no purpose\". 50 on straight street and 28 on bends came down, zebras kept."
 },
 {
 "id": "depot-corners-flats",
@@ -8216,6 +8216,16 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "blocked",
 "note": "Found looking the city over for Sir, 2027-01-02. Waiting on Sir's go."
+},
+{
+"id": "flats-jam-6-4",
+"title": "The Flats' traffic light at 6,4: cars stop nose to nose inside the junction and the queue backs up (two more long waits in the Flats not traced)",
+"spec": "docs/kits/streets.md (SP23), tools/review/traffic_check.js",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Found 2027-01-02 while the stop signs came down; cars stuck there before that too."
 }
 ],
 "meta": {
