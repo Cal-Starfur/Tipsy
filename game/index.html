@@ -315961,6 +315961,7 @@ function mnBayNow(scene){
   const B = mnRuBay(); return B ? { x: B.x, y: B.y, z: B.z + 10, icon: storyIcon('old-seam', 'minelamp'), beaconOnly: true } : null; }   // (z: over the cart's top)
 function mnRuTick(scene, ow){
   const R = MN.ru, now = scene.time.now; if(!WORLDGEN_COAST || !_mtTrails || !ow || MN.on) return;
+  mnAditAskTick(scene, ow);   // (the won run's replay at the river adit: BACK IN THE MINE)
   const meet = (M, card) => { if(!M) return; meetTick(scene, ow, M); if(!M.card && now - M.t0 > M.walkMs){ M.card = true; card(); } };
   switch(R.stage){
     case 'wait': { const B = mnBayNow(scene); if(!B) return; const d = Math.hypot(ow.px - B.x, ow.py - B.y);
@@ -316033,15 +316034,25 @@ function mnCartWorld(S, g, A, k){
   for(const u of [-16, 16]){ if(off && u > 0){ box(u - 7, u + 7, G - 8, G + 6, 0, 12, D.woodLt, D.wood, D.woodDk); box(u - 2.5, u + 2.5, 20, G, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); continue; }
     box(u - 2.5, u + 2.5, 20, G - 3, 12, 18, 0x3d4349, 0x2b2e34, 0x2b2e34); wheel(u, G + 3); }
 }
-/* GO IN: the action pill at an adit's mouth (the shape of #scootBtn's) -- once the run is won (till then it is Rusty's to start: mnRuTick) */
-function mnUiTick(){ const s = typeof scn === "function" ? scn() : null; let b = document.getElementById('mnBtn'); const ow = s && s.ow; let at = -1;
-  if(ow && !MN.on && WORLDGEN_COAST && s.state === 'play' && storyDone('old-seam') && (MN.ru.stage === 'done' || MN.ru.stage === 'wait') && !document.body.classList.contains('tpGarage') && !(typeof missionBusy === "function" && missionBusy())) (MN.ad || []).forEach((A, i) => { if(A && i === 0 && ow.px > A.mx - 10 && ow.px < A.mx + 240 && Math.abs(ow.py - A.my) < 110) at = i; });
-  if(at < 0){ if(b) b.classList.add('hidden'); return; }
-  if(!b){ b = document.createElement('button'); b.id = 'mnBtn'; b.textContent = 'Go in'; b.style.cssText = "position:fixed;right:max(16px, env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));z-index:61;min-width:112px;height:52px;padding:0 22px;border:0;border-radius:26px;background:#8a5a2b;color:#fff;font:800 17px/1 system-ui,-apple-system,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none";
-    const css = document.createElement('style'); css.textContent = "#mnBtn:active{transform:scale(0.96)}#mnBtn.hidden{display:none}"; document.head.appendChild(css);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(b._at >= 0 && mnStart(b._at)) MN.ru.stage = 'ride'; b.classList.add('hidden'); }); for(const ev of ['touchstart', 'mousedown']) b.addEventListener(ev, e => e.stopPropagation(), { passive: true }); document.body.appendChild(b); }
-  b._at = at; b.classList.remove('hidden'); }
-setInterval(mnUiTick, 200);
+/* BACK IN THE MINE (Sir, 2027-01-02: "We don't need go in at the mine, that should be an standard accept or decline from tipsey"): once the run
+   is won (till then it is Rusty's to start: mnRuTick), Tipsey stopped at the river adit's mouth has the idea himself, over his head (hospSayCard,
+   his answers under him): Let's go! is the run again (mnStart), Not now puts it away, and it asks again only once he has driven off the mouth
+   and come back (MN.aa.armed). The place itself offering it, never the mission's trigger (that is gone with the win) */
+const MN_AA = { u0: -10, u1: 240, v: 110, still: 0.02 };
+function mnAditMouth(ow){ const A = (mnAdits() || [])[0]; return !!(A && ow.px > A.mx + MN_AA.u0 && ow.px < A.mx + MN_AA.u1 && Math.abs(ow.py - A.my) < MN_AA.v); }
+function mnAditAskTick(scene, ow){
+  const Q = MN.aa || (MN.aa = { armed: true, up: false }), at = mnAditMouth(ow);
+  if(Q.up){ if(!at || MN.on){ Q.up = false; Q.armed = false; hospSayCard(null); } return; }   // (drove off with it up: put away, as Not now)
+  if(!at){ Q.armed = true; return; }
+  if(!Q.armed || !ow.on || scene.state !== 'play' || !storyDone('old-seam') || !(MN.ru.stage === 'done' || MN.ru.stage === 'wait') || Math.abs(ow.vel || 0) > MN_AA.still || scene._inside
+     || document.body.classList.contains('tpGarage') || (typeof missionBusy === "function" && missionBusy())) return;
+  const dc = document.getElementById('docCard'); if(dc && !dc.classList.contains('hidden')) return;   // (someone else's card up: theirs first)
+  Q.up = true; Q.armed = false; ow.vel = 0; if(typeof sfxThump === "function") sfxThump(0.2);
+  hospSayCard({ who: "Tipsey", say: "Back in the mine?", btn: "Let's go!", ok: mnAditGo, no: { btn: "Not now", ok: mnAditNo },
+    at: () => { const s = scn(), o = s && s.ow; return o ? { x: o.px, y: o.py, z: s.botZ || o.z || 0, h: 120 } : null; } });
+}
+function mnAditGo(){ const Q = MN.aa; if(!Q || !Q.up) return; Q.up = false; hospSayCard(null); if(mnStart(0)) MN.ru.stage = 'ride'; }
+function mnAditNo(){ const Q = MN.aa; if(!Q || !Q.up) return; Q.up = false; hospSayCard(null); }
 /* THE RUN'S END: its card (tpDoneCard) -- where he came out; the first time through, the miner's lamp (AWARDS 'old-seam') */
 function mnDone(scene, R){
   if(typeof tpProfile !== "undefined" && tpProfile && !tpProfile.missionsCompleted.has('old-seam')){ try { tpCompleteMission('old-seam'); } catch(e){} const got = awardSync(true); if(got.length) _keepsakeDue = got; }
