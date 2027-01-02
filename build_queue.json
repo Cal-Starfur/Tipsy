@@ -645,6 +645,16 @@
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
+"id": "moto-rush",
+"title": "MOTO RUSH in 3D: the arcade's motorcycle racer rebuilt like the 3D side games, on the races' own controls",
+"spec": "Sir, 2027-01-02: \"We've got to go in and upgrade our motorcycle Aron the arcad to be like our 3d games and use our controls can we do that?\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same run to the pier, 32 billboards, 14 roadside attractions and five riders; D-pad, GAS, BRAKE, LOOK BACK, and TURBO in hop's place; a new best time; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=moto-rush"
+},
+{
 "id": "rr-harbor",
 "title": "Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip",
 "spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
@@ -6460,7 +6470,16 @@
 "status": "built",
 "test": "?test=fv-ollie",
 "orig_group": "Season One: favours and skills (docs/favours-plan.md)",
-"note": "Test links: ?test=ollie-lesson / #ollie-lesson (the new deck already handed over, straight to the fun box); ?test=fv-ollie (Jules's call at the gate, as after a reload); the snap itself: ?test=kerb-climb-lesson, win the stairs. Checks (2027-01-02): phone_asks stages its ask both ways (fv-ollie@snap, fv-ollie@gate); handovers plays Kerb Climb then the Ollie in one page (Sterling, come over between plays, is sent back, not dropped; his walk is marked left when he joins in the game too)."
+"note": "Test links: ?test=ollie-lesson / #ollie-lesson (the new deck already handed over, straight to the fun box); ?test=fv-ollie (Jules's call at the gate, as after a reload); the snap itself: ?test=kerb-climb-lesson, win the stairs. Checks (2027-01-02): phone_asks stages its ask both ways (fv-ollie@snap, fv-ollie@gate); handovers plays Kerb Climb then the Ollie in one page (Sterling, come over between plays, is sent back, not dropped; his walk is marked left when he joins in the game too). Polish (2027-01-02): Jules says only \"My board snapped.\", Tipsey's answer \"I'll get one from Dana!\"; Dana's new deck its own look (DANA_DECK) and ridden from the handover; the line skater stops short of him; the cluster's brake beats the stick (the stair-win coast)."
+},
+{
+"id": "cluster-corner-buttons",
+"title": "The cluster's corner buttons: Hop on / Hop off (scooter icon, off while riding) top right and Drop in (a board over the coping) top left, round like brake, eye, hop and kerb climb; the #scootBtn and Drop in pills retired; E presses whichever shows (Sir, 2027-01-02: \"Yes build it with the scooter icon\")",
+"spec": "game/index.html PAD_CORNER",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"deps": [],
+"status": "built",
+"note": "Only G1D30N rides the street's scooters (scootCan), and his fleet hides the cluster: the corner buttons show in the cluster's frame either way. Take off (#flyBtn) and Drop trailer (#trailerBtn) are their own pills, left as they are. Open: should G1D30N get the whole cluster (brake, eye) too?"
 },
 {
 "id": "fv-speed",
@@ -8021,8 +8040,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: an obsidian arrowhead on a cord."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: an obsidian arrowhead on a cord. Built: races.md RK42. Test: ?go=away&run=volcano."
 },
 {
 "id": "bike-away-dinosaur",

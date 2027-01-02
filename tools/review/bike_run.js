@@ -1,6 +1,6 @@
 /* THE BIKE RUNS' CHECKS (races.md RK41): one run at a time, by its id, each check about a minute.
      node tools/review/bike_run.js <run> <check> [--png dir] [--part i/n] [--rev ref]
-   Runs: thunderhead, saltline, whiteout, old-flume, monsoon, knife-edge, dinosaur, sky, haunted. Checks:
+   Runs: thunderhead, saltline, whiteout, old-flume, monsoon, knife-edge, dinosaur, sky, haunted, volcano. Checks:
      scores   the autopilot all the way down with none, some and all of the tricks: times, falls, points (the champion's score is set from these);
               then a clean run with only the best one and the best two big tricks (TDR_BIG), beside the same with the best single ones (FAIL if two big ones beat a champion two single ones would not)
      gaps     each jump: let go late, early, never, and slow. A popped jump at full speed must clear every one (FAIL if not)
