@@ -314945,6 +314945,9 @@ function mnHalf(T, s){ const a = mnAt(T, s, 0); return MINE.W + MINE.fork*a.w + 
 const MN_CUT = { v: 0.34, top: 700, gal: [-50, -180], foot: -620 };
 function mnSideZ(s){ for(const q of mnTrack.sides || []) if(s > q.a - 350 && s < q.b + 350) return q; return null; }
 /* how far into a side view the eye is at s (0..1, eased), as the camera blends */
+/* THE SIDE VIEW'S EYE (Sir, 2027-01-02: "he doesn't feel 3d"): out to his right, a little behind him and up, looking down across him -- a three-quarter
+   side on, so his top and back faces show as well as his side; never square-on and level, where every piece is one flat face */
+const MN_SIDECAM = { out: 430, back: -80, up: 175, look: 90, lz: 45 };
 function mnSideK(s){ const ke = (mnTrack.sides || []).reduce((m, q) => Math.max(m, Math.min(1, (s - (q.a - 350))/350, ((q.b + 350) - s)/350)), 0); return ke*ke*(3 - 2*ke); }
 function mnCutAt(s){ const q = mnSideZ(s); return !!(q && q.cut); }
 function mnGapAt(T, s, ln){ for(const g of T.gaps) if(s > g.s0 && s < g.s1 && (g.ln === ln || (g.ln === 0 && ln === 0))) return g; return null; }
@@ -315540,7 +315543,7 @@ function mnDraw(scene, dt, now){
      right and looks square at him side-on, the track running across the screen, the gaps and the jumps over them laid out flat; it eases out
      and back over SIDE_EASE either end. Never in the drifts: there the rock is too close */
   { const ke = !lb && S.stage !== 'crash' ? mnTrack.sides.reduce((m, q) => Math.max(m, Math.min(1, (S.s - (q.a - 350))/350, ((q.b + 350) - S.s)/350)), 0) : 0, k = ke*ke*(3 - 2*ke);
-    if(k > 0){ const ux = -Math.sin(me.th), uy = Math.cos(me.th), c = Math.cos(me.th), n = Math.sin(me.th), cb = S.colF != null && S.s - S.colF < 900 && S.s - S.colF > 0 && mnColAt(T, S.s) ? -150 : 0, Es = [me.x + ux*470 + c*(40 + cb), me.y + uy*470 + n*(40 + cb), me.z + 105 + S.z*0.6], Ls = [me.x + c*(90 + cb), me.y + n*(90 + cb), me.z + 55 + S.z*0.6];   // (while the trestle falls behind him, the view slides back to take it in)
+    if(k > 0){ const ux = -Math.sin(me.th), uy = Math.cos(me.th), c = Math.cos(me.th), n = Math.sin(me.th), cb = S.colF != null && S.s - S.colF < 900 && S.s - S.colF > 0 && mnColAt(T, S.s) ? -150 : 0, SV = MN_SIDECAM, Es = [me.x + ux*SV.out + c*(SV.back + cb), me.y + uy*SV.out + n*(SV.back + cb), me.z + SV.up + S.z*0.6], Ls = [me.x + c*(SV.look + cb), me.y + n*(SV.look + cb), me.z + SV.lz + S.z*0.6];   // (while the trestle falls behind him, the view slides back to take it in)
       for(let i = 0; i < 3; i++){ E[i] += (Es[i] - E[i])*k; L[i] += (Ls[i] - L[i])*k; } } }
   if(S.s - C.back < 0){ const a0 = mnAt(T, 0, 0); E[0] = a0.x + Math.cos(a0.th)*(S.s - C.back); E[1] = a0.y + Math.sin(a0.th)*(S.s - C.back); }
   let f = [L[0] - E[0], L[1] - E[1], L[2] - E[2]]; { const l = Math.hypot(...f); f = f.map(q => q/l); }
