@@ -8360,6 +8360,16 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "built",
 "note": "Sir, 2027-01-02, the police station circled out into its yard: \"Get rid of the basketball court then expand the school\"."
+},
+{
+"id": "school-floors",
+"title": "OPEN: raise the other ten schools' floors to scale, as Gingerbell's (142-150 a floor now, under their own 184 doors; 200 is right)",
+"spec": "docs/city-plan.md (SCH_SITES; fh in each sch* builder)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Asked Sir 2027-01-02, after \"The school to scale yet? Something seems off with it\" (Gingerbell, done)."
 }
 ],
 "meta": {
