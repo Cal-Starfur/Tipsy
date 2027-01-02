@@ -384,7 +384,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   inside corner keeps both fronts of it under one roof ("This should be one shop on the interior corner"); the row runs through from the next shop on.
 - **Whose piece is it (2027-01-02; Sir: "use how we fixed this to improve the city's shops")**: a fill that touches no wall of its own shop goes to the shop it shares most wall with, asked
   again after the rows have run through; a sliver narrower than `PLAN_THROUGH.spire` never goes up as a tower, the low shop beside it has it; "on the street" allows a curve
-  (`PLAN_THROUGH.near`). All in `planThrough`.
+  (`PLAN_THROUGH.near`). A side wall slanting across open ground is built square to its shop, same street front, as deep as the shop
+  (Sir, a florist's askew side and back circled: "I'm still seein a bad angle"); one with a neighbour along any of it keeps its line. All in `planThrough`.
 - **Gates between the shops (2027-01-02; Sir: "in each hood the gates would look different")**: every gap of 16 to 330 left along a shop block's street is shut by a gate
   (`planShopGates`, `PLAN_GATES`, `planGateDraw`), flush with the front that stands further back, solid, each hood's own look: a new hood with shops needs its entry in `looks`.
 - **Strips (2026-12-31; Sir, a filled block end circled: "This should be a strip mall right it's filling every thing so it should share a roof let's put that in for this and little strips")**

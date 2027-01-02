@@ -306983,8 +306983,8 @@ function planElbows(got, { b, taken, apart, inside, inB }){
    think they can't be correct?"; "The buildings could extend to fill that?"). Ground between the backs of a row and the other street is no building of its
    own: each shop runs straight on to that street, its own walls, height and roof, between lines square to its front halfway across to its
    neighbours. What lies past the last of a row goes with it, unless it is the piece's own shop's side. */
-const PLAN_THROUGH = { touch: 50, side: 60, least: 9000, near: 48, tall: 330, spire: 130 };   // (near: on the street, a curved one's middle standing off its chord)
-function planThrough(got, { b, taken }){
+const PLAN_THROUGH = { touch: 50, side: 60, least: 9000, near: 48, tall: 330, spire: 130, slant: 90 };   // (near: on the street, a curved one's middle standing off its chord)
+function planThrough(got, { b, taken, apart, inside }){
   const C = PLAN_THROUGH, P = b.poly, D = h => h.sh.dd*h.sc, len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), line = (x, y) => { let d = Infinity; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; d = Math.min(d, volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d); }); return d; };
   const area = Q => Math.abs(Q.reduce((r, p, j) => { const q = Q[(j + 1) % Q.length]; return r + p[0]*q[1] - q[0]*p[1]; }, 0))/2, box = h => [[0, 0], [h.u.w, 0], [h.u.w, -D(h)], [0, -D(h)]].map(([a, c]) => [h.ux + h.e.dv.x*a + h.e.rv.x*c, h.uy + h.e.dv.y*a + h.e.rv.y*c]);
   /* how much of a piece's edges lies along p-q */
@@ -307025,6 +307025,18 @@ function planThrough(got, { b, taken }){
       { const A = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length]; if(along([p, q], B[3], B[2]) > 20) for(const c of [p, q]) A.push((c[0] - g.ux)*g.e.dv.x + (c[1] - g.uy)*g.e.dv.y); }); if(A.length) (g.backs || (g.backs = [])).push([Math.max(7, Math.min(...A)), Math.min(g.u.w - 7, Math.max(...A))]); }
       g.wr = Math.max(g.wr || 0, len([x, y], [g.cx, g.cy]) + r); }); h.join = null; }
   whose();
+  /* a side wall that slants across open ground is built square: the same street front, as deep as its shop (Sir, 2027-01-02, a florist's side and back
+     circled, both askew: "I'm still seein a bad angle on this green shop") */
+  for(const g of got) for(const w of (g.wings || [])){ if(!w.fill || w.slot || w.skin || w.elbow || w.room || !w.tags || w.tags.includes("d") || w.tags.filter(t => t === "s").length !== 1) continue;
+    const Q = w.quad, n = Q.length, d = g.e.dv, v = g.e.rv, loc = q => [(q[0] - g.ux)*d.x + (q[1] - g.uy)*d.y, (q[0] - g.ux)*v.x + (q[1] - g.uy)*v.y], W = g.u.w, L = got.flatMap(k => walls(k, w));
+    if(!Q.some((p, i) => { const q = Q[(i + 1) % n], l = len(p, q); if(w.tags[i] === "s" || l < C.slant) return false; const a = loc(p), c = loc(q), da = Math.abs(a[0] - c[0]), db = Math.abs(a[1] - c[1]); return Math.min(da, db)/l > 0.2 && by([p, q], L) < l*0.1 && ![0.1, 0.3, 0.5, 0.7, 0.9].some(t => [12, 40].some(o => [1, -1].some(k => { const x = p[0] + (q[0] - p[0])*t + (q[1] - p[1])/l*o*k, y = p[1] + (q[1] - p[1])*t - (q[0] - p[0])/l*o*k; return !indIn(Q, x, y) && L.some(B => indIn(B, x, y)); }))); })) continue;   // (open ground all along it)
+   
+    const i = w.tags.indexOf("s"), f = [loc(Q[i]), loc(Q[(i + 1) % n])].sort((p, q) => p[0] - q[0]), side = f[0][0] > W - 6 ? 1 : f[1][0] < 6 ? 0 : -1; if(side < 0 || f.some(p => Math.abs(p[1]) > 60) || (side ? f[0][0] - W : -f[1][0]) > 8) continue;
+    const e = side ? f[1] : f[0], at = (a, c) => [g.ux + d.x*a + v.x*c, g.uy + d.y*a + v.y*c], own = new Set((g.wings || []).map(k => k.quad).concat([Q])), B = box(g), rest = taken.filter(T => !own.has(T) && !(len(T[0], B[0]) < 4) && Math.hypot(T[0][0] - Q[0][0], T[0][1] - Q[0][1]) < 2600);
+    for(const k of [1, 0.8, 0.6]){ const y = -D(g)*k, a = side ? W : 0, N = side ? [at(a + 1, f[0][1]), at(e[0], e[1]), at(e[0], y), at(a + 1, y)] : [at(e[0], e[1]), at(a - 1, f[1][1]), at(a - 1, y), at(e[0], y)]; if(!inside(N) || rest.some(T => !apart(T, N))) continue;
+      const x = N.reduce((r, q) => r + q[0], 0)/4, z = N.reduce((r, q) => r + q[1], 0)/4, j = taken.indexOf(Q), r = Math.max(...N.map(q => len(q, [x, z]))); N.m = [x, z, r]; if(j >= 0) taken[j] = N; else taken.push(N);
+      Object.assign(w, { quad: N, tags: side ? ["s", "o", "o", "m"] : ["s", "m", "o", "o"], x, y: z, r, area: area(N), side, squared: true }); g.wr = Math.max(g.wr || 0, len([x, z], [g.cx, g.cy]) + r); g.join = null; break; }
+    if(!w.squared) w.askew = true; }
 }
 /* THE STRIPS (Sir, 2026-12-31, a block end of shops and their fills circled: "This should be a strip mall right it's filling every thing so it should
    share a roof let's put that in for this and little strips"). Two to PLAN_STRIP.most low shops that touch, by themselves or through their fills, are
