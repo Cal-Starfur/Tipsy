@@ -151,9 +151,15 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Fire, police and post still without a place** (looked at on the ground, 2027-01-01): what is free on the other planned frontages is a home's front yard, a side away
     from the eye, or a shop's alley. Fire: Little Harbor, Market, Meridian, Old Town, Palm Gardens, Scooter Row, Sunset, the Bluffs, University, Warehouse. Police: Market,
     Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs. Post: all but Meridian. They want a site of their own or a shop's place given up.
-  - **Not built, occupied**: the second market hall `plb28972,67823` and the mid-rise `plb93648,68628` (charge depots for lease), and `plb50583,67952`, `plb96658,70372`, `plb92088,35376` (a charge depot for lease stands on each).
   - **Sweetbay House** `plb46510,9062` (Sugar Hill's mid-rise, built 2027-01-02, `SUG_SITES`): a painted house grown to five floors, lilac boards behind white verandahs, a
     round turret under a witch's hat, a blue wing over the Sugar Bowl tea room and a lower green one; the long garden behind with its summerhouse. Outside only.
+  - **Built round the charge depot that stood there first** (Sir, 2027-01-01: "Build round the depot"; the section ROUND THE CHARGE DEPOTS, `CD_SITES`; the depot's door, sign and
+    room unchanged, the building over and round it as at Windlass Tower): **Pennyweight Market** `plb28972,67823` (Market's second hall: a round white and cobalt hall under tiers of
+    green copper, gilt scales on top, a square of stalls and a fountain, a range of shops out to its gatehouse over the depot); **Flamboyan Court** `plb93648,68628` (Palm Gardens:
+    coral flats with thin white balconies, a stair tower of pierced blocks under a butterfly roof, a pool, red flamboyant trees); **The Dyeworks** `plb50583,67952` (Market: a
+    whitewashed mill, coloured cloth in its drying loft, a banded chimney, vats of indigo, weld and madder); **Frangipani House** `plb96658,70372` (Palm Gardens: three painted timber
+    houses, a verandah to every floor, a garden with a thatched round house and hammocks); **Skerry Light** `plb92088,35376` (The Bluffs: slate-blue boards over fieldstone, a banded
+    light tower over the depot whose beam turns at night, a compass in the garden).
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.

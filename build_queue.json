@@ -7703,8 +7703,8 @@
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "blocked",
-"note": "Waiting on Sir: a charge depot for lease stands on each block."
+"status": "built",
+"note": "Sir, 2027-01-01: \"Build round the depot\". Pennyweight Market, Flamboyan Court, The Dyeworks, Frangipani House, Skerry Light."
 },
 {
 "id": "kart-real-streets",
