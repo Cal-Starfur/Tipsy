@@ -20673,7 +20673,125 @@ function kerbCarsOf(grid, W){
     }
     if(list.length) byCell.set(key0, list);
   }
+  if(grid.plan) planKerbCars(grid, W, byCell, all, free);
   return (grid._kerbCars = { byCell, all, free });
+}
+/* ==================== THE STREET PLAN'S KERB PARKING (Sir, 2027-01-02: parked cars along the plan's kerbs) ====================
+   The Flats' parked cars (KERB_PARK: the same kinds, fill dial, night, solid capsule, cached picture, visits, food trucks) down the kerbs of
+   the street plan. Each stands turned to its own stretch of kerb, curves included, KERB_CAR_OUT off it, its own straight edge to measure by
+   (e, al: the kerb's tangent there, so edgePt reads as on a lattice block). Walked along each kerb line (plKit's), a space wherever the whole
+   body stands clear (ok, below), so they are never on a fixed step. How full a stretch is goes by what it runs past (shop, home, other) times
+   a roll of its own (run), so the street fills in knots with room between. KEPT CLEAR: every dropped kerb (the crossings' ramps, the drives
+   and gates: K.cuts); a crossing and its stop lines; the junctions, roundabouts and dead ends; hydrants and trees (KERB_PARK.clear);
+   overpasses; the river's bridges; an industrial complex's own streets; the fairgrounds; the charge depots' doors; a shop's door and a house's
+   path; every mission's place and the vans that stand for it; the races' courses; and any moving lane nearer than lane. Built once, with the
+   Flats'; near him by the cell it stands in (byCell, as kerbCarsNear asks), drawn by queuePlanKerbCars. ei, pal: the block's frontage it is by and how
+   far along it (kerbCarsBy, the visits). docs/kits/streets.md SP25 */
+const PLAN_PARK = {
+  fill: { shop: 0.72, home: 0.42, other: 0.3 },   // the share of a stretch's spaces with a car in, by what it runs past...
+  run: [900, 2400, 0.45, 1.35],                   // ...times this (from, to), rolled every so many units (from, to) of kerb
+  pitch: [290, 430],        // from one space's middle to the next (KERB_PARK.pitch the least: a visitor pulls in between two)
+  step: 25,                 // how finely a kerb is walked for the next clear space
+  cut: 60,                  // a bumper from a dropped kerb's flare
+  cross: 250,               // ...and from a crossing's middle, along the street (ZEBRA.half, the stop line and room behind it)
+  door: 30, depot: 420,     // a bumper from a shop door's or a house path's line; a car from a charge depot's door
+  place: 430, course: 430,  // from a mission's place, and from a race's line (its barriers stand 300 off it)
+  lane: 150,                // a car's middle line from a moving lane's (the Flats': 174)
+  gap: 48,                  // the air between one and the longest car (290) turning past it on its lane (the Flats': 75)
+  bend: 200,                // a bumper from a corner of the street's (a turn of more than 37 degrees)
+  mouths: [[41300, 35097], [68158, 63046]],   // a site's drive onto the street with no dropped kerb of its own (Heartwood Timber's, Little Harbor Police's side one): by hand
+  bulge: 12                 // how far off the kerb one may be eased so neither bumper touches the stone on a bend
+};
+function planKerbCars(grid, W, byCell, all, free){
+  const P = grid.plan, KT = plKit(P), PK = PLAN_PARK, half = CARC.len/2, hw = CARC.wid/2 + 5.4, KO = KERB_CAR_OUT - SIDEWALK_W, r0 = BLOCK*STREETPLAN.ringR;
+  planHomeDrives(grid);                                    // (the houses' drives drop their kerbs: in K.cuts from here on)
+  /* points to keep off, by cell: [x, y, r] */
+  const C = 800, H = new Map(), put = (x, y, r) => { for(let i = Math.floor((x - r)/C); i <= Math.floor((x + r)/C); i++) for(let j = Math.floor((y - r)/C); j <= Math.floor((y + r)/C); j++){ const k = i*4096 + j; let L = H.get(k); if(!L) H.set(k, L = []); L.push([x, y, r]); } };
+  const off = (x, y) => { const L = H.get(Math.floor(x/C)*4096 + Math.floor(y/C)); return !L || !L.some(q => (q[0] - x)**2 + (q[1] - y)**2 < q[2]*q[2]); };
+  const JR = ROAD_HALF*1.5 + SIDEWALK_W + half;
+  P.nodes.forEach(n => { if(n.ring) put(n.x, n.y, r0 + ROAD_HALF + JR*0.6); else if(n.deg >= 3 || n.deg === 1) put(n.x, n.y, JR); });
+  for(const J of plJunctions(grid).list) for(const a of J.arms) put(a.x, a.y, half + 160);                                      // (each way in's own stop or yield line)
+  for(const m of grid.nodes) if(m.conn.filter(Boolean).length > 2 && !RING_NODES.has(m.i + "," + m.j)) put(m.x, m.y, JR);
+  for(const d of depotsOf(grid)){ const q = depotPadWorld(d); if(q) put(q.x, q.y, PK.depot + 250); }
+  planKerbPlaces(grid, put); for(const [x, y] of PK.mouths) put(x, y, half + 120);
+  /* (only the plan's outer edge and its seam with the Flats have anything solid standing in a street: asked there alone, it is half the cost of all this) */
+  const rim = (x, y) => [[700, 0], [-700, 0], [0, 700], [0, -700]].some(q => !spInPlan((x + q[0])/BLOCK, (y + q[1])/BLOCK));
+  /* the doors: [x, y] at the block's edge, out to the kerb */
+  const DH = new Map(), SH = new Map(), HH = new Map(), XH = new Map(), TH = new Map(), add = (M, x, y, v) => { const k = Math.floor(x/C)*4096 + Math.floor(y/C); let L = M.get(k); if(!L) M.set(k, L = []); L.push(v); };
+  const near = (M, x, y, f) => { const i = Math.floor(x/C), j = Math.floor(y/C); for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++){ const L = M.get((i + a)*4096 + j + b); if(L) for(const q of L) if(f(q)) return true; } return false; };
+  for(const X of KT.cross) add(XH, X.x, X.y, X); for(const c of all) add(TH, c.x, c.y, [c.x, c.y]);
+  for(const rec of planHomes(grid).recs) for(const h of rec.homes){ if(h.host) continue; const d = planLifeDoor(grid, h, rec.b), e = h.e, w = (h.u.w || 300)/2;
+    if(d) add(DH, d.mx, d.my, [d.mx, d.my]); add(h.shop ? SH : HH, h.ux + e.dv.x*w, h.uy + e.dv.y*w, [h.ux + e.dv.x*w, h.uy + e.dv.y*w]); }
+  /* the moving lanes, as they are driven (their corners rounded in) */
+  const LH = new Map(), fleetWalks = grid._spWalks || spTrafficWalks(grid);
+  for(const w of fleetWalks) for(const g of w.segs){ const q = [g.start.x, g.start.y, g.ux, g.uy, g.s1 - g.s0]; for(let s = 0; ; s = Math.min(q[4], s + C)){ add(LH, q[0] + q[2]*s, q[1] + q[3]*s, q); if(s >= q[4]) break; } }
+  /* does a long car going by on any lane come nearer than gap to one parked at (x, y) facing d: body against body as it turns with its lane (a bend swings its corners out) */
+  const box = (x, y, ux, uy, l, w) => [[-l, -w], [l, -w], [l, w], [-l, w]].map(([a, b]) => [x + ux*a - uy*b, y + uy*a + ux*b]);
+  const gapOf = (A, B, u) => { let m = -Infinity; for(const [ux, uy] of u) for(const [nx, ny] of [[ux, uy], [-uy, ux]]){ let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for(const q of A){ const t = q[0]*nx + q[1]*ny; a0 = Math.min(a0, t); a1 = Math.max(a1, t); } for(const q of B){ const t = q[0]*nx + q[1]*ny; b0 = Math.min(b0, t); b1 = Math.max(b1, t); } m = Math.max(m, a0 - b1, b0 - a1); } return m; };
+  const swept = (x, y, d) => { const me = box(0, 0, d.x, d.y, half, CARC.wid/2);
+    return near(LH, x, y, g => { const t0 = (x - g[0])*g[2] + (y - g[1])*g[3], off = Math.abs(-(x - g[0])*g[3] + (y - g[1])*g[2]); if(off > 330 || t0 < -330 || t0 > g[4] + 330) return false;
+      for(let t = Math.max(0, t0 - 330); ; t = Math.min(Math.min(g[4], t0 + 330), t + 60)){ if(gapOf(me, box(g[0] + g[2]*t - x, g[1] + g[3]*t - y, g[2], g[3], 145, 48), [[d.x, d.y], [g[2], g[3]]]) < PK.gap) return true; if(t >= Math.min(g[4], t0 + 330)) return false; } }); };
+  const laneNear = (x, y) => near(LH, x, y, g => { const t = Math.max(0, Math.min(g[4], (x - g[0])*g[2] + (y - g[1])*g[3])); return (g[0] + g[2]*t - x)**2 + (g[1] + g[3]*t - y)**2 < PK.lane*PK.lane; });
+  const F = plFurniture(grid), fxy = [], rvD = RIVER_CURVED ? rcCourseDist : null;
+  const road = (x, y) => planSurface(P, x, y, true) === 'road';
+  for(const K of KT.kerbs.slice().sort((p, q) => p.li - q.li)){
+    const R = mulberry32((0x6b1d ^ Math.imul(K.li + 3, 0x9e3779b1)) >>> 0), cuts = K.cuts.map(c => [c.c0 - T2 - PK.cut - half, c.c1 + T2 + PK.cut + half]);
+    let runEnd = 0, busy = 1;
+    for(let u = half; u < K.len - half;){
+      const c = cuts.find(q => u > q[0] && u < q[1]); if(c){ u = c[1]; continue; }
+      const q = plLoopAt(K, u), n = { x: q.nx, y: q.ny }, d = { x: n.y, y: -n.x };                                            // (d: the way it faces, the kerb on its right, as the traffic keeps)
+      const on = () => {
+        if(!K.mine[q.k] || !spInPlan((q.x + n.x*60)/BLOCK, (q.y + n.y*60)/BLOCK) || !off(q.x, q.y)) return null;
+        let o = KO; for(const s of [-half, half]){ const p = plLoopAt(K, u + s); if(p.nx*n.x + p.ny*n.y < 0.94) return null;                     // (a corner, or a bend too tight to stand on)
+          o = Math.max(o, KO + (p.x - q.x)*-n.x + (p.y - q.y)*-n.y); } if(o > KO + PK.bulge) return null;
+        for(const s of [-half - PK.bend, half + PK.bend]){ const p = plLoopAt(K, u + s); if(p.nx*n.x + p.ny*n.y < 0.8) return null; }               // (nor hard by a corner: a long one's tail swings out as it turns there)
+        const x = q.x - n.x*o, y = q.y - n.y*o;
+        if(near(XH, x, y, X => { const dx = x - X.x, dy = y - X.y; return Math.abs(dx*X.ux + dy*X.uy) < PK.cross + half && Math.abs(dx*X.nx + dy*X.ny) < X.w + 60; })) return null;
+        if(spOverIn(P, x, y, OVP_LOOK.clearSide + 140) || fairIn(P, x, y) || fairIn(P, q.x + n.x*200, q.y + n.y*200) || (rvD && rvD(x, y) < 1100)) return null;
+        if(near(DH, x, y, p => { const dx = p[0] - x, dy = p[1] - y; return Math.abs(dx*d.x + dy*d.y) < half + PK.door && dx*n.x + dy*n.y > 0 && dx*n.x + dy*n.y < 700; })) return null;
+        fxy.length = 0; plFurnitureNear(grid, x, y, 420, fxy); if(fxy.some(p => { const cl = KERB_PARK.clear[p.type]; if(cl === undefined) return false; const dx = p.wx - x, dy = p.wy - y; return Math.abs(dx*d.x + dy*d.y) < half + cl && Math.abs(dx*n.x + dy*n.y) < 260; })) return null;
+        if(laneNear(x, y) || laneNear(x + d.x*half*0.7, y + d.y*half*0.7) || laneNear(x - d.x*half*0.7, y - d.y*half*0.7)) return null;
+        if(near(TH, x, y, c => Math.hypot(c[0] - x, c[1] - y) < CARC.len + 50)) return null;                                       // (two kerbs at one place: a thin strip's)
+        for(const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]]) if(!road(x + d.x*a*half - n.x*b*hw, y + d.y*a*half - n.y*b*hw)) return null;
+        if(swept(x, y, d) || rim(x, y) && [-0.7, 0, 0.7].some(k => W.solidAt(x + d.x*half*k, y + d.y*half*k, 36))) return null;
+        return { x, y, o }; };
+      const at = on(); if(!at){ u += PK.step; continue; }
+      const bx = q.x + n.x*SIDEWALK_W, by = q.y + n.y*SIDEWALK_W, kind0 = near(SH, bx, by, p => Math.hypot(p[0] - bx, p[1] - by) < 620) ? 'shop' : near(HH, bx, by, p => Math.hypot(p[0] - bx, p[1] - by) < 620) ? 'home' : 'other';
+      if(u > runEnd){ const [a, b, lo, hi] = PK.run; runEnd = u + a + R()*(b - a); busy = lo + R()*(hi - lo); }
+      add(TH, at.x, at.y, [at.x, at.y]);
+      const roll = R(), b = plBlockAt(P, q.x + n.x*(SIDEWALK_W + 60), q.y + n.y*(SIDEWALK_W + 60)), key = "kerb|pl|" + Math.round(at.x) + "," + Math.round(at.y);
+      if(!b || !b.ind){                                                                                                          // (an industrial complex's own fence line is left clear)
+        const rv = { x: -n.x, y: -n.y }, e = { ox: q.x + n.x*SIDEWALK_W - d.x*600, oy: q.y + n.y*SIDEWALK_W - d.y*600, dv: d, rv, len: 1200, plan: true };
+        const o = { key, x: at.x, y: at.y, fdir: Math.atan2(d.y, d.x)/(Math.PI/2), e, al: 600, plan: K, u, blk: b, blockKey: b ? b.key : null, ei: -1, pal: 0, by: kind0 };
+        if(b){ let bd = 260; b.fr.forEach((f, k) => { const t = Math.max(0, Math.min(f.len, (bx - f.ox)*f.dv.x + (by - f.oy)*f.dv.y)), v = Math.hypot(bx - f.ox - f.dv.x*t, by - f.oy - f.dv.y*t); if(v < bd && f.dv.x*d.x + f.dv.y*d.y > 0.9){ bd = v; o.ei = k; o.pal = t; } }); }
+        if(roll < PK.fill[kind0]*busy){
+          let r = R(); o.kind = KERB_PARK.kinds[0][0]; for(const [kd, p] of KERB_PARK.kinds){ if(r < p){ o.kind = kd; break; } r -= p; }
+          o.nh = hashStr("kerbnight|" + key); o.kerbFront = rv.x + rv.y < 0; o.colorSeed = Math.floor(R()*0xffffffff) >>> 0;
+          const ck = Math.floor(o.x/BLOCK) + "," + Math.floor(o.y/BLOCK); let L = byCell.get(ck); if(!L) byCell.set(ck, L = []); L.push(o); all.push(o); }
+        else if(roll < 0.95) free.push(o); }
+      u += PK.pitch[0] + R()*R()*(PK.pitch[1] - PK.pitch[0]); } }
+}
+/* what the missions and races keep clear at the plan's kerbs: each one's start and place, the vans that stand for it, and its course */
+function planKerbPlaces(grid, put){
+  const P = grid.plan, PK = PLAN_PARK, at = (q, r) => { if(q && isFinite(q.x) && isFinite(q.y) && spInPlan(q.x/BLOCK, q.y/BLOCK)) put(q.x, q.y, r); }, ask = f => { try { return typeof f === "function" ? f() : f; } catch(e){ return null; } };
+  for(const L of [FU_DEFS, MISSIONS]) for(const id in L) for(const k of ['start', 'dest', 'finish']) at(ask(L[id][k]), PK.place);
+  for(const S of FU_KERB.values()) if(S){ at(S.truck, PK.place); at(S.bay, PK.place); at(S.gap, PK.place); }                  // (a follow-up's van: fuKerbSite, made by the asking above)
+  for(const f of [ddSite, clSite, crSite, hmSite, vsSite, plSite, pcSite, pfSite, paSite]){ const S = ask(f); if(S) for(const k in S){ at(S[k], PK.place); if(Array.isArray(S[k])) for(const q of S[k]) at(q, PK.place); } }
+  const line = L => { for(let i = 1; i < L.length; i++){ const [a, b] = [L[i - 1], L[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(l/120)); for(let k = 0; k < m; k++) at({ x: a[0] + (b[0] - a[0])*k/m, y: a[1] + (b[1] - a[1])*k/m }, PK.course); } };
+  const G = ask(gpPlan); if(G){ line(G.ss.map(q => [q.x, q.y])); at(G.bay, PK.place); }
+  for(const id in KGL_CLUB){ const X = KGL_CLUB[id].src; line(X.pts.concat([X.pts[0]])); const S = ask(() => kglClubSite(id)); if(S) for(const k of ['host', 'ax', 'from', 'top', 'topAt', 'gid', 'gate']) at(S[k], PK.place + 120); }
+  for(const id in RK_RACES){ const D = RK_RACES[id]; at(D.rival && D.rival.host, PK.place); if(!KGL_CLUB[id]){ const Q = ask(() => rkPlan(D)); if(Q) line(Q.ss.map(q => [q.x, q.y])); } }
+}
+/* the parked cars a door's people may have come in: its block's (a plan block's: those by the door's own frontage, near enough to walk to) */
+function kerbCarsBy(kc, d){
+  if(!d.plan) return kc.byCell.get(d.blockKey) || [];
+  if(!kc.byBlock){ kc.byBlock = new Map(); for(const c of kc.all) if(c.plan && c.ei >= 0){ let L = kc.byBlock.get(c.blockKey); if(!L) kc.byBlock.set(c.blockKey, L = []); L.push(c); } }
+  return (kc.byBlock.get(d.blockKey) || []).filter(c => c.ei === d.edge && Math.abs(c.pal - d.pal) < 1100);
+}
+/* along the pavement from a door to `al` of parked car c's own edge, la out */
+function kerbCarPave(E, d, c, al, la){
+  return c.plan ? [edgePt(E[d.edge], d.pal, la), edgePt(E[d.edge], c.pal + al - c.al, la)] : paveTo(E, d.edge, d.along, c.fdir, al, la);
 }
 /* the parked cars on and around the cell a world point is in */
 function kerbCarsNear(grid, W, x, y){
@@ -76966,7 +77084,7 @@ function buildCityTraffic(grid){
     stats.push({ d, streets: targets.length, bare: bare().length });
   }
   for(const walk of buildOuterTrafficWalks(grid)) place(walk, CITY_TRAFFIC.outerSpacing);
-  for(const walk of spTrafficWalks(grid)) if(!plJnPent(grid, walk)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
+  for(const walk of (grid._spWalks = spTrafficWalks(grid))) if(!plJnPent(grid, walk)) place(walk, CITY_TRAFFIC.outerSpacing);   // THE STREET PLAN's blocks, each driven round (spTrafficWalks)
   for(const tr of cars) rollTrafficKind(tr);
   /* STREET RIDERS (Sir, 2026-10-11: riders "both" on the street edge and
      the pavements). A few e-scooter riders on each two-way loop, in a lane
@@ -77523,6 +77641,7 @@ function errandFinish(tr, e, tEnd){
 }
 /* every lane that runs past a site's way out, ERRAND.joinAhead on from
    it: { lp, dir, s, x, y, h }. Worked out once per site, off the fleet. */
+const PLAN_KERB_TURN = 0.3;   // (a kerb space on the street plan: how far off square to it, as a sine, a passing lane may run -- its street bends)
 function errandJoins(site, fleet){
   if(site.joins) return site.joins;
   const out = [], M = site.outM, N = site.outN, R = 1400, FAR = SIDEWALK_W + ROAD_HALF + 60;
@@ -77537,15 +77656,15 @@ function errandJoins(site, fleet){
       /* only the straight runs that pass the way out are worth sampling */
       const near = [];
       for(const sg of segs){
-        if(sg.type !== "line") continue;
-        const d = DIRV[sg.f], len = sg.s1 - sg.s0, rx = M.x - sg.start.x, ry = M.y - sg.start.y;
+        if(sg.type !== "line" && !(site.onPlan && sg.type === "pline")) continue;
+        const d = sg.type === "pline" ? { x: sg.ux, y: sg.uy } : DIRV[sg.f], len = sg.s1 - sg.s0, rx = M.x - sg.start.x, ry = M.y - sg.start.y;
         const u = Math.max(0, Math.min(len, rx*d.x + ry*d.y)), cx = sg.start.x + d.x*u - M.x, cy = sg.start.y + d.y*u - M.y;
         if(cx*cx + cy*cy < (FAR + (site.joinAhead || ERRAND.joinAhead) + 200)**2) near.push(sg);
       }
       for(const sg of near) for(let s = sg.s0; s <= sg.s1; s += 16){
         const p = segsWorldOf(segs, s, off), h = segsHeadingAt(segs, s) + (dir < 0 ? Math.PI : 0);
         const hx = Math.cos(h), hy = Math.sin(h);
-        if(Math.abs(hx*N.x + hy*N.y) > 0.05) continue;
+        if(Math.abs(hx*N.x + hy*N.y) > (site.onPlan ? PLAN_KERB_TURN : 0.05)) continue;
         if(site.joinDir && hx*site.joinDir.x + hy*site.joinDir.y < 0.9) continue;   // only the lane that runs its way (a kerb space)
         const ahead = site.joinAhead || ERRAND.joinAhead;
         const lat = (p.x - M.x)*N.x + (p.y - M.y)*N.y, al = (p.x - M.x)*hx + (p.y - M.y)*hy;
@@ -77686,6 +77805,7 @@ function errandKerbSites(grid, out){
     const kc = grid._kerbCars;
     const doors = shopDoorsOf(grid).filter(d => !pocketHiding(d.lib));   // (not into a shop with its room in it: they were in no room -- the review, 2026-10-30)
     if(kc && kc.free) for(const sp of kc.free){
+      if(sp.plan) continue;                                          // (the street plan's: PLAN KERB VISITS, below)
       const e = sp.e, near = doors.filter(d => d.blockKey === sp.blockKey && d.edge === sp.fdir && Math.abs(d.along - sp.al) < 450);
       if(!near.length) continue;
       const d = near.reduce((m, q) => Math.abs(q.along - sp.al) < Math.abs(m.along - sp.al) ? q : m, near[0]);
@@ -77705,11 +77825,25 @@ function errandKerbSites(grid, out){
           return { slot: sp, inner: [unit({ stop: 14000 + ERR_RND()*22000, door: unit(null, inside.x, inside.y), exit: sg*KERB_PARK.pitch/2,
             via: [edgePt(e, gap, SIDEWALK_W - 30), edgePt(d.e, d.along, 70)] }, sp.x, sp.y)] }; } });
     }
+    /* PLAN KERB VISITS: the same at a free space on the street plan. Which shop is asked when a car comes by, of those near him with their slice
+       open (planLifeNear: a door he can see used), on the space's own frontage */
+    if(kc && kc.free) for(const sp of kc.free){
+      if(!sp.plan || sp.ei < 0 || sp.by !== 'shop') continue;
+      const e = sp.e, inP = edgePt(e, sp.al - 200, 540), outP = edgePt(e, sp.al + 200, 540);
+      site({ id: "kerb|" + sp.key, onPlan: true, cap: 1, p: 0.6, R: 3200, maxLen: 250, dir: e.dv, joinDir: e.dv, joinAhead: 320, free: q => { q.busy = false; },
+        inM: unit(null, inP.x, inP.y), inN: { x: -e.rv.x, y: -e.rv.y }, outM: unit(null, outP.x, outP.y), outN: e.rv,
+        plan: () => { const s = scn(); if(sp.busy || !s || (s._inside && s._inside.plan)) return null;
+          const d = planLifeNear(s).shops.filter(q => q.blockKey === sp.blockKey && q.edge === sp.ei && Math.abs(q.pal - sp.pal) < 450).sort((p, q) => Math.abs(p.pal - sp.pal) - Math.abs(q.pal - sp.pal))[0]; if(!d) return null;
+          sp.busy = true;
+          const sg = d.pal >= sp.pal ? 1 : -1, gap = edgePt(e, sp.al + sg*KERB_PARK.pitch/2, SIDEWALK_W - 30), inside = edgePt(d.e, d.along, (d.lat0 || 0) - 60);
+          return { slot: sp, inner: [unit({ stop: 14000 + ERR_RND()*22000, door: unit(null, inside.x, inside.y), exit: sg*KERB_PARK.pitch/2, via: [gap, edgePt(d.e, d.along, (d.lat0 || 0) + 70)] }, sp.x, sp.y)] }; } });
+    }
     /* THE FOOD TRUCKS' SPOTS (VEND_TRUCK): every free kerb space, shop or
        not; only a food truck takes one, and its driver stays in to serve */
     if(kc && kc.free) for(const sp of kc.free){
+      if(sp.plan && sp.by !== 'shop' && hashStr(sp.key) % 3) continue;   // (on the street plan, where the shops are and a third of the rest)
       const e = sp.e, inP = edgePt(e, sp.al - 200, 540), outP = edgePt(e, sp.al + 200, 540);
-      site({ id: "vend|" + sp.key, vend: true, kinds: VEND_TRUCK.kinds, cap: 1, p: VEND_TRUCK.p, R: 3200, maxLen: VEND_TRUCK.maxLen,
+      site({ id: "vend|" + sp.key, onPlan: !!sp.plan, vend: true, kinds: VEND_TRUCK.kinds, cap: 1, p: VEND_TRUCK.p, R: 3200, maxLen: VEND_TRUCK.maxLen,
         dir: e.dv, joinDir: e.dv, joinAhead: 320, free: q => { q.busy = false; },
         inM: unit(null, inP.x, inP.y), inN: { x: -e.rv.x, y: -e.rv.y }, outM: unit(null, outP.x, outP.y), outN: e.rv,
         plan: () => { if(sp.busy) return null;
@@ -242645,6 +242779,7 @@ class WorldScene extends Phaser.Scene {
     cplQueueStatic(this, blockVQ);          // THE COSTA PALMA LETTERS, the stair, the ranger's kiosk; the floods at night
     cplQueueStory(this, blockVQ);           // LETTERS ON THE HILL: the panel lowered onto its pegs; Tipsey parked while he flies
     cplQueuePark(this, blockVQ);            // THE LETTERS' PARK: its plants, lamps and their light
+    this.queuePlanKerbCars(blockVQ, cullSpan);    // THE STREET PLAN'S PARKED CARS (planKerbCars)
     this.queuePlanFurniture(blockVQ, cullSpan);   // THE STREET PLAN'S KERB FURNITURE (plFurniture)
     this.queuePlanLots(blockVQ, cullSpan);        // THE STREET PLAN'S BUILDINGS (plLots: the first test)
     this.queuePlanHomes(blockVQ, cullSpan);       // the plan's houses (planHomes)
@@ -250991,12 +251126,31 @@ class WorldScene extends Phaser.Scene {
     const list = kerbCarsOf(g0, this.ow && this.ow.world).byCell.get(blk.i + "," + blk.j);
     if(!list) return;
     for(const c of list){
-      if(c.gone || kerbNightGone(c) || !this.visProp(c.kind, c.x, c.y)) continue;
+      if(c.plan || c.gone || kerbNightGone(c) || !this.visProp(c.kind, c.x, c.y)) continue;
       vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, c.key, c.x, c.y, gg => {
         this.drawProp(gg, c.kind, c.x, c.y, 0, c.fdir, 0, null, c.colorSeed);
         if(c.kerbFront) this.drawKerbStoneOver(gg, c.e, c.al - CARC.len/2 - 4, c.al + CARC.len/2 + 4);
       }) });
     }
+  }
+  /* THE STREET PLAN'S PARKED CARS (planKerbCars): no blocks to ride with, so those of the cells in view, as the plan's furniture; each its own
+     cached picture, its own stretch of the kerb's line laid back over it where the stone is on the eye's side */
+  queuePlanKerbCars(vq, cullSpan){
+    const grid = this.route && this.route.grid; if(!grid || !grid.plan) return;
+    const H = kerbCarsOf(grid, this.ow && this.ow.world).byCell, B = BLOCK;
+    for(let i = Math.floor((this.camX - cullSpan)/B); i <= Math.floor((this.camX + cullSpan)/B); i++) for(let j = Math.floor((this.camY - cullSpan)/B); j <= Math.floor((this.camY + cullSpan)/B); j++){
+      const L = H.get(i + "," + j); if(!L) continue;
+      for(const c of L){ if(!c.plan || c.gone || kerbNightGone(c) || !this.visProp(c.kind, c.x, c.y)) continue;
+        vq.push({ depth: c.x + c.y, fn: (g) => this.bcDraw(g, c.key, c.x, c.y, gg => {
+          this.drawProp(gg, c.kind, c.x, c.y, 0, c.fdir, 0, null, c.colorSeed);
+          if(c.kerbFront) this.drawPlanKerbOver(gg, c.plan, c.u - CARC.len/2 - 4, c.u + CARC.len/2 + 4); }) }); } }
+  }
+  /* the plan's kerb stone from u0 to u1 along kerb line K, as the ground lays it (plKit's kerbs: the same sections, a joint every T2) */
+  drawPlanKerbOver(g, K, u0, u1){
+    const us = [u0]; for(let k = plLoopAt(K, u0).k + 1; k < K.pts.length && K.s[k] < u1; k++) if(K.s[k] > u0 + 1) us.push(K.s[k]); us.push(u1);
+    const S = us.map(u => { const q = plLoopAt(K, u); return { rx: q.x - q.nx*KERB_STONE.w, ry: q.y - q.ny*KERB_STONE.w, px: q.x, py: q.y, h: KERB_STONE.h }; }), joints = [];
+    for(let j = Math.ceil(u0/T2)*T2; j < u1; j += T2){ let q = 0; while(q < us.length - 2 && us[q + 1] < j) q++; joints.push(q + (j - us[q])/((us[q + 1] - us[q]) || 1)); }
+    this.kerbPath(g, S, { cull: false, joints });
   }
   /* a stretch of straight kerb stone on a block edge's kerb, al0..al1
      along it -- the side drawWorld's kerbRun shows when the pavement is
@@ -276689,13 +276843,14 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       const side = sideR < 0.5 ? -1 : 1, V = SHOPPERS.walkV;
       /* NO ONE POPS IN OR OUT: in along the pavement round the block from a fixed way off, and away to one (paveRoute, as the shoppers) */
       const offScreen = q => Math.hypot(q.x - sp.x, q.y - sp.y) > CROWD_WORLD.farR;
-      const blk = sp.blockKey !== undefined && grid && grid.blockByIJ && grid.blockByIJ.get(sp.blockKey);
+      const blk = sp.plan ? (sp.ei >= 0 ? sp.blk : null) : sp.blockKey !== undefined && grid && grid.blockByIJ && grid.blockByIJ.get(sp.blockKey);
       if(!blk) continue;
-      const BE = blockEdgesOf(blk), ei = sp.fdir, wAl = sp.al + VC.winAl;
+      const BE = doorBlockEdges(grid, { plan: sp.plan, blk, blockKey: sp.blockKey }), ei = sp.plan ? sp.ei : sp.fdir, wAl = sp.al + VC.winAl, pAl = sp.plan ? sp.pal + VC.winAl : wAl;   // (pAl: along the block's frontage -- a space on the street plan has an edge of its own)
+      if(!BE) continue;
       const win = edgePt(E, wAl, VC.lat), queue = edgePt(E, wAl + side*VC.queueGap, VC.lat);
       const laIn = VC.lat - 40 - laInR*60, laOut = VC.lat - 40 - laOutR*60;
-      const inPath = paveRoute(BE, ei, wAl + side*VC.queueGap, laIn, side, 4500, offScreen).reverse();
-      const away = paveRoute(BE, ei, wAl, laOut, awayR < 0.7 ? -side : side, 4500, offScreen);
+      const inPath = paveRoute(BE, ei, pAl + side*VC.queueGap, laIn, side, 4500, offScreen).reverse();
+      const away = paveRoute(BE, ei, pAl, laOut, awayR < 0.7 ? -side : side, 4500, offScreen);
       const plen = P => { let d = 0; for(let i = 1; i < P.length; i++) d += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); return d; };
       const face = Math.atan2(E.rv.y, E.rv.x);                                   // to the kerb: the hatch
       const [o0, o1] = VC.orderMs, order = o0 + orderR*(o1 - o0);
@@ -276904,17 +277059,17 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const out = edgePt(e, d.along, (d.lat0 || 0) + 70), inside = edgePt(e, d.along, (d.lat0 || 0) - 60);   // (lat0: a door set in from the edge's line -- walkinStreetDoors)
     const far = q => Math.hypot(q.x - d.x, q.y - d.y) > W.farR;
     const sgCar = plan.sgCar < 0.5 ? -1 : 1, dir = plan.dir < 0.5 ? -1 : 1;
-    const all = kc.byCell.get(d.blockKey) || [], c0 = all.length ? all[Math.floor(plan.carPick*all.length)] : null;
+    const all = kerbCarsBy(kc, d), c0 = all.length ? all[Math.floor(plan.carPick*all.length)] : null;
     const car0 = c0 && !c0.gone && !c0.claim && !kerbNightGone(c0) ? c0 : null;
     /* to car c along the pavement at la: the driver (k 0) round through the gap to the road-side door; a passenger
        (k 1, 2) to a kerb-side door, the front or the back one (see SHOPPING TOGETHER) */
     const toCar = (c, la, k) => {
       const ce = c.e;
       if(!k){ const gapAl = c.al + sgCar*144;
-        return paveTo(E, d.edge, d.along, c.fdir, gapAl, la).concat([edgePt(ce, gapAl, SIDEWALK_W - 24), edgePt(ce, gapAl, KERB_CAR_OUT + 72),
+        return kerbCarPave(E, d, c, gapAl, la).concat([edgePt(ce, gapAl, SIDEWALK_W - 24), edgePt(ce, gapAl, KERB_CAR_OUT + 72),
           { x: c.x + ce.dv.y*62 + ce.dv.x*sgCar*40, y: c.y - ce.dv.x*62 + ce.dv.y*sgCar*40 }]); }
       const pal = c.al + (k === 1 ? sgCar : -sgCar)*34;
-      return paveTo(E, d.edge, d.along, c.fdir, pal, la).concat([edgePt(ce, pal, SIDEWALK_W - 24), edgePt(ce, pal, KERB_CAR_OUT - 62)]);
+      return kerbCarPave(E, d, c, pal, la).concat([edgePt(ce, pal, SIDEWALK_W - 24), edgePt(ce, pal, KERB_CAR_OUT - 62)]);
     };
     const away = (dr, la) => paveRoute(E, d.edge, pAl, la, dr, 4500, far);
     const wait = WALK_PLAN.stayShopMs[0] + plan.wait*(WALK_PLAN.stayShopMs[1] - WALK_PLAN.stayShopMs[0]), shop = [out, { ...inside, wait, hide: true }, out];
@@ -277028,13 +277183,13 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     }
     const inside = edgePt(e, d.along, d.bDoor - 40), step = edgePt(e, d.along, d.bDoor + 22), gate = edgePt(e, d.along, 18), housePath = [step, gate];
     const sg = ev.sg < 0.5 ? -1 : 1, dir = ev.dir < 0.5 ? -1 : 1;
-    const all = kc.byCell.get(d.blockKey) || [], c0 = all.length ? all[Math.floor(ev.carPick*all.length)] : null;
+    const all = kerbCarsBy(kc, d), c0 = all.length ? all[Math.floor(ev.carPick*all.length)] : null;
     const car = c0 && !c0.gone && !c0.claim && !kerbNightGone(c0) && ev.byCar < RS.carP ? c0 : null;
     const mk = (pts, extra) => ({ door: d, who, seed: who.seed, t0, pts, grp: null, gk: 0, vkey, car: null, depart: false, ...extra });
     let m;
     if(car){
       const ce = car.e, gapAl = car.al + sg*144;
-      const path = paveTo(BE, d.edge, d.along, car.fdir, gapAl, la).concat([edgePt(ce, gapAl, SIDEWALK_W - 24), edgePt(ce, gapAl, KERB_CAR_OUT + 72),
+      const path = kerbCarPave(BE, d, car, gapAl, la).concat([edgePt(ce, gapAl, SIDEWALK_W - 24), edgePt(ce, gapAl, KERB_CAR_OUT + 72),
         { x: car.x + ce.dv.y*62 + ce.dv.x*sg*40, y: car.y - ce.dv.x*62 + ce.dv.y*sg*40 }]), last = path[path.length - 1];
       m = out ? mk([{ ...inside, wait: 300, hide: true }, ...housePath, ...path.slice(0, -1), { ...last, wait: 600 }], { car, depart: true })
               : mk([{ ...last, wait: 700 }, ...path.slice(0, -1).reverse(), ...housePath.slice().reverse(), { ...inside, wait: 1500, hide: true }], { car, depart: false });
@@ -277175,7 +277330,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
   kerbDepart(K, t){
     const fleet = this.route && this.route.trafficFleet;
     if(!fleet || !fleet.loops) return false;
-    const e = K.e, pseudo = { outM: { x: K.x, y: K.y }, outN: e.rv, joinDir: e.dv, joinAhead: 420 };
+    const e = K.e, pseudo = { onPlan: !!K.plan, outM: { x: K.x, y: K.y }, outN: e.rv, joinDir: e.dv, joinAhead: 420 };
     const joins = errandJoins(pseudo, fleet);
     /* a car he cannot see: off the screen, or far off -- of the lane's own
        loop if it has one, else of any loop (errandFinish moves it over) */
@@ -277754,7 +277909,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       for(const si of sites){
         if(si.n >= si.cap || len > si.maxLen || (si.kinds && !si.kinds.has(tr.kind)) || !!si.vend !== vendor) continue;   // a food truck posts up, and only that
         const N = si.inN;
-        if(Math.abs(hx*N.x + hy*N.y) > 0.05) continue;
+        if(Math.abs(hx*N.x + hy*N.y) > (si.onPlan ? PLAN_KERB_TURN : 0.05)) continue;
         if(si.dir && hx*si.dir.x + hy*si.dir.y < 0.9) continue;                // a kerb space: only from the lane beside it
         const lat = -((at.wp.x - si.inM.x)*N.x + (at.wp.y - si.inM.y)*N.y);   // out from the site's line to the car's lane
         if(lat < 60 || lat > (si.latMax || SIDEWALK_W + ROAD_HALF + 60)) continue;
