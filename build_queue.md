@@ -376,6 +376,7 @@ graph LR
   josie-ring-animals --> josie-ring-art
   josie-ring-art --> josie-ring-tricks
   josie-ring-tricks --> josie-ring-leaps
+  josie-ring-leaps --> josie-ring-juggle
   josie-ring-laps --> josie-ring-animals
   edge-bike-park --> bike-park-race
   mt-mine --> mt-mine-branch
@@ -470,6 +471,7 @@ graph LR
 - [?] `josie-ring-art` Center Ring art pass: the audience, the fire, the ring curb, the characters ("We need a pass on the art. The audience first they seem generic" (Sir, 2027-01-01). Built: the audience (families, faces, hats, signs, treats, glow sticks; each cheering their own way). Then "Let's work on the fire in the rings I do t like when it gets to small and just the look of it in general": built, one living fire round the whole rim. Then "Let's not have that race barrier around the ring let's do something else": built, a circus ring's padded curb (red velvet, blue panels with gold stars, lit posts). Then "Let's do a pass on our characters the animals clowns the main character": built, Josie, the clowns, the jugglers, the ringmaster, the tamer, the lion, the zebras and the elephants made again (real faces, costumes, a flowing mane, clean stripes, circus dress). Next: the rest of the ring's art, when Sir says what.)
 - [?] `josie-ring-tricks` Center Ring: Josie's tricks in the air, for points, as on the bike run ("give the girl som tricks she jumps they the hoops and like the bike corse can do tricks for more points" (Sir, 2027-01-01). Thirteen tricks, the bike run's own controls (cross and a button in the air), points for clearing things and more for tricks through hoops and fire, her best kept. Six laps is still the win.)
 - [?] `josie-ring-leaps` Center Ring: at the rings hung high Tipsey rolls under and Josie leaps through on her own, tricks and all; at the rest they both jump ("tipsy goes under the ring she jumps over when there is no ramp specifically if tipsy can go under she only goes over some they both jump but she still does tricks" (Sir, 2027-01-02))
+- [?] `josie-ring-juggle` Center Ring: Josie catches three pins on lap five and juggles them, tricks and all ("Can she get 3 juggle pins and do some juggling?" (Sir, 2027-01-02))
 - [?] `josie-ring-animals` Center Ring: lions, zebras, elephants and the ringmaster in the laps, and in the big top's own show (Agreed (Sir, 2027-01-01): "We need to jump the lions mout and a lion tamer is ther his jaws open waiting under us. Let's have the hoops being held by elephants". The elephants hold the hoops, plain and flaming, in their trunks; a lion lies across the way with his jaws open under the jump, his tamer beside him; zebras canter across in a line; the ringmaster on a drum in the middle presents each new thing with his hat and bows at the end; all of them round the ring for the finale. The same animals in the big top's own show. First asked: "we need lions and zebras and elephants involved too and the ring leader or something I'm not sure".)
 
 ## Season 1: to build -- City map: planned landmarks (by season)
