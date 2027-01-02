@@ -303301,7 +303301,7 @@ function tdrYardPaint(s, g){ const [x0, x1, y0, y1] = TDR_AWAY.yard; if(!s.visWo
   for(const [e, c, z] of [[0, 0xc2ae88, 0.52]]){ const a = [x0 + 310, x0 + 296], b = [x1 - 60, x1 - 44], q = [y1 - 34, 27342]; edQ(s, g, [[a[0] - e, q[0]], [b[0] + e, q[0]], [b[1] + e, q[1]], [a[1] - e, q[1]]].map(p => [p[0], p[1], Z(p[0], p[1]) + z]), c); }   // (and a neck of it out to the hub's)
   const rr = mulberry32(0xa3a9); for(let i = 0; i < 150; i++){ const x = x0 + 14 + rr()*(x1 - x0 - 28), y = y0 + 14 + rr()*(y1 - y0 - 28), r = 2 + 3*rr(); edQ(s, g, [[x - r, y, Z(x, y) + 0.7], [x, y - r*0.7, Z(x, y) + 0.7], [x + r, y, Z(x, y) + 0.7], [x, y + r*0.7, Z(x, y) + 0.7]], rr() > 0.5 ? 0xdccdae : 0xa99673); } }
 /* ==================== THE CREATURES ==================== (Sir, 2027-01-02: "One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti")
-   Teddy Yeti, WHITEOUT's champion, and Burl, the Bigfoot of THE OLD FLUME: built once, in the round, and worn twice. In the ride they are a kit of another shape (TDR_KIT's B, parts, bike, put); in the town the very same pieces are laid by creLay, faces to the eye, far to near, on legs of their own (creStand).
+   Flurry, the yeti of WHITEOUT, and Burl, the Bigfoot of THE OLD FLUME: built once, in the round, and worn twice. In the ride they are a kit of another shape (TDR_KIT's B, parts, bike, put); in the town the very same pieces are laid by creLay, faces to the eye, far to near, on legs of their own (creStand).
    A body is a form (creForm: sections up its z), shaggy with locks of fur (creLock, creFur) set in rows over it, each row over the roots of the next. In the ride every second lock is in a second coat (creCoat) that is blown back and thrown up and down by itself; its roots stay under the first. cre... is theirs */
 const creMixN = (a, b, t) => crN([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t, a[2] + (b[2] - a[2])*t]);
 /* sections [z, how far fore and aft, how far across, its middle forward of the line, to one side of it], rounded between: (u up it, v round it, 0 in front) -> a place */
@@ -303483,7 +303483,7 @@ tdrRun({ id: 'thunderhead', name: 'THUNDERHEAD', icon: 'bikeplate', world: 'thun
 
 /* ==================== RUN: SALTLINE (The Flats; queue: bike-run-flats) ==================== everything of this run goes between this line and its end line
    The easy one, and the long one: wide bends and long tabletops down the sandstone bluffs (THE BIKE HILLS' SALTLINE), a shelf to each leg and a cliff between, and the jump off the sea cliff over the cove. The legs that run west look straight down on Sierra Vista and out over the
-   ocean, and that is where they are in the town (RK36): the waterline is seaPast's, the terraces sierraZ's, the houses on them sierraGeo's lots, the Flats below the city's own blocks, landmarks and plan homes, each box where that building stands and as wide. Tavi Lund has the best score */
+   ocean, and that is where they are in the town (RK36): the waterline is seaPast's, the terraces sierraZ's, the houses on them sierraGeo's lots, the Flats below the city's own blocks, landmarks and plan homes, each box where that building stands and as wide. Teddy Yeti has the best score */
 const SALT = { sea: 1250, rock: [[18480, -15080, 84, 360], [20160, -14780, 96, 430], [19560, -14560, 56, 230], [18640, -14640, 64, 280], [23900, -17500, 80, 340], [24120, -17360, 46, 200], [15100, -16900, 86, 380], [15330, -16760, 50, 210], [23500, -14700, 74, 300], [17900, -12600, 70, 280], [14900, -12500, 60, 260], [25500, -16000, 64, 300], [13300, -14900, 90, 420], [13520, -14760, 50, 220], [20000, -19300, 84, 360], [18200, -19200, 64, 280]],
   cove: [-250, 2420, 1980, 1180], X: w => (w - TDR.O[0])*TDR.K, Y: w => (w - TDR.O[1])*TDR.K };
 /* how far into the cove: 1 in the water, 0 on the cliff's edge */
@@ -303546,18 +303546,18 @@ tdrRun({ id: 'saltline', name: 'SALTLINE', icon: 'weathervane', hood: 'The Flats
   set: K => { const { T, C, M } = K, big = T.F.find(f => f.k === 'last'), cv = T.F.find(f => f.k === 'canyon'), A0 = big.s0 - 500, fin = T.fin; K.tower('SALTLINE', { roof: C.cream, gable: C.tealLt, trim: C.gold, board: C.teal, ink: C.cream, flag: C.teal }); { const o = K.fr(40), P = M.at(o), z = T.z[2], br = 0xe0ab45, bd = 0xb8862e; M.box(o, -4, 4, -4, 4, z + 440, z + 600, bd); for(const [a, b] of [[40, 4], [4, 40]]) M.box(o, -a, a, -b, b, z + 520, z + 527, bd); const q = (a, b, c, d) => { for(const s of [-5, 5]) M.quad(...[a, b, c, d].map(([u, w]) => P(u, s, z + 590 + w)), br); }; q([-70, -5], [34, -5], [34, 5], [-70, 5]); q([34, -20], [78, 0], [78, 0], [34, 20]); q([-96, -22], [-62, -5], [-62, 5], [-96, 22]); }
     K.lipFlags(C.teal, C.gold, C.cream); K.gate(A0, 'THE FLATS', 260, 260, C.teal, C.cream, C.teal); K.gate(fin, 'FINISH', 270, 300, C.teal, C.gold, C.red); K.line(); K.boards(A0 + 120, fin + 900, [['SALTLINE', C.teal, C.cream], ['THE FLATS', C.cream, 0x1f4f7a], ['COSTA PALMA', C.gold, 0x1f4f7a]]); for(const [s, l] of [[big.lip + 200, 900], [fin - 900, 980]]) K.stand(s, l, C.cream, [C.teal, C.gold, C.cream]);
     for(const [s0, n, sd] of [[cv.lip - 620, 9, -1], [cv.lip + cv.gap + 260, 12, -1], [1900, 6, 1], [T.F[3].lip + 200, 5, -1], [T.F[9].lip + 260, 6, 1], [T.F[17].lip + 260, 6, -1], [T.F[22].lip + 260, 5, 1]]) K.folk(s0, n, sd); },
-  champ: { name: 'TAVI LUND', short: 'TAVI', say: 'Tavi', score: 9500, title: 'The Flats champion',
+  champ: { name: 'TEDDY YETI', short: 'TEDDY', say: 'Teddy', score: 9500, title: 'The Flats champion',
     kit: { id: 'tv', num: '7', gold: 0x2bb3c0, dk: 0x1c8590, teal: 0xf4f1e6, red: 0xf07a4a, cream: 0xf07a4a, ink: 0x1f4f7a, her: { shirt: { c: 0xf0a63a, dk: 0xc9822a }, pants: { c: 0x35566e, dk: 0x294457 }, foot: { c: 0xf4f1e6, dk: 0x2bb3c0 }, skin: { c: 0xe0ac7e, dk: 0xbf8a60 }, glove: 0x2bb3c0, hair: 0xd8b878, braid: false } },
     look: () => { const H = TDR_KIT.saltline.her, L = streetLook(0x5a31, { adult: true, aid: 'none', type: 'cyclist', sex: 'm', heavy: false }); return Object.assign({}, L, { skin: PEOPLE_SKIN[1], shirt: H.shirt, pants: H.pants, hair: Object.assign({}, L.hair, { c: 0xd8b878, dk: 0xb4945a }), uniform: Object.assign({}, L.uniform, { cap: Object.assign({}, L.uniform.cap, { c: 0xf4f1e6, dk: 0xcfcabb }), glasses: null }) }); } },
   hi: [ { f: 12, s: -420, ms: 2500, tk: ['superman'], shot: (S, T, f) => { const c = T.pos(f.lip + f.gap*0.66, -520), z = T.under(f.lip - 30, 0).z; return tdrFilm(S, T, [c.x, c.y, z + 470], 56, 34); } },
     { f: 9, s: -240, ms: 1700, tk: ['tail'], shot: (S, T, f) => { const c = T.pos(f.lip + f.gap + 260, 300), z = T.under(f.lip + f.gap, 0).z; return tdrFilm(S, T, [c.x, c.y, z + 50], 46, 30); } },
     { f: 26, s: -110, ms: 2500, tk: ['flip'], shot: (S, T, f) => { const c = T.pos(f.lip + f.gap + 560, -190), z = T.under(f.lip + f.gap + 560, 0).z; return tdrFilm(S, T, [c.x, c.y, z + 150], 46, 20); } } ],
-  say: { ask: ["Tavi has the best score on SALTLINE. I would like to try it.", "I'll be cheering!"], win: ["The ocean was right under me! I said hello to it.", "You were flying, G1D30N!"], champ: ["Nobody has ridden it like that. It's all yours.", "You were great too!"] },
-  short: [["Tavi keeps it, by % points.", "The long tables have room for two tricks."], ["% points short of Tavi.", "A new trick pays more than the same one twice."], ["SALTLINE kept % points for Tavi.", "Let go of Hop right at the lip and he flies further."]] });
+  say: { ask: ["Teddy has the best score on SALTLINE. I would like to try it.", "I'll be cheering!"], win: ["The ocean was right under me! I said hello to it.", "You were flying, G1D30N!"], champ: ["Nobody has ridden it like that. It's all yours.", "You were great too!"] },
+  short: [["Teddy keeps it, by % points.", "The long tables have room for two tricks."], ["% points short of Teddy.", "A new trick pays more than the same one twice."], ["SALTLINE kept % points for Teddy.", "Let go of Hop right at the lip and he flies further."]] });
 /* (end: RUN: SALTLINE) */
 
 /* ==================== RUN: WHITEOUT (Sugar Hill; queue: bike-run-sugar) ==================== everything of this run goes between this line and its end line */
-/* The one peak with snow on it, mbRun('whiteout') (THE BIKE HILLS), from the chalet tower down its switchbacks to the meadow by the west tarn. Teddy Yeti, who lives up there, has its best score (THE CREATURES).
+/* The one peak with snow on it, mbRun('whiteout') (THE BIKE HILLS), from the chalet tower down its switchbacks to the meadow by the west tarn. Flurry, who lives up there, has its best score (THE CREATURES).
    Everything here is snow's: blue where the sun does not reach, warm where it does. wo... is this run's own */
 const WO = { zf: z => z/(1850*7.4), sun: [-0.64, 0.38, 0.667], fall: { kind: 'snow', n: 230, col: [1, 1, 1], a: 0.95, v: [0.05, 0.03, -0.13], size: 2.6 },
   edge: (wx, wy) => Math.min(wx - 48900, 58000 - wx, wy + 28000, -17500 - wy) };   // (how far inside the snow's own edge in the town)
@@ -303688,13 +303688,13 @@ tdrRun({ id: 'whiteout', name: 'WHITEOUT', icon: 'frostgoggles', hood: 'Sugar Hi
   look: { sun: [1.10, 0.93, 0.70], dir: WO.sun, lo: [0.38, 0.45, 0.62], hi: [0.50, 0.60, 0.78], fog: [0.925, 0.925, 0.925], fogZ: 52000, clear: [0.925, 0.925, 0.925], sky: [[-0.5, 0xecebeb], [-0.01, 0xeeeceb], [0.05, 0xf1ead9], [0.16, 0xc9dcec], [0.42, 0x86b6e0], [1, 0x3f78c0]], clouds: 11, cloud: [1, 0.97, 0.93], beds: [[0.46, 0.55, 0.68], [0.64, 0.73, 0.86], [0.37, 0.46, 0.60], [0.68, 0.76, 0.88]], shade: [0.47, 0.59, 0.84, 1], dust: [[0.97, 0.98, 1], [0.86, 0.92, 1]], fall: WO.fall },
   set: woSet,
   auto: (S, T, I) => { if(S.tks && !S.air && T.kd[T.pos(S.s, 0).i] === T.KD.icewall) I.jump = 1; const at = u => T.pos(S.s + u, 0), q = at(260*S.v + 60), K = T.KD; if(T.kd[q.i] === K.icewall || T.kd[at(90).i] === K.icewall){ const b = T.bk[q.i] || T.bk[at(0).i], e = Math.sign(b)*100 - S.lat - S.vl*170; I.l = !S.air && e < -9 ? 1 : 0; I.r = !S.air && e > 9 ? 1 : 0; } },
-  champ: Object.assign({ name: 'TEDDY YETI', short: 'TEDDY', say: 'Teddy', score: 8500, title: 'Sugar Hill champion' }, creChamp('yeti', 'y', '1', { gold: 0x8fc0dd, dk: 0x3c6284, teal: 0x2c4058, red: 0xb03a63, cream: 0xf6fbff, ink: 0xb03a63, tube: 0xd9e8f2 })), spots: creSpots,
+  champ: Object.assign({ name: 'FLURRY', short: 'FLURRY', say: 'Flurry', score: 8500, title: 'Sugar Hill champion' }, creChamp('yeti', 'y', '1', { gold: 0x8fc0dd, dk: 0x3c6284, teal: 0x2c4058, red: 0xb03a63, cream: 0xf6fbff, ink: 0xb03a63, tube: 0xd9e8f2 })), spots: creSpots,
   hi: [ { k: 'icewall', s: 640, ms: 1300, shot: (S, T) => { const c = T.pos(S.s + 300, 10*Math.sign(S.lat)); return tdrFilm(S, T, [c.x, c.y, T.under(S.s + 300, 0).z + 70], 60, 44); } },
     { k: 'crevasse', s: -500, ms: 1720, tk: ['superman'], shot: (S, T, q) => { const c = T.pos(q.lip + 800, -350); return tdrFilm(S, T, [c.x, c.y, T.zb[Math.round(q.lip/T.ds)] + 60], 50, 24); } },
     { k: 'double', s: -200, ms: 1450, tk: ['spin'], shot: woShot(640, -300, 90, 54, 24) },
     { k: 'big', s: -160, ms: 2100, tk: ['front'], shot: woShot(1620, -190, 130, 46, 20) } ],
-  say: { ask: ["Teddy's score has stood all winter. I am up next.", "You'll be wonderful!"], win: ["I did it! There is snow in my wheels and I do not mind.", "You flew, G1D30N!"], champ: ["Oh, that was lovely! The best run this hill has had.", "I loved watching you too!"] },
-  short: [["Teddy keeps it, by % points.", "The big jumps pay the best."], ["% points short of Teddy.", "A new trick pays more than the same one twice."], ["The snow kept % points for Teddy.", "Brake before the ice, not on it."]] });
+  say: { ask: ["Flurry's score has stood all winter. I am up next.", "You'll be wonderful!"], win: ["I did it! There is snow in my wheels and I do not mind.", "You flew, G1D30N!"], champ: ["Oh, that was lovely! The best run this hill has had.", "I loved watching you too!"] },
+  short: [["Flurry keeps it, by % points.", "The big jumps pay the best."], ["% points short of Flurry.", "A new trick pays more than the same one twice."], ["The snow kept % points for Flurry.", "Brake before the ice, not on it."]] });
 /* (end: RUN: WHITEOUT) */
 
 /* ==================== RUN: THE OLD FLUME (Old Town; queue: bike-run-oldtown) ==================== everything of this run goes between this line and its end line */
@@ -323940,7 +323940,7 @@ const TP_SIDE_MISSIONS = [
   { id:"whiteout", name:"WHITEOUT",
     desc:"The snowy peak over Sugar Hill, tower to meadow, ridden by G1D30N, for a better score than the hill champion's. Judged on air, tricks, landings and the clock.",
     card:"the snowy peak's run, top to bottom",
-    par:"Beat Teddy's 8,500 points",
+    par:"Beat Flurry's 8,500 points",
     status:"playable", trophyId:"whiteout", icon:"frostgoggles", place:"Whiteout Peak, Sugar Hill",
     note:"G1D30N waits with his bike at the foot of the start tower: drive up to him. Going about as G1D30N, ride up onto the tower's deck." },
   { id:"old-flume", name:"THE OLD FLUME",
@@ -323952,7 +323952,7 @@ const TP_SIDE_MISSIONS = [
   { id:"saltline", name:"SALTLINE",
     desc:"The sea bluffs above the Flats, top to bottom, ridden by G1D30N, for a better score than the champion's. Judged on air, tricks, landings and the clock.",
     card:"the sea bluffs above the Flats, top to bottom",
-    par:"Beat Tavi Lund's 9,500 points",
+    par:"Beat Teddy Yeti's 9,500 points",
     status:"playable", trophyId:"saltline", icon:"weathervane", place:"The top of the bluffs, the Flats",
     note:"G1D30N waits with his bike at the foot of the start tower: drive up to him. Going about as G1D30N, ride up onto the tower's deck." },
   { id:"knife-edge", name:"KNIFE EDGE",

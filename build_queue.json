@@ -7917,14 +7917,14 @@
 },
 {
 "id": "bike-run-flats",
-"title": "SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Tavi Lund",
+"title": "SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Teddy Yeti",
 "spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
 "status": "built",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 2:07, Tavi Lund 8,500, the brass weather vane.",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 2:07, Teddy Yeti 9,500, the brass weather vane. The owner, 2027-01-02: \"I wanted just a normal person called teddy yeti\": SALTLINE's champion (was Tavi Lund).",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=22460,-19720&view=3&free=1"
 },
 {
@@ -7985,7 +7985,7 @@
 "bike-run-oldtown"
 ],
 "status": "built",
-"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Teddy Yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1. The owner, 2027-01-02: \"One of they guys needs to be called Teddy Yeti\": the yeti (was Flurry)."
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Flurry the yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1."
 },
 {
 "id": "bike-run-tricks2",
