@@ -217546,7 +217546,7 @@ SEASON_HOOKS.tick.push((scene, ow) => {
       hospSayCard({ who: "Sterling", btn: "Welcome to the crew!", at: sterlingAt, say: "Silverline's finished. I know every street here. Got room for one more?",
         ok: () => { hospSayCard(null); cineBars(false); M.joined = true; missionComplete('sterling-joins'); tpDoneCard("New crew member", "Sterling", null, "Sterling has joined your Street Crew");
           const s = scn(), g = s.route && s.route.grid, p = walkPathAt(M, s.time.now);
-          STJ.M = null; if(g && p){ const b = crewMake(STERLING_N, p.x, p.y, p.th); svlOutOfDepot(crewGraph(g), b); CREW_STERLING = b; } } }); }
+          M.leave = s.time.now; STJ.M = null; if(g && p){ const b = crewMake(STERLING_N, p.x, p.y, p.th); svlOutOfDepot(crewGraph(g), b); CREW_STERLING = b; } } }); }   // (M.leave: his walk over as he joins, so it keeps no spot in front of Tipsey -- MEET_NEAR -- for the next to come over)
     return;
   }
   if(!sdDone() || sterlingJoined()) return;
@@ -223079,7 +223079,7 @@ function raidBotDraw(scene, g, seed, x, y, z, t, fdir, moving){
    the arms round it), one-handed ones by a handle at their side. SHIFT_HELD[k] = { hold, pose } (the pose's lift and bend for it);
    SHIFT_GANG_CARRY[gid] the gang's, one to each member in turn (shiftGangHeld(gid, seed)), a lookout's hands empty (null) */
 function shiftSide(draw, o){ const f = (g, p, K, at) => { if(at) draw(heldKit(g, p, K, at, Object.assign({ big: 1 }, o))); }; return { hold: f, pose: { lift: [0.06, 0.1], bend: [0.15, 0.25] } }; }
-function shiftBoth(w, d, draw){ return { hold: storyHold(w, d, draw), pose: { lift: [0.26, 0.3], bend: [1.2, 1.35] } }; }
+function shiftBoth(w, d, draw){ const H = storyHold(w, d, draw); return { hold: H, pose: { lift: [0.26, 0.3], bend: [1.2, 1.35], hold: H } }; }   // (the pose names its hold: both hands out are ON the thing, P23 -- never miming)
 const SHIFT_HELD = {
   /* bolt cutters, hung by their handles: the red grips, the long steel arms, the jaws down by the knee */
   boltcutters: shiftSide(H => { for(const s of [-1, 1]){ H.rod([s*1.2, 0, 4], [s*1.6, 0, -14], 1.3, 0xc8342a); H.rod([s*1.6, 0, -14], [s*0.8, 0, -52], 0.8, 0x6a7076); }
