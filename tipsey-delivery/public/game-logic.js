@@ -19723,7 +19723,7 @@ function getPickupShops(grid){
      HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync()                              // Sugar Hill 1, till the page is reloaded
      tpProfile.missionsCompleted.add('pier-fry'); tpSaveProfile(); sliceSync()      // the same, saved ('campus-radio': University A) */
 const PLAN_LIFE = { hoods: ['Sugar Hill', 'University'],
-  share: 0.3,                       // of a Flats shop's orders, how many go to a plan house in reach of it
+  share: 0.1,                       // of a Flats shop's orders, how many go to a plan house in reach of it
   reach: 6, near: 1.2, far: 7, most: 12,   // blocks: how far a Flats shop sends; the nearest and farthest house of a plan shop's order, and the farthest when none is nearer
   tries: 8, drive: 30000,           // houses tried before an order stays on its walk's own door; the longest drive asked of him while any of them is nearer by road
   R: 3900, step: 300,               // the doors near him: how far, and how far he goes before they are asked again

@@ -30,7 +30,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
   its trade: the Flats' menu, or `PLAN_LIFE.trade` for a trade the Flats has none of. The day's board spreads them apart as it does the Flats', after the Flats' own are set.
 - **Left out**: Pier Plaza's six (a terrace of tables before each door, no room for a mat), and a mat that an overpass would hide (Campus Sushi, Seminar Decks, Campus Tattoo).
 - **Houses**: each that faces the street's view takes deliveries at its front path, has a household who are seen coming and going, and an address: a number from where it stands and one of its hood's street names (`HOODS`), since the plan's streets have no names of their own.
-- **Orders**: a plan shop always sends to a plan house; a Flats shop sends 3 in 10 (`share`) to one in reach. A house is taken only if the GPS route to it stays inside what is open, and one within `drive` by road first. Time allowed is the Flats' own sum on that route.
+- **Orders**: a plan shop always sends to a plan house; a Flats shop sends 1 in 10 (`share`; Sir, 2027-01-02) to one in reach. A house is taken only if the GPS route to it stays inside what is open, and one within `drive` by road first. Time allowed is the Flats' own sum on that route.
 - **A door's key**: a house is known by its block and where its door is, a shop by its name, never by a place in a list, so the houses can be laid again.
 - **Saved**: nothing new. Goodwill is `tpCollect.shops[name]`, open slices come from the missions done.
 - **To see it**: `HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync()` opens Sugar Hill 1 until the page is reloaded; `tpProfile.missionsCompleted.add('pier-fry'); tpSaveProfile(); sliceSync()` opens it for good (`'campus-radio'`: University A).

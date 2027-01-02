@@ -205,7 +205,7 @@
 "spec": "docs/plan-shops.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. Ask Sir: Pier Plaza's six shops (tables before every door, no room for a mat); real street names for the plan; the share of Flats orders that go to the new hoods (3 in 10 now)."
+"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. 1 in 10 Flats orders go to the new hoods (Sir, 2027-01-02). Pier Plaza's six: pier-plaza-orders."
 },
 {
 "id": "sp-stray-kerbs",
@@ -8025,6 +8025,36 @@
 "status": "done",
 "note": "Done 2027-01-01 (races.md RK40): the start (held after it +226 MB before, +66 after) and mid race (a racer at the lens was 24 MB a painting; karts repaint into the memory they have). Waiting on his iPhone to confirm. Then all 17 races run through (2027-01-01): freezes as buildings came into view fixed, only what is in sight drawn.",
 "orig_group": "Robot races"
+},
+{
+"id": "plan-street-names",
+"title": "Every street past the Flats gets its own name in its hood's theme: on the corner signs and in addresses",
+"spec": "docs/kits/streets.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Name them all\"."
+},
+{
+"id": "flats-seam-stops",
+"title": "Stop signs on the plan street's side where it meets the Flats' all-way stops (about 25; never at a roundabout)",
+"spec": "docs/kits/streets.md (SP23)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Add stop signs\"."
+},
+{
+"id": "pier-plaza-orders",
+"title": "Pier Plaza's six shops: how they give orders (one shared mat on the plaza, the row set back, or none)",
+"spec": "docs/city-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Waiting on Sir, 2027-01-02: \"That will need to be seen visually to make a call\". Pictures of each choice to be sent."
 }
 ],
 "meta": {
