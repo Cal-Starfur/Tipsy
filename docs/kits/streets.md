@@ -406,22 +406,25 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a
 paved court, six beds of the hood's flowers round it with walks out between them, three floodlights in the paving.
 
-| Roundabout | Monument |
-|---|---|
-| Scooter Row, by Quarterdeck | The Big Wheel, a scooter's wheel stood up |
-| Scooter Row, by Spoke & Wheel Green | Switchback, a ribbon of road round a mast |
-| Old Town | The Turning Stone, a twisted obelisk |
-| Old Town, by Chapel Yard | The Bell Arches |
-| Sunset Terrace | Golden Hour, the sun in bars of enamel |
-| Market Dist. | The Golden Pear |
-| The Bluffs | Updraft, five white wings |
-| Little Harbor | The Fluke, a whale's tail over a pool |
-| Palm Gardens | The Hibiscus |
-| University, by Scholars Grove | Required Reading, books and a mortarboard |
-| University | The Atom |
-| Sugar Hill | The Big Scoop |
-| Meridian Hts. | The Meridian, a globe with its gold line |
+They are kinetic sculptures, not big objects (Sir, 2027-01-02: "I want them to be more artistic and maybe kinetic as well"): a thing of the hood's taken apart into slats, slabs, hoops or ribbons, and moved by the wind.
 
-- A new one is a real solid (`monuMesh`: `lathe`, `loft`, `box`, `tube`, `sweep`, `ball`, `sheet`, then `flush`), never flat panels: what it stands on first, each part flushed before what stands on or in front of it. Its `mass` (rounds
-  with a height) is what shows Tipsey through it from behind; an open one he is seen through has none. Nothing of it reaches past the foot (`MONU_R`) at the ground. All of it is cached; a street race has it as the solid it is, all round
-  (`monuSolidTo`), so its `draw` asks `M.all` before leaving out a far side by hand.
+| Roundabout | Sculpture |
+|---|---|
+| Scooter Row, by Quarterdeck | Freewheel: two wheels of curved blades turning against each other |
+| Scooter Row, by Spoke & Wheel Green | Switchback: three ribbons of road that climb for ever |
+| Old Town | The Turning Stone: a needle of slabs, a twist running up it |
+| Old Town, by Chapel Yard | The Bell Wave: eleven bells under a bow, in step, then a wave |
+| Sunset Terrace | Golden Hour: the sun in louvres, turning over from gold to dusk |
+| Market Dist. | The Golden Pear: slices that lean out and come home |
+| The Bluffs | Updraft: nine white needles, each rocking at its own pace |
+| Little Harbor | The Fluke: a whale's tail in strakes, lifting and falling over its pool |
+| Palm Gardens | The Hibiscus: petals that open, turn and fold |
+| University, by Scholars Grove | Required Reading: a book whose pages fly up out of it |
+| University | The Atom: three tumbling hoops, a spark round each |
+| Sugar Hill | The Big Scoop: a swirl that never stops being poured, in a lath cone |
+| Meridian Hts. | The Meridian: a see-through globe and its gold meridian, turning opposite ways |
+
+- `MONU_ART[id]` is `base(f, M)`, what stands still (cached with the foot), and `move(f, M, t)`, what moves (live, `t` in seconds): slow, smooth, endless, sines and steady turns of `t` alone. About a millisecond a frame at most, one in sight at a time.
+- A new one is real surfaces (`monuMesh`: `lathe`, `loft`, `box`, `tube`, `sweep`, `ball`, `sheet` with a `back` color, `monuRibbon`; then `flush`), each part flushed before what stands in front of it. Its `mass` (rounds with a height) is
+  what shows Tipsey through it from behind; one he is seen through has none. Nothing of it reaches past the foot (`MONU_R`) at the ground. A street race has it as a solid, moving there too (`monuSolidTo`, `monuRace`), so an
+  art asks `M.all` before leaving out a far side by hand.
