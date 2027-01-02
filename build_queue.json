@@ -141,10 +141,11 @@
 "deps": [
 "ul-s1-houses"
 ],
-"status": "pending",
+"status": "built",
 "spec": "docs/unlock-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "2027-01-01: PLAN LIFE (docs/plan-shops.md): Sugar Hill's and University's houses whose door can be seen take deliveries; an address and a household each, residents out and about."
 },
 {
 "id": "ul-later-houses",
@@ -164,8 +165,8 @@
 "deps": [
 "ul-s1-houses"
 ],
-"status": "pending",
-"note": "found 2026-12-31 while laying out the later hoods, whose stations' ground is already held | 2027-01-01: University Police (plb11098,45061) and Sugar Hill Fire Station (plb37283,13582) are built on their blocks; no house stood there.",
+"status": "blocked",
+"note": "Waiting on Sir for sites: Sugar Hill police (two homes on plb43756,17476) and University fire (three homes on plb19966,42444). University Police and Sugar Hill Fire Station are built.",
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
@@ -203,7 +204,8 @@
 "status": "pending",
 "spec": "docs/plan-shops.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "2027-01-01: Sugar Hill's and University's shops give orders as their slices open (mat, pin, shopkeeper, goodwill; PLAN_LIFE.hoods switches on a hood). Left: their walk-in rooms, and the later hoods as each opens. Ask Sir: Pier Plaza's six shops (tables before every door, no room for a mat); real street names for the plan; the share of Flats orders that go to the new hoods (3 in 10 now)."
 },
 {
 "id": "sp-stray-kerbs",
@@ -247,8 +249,9 @@
 "deps": [
 "ul-s1-blocks"
 ],
-"status": "pending",
-"orig_group": "Unlock: Season 1 build-out (in unlock order)"
+"status": "blocked",
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"note": "2027-01-02: Sugar Hill's school and mid-rise built. Left: Sugar Hill's police and post, University's fire and post, each taking a shop's place (Sir, 2027-01-02)."
 },
 {
 "id": "ul-s1-rest",
@@ -549,9 +552,9 @@
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Edge lands",
 "deps": [],
-"status": "pending",
+"status": "built",
 "orig_group": "Edge lands",
-"note": ""
+"note": "Sir, 2027-01-02: \"Build both, 3 homes go\". Sweetbay House on plb46510,9062."
 },
 {
 "id": "map-pier-plaza",
@@ -1194,9 +1197,10 @@
 "title": "The yellow Chief: Hydrant Bowling's rival, a second fire chief built off the Hydrant Jump's Chief (HJR's look) as a new option on its own roll (people kit P19/P20) -- helmet and coat yellow, the rest as the Chief. Added to the people library; screenshot him face to face with Tipsey (meetWalk/meetTick). Not placed in the world till Hydrant Bowling is built",
 "spec": "Sir, 2026-12-15: \"lets make a simila chief but a diffent color maybe yellow for that mission\"; \"add the yellow chief to the queue too\".",
 "deps": [],
-"status": "pending",
+"status": "built",
 "group": "Season 2 -- Unlock: Season 2",
-"orig_group": "Unlock: Season 2"
+"orig_group": "Unlock: Season 2",
+"note": "2027-01-01: HB_CHIEF, in the library, not placed. Ask Sir: his band is gold on yellow, faint -- red instead?"
 },
 {
 "id": "hb1",
@@ -5795,7 +5799,7 @@
 },
 {
 "id": "kerb-climb-lesson",
-"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the ledge is his (Sir, 2027-01-01: \"I don't want to have to double tap it and I don't want tipsy to move automatically\"; \"hold the button to climb\"): the player drives him at it himself and HOLDS the orange kerb climb button (or Space) as he meets its face -- he climbs it, nose then back; not held, the ledge stops his wheels like a kerb and Jules says \"Almost!\"; up on its top twice by himself; then (Sir, 2027-01-01: \"curb then stairs\") the moment the second climb counts Jules rides to the park's new stair set (Sir, 2027-01-01: \"We shouldn't have to retrigger for the stair climb\": no stop, no spot; he shows them once the set is on the screen) (three steps up to a deck, a handrail, a bank off its west end, on the park's open middle floor north of the fun box, some 80 clear all round, the pump and line skaters moved off it: Sir, 2027-01-01, \"The stairs are crammed in there isn't room there for Jules\"), pops up them, Tipsey's idea \"Stairs too?\", and he holds the button up the flight a step at a time, to the top once; Jules comes over (\"You got it!\"). One skill, Kerb Climb: kerbs, single steps and stairs. The button is live through the lesson and glows while a hold would climb. The same hold climbs shop steps in the town (the press window is gone). Jules rides regular so he faces the camera popping the ledge",
+"title": "Kerb Climb's lesson (Sir, 2026-12-31: \"that needs to be a mini game in the park that Jules shows Tipsey how to do it\"): the told card cut; Jules is the trigger (no bay: stop out in front of the gate and he comes out; by the ledge's run-up he shows it); he rides at the park's new ledge and pops up it, Tipsey's idea \"Ooh, can I try?\", then the ledge is his (Sir, 2027-01-01: \"I don't want to have to double tap it and I don't want tipsy to move automatically\"; \"hold the button to climb\"): the player drives him at it himself and HOLDS the orange kerb climb button (or Space) as he meets its face -- he climbs it, nose then back; not held, the ledge stops his wheels like a kerb and Jules says \"Almost!\"; up on its top twice by himself; then (Sir, 2027-01-01: \"curb then stairs\") the moment the second climb counts Jules rides to the park's new stair set (Sir, 2027-01-01: \"We shouldn't have to retrigger for the stair climb\": no stop, no spot; he shows them once the set is on the screen) (three steps up to a deck, a handrail, a bank off its west end, on the park's open middle floor north of the fun box, some 80 clear all round, the pump and line skaters moved off it: Sir, 2027-01-01, \"The stairs are crammed in there isn't room there for Jules\"), pops up them, Tipsey's idea \"Stairs too?\", and he holds the button up the flight a step at a time, to the top once; Jules comes over (\"You got it!\"). One skill, Kerb Climb: kerbs, single steps and stairs. The button is live through the lesson and glows while a hold would climb. The same hold climbs shop steps in the town (the press window is gone). Jules rides regular so he faces the camera popping the ledge. THE SNAP (Sir, 2027-01-01: \"Have him snap the board jumping down the stairs after the stair climb, giving us a mission to run in between the lessons\"): Kerb Climb won, Jules rides up the stairs and jumps the flight; his board snaps in two as he lands (\"Aw, my board!\"), he picks up the halves and comes to Tipsey, and the Ollie's ask is there and then -- the cool-down (tpKcCool, away past 2400) is gone. Jules's beacons are the wheel (the story's keepsake), not the purple flag (Sir, 2027-01-01: \"Get rid of the purple flag icon for Jules\")",
 "group": "Built, awaiting your test -- Season One: The Flats (build in order)",
 "deps": [
 "so-kerb-climb"
@@ -6426,7 +6430,7 @@
 },
 {
 "id": "fv-ollie",
-"title": "Favour: Jules calls him over -- skill Ollie (a jump on demand)",
+"title": "Favour: the Ollie (a jump on demand) -- opened by THE SNAP at the end of Kerb Climb's lesson (Jules's board snaps jumping down the stairs; he asks Tipsey then and there, no call-over); Tipsey fetches a new deck from Dana at the Hayashi house and brings it to Jules at the park's gate (Jules the trigger, waiting in from it); then (Sir, 2027-01-01: \"He can teach us to Ollie directly after that using the ramp?\") THE OLLIE'S LESSON on the FUN BOX: Jules rides up its ramp and ollies on its deck, Tipsey's idea \"Ooh, I want to try!\", then the player drives him up the box himself and pops with the teal hop button (Shift) -- live for the lesson, glowing while a pop would count; two clean ollies on the box win, Jules comes to him (\"That's an ollie!\"), the end card gives the Ollie and the teal button is live from then on. The park's line skater waits off the box during it. Beacons over Jules are the sticker (its keepsake), not the purple flag. After a reload with Kerb Climb done, Jules's call at the gate starts it",
 "spec": "docs/favours-plan.md",
 "group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
 "deps": [
@@ -6434,7 +6438,8 @@
 ],
 "status": "built",
 "test": "?test=fv-ollie",
-"orig_group": "Season One: favours and skills (docs/favours-plan.md)"
+"orig_group": "Season One: favours and skills (docs/favours-plan.md)",
+"note": "Test links: ?test=ollie-lesson / #ollie-lesson (the new deck already handed over, straight to the fun box); ?test=fv-ollie (Jules's call at the gate, as after a reload); the snap itself: ?test=kerb-climb-lesson, win the stairs. Checks (2027-01-02): phone_asks stages its ask both ways (fv-ollie@snap, fv-ollie@gate); handovers plays Kerb Climb then the Ollie in one page (Sterling, come over between plays, is sent back, not dropped; his walk is marked left when he joins in the game too)."
 },
 {
 "id": "fv-speed",
@@ -6656,14 +6661,16 @@
 "title": "Flats #13 follow-up: Brew & Bolt (main building) has a grown shell and no vol -- Tipsey drives 30 into its east flank past the corner; give it a vol (Seabreeze Trophies 1,4 also lacks one)",
 "group": "Flats consistency audit",
 "deps": [],
-"status": "pending"
+"status": "built",
+"note": "2027-01-01: both shops already had a vol; measured, he stops at Brew & Bolt's wall. Nothing to change."
 },
 {
 "id": "flats-13-panels",
 "title": "Flats #13 follow-up: painted door panels that may not open -- Sandpiper Shoes 3,1, Volkov Garage 2,1, KTDE Studios, Palmline Garage, Seabreeze Picture House; check each, make real doors where people go in",
 "group": "Flats consistency audit",
 "deps": [],
-"status": "pending"
+"status": "built",
+"note": "2027-01-01: all five have a real kit door on the way people use; the painted panels are rear or inside doors nobody was seen to use. Nothing to change."
 },
 {
 "id": "people-arms-sweep",
@@ -7085,8 +7092,8 @@
 "spec": "found 2026-12-31 recording the pickup fix",
 "group": "Brew & Bolt: Minding the Shop",
 "deps": [],
-"status": "pending",
-"note": "OPEN: needs a check in the real game (may be the headless clip only)"
+"status": "blocked",
+"note": "2027-01-01: tried three ways (real time and stepped clock), the room always drew. Not reproduced; reopen if it is seen in the game."
 },
 {
 "id": "nw-kickstand-works",
@@ -7449,6 +7456,28 @@
 "status": "built"
 },
 {
+"id": "josie-ring-tricks",
+"title": "Center Ring: Josie's tricks in the air, for points, as on the bike run",
+"deps": [
+"josie-ring-art"
+],
+"note": "\"give the girl som tricks she jumps they the hoops and like the bike corse can do tricks for more points\" (Sir, 2027-01-01). Thirteen tricks, the bike run's own controls (cross and a button in the air), points for clearing things and more for tricks through hoops and fire, her best kept. Six laps is still the win.",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "built"
+},
+{
+"id": "josie-ring-leaps",
+"title": "Center Ring: at the rings hung high Tipsey rolls under and Josie leaps through on her own, tricks and all; at the rest they both jump",
+"deps": [
+"josie-ring-tricks"
+],
+"note": "\"tipsy goes under the ring she jumps over when there is no ramp specifically if tipsy can go under she only goes over some they both jump but she still does tricks\" (Sir, 2027-01-02)",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "built"
+},
+{
 "id": "critters-in-the-world",
 "title": "All the critters in the world where they would be naturally (secWorld): raccoons, possums and rats by bins and alleys at night; cats on walls and porches; coyotes and deer on the hill edges at dusk; skunks in the Sunset Terrace yards at night; squirrels in the parks' trees and the campus; gophers on the golf course; geese on its ponds; jackrabbits in the vineyard rows, the golf rough and the solar fields; owls on posts in the solar fields and the pines at night; sea lions hauled out on the harbour's floats; otters in the boatyard's water; crabs on the beach; pigeons and gulls as now -- each with its own hours, a few at a time, running off when Tipsey comes by",
 "spec": "Sir, 2027-01-01: \"I want to put all the critters into the world where they would be naturally\"",
@@ -7463,8 +7492,8 @@
 "spec": "Sir, 2027-01-01: \"where they would be naturally\" (homes table)",
 "group": "Critters in the world",
 "deps": [],
-"status": "pending",
-"note": "Both sites are in the world now (solar farm 118290,36400; self-storage 110980,82080): add their WILD_TOWN homes."
+"status": "built",
+"note": "2027-01-01: eight jackrabbit homes by day and five owls at night on the solar farm; raccoons, rats and skunks at night at the self-storage."
 },
 {
 "id": "josie-ring-animals",
@@ -7513,8 +7542,8 @@
 "spec": "docs/city-plan.md, docs/city-plan/render.js (the city plan map)",
 "group": "Waiting on your decision -- Needs Sir",
 "deps": [],
-"status": "blocked",
-"note": "Needs Sir: which block.",
+"status": "built",
+"note": "Sir, 2027-01-02: \"Build both, 3 homes go\". Gingerbell Elementary on plb38634,10098; its three homes came off.",
 "orig_group": "Needs Sir"
 },
 {
@@ -7748,8 +7777,38 @@
 "deps": [
 "dead-air"
 ],
-"status": "pending",
-"note": "The van's side door shows their screens but no one at them yet: the 3D yard has no people kit (Center Ring's crTorso/crHeadOf could be a start)."
+"status": "built",
+"note": "2027-01-01: the three hackers in the 3D yard at the van's open door; at six they pack up, get in and drive it off. The van's view costs about a tenth more to draw (measured in software): look at it on the iPad."
+},
+{
+"id": "streets-monuments",
+"title": "Streets: a monument on every roundabout",
+"spec": "Each of the 13 roundabouts has its own kinetic sculpture, a thing of its hood's, in a paved court with flower beds.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (streets.md SP21). Sir: \"For reach round about we should be using that central spot for a monument of some type\"; then \"I want them to be more artistic and maybe kinetic as well\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
+"id": "streets-ring-cars",
+"title": "Streets: cars go round the roundabouts",
+"spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (streets.md, Round a roundabout; tools/review/traffic_roads.js). Sir: \"Yes fix it\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
+"id": "streets-kerb-corners",
+"title": "Streets: no sharp kerb corners",
+"spec": "Every kerb corner of the street plan is a curve, the kerb round the outside of a bend goes with the asphalt, and bare strips of paving left out in the road are road.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-01 (streets.md, No sharp kerb corners; tools/review/kerb_corners.js). Sir: \"This steet edge is funky what going on can we find more like it and fix them\".",
+"orig_group": "City map: planned landmarks (by season)"
 },
 {
 "id": "kart-far-town",
@@ -7764,72 +7823,89 @@
 {
 "id": "bike-runs-kit",
 "title": "Bike runs kit: THUNDERHEAD's section made a list of runs (line, features, ground, feel, champion, opening, prize), THUNDERHEAD the first, its ride and score unchanged",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-run-champion"
 ],
-"status": "pending",
-"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\" Go, 2027-01-01: \"Build all of them remember that they will then become the base for our 3d style like the first challenge\" -- each hill is built in the world first and its 3D run is laid off that same line."
+"status": "built",
+"note": "Sir, 2027-01-01: \"I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains\" Go, 2027-01-01: \"Build all of them remember that they will then become the base for our 3d style like the first challenge\" -- each hill is built in the world first and its 3D run is laid off that same line. Built: one tdrRun({...}) a run; graphics memory 99 to 32 MB at the start, let go when he leaves."
 },
 {
 "id": "bike-run-flats",
 "title": "SALTLINE, The Flats: Sandstone bluffs over the sea. Wide, flowing bends and long tabletops, the whole coast and Sierra Vista below. A jump off the sea cliff back onto the trail, with the ocean under him. Champion Tavi Lund",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 2:07, Tavi Lund 8,500, the brass weather vane.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=22460,-19720&view=3&free=1"
 },
 {
 "id": "bike-run-sugar",
 "title": "WHITEOUT, Sugar Hill: The one snowy peak. Packed snow and blue ice between snowed pines, tight switchbacks down to the meadow by the west tarn. A tunnel through an ice cave, out of its mouth straight into a gap. Champion Junie Vance",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg Hill and 3D ride built: about 83 s, Junie Vance 8,500, the frosted goggles.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=54160,-24520&view=3&free=1"
 },
 {
 "id": "bike-run-oldtown",
 "title": "THE OLD FLUME, Old Town: The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma. The broken trestle: the middle is gone, and he jumps it. Champion Cruz Hadley",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 98 s, Cruz Hadley 7,500, the dented flume lantern.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=60560,-24720&view=3&free=1"
 },
 {
 "id": "bike-run-palm",
 "title": "MONSOON, Palm Gardens: Warm rain in a green ravine. Mud, ferns, rope bridges and big roots, down to the cliffs over the south sea. A leap through a waterfall. Champion Nalani Brooks",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
-"status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 1:54, Nalani Brooks 9,600, the torn red umbrella.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=129560,78680&view=3&free=1"
 },
 {
 "id": "bike-run-bluffs",
 "title": "KNIFE EDGE, The Bluffs: A bare rock ridge with a drop on both sides, straight down the spine of the east range to the middle lake. The shortest and the fastest. Three ridge gaps in a row with no flat between them. Champion Ottoline Crane",
-"spec": "docs/bike-runs-plan.md",
+"spec": "docs/kits/races.md RK41",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
 "bike-runs-kit"
 ],
+"status": "built",
+"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg The hill is built in the town; its 3D ride too: about 65 s, Ottoline Crane 9,600, the snapped bike chain.",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?go=130460,32080&view=3&free=1"
+},
+{
+"id": "bike-run-creatures",
+"title": "Two of the bike champions are creatures: a yeti on WHITEOUT, a Bigfoot on THE OLD FLUME, in the town and in the 3D ride",
+"spec": "docs/kits/races.md RK41",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-run-sugar",
+"bike-run-oldtown"
+],
 "status": "pending",
-"note": "Planned 2027-01-01; site on docs/city-plan/bike-runs.jpg"
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged."
 },
 {
 "id": "bike-runs-away",
-"title": "Six more bike runs out of the city, each in a themed place of its own, as the kart championship's courses are (KGL_CUP, races.md RK31): themes, champions and how they open to be planned once the five hood runs ride",
+"title": "The out-of-city bike runs' kit: where they start at the Mirador Bike Park, opening one after another once the six hood runs are won, each in a place of its own; room on the shelf, a named section each",
 "spec": "docs/bike-runs-plan.md",
 "group": "Bike runs -- one to each hood by the mountains",
 "deps": [
@@ -7840,7 +7916,73 @@
 "bike-run-bluffs"
 ],
 "status": "pending",
-"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\""
+"note": "Sir, 2027-01-01: \"Then we will do 6 more out of city tracks like the cart races\". 2027-01-02, on the six themes: \"Build all the suggested tracks\"."
+},
+{
+"id": "bike-away-volcano",
+"title": "CALDERA, Volcano: Lava rivers, black rock and ash, ember light. A jump across the crater. Champion Ignacio Reyes",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: an obsidian arrowhead on a cord."
+},
+{
+"id": "bike-away-dinosaur",
+"title": "BONEYARD, Dinosaur valley: Down the spine of a giant skeleton, through its ribs and out of its jaws, fossil digs either side. Champion Billie Stroud",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth."
+},
+{
+"id": "bike-away-sky",
+"title": "CLOUDBREAK, Sky islands: Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands. Champion Amara Finch",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a brass altimeter."
+},
+{
+"id": "bike-away-haunted",
+"title": "MIDNIGHT MANOR, Haunted hill: A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar. Champion Mortimer Gray, a friendly ghost",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a dripping candelabra."
+},
+{
+"id": "bike-away-temple",
+"title": "THE LOST STEPS, Lost temple: Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him. Champion Idris Vale",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a golden sun disc."
+},
+{
+"id": "bike-away-toyroom",
+"title": "TOP BUNK, Giant's toy room: Off the top bunk, down book ramps and toy train track, everything huge. Champion Captain Cog, a wind-up tin rider",
+"spec": "docs/bike-runs-plan.md",
+"group": "Bike runs -- one to each hood by the mountains",
+"deps": [
+"bike-runs-away"
+],
+"status": "pending",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a giant wind-up key."
 },
 {
 "id": "kart-memory",
@@ -7849,7 +7991,7 @@
 "group": "Season 1: to build -- Robot races",
 "deps": [],
 "status": "done",
-"note": "Done 2027-01-01 (races.md RK40). Held after a start: +226 MB before, +66 after. Waiting on his iPad to confirm.",
+"note": "Done 2027-01-01 (races.md RK40): the start (held after it +226 MB before, +66 after) and mid race (a racer at the lens was 24 MB a painting; karts repaint into the memory they have). Waiting on his iPhone to confirm. Then all 17 races run through (2027-01-01): freezes as buildings came into view fixed, only what is in sight drawn.",
 "orig_group": "Robot races"
 }
 ],

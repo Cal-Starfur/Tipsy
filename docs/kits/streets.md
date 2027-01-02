@@ -102,6 +102,12 @@ Nothing in the Flats moves; the plan round it meets it as a real city would.
   folded out the same way takes a traced outline (`plBlockOutline`), or goes if it is all sidewalk. It takes seconds, so it is baked: after any change to the
   streets run `node tools/bake_homes.js` (twice if it says so); `--check` fails if any kerb is worked out live. Signs, lights and crossings there need pavement
   under them (`planPosts`, `planCrossings`, `X.ok`).
+- **Round a roundabout, never over it** (Sir, 2027-01-01, cars over the grass by Quarterdeck: "Yes fix it"): a traffic loop is cut by the ring's own circle (`spRingRound`), every time it comes inside it, never by the ring's middle
+  point: a loop may pass one ring twice, and a street may fork inside it. After any change to the streets or the traffic `node tools/review/traffic_roads.js` must PASS.
+- **No sharp kerb corners** (Sir, 2027-01-01, Quarterdeck's point at the roundabout: "This steet edge is funky what going on can we find more like it and fix them"): a kerb corner is always a curve. `plKerbNose` rolls a
+  circle into each: on the block's side for a block's own point (`PL_KERB_R`; the tip past it is road), on the road's side (the street's half width) for the outside of a bend, so the kerb goes round with the asphalt and
+  leaves no dead pocket. What is left with no road over it and no kerb round it is paved as road (`plKerbGaps`, baked: `PLAN_GAP_BAKE`, by `node tools/bake_homes.js`). Only the stone's line: blocks are laid from
+  `plKerbLoop`. After any change to the streets `node tools/review/kerb_corners.js` must PASS.
 - **The seam.** Every Flats street carries on out into the plan: each lattice street end on the Flats' rim seeds a street square to the
   rim (`flatsRun`, spaced as the Flats are). The field squares up by the Flats and eases to the land's grain over `STREETPLAN.ease`
   (2.6 blocks); hills turn it only past that. The rim counts as a street of the family running along it, and other plan streets keep
@@ -358,7 +364,7 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   whole list is `docs/plan-shops.md`). 1,145 on the shop blocks: a shop facing out over each corner, then rows square to the frontages. 81 kits, each with the hood's own name on
   its board (`shopNameBoard`, never mirrored) and the hood's own paint over its walls and trim (`planShopTint`, `LIB.setTint`): a trade may repeat across the city, never a name.
   A new trade is a line in `PLAN_SHOPS.kits`; a hood's names, favourite trades and paints are its line in `PLAN_SHOPS.hoods`. The boutique block behind Pier Plaza is `luxe`.
-  Blocks the city plan map gives to anything else are in `keep`, its fire, police and post fronts in `svc`. Fronts only: their rooms, orders and staff are queue `ul-shop-life`.
+  Blocks the city plan map gives to anything else are in `keep`, its fire, police and post fronts in `svc`. No rooms. Sugar Hill's and University's give orders and have staff (PLAN LIFE, `docs/plan-shops.md`); the other hoods' are fronts until they are listed in `PLAN_LIFE.hoods`.
 - **The corner kit (2026-12-31; Sir, a corner shop's blank sides circled: "a special kit that gives them the ability to fill the blank corner space on either side of them")**
   (`PLAN_WING`, `planCornerWings`, `planWingDraw`). A shop facing out over a corner fills the wedge each side of it with a wing of its own building, cut to the gap: its front on the
   street line to its neighbour's, its walls against theirs, in its paint, cornice, band and board, its trade on the board. ONE BUILDING (Sir: "the roof of the new pieces don't match the original piece ... it should [be] unifying with the original build"): the wing takes the kit's own roof (`PLAN_SHOPS.roof`: height, deck colour, cornice), at its full height with floors of sashes over a tall one, and no coping where the two roofs meet (`ROOF_JOIN`). Three looks (striped awning,
@@ -394,3 +400,31 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Ground with no pavement (the Fairgrounds, 2026-12-31):** a ground over several blocks and the streets between them is made after the blocks are dealt (`fairMark`,
   from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
   street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.
+
+## SP21: a monument on every roundabout (Sir, 2027-01-02: "For reach round about we should be using that central spot for a monument of some type")
+
+A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a
+paved court, six beds of the hood's flowers round it with walks out between them, three floodlights in the paving.
+
+They are kinetic sculptures, not big objects (Sir, 2027-01-02: "I want them to be more artistic and maybe kinetic as well"): a thing of the hood's taken apart into slats, slabs, hoops or ribbons, and moved by the wind.
+
+| Roundabout | Sculpture |
+|---|---|
+| Scooter Row, by Quarterdeck | Freewheel: two wheels of curved blades turning against each other |
+| Scooter Row, by Spoke & Wheel Green | Switchback: three ribbons of road that climb for ever |
+| Old Town | The Turning Stone: a needle of slabs, a twist running up it |
+| Old Town, by Chapel Yard | The Bell Wave: eleven bells under a bow, in step, then a wave |
+| Sunset Terrace | Golden Hour: the sun in louvres, turning over from gold to dusk |
+| Market Dist. | The Golden Pear: slices that lean out and come home |
+| The Bluffs | Updraft: nine white needles, each rocking at its own pace |
+| Little Harbor | The Fluke: a whale's tail in strakes, lifting and falling over its pool |
+| Palm Gardens | The Hibiscus: petals that open, turn and fold |
+| University, by Scholars Grove | Required Reading: a book whose pages fly up out of it |
+| University | The Atom: three tumbling hoops, a spark round each |
+| Sugar Hill | The Big Scoop: a swirl that never stops being poured, in a lath cone |
+| Meridian Hts. | The Meridian: a see-through globe and its gold meridian, turning opposite ways |
+
+- `MONU_ART[id]` is `base(f, M)`, what stands still (cached with the foot), and `move(f, M, t)`, what moves (live, `t` in seconds): slow, smooth, endless, sines and steady turns of `t` alone. About a millisecond a frame at most, one in sight at a time.
+- A new one is real surfaces (`monuMesh`: `lathe`, `loft`, `box`, `tube`, `sweep`, `ball`, `sheet` with a `back` color, `monuRibbon`; then `flush`), each part flushed before what stands in front of it. Its `mass` (rounds with a height) is
+  what shows Tipsey through it from behind; one he is seen through has none. Nothing of it reaches past the foot (`MONU_R`) at the ground. A street race has it as a solid, moving there too (`monuSolidTo`, `monuRace`), so an
+  art asks `M.all` before leaving out a far side by hand.

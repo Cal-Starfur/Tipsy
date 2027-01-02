@@ -60,7 +60,7 @@ game.events.on('prestep', () => { HV.cur = []; }); game.events.on('poststep', ()
           for(const f of HV.frames.slice(-3)) pre.push(...f.who); }
         const keep = FU.run; if(what === 'hand-over' && !keep) return { skip: 'its run did not hold' };
         owStandUpAt(s, B.x, B.y, Math.PI/2); ow.vel = 0;
-        STJ.M = null; const yaw0 = ow.yaw, walkOf = () => what === 'greeting' ? (D.giverM ? D.giverM() : FU.run && FU.run.giver) : own ? get(own[1]) : FU.run && FU.run.taker;
+        if(STJ.M && STJ.M.leave == null) STJ.M.leave = s.time.now; STJ.M = null; const yaw0 = ow.yaw, walkOf = () => what === 'greeting' ? (D.giverM ? D.giverM() : FU.run && FU.run.giver) : own ? get(own[1]) : FU.run && FU.run.taker;
         let M = null; for(let i = 0; i < 300 && !M; i++){ for(const f of HV.frames.slice(-3)) pre.push(...f.who); await wait(16); M = walkOf(); if(M && !M.pts && !M.to && !M.way) M = null; }
         if(!M) return { skip: 'nobody came over (stage ' + (FU.run && FU.run.stage) + ')' };
         const look = M.van ? (D.takerLook ? D.takerLook() : pwLook()).shirt : null, to0 = M.to || (M.pts || M.way || [M.to]).slice(-1)[0], clear = owSpotClear(s, to0.x, to0.y, 12);   // (asked now: once there they are solid themselves)
@@ -86,6 +86,9 @@ game.events.on('prestep', () => { HV.cur = []; }); game.events.on('poststep', ()
         const T1 = s.time.now; while(s.time.now - T1 < 14000){ if(M.pts && !walkPathAt(M, s.time.now)){ gone = true; break; } if(!M.pts && s.time.now - T1 > (M.walkMs || 0) + 1500){ gone = true; break; } await wait(40); }
         if(M.van){ if(!gone) bad.push('never gets back in'); else { const c = fuCabAt(M.van, s.time.now); if(!c.in) bad.push('not at the wheel after'); } }
         if(what === 'hand-over' && own) FU.run = null;
+        /* one story after the other, as the game has them: whoever came over since (Sterling, to anyone stood idle on a pavement) goes back
+           before the next play, never dropped mid-walk (a dropped walk keeps its spot in front of him: MEET_NEAR) */
+        if(STJ.M && STJ.M.leave == null) STJ.M.leave = s.time.now;
         return { bad, note: how + ', he turns ' + Math.round(turn*57.3) };
       }, [id, what, OWN[id] || null, !!PNG]).catch(e => ({ bad: ['threw: ' + e.message.split('\n')[0]] }));
       say(id, what, r);

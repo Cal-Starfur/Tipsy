@@ -2,18 +2,18 @@
 
 Sir, 2027-01-01, after THUNDERHEAD: "I like this course let's make more of them on the hills surrounding the city let's plan for 1 per hood that touches mountains".
 
-Six hoods touch the hills. Scooter Row has THUNDERHEAD (built). The five below are planned, not built. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish); the lines on it: `docs/city-plan/bike-runs.json`.
+Six hoods touch the hills. Scooter Row has THUNDERHEAD and the Flats SALTLINE (built). The others below are planned. Map: `docs/city-plan/bike-runs.jpg` (circle the start, square the finish); the lines on it: `docs/city-plan/bike-runs.json`.
 
 Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, the same tricks, the hood's own champion's highlights as the opening, and the champion's score to beat. What changes is the mountain, how it rides, its one big moment and its champion.
 
 | Hood | Run | How hard, how long | Champion | Prize on the shelf | Queue |
 |---|---|---|---|---|---|
 | Scooter Row | THUNDERHEAD (built) | Hard, 1:30 | Roz Tallis | the number plate | `bike-run-champion` |
-| The Flats | SALTLINE | Easy, about 2:00 | Tavi Lund | a brass weather vane | `bike-run-flats` |
-| Sugar Hill | WHITEOUT | Medium, about 1:20 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
-| Old Town | THE OLD FLUME | Medium, about 1:30 | Cruz Hadley | a dented flume lantern | `bike-run-oldtown` |
-| Palm Gardens | MONSOON | Hard, about 1:50 | Nalani Brooks | a wind-torn red umbrella | `bike-run-palm` |
-| The Bluffs | KNIFE EDGE | Hardest, about 1:10 | Ottoline Crane | a snapped bike chain on a hook | `bike-run-bluffs` |
+| The Flats | SALTLINE (built) | Easy, 2:07 | Tavi Lund | a brass weather vane | `bike-run-flats` |
+| Sugar Hill | WHITEOUT (built) | Medium, 1:23 | Junie Vance | a pair of frosted goggles | `bike-run-sugar` |
+| Old Town | THE OLD FLUME (built) | Medium, 1:38 | Cruz Hadley | a dented flume lantern | `bike-run-oldtown` |
+| Palm Gardens | MONSOON (built) | Hard, 1:53 | Nalani Brooks | a wind-torn red umbrella | `bike-run-palm` |
+| The Bluffs | KNIFE EDGE (built) | Hardest, about 1:10 | Ottoline Crane | a snapped bike chain on a hook | `bike-run-bluffs` |
 
 ## SALTLINE (The Flats)
 
@@ -33,6 +33,7 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 
 - **The hill:** The timber flume that once fed the Old Seam Mine. Plank chutes, high trestles, old winding gear, down to the shore above Lake Palma.
 - **The big moment:** The broken trestle: the middle is gone, and he jumps it.
+- **Built 2027-01-01** (`tdrRun` `old-flume`, RUN: THE OLD FLUME): 93,700 units, about 1:38 flat out; Cruz Hadley's 7,500 is beaten by six varied tricks (7,670) and not by none (4,420).
 - **How it rides:** Narrow boards, so the line matters more than speed.
 - **Site:** start (59200, -24300), finish (72500, -18000), x 59200 to 72500, y -24301 to -17889.
 
@@ -61,6 +62,15 @@ Each is THUNDERHEAD's game (races.md RK37): G1D30N rides, the races' own pad, th
 - Times are worked out from THUNDERHEAD's (about 33,000 of trail in 90 s); KNIFE EDGE's is laid larger. Champions' scores are measured once each run rides, never guessed.
 - A run stays behind its hood's lock, as the hood's other races do.
 
-## After these: six out of the city
+## The six out of the city
 
-Sir, 2027-01-01: "Then we will do 6 more out of city tracks like the cart races". Each in a place of its own, as the kart championship's courses are (races.md RK31). To be planned once the five ride (`bike-runs-away`).
+The owner, 2027-01-02: "Build all the suggested tracks". Each in a place made for it (`tdrRun` with `line: () => tdrLineOf(...)`, no hill in the town), started at the Mirador Bike Park, opening one after another once the six hood runs are won.
+
+| Order | Run | Place | Champion | Prize | Queue |
+|---|---|---|---|---|---|
+| 1 | CALDERA | Volcano. Lava rivers, black rock and ash, ember light. A jump across the crater | Ignacio Reyes | an obsidian arrowhead on a cord | `bike-away-volcano` |
+| 2 | BONEYARD | Dinosaur valley. Down the spine of a giant skeleton, through its ribs and out of its jaws, fossil digs either side | Billie Stroud | a fossil tooth | `bike-away-dinosaur` |
+| 3 | CLOUDBREAK | Sky islands. Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands | Amara Finch | a brass altimeter | `bike-away-sky` |
+| 4 | MIDNIGHT MANOR | Haunted hill. A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar | Mortimer Gray, a friendly ghost | a dripping candelabra | `bike-away-haunted` |
+| 5 | THE LOST STEPS | Lost temple. Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him | Idris Vale | a golden sun disc | `bike-away-temple` |
+| 6 | TOP BUNK | Giant's toy room. Off the top bunk, down book ramps and toy train track, everything huge | Captain Cog, a wind-up tin rider | a giant wind-up key | `bike-away-toyroom` |
