@@ -398,6 +398,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Everyday colours (2027-01-02; Sir: "I think the color themes are to strict")** (`PLAN_MIX`, `planMixPaint`). About half of a hood's houses and shops keep its own six paints;
   the rest take everyday ones (cream, brick, grey, sand, sage, slate blue), each the one of four furthest from the walls near it. A hood whose own paints run dark takes only the light
   ones. Dealt after the lots, so no baked lot moves. Pier Plaza, the edge homes and Josie Bellamy's cottage keep their own.
+  **Institutions are exempt (2027-01-02; Sir, Sugar Hill's pink bank circled: "Any institutions need to be exempt")** (`PLAN_CIVIC`, `STN_LOOK`): banks are stone; police, fire and post stations, schools,
+  the hospital, City Hall and libraries are brick, stone or plain render wherever they stand, never a hood's theme colours. A new one follows this.
 - **Kin (2026-12-31; Sir: "clustered in groups not all identical on a block but similar")** (`PLAN_HOMES.hoods[..].kin`, `planKin`). A block's houses are all of one kin, never all one
   style, and a kin's blocks lie together: Sugar Hill Victorian, Southern and country; University New England, Craftsman and old world. All 19 traditional styles are used; the
   other 39 (modern, beach, Spanish and Mediterranean, desert, tropical, mid-century) are kept for the later hoods.

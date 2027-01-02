@@ -8310,6 +8310,16 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2027-01-02: \"These fences should give these houses the rest of the available yard ... look to see where we can implement this other places\"; \"You're missing the garage here\""
+},
+{
+"id": "civic-no-theme",
+"title": "Institutions past the Flats wear no hood's theme colours: banks stone, stations and Gingerbell Elementary brick, stone or plain",
+"spec": "docs/kits/streets.md (PLAN_CIVIC, STN_LOOK)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "built",
+"note": "Sir, 2027-01-02: \"Any institutions need to be exempt\"."
 }
 ],
 "meta": {
