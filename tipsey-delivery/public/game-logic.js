@@ -1787,6 +1787,48 @@ const SCOOT_HIT = {
   kick: 1.0, grav: 1.0, punt: 1.6
 };
 /* approved in dog lab: head 7.5 · ears 5 · legs 6 · tail 0.4 · size 0.8 · fawn · no tremble */
+/* ==================== HOW ANIMALS STEP (Sir, 2027-01-02, of the Carousel Square horse: "this has proper leg movement that we need in all our animals") ====================
+   One step for every beast with four legs (the dog hull's -- dogs, cats, wild and farm -- the pony's, the elephant's, the lion's). `D` the part of a stride a foot is down, `S` how far
+   it goes back under him while it is (of his leg's height), `up` how high it swings, `o` when each comes down (fore near +b and -b, hind +b and -b). A foot that is down stays where it was
+   put: the stride is counted by the ground he covers (agTrack), never by the clock, so nothing slides. By his speed he walks (four beats), trots (two feet across from each other), then runs in bounds */
+const AG_GAIT = [{ D: 0.62, S: 0.66, up: 0.13, o: [0.22, 0.72, 0, 0.5] }, { D: 0.46, S: 0.7, up: 0.2, o: [0.5, 0, 0, 0.5] }, { D: 0.32, S: 0.8, up: 0.28, o: [0.46, 0.58, 0, 0.1] }];
+/* how far the last bone of a leg (wrist or hock down to the foot) leans from how it stands, at u of its stride: ahead as the foot lands, back as it goes under him, folded up as it swings */
+function agLean(F, u, D, g){ const d0 = F ? 0.1 : 0.12, d1 = F ? -0.36 : -0.56; if(u < D) return d0 + (d1 - d0)*(u/D)*(u/D); const q = (u - D)/(1 - D), e = q*q*(3 - 2*q); return d1 + (d0 - d1)*e - (F ? 0.95 : 0.5)*(0.75 + 0.3*g)*Math.sin(Math.pow(q, 0.8)*3.14159); }
+const AG_POOL = new Map(), AG_STEADY = { w: 0, p: 0, g: 0, leap: 0, bob: 0, pit: 0 }; let AG_LAST = AG_STEADY;   // (AG_LAST: the last one stepped, for who sits on it)
+/* the animal of this kind nearest to where one was a moment ago is the same one: { p strides so far, v speed, g its gait, w 0 stood .. 1 stepping }. H: its leg's height in the
+   world; o: { max (its fastest gait), min, leap 0..1 } */
+function agTrack(scene, kind, x, y, th, H, o){
+  o = o || {}; const now = scene.time ? scene.time.now : 0; let L = AG_POOL.get(kind), q = null, bd = 60; if(!L) AG_POOL.set(kind, L = []);
+  for(let i = L.length - 1; i >= 0; i--){ const e = L[i]; if(now - e.t > 600 || now < e.t){ L.splice(i, 1); continue; } const d = Math.hypot(e.x - x, e.y - y); if(d < bd && (e.t < now || d < 0.01)){ bd = d; q = e; } }
+  const vT = Math.sqrt(160*H), vR = Math.sqrt(1020*H);
+  if(!q) L.push(q = { x, y, th, t: now, p: (Math.abs(x*0.37 + y*0.61) % 1), v: 0, g: o.min || 0, n: 0 });
+  const dt = now - q.t;
+  if(dt > 0){ const turn = Math.abs(Math.atan2(Math.sin(th - q.th), Math.cos(th - q.th))), d = Math.max(bd, Math.min(0.5, turn)*H*0.5); q.v += (d/dt*1000 - q.v)*(q.n++ ? Math.min(1, dt/130) : 1);
+    if(q.g < 1 ? q.v > vT*1.08 : q.v < vT*0.9) q.g = q.g < 1 ? 1 : 0; if(q.g > 0) q.g = q.g < 2 ? (q.v > vR*1.08 ? 2 : 1) : (q.v < vR*0.9 ? 1 : 2); q.g = Math.max(o.min || 0, Math.min(o.max == null ? 2 : o.max, q.g));
+    const G = AG_GAIT[q.g]; q.p += Math.min(d/(G.S*H*(o.S || 1)/G.D), dt*0.0052); q.x = x; q.y = y; q.th = th; q.t = now; }   // (a short leg at a great rate: five strides a second and no more)
+  const u = Math.max(0, Math.min(1, (q.v/vT - 0.05)/0.4)), w = u*u*(3 - 2*u), c = k => Math.cos(6.28319*k);
+  return AG_LAST = { w, p: q.p, g: q.g, leap: o.leap || 0, v: q.v };
+}
+/* his body as he goes, of his leg's height: up and down, and (a run) the chest up as the rump goes down */
+function agBody(A){ const c = k => Math.cos(6.28319*k), w = A.w*(1 - A.leap); return A.g === 2 ? { bob: 0.05*w*c(A.p - 0.93), pit: 0.075*w*c(A.p - 0.1) } : A.g === 1 ? { bob: 0.03*w*c(2*A.p - 0.95), pit: 0 } : { bob: 0.012*w*c(2*A.p - 0.8), pit: 0 }; }
+/* foot i (0, 1 fore; 2, 3 hind) now: how far ahead of where it stands, how high, and its last bone's lean from how that stands (- the foot behind the joint above it) */
+function agFoot(A, i, H, o){
+  o = o || {}; const G = AG_GAIT[A.g], F = i < 2, S = G.S*H*(o.S || 1), fw = o.fold == null ? 1 : o.fold; let u = A.p + 2 - G.o[i], x, h = 0; u -= Math.floor(u); const d = agLean(F, u, G.D, A.g);
+  if(u < G.D) x = S*(0.5 - u/G.D);
+  else { const q = (u - G.D)/(1 - G.D), e = q*q*(3 - 2*q); x = S*(e - 0.5) - 0.05*H*Math.sin(q*6.28319); h = G.up*H*(o.up || 1)*Math.pow(Math.sin(q*3.14159), 0.9); }
+  const w = A.w*(1 - A.leap), l = A.leap; return [x*w + l*H*(F ? 0.5 : -0.52), h*w + l*H*(F ? 0.42 : 0.3), (d*w + l*(F ? -0.5 : -1.0))*fw, h*w > 0.02*H || l > 0.1]; }
+/* a leg's joints, [a, h] each: from its root down to the foot. The last bone dl leans psi (+ the foot ahead); the two above it, l1 and l2, meet at a joint that goes forward (bend 1:
+   a stifle) or back (-1: an elbow). One that will not reach is let out a little, never left short of the ground */
+function agLeg(root, foot, psi, l1, l2, dl, bend){
+  const J = [foot[0] - dl*Math.sin(psi), foot[1] + dl*Math.cos(psi)], x = J[0] - root[0], y = J[1] - root[1], D = Math.hypot(x, y) || 1e-6, k = Math.max(1, D*1.004/(l1 + l2)), a = l1*k, b = l2*k, m = Math.max(-a, Math.min(a, (a*a - b*b + D*D)/(2*D))), h = Math.sqrt(Math.max(0, a*a - m*m)), nx = -y/D, ny = x/D;
+  return [root, [root[0] + x/D*m + nx*h*bend, root[1] + y/D*m + ny*h*bend], J, foot]; }
+/* a leg drawn stood (L, its stations [a, h, rb, rv]) put onto its joints: idx, which stations are the joints; J, where those are now. Each length goes with its own bone */
+function agSkin(L, idx, J){ const n = idx.length - 1; return L.map((p, i) => { let k = 0; while(k < n - 1 && i > idx[k + 1]) k++; const A = L[idx[k]], B = L[idx[k + 1]], x = B[0] - A[0], y = B[1] - A[1], q = x*x + y*y || 1, l = Math.sqrt(q), u = p[0] - A[0], v = p[1] - A[1], t = (u*x + v*y)/q, o = (-u*y + v*x)/l, P = J[k], Q = J[k + 1], X = Q[0] - P[0], Y = Q[1] - P[1], M = Math.hypot(X, Y) || 1;
+  return [P[0] + X*t - Y/M*o, P[1] + Y*t + X/M*o, p[2], p[3]]; }); }
+/* ...a whole stood leg stepped: root, the joint between, the joint above the last bone, the foot (stations idx), lifted with the body by dy */
+function agStep(L, idx, A, i, dy, o){
+  const [a, b, c, d] = idx.map(k => L[k]), H = o && o.H || a[1], f = agFoot(A, i, H, o), len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), psi = Math.atan2(d[0] - c[0], c[1] - d[1]) + f[2], foot = [d[0] + f[0], d[1] + f[1]], J = agLeg([a[0], a[1] + dy], foot, psi, len(a, b), len(b, c), len(c, d), i < 2 ? -1 : 1);
+  const M = agSkin(L, idx, J); M.air = f[3]; return M; }
 const DOG = {
   len: 0.8, headR: 7.5, earH: 5, legH: 6, tailCurl: 0.4,
   body: 0xc98d4b, bodyDk: 0xa06e38, chest: 0xe8d9b8, ear: 0xd99a8c,
@@ -28276,14 +28318,19 @@ function bkrParts(kind, pts){
         const tine = (t, l, d) => { const p = at(t), m = [p[0] + d[0]*l*0.5, p[1] + d[1]*l*0.5, p[2] + d[2]*l*0.55], e = [p[0] + d[0]*l*0.8, p[1] + d[1]*l*0.7, p[2] + d[2]*l]; crRod(M, pt(p), pt(m), [r0*0.66, r0*0.5], u => tdrMixC(bo[0], bo[1], 0.35 + 0.3*u), 6); crRod(M, pt(m), pt(e), [r0*0.5, 0.25], u => tdrMixC(bo[0], bo[1], 0.65 + 0.35*u), 6); };
         if(elk){ tine(0.06, 24, [0.95, 0.1, 0.35]); tine(0.16, 24, [0.9, 0.2, 0.5]); tine(0.38, 25, [0.75, 0.25, 0.75]); tine(0.6, 27, [0.7, 0.1, 0.8]); tine(0.8, 20, [0.5, -0.2, 0.9]); }
         else { tine(0.07, 11*big, [0.35, -0.1, 1]); const k = pts/2 - 2; for(let i = 0; i < k; i++) tine(0.36 + 0.42*(k > 1 ? i/(k - 1) : 0.4), (21 - i*2.6)*big, [0.05, -0.12, 1]); } } });
-    const legc = tdrRGB(C.leg), hoof = [0.13, 0.10, 0.09], leg = (r0, r1, L) => mk(M => crSkin(M, 12, 12, (u, v) => { const r = r0 + (r1 - r0)*Math.pow(u, 0.6), a = v*6.2832; return [Math.cos(a)*r*1.2, Math.sin(a)*r*0.78, -3 + u*(L + 3)]; }, u => tdrMixC(tdrRGB(C.side), legc, tdrSm(0.3, 0.95, u)), -1));
-    P.fu = leg(8.5, 4, 37); P.hu = leg(12.5, 4.4, 37); P.low = mk(M => { crSkin(M, 14, 10, (u, v) => { const r = 2.9 + 1.5*Math.exp(-Math.pow(u/0.16, 2)) + 0.9*Math.exp(-Math.pow((u - 0.9)/0.1, 2)), a = v*6.2832; return [Math.cos(a)*r, Math.sin(a)*r*0.9, -1 + u*33]; }, legc, -1); crRod(M, [0, 0, 31], [2.2, 0, 37.5], [3.4, 4.3, 4.9], hoof, 9); crEgg(M, 2.2, 0, 37.4, 4.7, 4.5, 0.8, hoof, 9); });
+    const legc = tdrRGB(C.leg), hoof = [0.13, 0.10, 0.09], leg = (r0, r1, L, c0, c1) => mk(M => { crSkin(M, 12, 12, (u, v) => { const r = r0 + (r1 - r0)*Math.pow(u, 0.6), a = v*6.2832; return [Math.cos(a)*r*1.2, Math.sin(a)*r*0.78, -2 + u*(L + 2)]; }, u => tdrMixC(c0, c1, tdrSm(0.2, 0.95, u)), -1); crEgg(M, 0, 0, L, r1*1.22, r1*0.84, r1*1.15, c1, 12); });
+    /* (a leg is what a deer's is: BKR_BONE's three bones and the hoof, each its own piece) */
+    const sd = tdrRGB(C.side), mid = tdrMixC(sd, legc, 0.55), can = L => mk(M => crSkin(M, 14, 10, (u, v) => { const r = 2.8 + 1.3*Math.exp(-Math.pow(u/0.18, 2)) + 0.9*Math.exp(-Math.pow((u - 0.94)/0.1, 2)), a = v*6.2832; return [Math.cos(a)*r, Math.sin(a)*r*0.9, -1 + u*(L + 1)]; }, legc, -1));
+    P.fu = leg(9, 5.4, 24.5, sd, sd); P.fa = leg(5.4, 3.2, 25.5, sd, mid); P.fc = can(18); P.hu = leg(13, 6.6, 24.5, sd, sd); P.ha = leg(6.6, 3.2, 23.5, sd, mid); P.hc = can(26);
+    P.ft = mk(M => { crEgg(M, 0, 0, 0, 3.5, 3.2, 3, legc, 10); crRod(M, [0, 0, 1], [2.4, 0, -5], [3.3, 4.2, 4.8], hoof, 9); crEgg(M, 2.4, 0, -4.8, 4.7, 4.4, 0.8, hoof, 9); });
   } else if(kind === 'bear'){
     const F = [0.14, 0.105, 0.10], F2 = [0.33, 0.24, 0.20], fur = (u, v, p) => tdrMixC(F, F2, tdrSm(-6, 30, p[2])*(0.75 + 0.25*Math.sin(p[0]*0.9 + Math.sin(p[1]*0.8)*2)));
     P.body = mk(M => { crHide(M, [[-60, 4, 1, 1], [-57, 4, 16, 18], [-44, 5, 26, 24, 24], [-18, 3, 28, 23, 28], [8, 4, 27, 24, 28], [26, 9, 24, 29, 27], [42, 8, 18, 22, 21], [54, 6, 11, 13, 13], [57, 6, 1, 1]], 46, 26, fur); for(const y of [-1, 1]){ crEgg(M, -38, y*14, -6, 20, 14, 25, fur, 22); crEgg(M, 28, y*13, -4, 15, 12, 24, fur, 20); } crEgg(M, -59, 0, 9, 5, 5, 5, F, 10); });
     P.neck = mk(M => crHide(M, [[-14, -2, 17, 20, 18], [4, 0, 16, 18, 16], [18, 1, 13, 14, 14], [22, 1, 2, 2]], 14, 18, (u, v, p) => fur(u, v, [p[0], p[1], p[2] + 12])));
     P.head = mk(M => { crHide(M, [[-14, 1, 1, 1], [-12, 1, 11, 12], [0, 2, 15, 15, 13], [11, 0, 12, 11, 11], [17, -3, 8, 7, 8], [27, -5, 6.6, 5.6, 6.4], [32, -6, 4, 4], [33, -6, 0.5, 0.5]], 30, 20, (u, v, p) => p[0] > 14 ? tdrMixC(fur(u, v, p), [0.66, 0.46, 0.30], tdrSm(14, 20, p[0])) : fur(u, v, [p[0], p[1], p[2] + 12])); crEgg(M, 32.5, 0, -3, 2.8, 3.6, 2.5, 0x0d0a0b, 12); eyes(M, 13.5, 7.6, 4.6, 2); for(const s of [-1, 1]){ crEgg(M, -4, s*11, 14, 3.4, 6, 6.4, F2, 14); crEgg(M, -1.6, s*11, 14, 2, 3.8, 4, [0.50, 0.36, 0.30], 12); } });
-    const leg = (r0, r1) => mk(M => crSkin(M, 10, 14, (u, v) => { const r = r0 + (r1 - r0)*u, a = v*6.2832; return [Math.cos(a)*r*1.1, Math.sin(a)*r*0.9, -5 + u*38]; }, tdrMixC(F, F2, 0.25), -1)); P.fu = leg(14, 9); P.hu = leg(17, 9.5); P.low = mk(M => { crSkin(M, 10, 14, (u, v) => { const r = 9.4 - 1.6*Math.sin(u*3.1), a = v*6.2832; return [Math.cos(a)*r, Math.sin(a)*r, -4 + u*32]; }, F, -1); crEgg(M, 5, 0, 26, 12.5, 9, 5, F, 14); for(const y of [-5, 0, 5]) crEgg(M, 16.5, y, 28, 2.6, 1, 1.2, 0xd8ccb4, 8); });
+    const leg = (r0, r1, L) => mk(M => { crSkin(M, 10, 14, (u, v) => { const r = r0 + (r1 - r0)*u, a = v*6.2832; return [Math.cos(a)*r*1.1, Math.sin(a)*r*0.9, -4 + u*(L + 4)]; }, tdrMixC(F, F2, 0.25), -1); crEgg(M, 0, 0, L, r1*1.08, r1*0.92, r1, tdrMixC(F, F2, 0.2), 14); });
+    P.fu = leg(15, 11, 23); P.fa = leg(11, 8.6, 23); P.fc = leg(8.6, 8, 10); P.hu = leg(18, 12, 23); P.ha = leg(12, 8.8, 21); P.hc = leg(8.8, 8, 14);
+    P.ft = mk(M => { crEgg(M, 5, 0, -2, 12.5, 9, 5.6, F, 14); for(const y of [-5, 0, 5]) crEgg(M, 16.5, y, -4, 2.6, 1, 1.2, 0xd8ccb4, 8); });
   } else {
     const bz = (u, v, p) => { const k = 0.5 + 0.5*Math.sin(p[0]*1.1 + Math.sin(p[1]*0.9 + p[2]*0.7)*1.5); return tdrMixC([0.17, 0.10, 0.07], [0.56, 0.35, 0.18], tdrSm(-14, 16, p[2])*k); };
     P.body = mk(M => { crHide(M, [[-26, 6, 1, 1], [-22, 5, 10, 9], [-6, 2, 17, 15, 15], [10, 0, 16, 15, 17], [20, 3, 9, 11, 12], [26, 8, 4, 5], [27, 8, 1, 1]], 24, 20, bz); for(const s of [-1, 1]){ const i0 = M.a.length; crHide(M, [[12, 4, 2, 7, 7], [0, 4, 4, 10, 9], [-18, 2, 4, 7, 6], [-28, 0, 1, 1.5]], 14, 12, (u, v, p) => u > 0.45 ? (Math.sin(u*52) > 0 ? [0.93, 0.88, 0.78] : [0.22, 0.15, 0.11]) : bz(u, v, p)); for(let i = i0; i < M.a.length; i += 10) M.a[i + 1] += s*14; } crRod(M, [18, 0, -8], [21, 0, -22], [1.5, 1, 0.4], 0x120c0a, 6); });
@@ -28303,6 +28350,16 @@ const BKR_GAIT = { deer: [{ D: 0.62, S: 38, o: [0.22, 0.72, 0, 0.5], up: 5 }, { 
 function bkrGait(a){ const sc = BKR_BODY[a.kind].sc, v = a.sp/sc, T = BKR_GAIT[a.kind === 'bear' || a.kind === 'turkey' ? a.kind : 'deer'], g = tdrSm(45, 105, v) + (a.kind === 'elk' && !a.hurry ? 0 : a.kind === 'bear' ? tdrSm(95, 135, v) : tdrSm(150, 215, v)), i = Math.min(1, Math.floor(g)), f = g - i, A = T[i], B = T[i + 1], m = (p, q) => p + (q - p)*f, D = m(A.D, B.D), S = m(A.S, B.S)*(0.45 + 0.55*tdrSm(0, 50, v)); return { g, D, S, L: S/D*sc, up: m(A.up, B.up), o: A.o.map((p, n) => m(p, B.o[n])) }; }
 /* one foot at `u` of its stride: how far ahead of its middle, how high, and whether it is down */
 function bkrFoot(u, G){ u -= Math.floor(u); if(u < G.D) return [G.S*(0.5 - u/G.D), 0, 1]; const q = (u - G.D)/(1 - G.D), e = q*q*(3 - 2*q), far = Math.max(0, G.g - 1); return [G.S*(e - 0.5) - (4 + 5*far)*Math.sin(q*6.2832), G.up*Math.pow(Math.sin(q*3.1416), 0.85), 0]; }
+/* their legs' bones, as every beast's in the game (agLeg): [shoulder to elbow (hip to stifle), elbow to wrist (stifle to hock), wrist (hock) to fetlock], how the last one leans stood
+   (pn), and how far the fetlock stands over the sole (ft). Sir, 2027-01-02: "Look into the animals in the hunting mini game too" */
+const BKR_BONE = { deer: { f: [24.5, 25.5, 18], h: [24.5, 23.5, 26], pn: [0.03, 0.42], ft: 5.4 }, bear: { f: [23, 23, 10], h: [23, 21, 14], pn: [0.05, 0.3], ft: 7 } };
+/* a bone from p to r, its piece drawn L long and let out or in to what it is now */
+function bkrBone(put, id, p, r, L, fwd, sc){ const d = crSub(r, p), z = crN(d), q = crDot(fwd, z), x = crN(fwd.map((v, i) => v - z[i]*q)), y = crX(z, x), k = Math.hypot(...d)/L; put(id, crM4(p, x.map(v => v*sc), y.map(v => v*sc), z.map(v => v*k))); }
+/* the leg from A (its shoulder or hip) to q (its sole): hind 0 or 1, psi the last bone's lean, tip the foot's own, F the way he faces */
+function bkrLeg(put, kind, A, q, hind, psi, tip, F, sc, k){
+  const T = BKR_BONE[kind === 'bear' ? 'bear' : 'deer'], [l1, l2, l3] = (hind ? T.h : T.f).map(v => v*sc), N = hind ? ['hu', 'ha', 'hc'] : ['fu', 'fa', 'fc'], an = [q[0], q[1], q[2] + T.ft*sc*(1 - 0.5*k)], s3 = Math.sin(psi)*l3, J = [an[0] - F[0]*s3, an[1] - F[1]*s3, an[2] + Math.cos(psi)*l3];
+  const d = crSub(J, A), D = Math.hypot(...d) || 1e-6, e = Math.max(1, D*1.004/(l1 + l2)), a = l1*e, b = l2*e, m = Math.max(-a, Math.min(a, (a*a - b*b + D*D)/(2*D))), h = Math.sqrt(Math.max(0, a*a - m*m)), u = crN(d), w = hind ? F : [-F[0], -F[1], 0], t = crDot(w, u), n = crN(w.map((v, i) => v - u[i]*t)), E = A.map((v, i) => v + u[i]*m + n[i]*h), up = [0, 0, 1], f2 = [F[0], F[1], 0.35];
+  bkrBone(put, N[0], A, E, l1/sc, f2, sc); bkrBone(put, N[1], E, J, l2/sc, f2, sc); bkrBone(put, N[2], J, an, l3/sc, f2, sc); const c = Math.cos(tip), i = Math.sin(tip), X = F.map((v, j) => v*c + up[j]*i), Z = up.map((v, j) => v*c - F[j]*i); put('ft', crM4(an, X.map(v => v*sc), crX(Z, X).map(v => v*sc), Z.map(v => v*sc))); return e; }
 function bkrPose(a, put, t){
   const B = BKR_BODY[a.kind], dn = a.dn, k = tdrSm(0, 1, dn), G = bkrGait(a), sc = B.sc, w = tdrSm(4, 46, a.sp/sc)*(1 - k), p = a.ph, turk = a.kind === 'turkey', bear = a.kind === 'bear', far = Math.max(0, G.g - 1)*w, tr = (1 - Math.abs(G.g - 1))*w*(G.g < 2 ? 1 : 0), cs = (u, n) => Math.cos(6.2832*(p*(n || 1) - u)), br = Math.sin(t*2 + a.seed), m = crAtt(TDR_I, a.x, a.y, a.z, 0, a.th, 0, sc), F = crN([m[0], m[1], m[2]]), up = a.up*(1 - w)*(1 - k), sit = bear ? 24 : turk ? 13 : 19;
   /* his weight: up as he leaves the ground, down as his feet take it; in a run the rump goes up as the fores come down and his chest as the hinds
@@ -28319,8 +28376,9 @@ function bkrPose(a, put, t){
   /* (each: fore or hind, where it hangs from him, how far ahead of that it stands) */
   const legs = turk ? [[0, 2, -6, 2], [0, 2, 6, 2]] : bear ? [[0, 30, -13, 2], [0, 30, 13, 2], [1, -36, -14, 2], [1, -36, 14, 2]] : [[0, 27, -9, 3], [0, 27, 9, 3], [1, -36, -9, 1], [1, -36, 9, 1]], feet = [];
   legs.forEach(([i, x, y, ah], n) => { const f = bkrFoot(p + 1 - G.o[n], G), A = crPt(b, x*str, y, turk ? -10 : -6), fx = x + ah + (i && !turk ? 4*far : 0) + f[0]*w, g = [tdrMix(fx, i ? x + 24 : x + 20, k), y*tdrMix(0.95 - 0.25*far, 1.5, k), 0], q = crPt(m, ...g); q[2] = (a.gz ? a.gz(q[0], q[1]) : a.z) + tdrMix(f[1]*w, 5, k)*sc + (turk || bear ? 0 : 0.5); feet.push([q, f[2]]);
-    /* (his legs are kept long: where the joint would fold hard they draw up a little, an eighth at most, and bend that much less) */
-    const dd = Math.hypot(q[0] - A[0], q[1] - A[1], q[2] - A[2]), lq = tdrMix(Math.max(0.87, Math.min(1, dd/(2*B.l*sc*0.965))), 1, k), lp = lq > 0.999 ? put : (id, M) => { for(const h of [8, 9, 10]) M[h] *= lq; put(id, M); }, e = crLimb(lp, A, q, B.l*sc*lq, i && !turk ? [-F[0], -F[1], 0.1] : turk ? [-F[0], -F[1], 0] : [F[0], F[1], 0], [i ? 'hu' : 'fu', sc], ['low', sc], F); feet[n].push(e, dd/(2*B.l*sc*lq)); }); a.feet = feet; }
+if(!turk){ const T = BKR_BONE[bear ? 'bear' : 'deer'], u0 = p + 1 - G.o[n], u = u0 - Math.floor(u0), FF = [F[0], F[1], 0]; feet[n].push(q, bkrLeg(put, a.kind, A, q, i, tdrMix(T.pn[i] + agLean(!i, u, G.D, G.g)*w*(bear ? 0.8 : 1), 1.35, k), -1.05*f[1]/G.up*w*(bear ? 0.6 : 1), FF, sc, k)); return; }
+    /* (a bird's leg: one joint seen, its ankle, going back; kept long, an eighth at most drawn up) */
+    const dd = Math.hypot(q[0] - A[0], q[1] - A[1], q[2] - A[2]), lq = tdrMix(Math.max(0.87, Math.min(1, dd/(2*B.l*sc*0.965))), 1, k), lp = lq > 0.999 ? put : (id, M) => { for(const h of [8, 9, 10]) M[h] *= lq; put(id, M); }, e = crLimb(lp, A, q, B.l*sc*lq, [-F[0], -F[1], 0], ['fu', sc], ['low', sc], F); feet[n].push(e, dd/(2*B.l*sc*lq)); }); a.feet = feet; }
 /* a duck, flying: its body, and a wing (its right, mirrored for the other) */
 function bkrDuck(){ const M = kgvMesh(), W = kgvMesh(); crHide(M, [[-17, 1, 0.5, 0.5], [-12, 0, 5, 3.5], [0, 0, 7.5, 6, 6.5], [10, 1, 5.5, 5], [17, 3, 3, 3], [24, 5, 3, 3], [26, 5, 0.5, 0.5]], 22, 14, (u, v, p) => p[0] > 15 ? [0.10, 0.42, 0.28] : p[0] > 12.5 ? [0.95, 0.95, 0.92] : p[0] > 3 ? [0.42, 0.25, 0.18] : p[2] < -1 ? [0.84, 0.82, 0.80] : [0.48, 0.44, 0.42]); crEgg(M, 25, 0, 5.5, 4.6, 3.6, 3.8, 0x1a6b47, 12); crHide(M, [[28, 5, 2, 1.6], [33, 4, 2.4, 0.8], [35.5, 3.8, 0.4, 0.3]], 6, 8, 0xf2b63a);
   for(const [x0, x1, y0, y1, c] of [[7, -7, 0, 12, 0x6a6058], [7, -8, 12, 22, 0x584e48], [5, -6, 22, 36, 0x3a3230]]){ W.quad([x0, y0, 0], [x1, y0, 0], [x1 - 2, y1, 0], [x0 - 3, y1, 0], c); } W.quad([-3, 3, 0.4], [-7, 3, 0.4], [-9, 17, 0.4], [-4.5, 17, 0.4], 0x2f62d8); return { body: M.a, wing: W.a }; }
@@ -223589,7 +223647,7 @@ function wildTownQueue(scene, t, queuePerson, layerFor){
       const F = WILD_TOWN.fly[A.kind]; A.z = F ? (A.flee ? Math.min(F.max, (A.z || 0) + F.up*dt) : Math.max(0, (A.z || 0) - F.up*dt)) : 0;
       const x = A.x, y = A.y, zz = z + (A.z || 0), th = A.th, kind = A.kind, mv = A.mv, fl = A.flee;
       queuePerson(x, y, (g, tt) => { const T = tt || now, P0 = scene.W(x, y, zz), P1 = scene.W(x + Math.cos(th)*10, y + Math.sin(th)*10, zz);
-        secWorld(scene, layerFor(x, y), kind, P0, WILD_TOWN.ws[kind]*scene.K, P1.x - P0.x >= 0 ? 1 : -1, mv || (F && zz > z + 2) ? { pose: 'run', ph: T*(fl ? 0.02 : 0.01) } : {}); });
+        secWorld(scene, layerFor(x, y), kind, P0, WILD_TOWN.ws[kind]*scene.K, P1.x - P0.x >= 0 ? 1 : -1, mv || (F && zz > z + 2) ? { pose: 'run', ph: F ? T*(fl ? 0.02 : 0.01) : A.ph/(WILD_TOWN.ws[kind]*(fl ? 0.95 : 0.6))*Math.PI*2 } : {}); });   // (its feet by the ground it covers; wings by the clock)
       continue; }
     const LC = WILD_TOWN.looks || (WILD_TOWN.looks = {}), look = LC[A.kind] || (LC[A.kind] = wildLookOf(A.kind)); if(!look) continue;   // (true to size: the feeds' are scaled up to read on a camera)
     const x = A.x, y = A.y, th = A.th, legK = Math.sqrt(Math.max(1, look.B.leg || 1)), ph = now*(A.flee ? 0.03 : 0.012)/legK;
@@ -226540,8 +226598,8 @@ function jksQueue(scene, t, queuePerson, layerFor){
   const nod = (e, len) => Math.max(0, Math.min(1, e/200, (len - e)/200))*(0.93 + 0.07*Math.sin(now*0.022));
   const eat = dig >= 0 ? (V.take ? 0.7 : 0.5)*nod(dig, D.digMs) : T && T.eatT && !T.done ? nod(now - T.eatT, D.eatMs) : st === 'idle' && V.sniff && !V.go && !V.sit ? 0.8*nod(now - V.sitT, 1200) : st === 'crouch' ? 0.35*Math.min(1, el/120) : 0;
   const snap = st === 'leap' ? 1 : st === 'chase' ? 0.35 + 0.35*Math.max(0, Math.sin(now*0.02)) : st === 'spot' ? 0.3 : st === 'crouch' ? 0.45 : 0;
-  const P = { t: now, walkPhase: st === 'leap' ? 0.9 : V.ph, walkAmt: st === 'leap' ? 1.9 : V.mv ? (run ? 1.7 : 1) : 0, sit: V.sit, tr: 0, eat, mouth: V.bag ? 0 : snap, bag: V.bag, bagSw: V.bag && V.mv ? Math.sin(V.ph)*0.9 : 0, startle: st === 'def' && V.def !== 'smoke' && el < 700 ? 1 : 0 };
-  const z = V.z + (run && !V.z ? 3*Math.abs(Math.sin(V.ph*0.5)) : 0), zap = st === 'def' && V.def === 'zap' && el < 420;
+  const P = { t: now, leap: st === 'leap' ? 1 : 0, walkPhase: V.ph, walkAmt: V.mv ? (run ? 1.7 : 1) : 0, sit: V.sit, tr: 0, eat, mouth: V.bag ? 0 : snap, bag: V.bag, bagSw: V.bag && V.mv ? Math.sin(V.ph)*0.9 : 0, startle: st === 'def' && V.def !== 'smoke' && el < 700 ? 1 : 0 };
+  const z = V.z, zap = st === 'def' && V.def === 'zap' && el < 420;
   queuePerson(x, y, (g, tt) => { scene.drawDogHull(layerFor(x, y), x, y, z, V.th, jksLook(), P); if(zap) defDrawArc(scene, scene.g, scene.W(x, y, z + 24), tt || now); });
 }
 /* the pavement's walkers step round him */
@@ -262711,7 +262769,10 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      ramp (hullSteps: tops light, flanks mid, undersides dark), the silhouette filled first so no seam shows. The
      shepherd's saddle, the husky's mask and the bulldog's patch are the body's own faces in another tone, so they follow
      the form. drawProp's dog works the pose out and calls this; the people gallery calls it straight */
-  drawDogHull(g, ax, ay, z, thW, look, P){ if(!this.dogSprite(ax, ay, z, thW, look, P)) this.drawDogLive(g, ax, ay, z, thW, look, P); }
+  drawDogHull(g, ax, ay, z, thW, look, P){
+    /* (its legs by the ground it covers, whatever its caller's clock: agTrack) */
+    if(!P.ag && P.walkAmt > 0){ const B = look.B, A = agTrack(this, look.B.n || 'dog', ax, ay, thW, (DOG.legH*B.leg + 3.6*B.girth)*look.L, { leap: P.leap || 0, max: P.sit ? 0 : 2 }); P = Object.assign({}, P, { ag: A, walkPhase: A.p*Math.PI*2, walkAmt: A.w }); }
+    if(!this.dogSprite(ax, ay, z, thW, look, P)) this.drawDogLive(g, ax, ay, z, thW, look, P); }
   /* AN ANIMAL FROM AN IMAGE (Sir, 2026-12-26: "Yes switch the dogs and wild animals to stored images"): every dog, cat and wild one drawn in the
      street came to 5-7k commands of itself a frame. In the walkers' store (moverSprite): one image for each step of its trot at each heading as
      it falls on screen (the bend and any turned block in it), whoever and wherever it is -- two dogs of a breed and coat share theirs. A new
@@ -262719,7 +262780,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
      After it (it opens a segment), draw into this.g. P.live: always live (one with more drawn over it in the same item: the wagon's dog) */
   dogSprite(x, y, z, th, look, P){
     const bc = this._bc;
-    if(P.live || P.eat > 0 || P.mouth > 0 || P.bag || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
+    if(P.live || P.leap > 0 || P.eat > 0 || P.mouth > 0 || P.bag || !this._bcActive || !bc || !this._inWorldFlush || this._inside || this._xrayMode || this._xrayInProp || this._bcPainting || this._bcLiveIn
        || (this._waK && this._waK < 0.999) || this._turnAll || Object.prototype.hasOwnProperty.call(this, 'W') || Object.prototype.hasOwnProperty.call(this, 'quadOn')) return false;
     const A2 = Math.PI*2, q = this.turnAt(x, y), qx = q.x, qy = q.y;
     let a = th, sl = "", gx = 0, gy = 0;
@@ -262732,7 +262793,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const tr = near && B.tremble && P.tr ? 1 : 0, ti = tr ? Math.floor((P.t || 0)/30) % 6 : 0, tail = P.tailCurl == null ? DOG.tailCurl : Math.round(P.tailCurl*20)/20, st = Math.round((P.startle || 0)*4)/4;
     const id = o => o._sid || (o._sid = ++_strideIds);
     const base = "dog|" + id(B) + "," + id(look.coat) + "," + look.blindSide + "," + look.L + "|" + hi + sl + "|" + (P.sit ? 1 : 0) + (P.noCollar ? 1 : 0) + (P.shine ? 1 : 0) + "|" + tail + "|" + st + "|" + this.K + "|" + (isNightNow() ? 1 : 0);
-    const key = base + "|" + wa + "," + wi + "|" + tr + "," + ti;
+    const gt = wa && P.ag ? P.ag.g : 0, key = base + "|" + gt + "|" + wa + "," + wi + "|" + tr + "," + ti;
     const ts = this._tsp || (this._tsp = { map: new Map(), pool: [], used: 0, frame: -1, n: 0 });
     if(ts.frame !== bc.frame){ ts.frame = bc.frame; ts.used = 0; }
     /* how many frames running it has been asked for at this heading */
@@ -262744,7 +262805,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       if(h.n < 5) return false;
       const t0 = performance.now(), rb = this._bendRigid; let p;
       if(BEND.on) this._bendRigid = [0, 0, 1, 0, 0, 0, gx/50, gy/50];   // (its turn is in the heading; the ground's slope as it lies)
-      try { p = this.bcPaint(0, 0, gg => this.drawDogLive(gg, 0, 0, 0, hi/NH*A2, look, { t: ti*30, walkPhase: wi/N*A2, walkAmt: wa, sit: P.sit, tr, tailCurl: tail, startle: st, noCollar: P.noCollar, shine: P.shine })); }
+      try { p = this.bcPaint(0, 0, gg => this.drawDogLive(gg, 0, 0, 0, hi/NH*A2, look, { t: ti*30, walkPhase: wi/N*A2, walkAmt: wa, ag: { p: wi/N, w: wa, g: gt, leap: 0 }, sit: P.sit, tr, tailCurl: tail, startle: st, noCollar: P.noCollar, shine: P.shine })); }
       finally { this._bendRigid = rb; }
       const dt = performance.now() - t0;
       bc.budget -= dt; bc.painted++; bc.paintMs += dt;
@@ -262812,9 +262873,10 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const headR = D.headR*L*B.head;
     const earH = D.earH*L*B.earH;
     const rearA  = (sit ? -8*L  : -9*L)*B.body;
-    const rearH  = sit ? bodyR*0.95 : legH + bodyR*0.72 + (B.rumpUp || 0)*L;   // (rumpUp: a raccoon's high hindquarters -- WILD_BREEDS)
+    const AG = P.ag || (walkAmt > 0 ? { p: walkPhase/(Math.PI*2), w: Math.min(1, walkAmt), g: walkAmt > 1.4 ? 2 : 1, leap: P.leap || 0 } : P.leap ? Object.assign({}, AG_STEADY, { leap: P.leap }) : AG_STEADY), legT = legH + bodyR*0.72, AB = agBody(AG);
+    const rearH  = (sit ? bodyR*0.95 : legH + bodyR*0.72 + (B.rumpUp || 0)*L) + (AB.bob - AB.pit)*legT;   // (rumpUp: a raccoon's high hindquarters -- WILD_BREEDS)
     const chestA = (sit ? 4.5*L : 6*L)*B.body;
-    const chestH = sit ? legH + chestR*0.85 : legH + bodyR*0.72;
+    const chestH = (sit ? legH + chestR*0.85 : legH + bodyR*0.72) + (AB.bob + AB.pit)*legT;
     const eat = P.eat || 0;   // (its head down at a treat on the ground: TREAT)
     const headA  = chestA + (sit ? 3*L : 3.5*L)*(B.neckA || 1) + jb*0.15 + eat*3.5*L;   // (neckA, neckH: a deer's long neck -- WILD_BREEDS)
     const headH  = (chestH + 6.2*L*(B.neckH || 1) + headR*0.35)*(1 - eat) + headR*1.15*eat + jh;
@@ -262848,12 +262910,22 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       sphere([rearA + 0.5*L, s*bodyR*0.72, bodyR*1.0], bodyR*0.9, BODY, { rb: 0.55, K: 5, n: 8 });
       sphere([rearA + 3*L, s*bodyR*0.8, 0.9*L], 1.7*L, P3(coat.dk), { rh: 0.45, K: 4, n: 8 });
     };
-    const leg = (a0, s, foot, lift = 0) => () => {   // a tube, in to the paw; a paw under it (lift: the foot up as it swings forward)
-      const top = [a0, s*legSp, chestH - 1*L], bot = [a0 + foot, s*legSp, 1.2*L + lift];
-      tube(top, bot, legR, legR*(B.legTaper || 0.85), B.legC ? P3(B.legC) : BODY);   // (legC: a raccoon's dark legs; legTaper: a deer's fine shins)
-      if(B.pom) sphere([bot[0], bot[1], bot[2] + 1.4*L], 1.75*L, BODY, { K: 5, n: 8 });                                 // the poodle's pom cuffs
-      const pw = B.paw || 1; sphere([bot[0] + 0.6*L*pw, bot[1], 0.9*L*pw + lift], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
+    /* a leg with its joints (agLeg): a shoulder and an elbow going back, a wrist that folds the paw under as it swings; behind, a thigh with the stifle forward and the hock back,
+       stood up off the ground (i: agFoot's). Broad where it leaves the body, in to the paw (legC: a raccoon's dark legs; legTaper: a deer's fine shins) */
+    const LB = P3(B.legC || coat.body, B.legC ? undefined : coat.dk), legB = s => s*Math.max(legSp, bodyR*0.66);
+    const leg = (a0, s, i) => () => {
+      const F = i < 2, H0 = (sit ? legH + chestR*0.85 : legT) - 0.6*L, top = [a0, (F ? chestH : rearH) - 0.6*L], f = agFoot(AG, i, H0), h0 = 1.2*L, dl = H0*(F ? 0.25 : 0.33), T = H0 - h0;
+      const foot = [a0 + (F ? 0.3*L : -0.02*H0) + f[0], h0 + f[1]], psi = (F ? 0.04 : 0.4) + f[2], J = agLeg(top, foot, psi, T*(F ? 0.4 : 0.41), T*(F ? 0.42 : 0.38), dl, F ? -1 : 1);
+      const r0 = legR*(F ? 1.75 : 2.3), r1 = legR*(F ? 1.15 : 1.3), r2 = legR*(B.legTaper || 0.85)*1.02, r3 = legR*(B.legTaper || 0.85)*0.95, b0 = legB(s), b1 = (b0 + s*legSp)/2, b2 = s*legSp, Q = [[J[0][0], b0, J[0][1]], [J[1][0], b1, J[1][1]], [J[2][0], b2, J[2][1]], [J[3][0], b2, J[3][1]]], up = B.legC ? BODY : LB;
+      const pw = B.paw || 1, paw = () => sphere([Q[3][0] + 0.6*L*pw*Math.cos(Math.min(0, psi)), Q[3][1], 0.9*L*pw + f[1] + 0.5*L*pw*Math.sin(Math.min(0, f[3] ? psi : 0))*0.6], 1.5*L*pw, P3(B.pawC || coat.dk), { ra: 1.25, rh: 0.5, K: 4, n: 8 });   // (paw: its size; pawC: a possum's pink feet, a deer's black hooves)
+      if(!F || sees([1, 0, 0])) paw();
+      tube(Q[2], Q[3], r2, r3, LB, { cap0: true, cap1: true }); sphere(Q[2], r2*1.08, LB, { K: 4, n: 8 });
+      tube(Q[1], Q[2], r1, r2, LB); sphere(Q[1], r1*1.02, LB, { K: 4, n: 8 });
+      tube(Q[0], Q[1], r0, r1, up, { cap0: true }); if(s === legNear) sphere([Q[0][0], Q[0][1], Q[0][2]], r0*1.12, up, { K: 5, n: 8, rb: 0.7 });
+      if(B.pom) sphere([Q[3][0], Q[3][1], Q[3][2] + 1.4*L], 1.75*L, BODY, { K: 5, n: 8 });                                 // the poodle's pom cuffs
+      if(F && !sees([1, 0, 0])) paw();
     };
+    const legNear = eyeV[1] >= 0 ? 1 : -1, legSide = Math.abs(eyeV[1]) > 0.2;
     const neck = () => tube([chestA + 1*L, jb*0.3, chestH + 2*L], [headA - 1*L, jb*0.6, headH - headR*0.55], 2.6*L*(B.neckR || 1), 2.2*L*(B.neckR || 1)*(B.neckR ? 0.8 : 1), BODY);   // (neckR: a deer's slim neck)
     const collar = () => {
       const p0 = [chestA + 1.2*L, jb*0.35, chestH + 2.3*L], p1 = [chestA + 2.2*L, jb*0.35, chestH + 3.5*L];
@@ -263013,20 +263085,11 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     ];
     if(P.bag) parts.push({ d: depthAt(bagAt[0], bagAt[1], bagAt[2] - 6), fn: mouthBag });
     if(B.antler && !P.eat) for(const sd of [1, -1]) parts.push({ d: depthAt(headA - headR*0.15, sd*headR*0.7, headH + headR*1.2) + (sees([0, 0, 1]) ? 0.6 : 0), fn: antler(sd) });
-    /* legs: front pair always; rear pair standing, haunches sitting. Trot: diagonal pairs swing together, eased by walkAmt */
-    /* (the stride and the lift to the leg's length: a deer's long legs swept 1.5 of a dog's and looked still -- Sir, 2026-12-25, the night's
-       animals, "Do there legs not move?") */
-    const strideK = Math.max(1, B.leg || 1), sw = ph => Math.sin(walkPhase + ph) * 1.5 * L * strideK * walkAmt,
-      lf = ph => Math.max(0, Math.cos(walkPhase + ph)) * 0.9 * L * strideK * walkAmt;
-    parts.push({ d: depthAt(chestA + 0.5*L,  legSp, legH*0.4), fn: leg(chestA + 0.5*L, 1, 0.4*L + sw(0), lf(0)) });
-    parts.push({ d: depthAt(chestA + 0.5*L, -legSp, legH*0.4), fn: leg(chestA + 0.5*L, -1, 0.4*L + sw(Math.PI), lf(Math.PI)) });
-    if(sit){
-      parts.push({ d: depthAt(rearA + 0.5*L,  bodyR*0.72, bodyR), fn: haunch(1) });
-      parts.push({ d: depthAt(rearA + 0.5*L, -bodyR*0.72, bodyR), fn: haunch(-1) });
-    } else {
-      parts.push({ d: depthAt(rearA + 1*L,  legSp, legH*0.4), fn: leg(rearA + 1*L, 1, -0.4*L + sw(Math.PI), lf(Math.PI)) });
-      parts.push({ d: depthAt(rearA + 1*L, -legSp, legH*0.4), fn: leg(rearA + 1*L, -1, -0.4*L + sw(0), lf(0)) });
-    }
+    /* legs: front pair always; rear pair standing, haunches sitting. Side on, the near ones stand out over the body (their shoulder and thigh seen), the far ones behind it */
+    { const dB = depthAt(rearA, 0, rearH), dF = depthAt(chestA + chestR*0.45, 0, chestH - chestR*0.3), at = (a0, s, i) => { let d = depthAt(a0, s*legSp, legH*0.4); if(legSide && !B.wool) d = s === legNear ? Math.max(d, (i < 2 ? Math.max(dB, dF) : dB) + 0.02) : Math.min(d, dB - 0.02); parts.push({ d, fn: leg(a0, s, i) }); };
+      at(chestA + 0.5*L, 1, 0); at(chestA + 0.5*L, -1, 1);
+      if(sit){ parts.push({ d: depthAt(rearA + 0.5*L,  bodyR*0.72, bodyR), fn: haunch(1) }); parts.push({ d: depthAt(rearA + 0.5*L, -bodyR*0.72, bodyR), fn: haunch(-1) }); }
+      else { at(rearA + 1*L, 1, 2); at(rearA + 1*L, -1, 3); } }
     parts.sort((x, y) => x.d - y.d);
     for(const pt of parts) pt.fn();
 
@@ -298265,8 +298328,8 @@ function eoByDay(k, L){ for(const q of L) k.round(q.x, q.y, 18); k.live.push((s,
 /* THE HORSES: the pony's own hull (ponyHull) at a horse's size, whoever is up sat in an English saddle. H: { x, y, z, th, coat, walk, ph, eat, tail, up, bust } */
 const EO_HK = 1.2, EO_COAT = [{ body: 0xa5603a, pts: 0x3a2a24, mane: 0x33261f, muz: 0x4a332a, blaze: 0xf3ece0 }, { body: 0xcfccc6, pts: 0x8f8b88, mane: 0x86827f, muz: 0x8a8482 }, { body: 0x9a4f2c, mane: 0x7a3c20, muz: 0x5a3020, sock: 0xf6efe2, blaze: 0xf6efe2 }, { body: 0x47403c, pts: 0x2a2523, mane: 0x211d1b, muz: 0x332d2a, sock: 0xe9e2d4 }, { body: 0xdba957, mane: 0xf6ead0, muz: 0xa97e58, sock: 0xf6efe2, blaze: 0xfaf3e6 }, { body: 0x7a4a30, pts: 0x2c211c, mane: 0x241b17, muz: 0x3a2a22 }];
 function eoHorse(s, g, H){ const k = EO_HK, x = H.x, y = H.y, z0 = H.z || 0, q = Object.create(s, { K: { value: s.K*k, writable: true }, W: { value: (X, Y, Z) => s.W(x + (X - x)*k, y + (Y - y)*k, z0 + ((Z || 0) - z0)*k) } });
-  ponyHull(q, g, x, y, z0, H.th, EO_COAT[H.coat], { walk: H.walk || 0, ph: H.ph || 0, eat: H.eat || 0, tail: H.tail || 0, halter: H.halter, bust: H.bust, noShadow: H.bust || z0 > 2 }); if(!H.up && !H.tack) return;
-  const c = Math.cos(H.th), n = Math.sin(H.th), W = (u, v, h) => s.W(x + (u*c - v*n)*k, y + (u*n + v*c)*k, z0 + h*k), bob = H.walk ? Math.abs(Math.sin(H.ph))*1.1 : 0, ch = 53.3 + bob, k0 = Math.atan2((c - n)*0.5, 0.707);
+  ponyHull(q, g, x, y, z0, H.th, EO_COAT[H.coat], { walk: H.walk || 0, ph: H.ph || 0, eat: H.eat || 0, tail: H.tail || 0, halter: H.halter, bust: H.bust, noShadow: H.bust || z0 > 2, hk: EO_HK, leap: H.leap || 0, gait: H.gait || 0 }); const bob = AG_LAST.up || 0; if(!H.up && !H.tack) return;
+  const c = Math.cos(H.th), n = Math.sin(H.th), W = (u, v, h) => s.W(x + (u*c - v*n)*k, y + (u*n + v*c)*k, z0 + h*k), ch = 53.3 + bob, k0 = Math.atan2((c - n)*0.5, 0.707);
   const band = (u0, u1, r, col, t0, t1) => { const A = [], B = []; for(let i = 0; i <= 12; i++){ const t = Math.max(t0, Math.min(t1, k0 - 1.5 + i*0.25)); A.push(W(u0, Math.sin(t)*r*0.77, ch + Math.cos(t)*r)); B.unshift(W(u1, Math.sin(t)*r*0.77, ch + Math.cos(t)*r)); } s.quadOn(g, A.concat(B), col); };
   band(-16, 11, 23.9, H.pad || 0xf4f1ea, -1.25, 1.25); band(-1.5, 2, 24.1, 0x3a2a20, -3, 3); band(-12, 7, 24.5, 0x6a3c22, -1.05, 1.05); band(-12, -8.5, 25.6, 0x54301c, -0.7, 0.7);
   if(!H.up) return; const L = H.up, B = L.build, h = armsPut(B, 4, 19, -B.torsoH*0.5, 0.08), z = z0 + (77.5 + bob)*k - B.legH + 1, P = { sit: B.legH, astride: true, waist: H.fwd || 0.08, lift: [h[0], h[0]], bend: [h[1], h[1]], armOut: [h[2], h[2]], at: 'reins', noShadow: true }, rx = x - c*4*k, ry = y - n*4*k;
@@ -298321,7 +298384,7 @@ ED_BUILD.stables = (k, E) => {
   const RD = [{ W: OA, v: 0.088, coat: 1, up: eoRider(0x8211, true, 0x3f7fc0, 0x2f3a5a), pad: 0x3f7fc0 }, { W: OB, v: 0.125, coat: 0, up: eoRider(0x8223, false, 0xc8342a, 0x23262b), pad: 0xf4f1ea, jump: true }];
   const TCH = { x: 57850, y: -1352, th: 0, look: edLook(0x8131, { type: 'woman', sex: 'f' }) }; eoByDay(k, [TCH]);
   k.live.push((s, vq) => { if(!day()) return; const t = now(); RD.forEach((q, i) => { const d = t*q.v + i*700, A = eoOn(q.W, d - 26), B = eoOn(q.W, d + 26), M = eoOn(q.W, d); q.x = M.x; q.y = M.y; if(!s.visWorldPt(M.x, M.y, 110, 260)) return; let z = 0; if(q.jump) for(const j of J){ const u = Math.abs(M.x - j[0]); if(Math.abs(M.y - j[1]) < 20 && u < 105) z = Math.max(z, 46*(1 - (u/105)*(u/105))); }
-      vq.push({ depth: M.x + M.y, fn: g0 => { const g = g0 || s.g; if(z > 2){ const e = s.W(M.x, M.y, 0.6); g.fillStyle(0x000000, 0.16); g.fillEllipse(e.x, e.y, 100*s.K, 44*s.K); } eoHorse(s, g, { x: M.x, y: M.y, z, th: Math.atan2(B.y - A.y, B.x - A.x), coat: q.coat, walk: 1, ph: z > 2 ? 0.9 : d*0.062, tail: 0.3*Math.sin(t*0.003 + i), up: q.up, pad: q.pad, fwd: z > 2 ? 0.34 : 0.1 }); } }); }); const q = RD[1]; if(q.x) TCH.th = Math.atan2(q.y - TCH.y, q.x - TCH.x); });
+      vq.push({ depth: M.x + M.y, fn: g0 => { const g = g0 || s.g; if(z > 2){ const e = s.W(M.x, M.y, 0.6); g.fillStyle(0x000000, 0.16); g.fillEllipse(e.x, e.y, 100*s.K, 44*s.K); } eoHorse(s, g, { x: M.x, y: M.y, z, th: Math.atan2(B.y - A.y, B.x - A.x), coat: q.coat, walk: 1, leap: Math.min(1, z/14), gait: 2, tail: 0.3*Math.sin(t*0.003 + i), up: q.up, pad: q.pad, fwd: z > 2 ? 0.34 : 0.1 }); } }); }); const q = RD[1]; if(q.x) TCH.th = Math.atan2(q.y - TCH.y, q.x - TCH.x); });
   /* two paddocks (the site's own fence their north, south and east sides): rails, shade, a shelter, water; each horse grazes at one place a while, lifts its head, walks on to the next */
   const PX = [58660, 59500, 60385], PY = [-1755, -935], BR = { h: 62, n: 3, col: 0x9a7a52, post: 0x7d6140 }; for(const x of PX.slice(0, 2)) eoRail(k, [[x, PY[0]], [x, PY[1]]], BR); k.box(PX[0], PX[2], PY[0], PY[1]);
   const yard = (x, y, kind, sc, h) => k.put(x, y, 130*sc, h, (s, g) => LIB.yardKit(g, (a, b, z) => s.W(x + a*sc, y + b*sc, z*sc), s.K*sc, Y => yardKitPiece(Y, kind, 0, 0))); yard(58830, -1610, 'ponyshed', 1.3, 260); yard(60190, -1600, 'ponyshed', 1.3, 260); yard(58740, -1080, 'ponytub', 1.2, 60); yard(59590, -1080, 'ponytub', 1.2, 60); yard(59060, -1620, 'haystack', 1.1, 90);
@@ -304282,13 +304345,13 @@ function hullRig(s, g, x, y, z, th, sc = 1){
   return { G, limb, dot, ey, near, ahead, disc, pair, K, tone }; }
 /* P: { walk 0..1, ph, eat 0..1, tail -1..1, lie: folded down in the straw, halter: its colour } */
 function ponyHull(s, g, x, y, z, th, coat, P){
-  const lie = !!P.lie, dz = lie ? -33 : 0, e = P.eat || 0, wk = lie ? 0 : P.walk || 0, ph = P.ph || 0, bob = wk*Math.abs(Math.sin(ph))*1.1, { G, limb, dot, ey, near, ahead, disc, pair, K } = hullRig(s, g, x, y, z, th, P.sc || 1);
+  const lie = !!P.lie, dz = lie ? -33 : 0, e = P.eat || 0, AG = lie || !(P.walk > 0 || P.leap) ? (AG_LAST = AG_STEADY) : agTrack(s, 'pony' + coat.body, x, y, th, 62*(P.sc || 1)*(P.hk || 1), { leap: P.leap || 0, min: P.gait || 0, S: 0.9 }), AB = agBody(AG), wk = AG.w, ph = AG.p*6.28319, bob = AG.up = AB.bob*62, { G, limb, dot, ey, near, ahead, disc, pair, K } = hullRig(s, g, x, y, z, th, P.sc || 1);
   const BD = pair(coat.body), FAR = pair(_pdk(coat.body, 0.84)), PT = pair(coat.pts || coat.body), PTF = pair(_pdk(coat.pts || coat.body, 0.84)), HF = pair(coat.hoof || 0x3a322c), MN = pair(coat.mane, 0.72), MZ = pair(coat.muz || _pdk(coat.body, 0.7)), SK = coat.sock != null ? pair(coat.sock, 0.8) : null;
   if(!P.noShadow){ const q = Array.from({ length: 22 }, (_, k) => G(Math.cos(k*0.2856)*46, Math.sin(k*0.2856)*17, 0.4)); s.quadOn(g, q, 0x000000, 0.17); }
-  /* a leg: turned at the shoulder or hip, its lower half folded back at the knee (the hock folds it forward); four beats to a walk */
-  const leg = (F, b, far, beat, socked) => { let L = F ? PN.fore : PN.hind; const o = L[2], sw = wk*Math.sin(ph + beat)*0.34, up = wk*Math.max(0, Math.cos(ph + beat)), kn = 5, fold = F ? -up*0.95 : up*0.5, rot = (p, c, t) => { const u = p[0] - c[0], v = p[1] - c[1], k = Math.cos(t), n = Math.sin(t); return [c[0] + u*k - v*n, c[1] + u*n + v*k, p[2], p[3]]; };
+  /* a leg: its stations put onto its joints as it steps (agStep): elbow, knee and fetlock; stifle, hock and fetlock */
+  const leg = (F, b, far, beat, socked) => { let L = F ? PN.fore : PN.hind; let up = 0;
     if(lie) L = F ? [[26, 70, 2, 3.5], [26.5, 65, 5, 8], [27, 58, 7, 9.5], [31, 47, 6, 7], [36, 39, 4.6, 5], [40, 36.4, 3.8, 3.8], [34, 36, 3, 3], [26, 36, 2.7, 2.7], [22, 36, 3.1, 3.1], [19, 36, 2.9, 2.9]]   : [[-28, 74, 2, 4], [-28.5, 69, 6, 10], [-28, 58, 9.5, 14], [-19, 48, 8.4, 11], [-12, 40, 5.4, 6.4], [-20, 37, 3.8, 4], [-14, 36, 3, 3], [-6, 36, 2.8, 2.8], [-3, 36, 3.2, 3.2], [0, 36, 3, 3]];
-    else L = L.map(p => rot(p, o, sw + (F ? up*0.2 : up*0.16))).map((p, i, M) => p); if(!lie && up > 0.001) L = L.map((p, i) => i > kn ? rot(p, L[kn], fold) : p).map((p, i, M) => i > 8 ? rot(p, M[8], fold*0.5) : p);
+    else if(wk > 0.001 || AG.leap){ L = agStep(L, F ? [0, 3, 5, 8] : [1, 3, 5, 8], AG, (F ? 0 : 2) + (b > 0 ? 0 : 1), bob + (F ? 1 : -1)*AB.pit*40, { S: 0.9, H: 62 }); up = L.air ? 1 : 0; if(!up) L[9] = [L[8][0] + (F ? 1.6 : 1.8), 4, L[9][2], L[9][3]]; }
     const lift = lie ? 0 : 0, lo = L[9], t = [L[9][0] - L[8][0], L[9][1] - L[8][1]], tl = Math.hypot(t[0], t[1]) || 1, d = [t[0]/tl, t[1]/tl], A = far ? FAR : BD, B = far ? PTF : PT, drop = lie || up > 0.05 ? null : 0.4;
     const ends = drop != null ? [[lo[0] - 0.4, 5, 3.7, 4], [lo[0] + 1.6, drop, 4.8, 5.5]] : [[lo[0], lo[1], 3.7, 4], [lo[0] + d[0]*4.4, lo[1] + d[1]*4.4, 4.7, 5.3]];
     const lean = [-4.6, -2, 0, 0, 0, 0, 0, 0, 0, 0].map((v, k) => (b > 0 ? 1 : -1)*(lie ? [-4, -1.5, 0, 2, 4, 5, 5, 4, 4, 4][k] : v)), hoof = () => limb(ends.map(q => [q[0], q[1] + dz + lift, q[2], q[3]]), b + lean[9], HF, 8), L2 = L.map(q => [q[0], q[1] + dz, q[2], q[3]]);
@@ -304298,7 +304361,7 @@ function ponyHull(s, g, x, y, z, th, coat, P){
   const up = h => h + dz + bob;
   /* (a zebra's stripes: its rings cut finer, every other one dark, the belly left pale) */
   const SP = coat.stripe != null ? pair(coat.stripe, 0.8) : null, fine = (L, n) => { const o = []; for(let i = 0; i < L.length - 1; i++) for(let k = 0; k < n; k++) o.push(L[i].map((v, j) => v + (L[i + 1][j] - v)*(k + (k % 2 ? -0.1 : 0))/n)); o.push(L[L.length - 1]); return o; }, pale = m => m[2] < -0.5 ? coat.body : 0;
-  const body = () => { const L = PN.body.map(p => [p[0], up(p[1]), p[2], p[3]]); if(SP) limb(fine(L, 2), 0, k => k % 2 ? SP : BD, 14, { mark: pale }); else limb(L, 0, BD, 14); };
+  const body = () => { const L = PN.body.map(p => [p[0], up(p[1]) + AB.pit*40*Math.max(-1, Math.min(0.15, p[0]/30)), p[2], p[3]]); if(SP) limb(fine(L, 2), 0, k => k % 2 ? SP : BD, 14, { mark: pale }); else limb(L, 0, BD, 14); };
   /* the tail: a dock, then hair in three locks that swing */
   const tail = () => { const q = P.tail || 0, sw = wk*Math.sin(ph*0.5)*1.6, n = 6; for(const [o, w, c] of [[-near*2.1, 1.05, 0.84], [0, 1.25, 1], [near*2.2, 0.98, 1.1]]){ const st = [], lean = []; for(let k = 0; k <= n; k++){ const u = k/n; st.push([-40.5 - 6.5*Math.sin(Math.min(1, u*2.1)*1.571) + 3*u*u, lie ? Math.max(3, up(73) - u*40) : up(73) - u*59, w*(1.7 + 3.3*Math.sin(Math.min(1, u*1.25)*2.6)), w*(1.9 + 3.5*Math.sin(Math.min(1, u*1.25)*2.6))]); lean.push(o*Math.min(1, u*2) + (q*15 + sw)*u*u); } limb(st, 0, c === 1 ? MN : pair(c < 1 ? _pdk(coat.mane, c) : _pmix(coat.mane, 0xffffff, 0.08), 0.72), 6, { lean }); } };
   const H = pnHead(e, lie), hp = (u, v) => { const q = H.at(u); return [q[0] - Math.sin(H.f)*v, q[1] + Math.cos(H.f)*v]; };   // (u along the face from the poll, v square to it, up off the nose's line)
@@ -304726,10 +304789,10 @@ const ELE = { grey: 0x8d8a93, pink: 0xb99a9c,
 function eleTrunk(k){ const P = [[82, 70]], h = k.hold || 0, u = k.lift || 0; for(let i = 0; i < 9; i++){ const a = ELE.rest[i]*(1 - h) + ELE.hold[i]*h, b = a + (ELE.lift[i] - a)*u + (k.sway || 0)*i/9, q = P[i]; P.push([q[0] + Math.cos(b)*ELE.seg, q[1] + Math.sin(b)*ELE.seg]); } return P; }
 /* P: { walk, ph, hold, lift, sway, flap 0..1, tail -1..1, foot 0..1 (a forefoot raised), cloth: its colour } */
 function elephantHull(s, g, x, y, z, th, P){
-  const R = hullRig(s, g, x, y, z, th), { G, limb, dot, ey, near, ahead, disc, pair, K } = R, wk = P.walk || 0, ph = P.ph || 0, bob = wk*Math.abs(Math.sin(ph))*1.2, up = h => h + bob, BD = pair(ELE.grey, 0.62), FAR = pair(_pdk(ELE.grey, 0.8), 0.62), NL = 0xd9d2c8, cl = P.cloth || 0xc8342a, gd = 0xf0c24a;
+  const R = hullRig(s, g, x, y, z, th), { G, limb, dot, ey, near, ahead, disc, pair, K } = R, AG = P.walk > 0 ? agTrack(s, 'elephant', x, y, th, 68, { max: 0 }) : AG_STEADY, bob = agBody(AG).bob*68, up = h => h + bob, BD = pair(ELE.grey, 0.62), FAR = pair(_pdk(ELE.grey, 0.8), 0.62), NL = 0xd9d2c8, cl = P.cloth || 0xc8342a, gd = 0xf0c24a;
   s.quadOn(g, Array.from({ length: 24 }, (_, k) => G(Math.cos(k*0.2618)*70 + 4, Math.sin(k*0.2618)*33, 0.4)), 0x000000, 0.18);
-  const leg = (F, b, far) => { const beat = (b > 0 ? 0 : Math.PI) + (F ? Math.PI/2 : 0), sw = wk*Math.sin(ph + beat)*0.24, hi = wk*Math.max(0, Math.cos(ph + beat))*4, ft = F && b*near > 0 ? P.foot || 0 : 0, L0 = F ? ELE.fore : ELE.hind, o = L0[0], rot = (p, c, t) => { const u = p[0] - c[0], v = p[1] - c[1], k = Math.cos(t), n = Math.sin(t); return [c[0] + u*k - v*n, c[1] + u*n + v*k, p[2], p[3]]; };
-    let L = L0.map((p, i) => rot(p, o, sw*Math.min(1, i/2) + ft*0.95)); if(ft) L = L.map((p, i) => i > 4 ? rot(p, L[4], -ft*0.9) : p); L = L.map((p, i) => [p[0], Math.max(0.4, p[1] + hi*i/7), p[2], p[3]]); limb(L, b, far ? FAR : BD, 12, { lean: [-9, -5, -1.2, 0, 0, 0, 0, 0].map(v => v*Math.sign(b)) });
+  const leg = (F, b, far) => { const ft = F && b*near > 0 ? P.foot || 0 : 0, L0 = F ? ELE.fore : ELE.hind, o = L0[0], rot = (p, c, t) => { const u = p[0] - c[0], v = p[1] - c[1], k = Math.cos(t), n = Math.sin(t); return [c[0] + u*k - v*n, c[1] + u*n + v*k, p[2], p[3]]; };
+    let L = AG.w > 0.001 ? agStep(L0, [1, 3, 5, 7], AG, (F ? 0 : 2) + (b > 0 ? 0 : 1), bob, { up: 0.8, fold: 0.75 }) : L0; if(ft) L = L.map(p => rot(p, o, ft*0.95)); if(ft) L = L.map((p, i) => i > 4 ? rot(p, L[4], -ft*0.9) : p); L = L.map((p, i) => [p[0], Math.max(0.4, p[1]), p[2], p[3]]); limb(L, b, far ? FAR : BD, 12, { lean: [-9, -5, -1.2, 0, 0, 0, 0, 0].map(v => v*Math.sign(b)) });
     const t = L[7], f = L[6]; if(ahead) for(const w of [-0.85, 0, 0.85]){ const n = [Math.cos(w), Math.sin(w), 0]; if(dot(n) < 0.2) continue; const q = G(t[0] + n[0]*t[3]*0.98 + (f[0] - t[0])*0.3, b + n[1]*t[2]*0.98, t[1] + (ft ? 1 : 2.4)); disc(q, 2.5, NL); } };
   const B = b => b*17, legs = (b, far) => { if(ahead){ leg(false, B(b), far); leg(true, B(b), far); } else { leg(true, B(b), far); leg(false, B(b), far); } };
   const body = () => { limb(ELE.body.map(p => [p[0], up(p[1]), p[2], p[3]]), 0, BD, 18);
@@ -304756,12 +304819,12 @@ const LION = { c: 0xd9a04e, dk: 0xb47c36, mane: 0x8a4a22, mane2: 0xa8602c, belly
   body: [[-35, 34, 3.5, 5.5], [-32, 34.5, 8, 9.5], [-22, 34.5, 9.6, 11.8], [-7, 33, 9.4, 12], [8, 33.4, 10.6, 14], [18, 35.5, 10, 13], [25, 38, 7, 9.5]],
   fore: [[13, 41, 4, 7], [13.5, 31, 5.4, 7], [14, 20, 4.5, 4.8], [14.4, 9, 3.7, 3.9], [15, 4.4, 4.4, 4.6]], hind: [[-25, 41, 5, 8], [-24, 31, 6.6, 9.4], [-22, 20, 4.9, 5.8], [-28, 11.5, 3.5, 3.7], [-26.5, 4.4, 4.2, 4.4]] };
 function lionHull(s, g, x, y, z, th, P){
-  const R = hullRig(s, g, x, y, z, th), { G, limb, dot, ey, near, ahead, disc, pair, K } = R, ph = P.ph || 0, run = P.run || 0, wk = P.walk || 0, lp = P.leap || 0, st = P.sit || 0, J = P.jaw || 0, BD = pair(LION.c, 0.66), FAR = pair(_pdk(LION.c, 0.82), 0.66), MA = pair(LION.mane, 0.66), MB = pair(LION.mane2, 0.66), BE = pair(LION.belly, 0.76);
-  const rot = (p, c, t) => { const u = p[0] - c[0], v = p[1] - c[1], k = Math.cos(t), n = Math.sin(t); return [c[0] + u*k - v*n, c[1] + u*n + v*k, p[2], p[3]]; }, bob = wk*Math.abs(Math.sin(ph))*0.8, tip = 0.62*st + run*0.1*Math.sin(ph), bp = p => { const q = rot(p, [-24, 32], tip); return [q[0], q[1] - 15*st + bob, q[2], q[3]]; }, sh = bp([18, 36, 0, 0]), dx = sh[0] - 18, dh = sh[1] - 36;
+  const R = hullRig(s, g, x, y, z, th), { G, limb, dot, ey, near, ahead, disc, pair, K } = R, run = P.run || 0, lp = P.leap || 0, st = P.sit || 0, AG = P.walk > 0 || lp ? agTrack(s, 'lion', x, y, th, 41, { leap: lp, min: run > 0.5 ? 2 : 0, max: run > 0.5 ? 2 : 1 }) : AG_STEADY, AB = agBody(AG), ph = AG.p*6.28319, J = P.jaw || 0, BD = pair(LION.c, 0.66), FAR = pair(_pdk(LION.c, 0.82), 0.66), MA = pair(LION.mane, 0.66), MB = pair(LION.mane2, 0.66), BE = pair(LION.belly, 0.76);
+  const rot = (p, c, t) => { const u = p[0] - c[0], v = p[1] - c[1], k = Math.cos(t), n = Math.sin(t); return [c[0] + u*k - v*n, c[1] + u*n + v*k, p[2], p[3]]; }, bob = AB.bob*41, tip = 0.62*st + AB.pit*1.6, bp = p => { const q = rot(p, [-24, 32], tip); return [q[0], q[1] - 15*st + bob, q[2], q[3]]; }, sh = bp([18, 36, 0, 0]), dx = sh[0] - 18, dh = sh[1] - 36;
   if(!P.noShadow) s.quadOn(g, Array.from({ length: 20 }, (_, k) => s.W(x + (Math.cos(k*0.314)*36 - 2)*Math.cos(th) - Math.sin(k*0.314)*13*Math.sin(th), y + (Math.cos(k*0.314)*36 - 2)*Math.sin(th) + Math.sin(k*0.314)*13*Math.cos(th), 0.6)), 0x000000, 0.17);
-  const leg = (F, b, far) => { const beat = (b > 0 ? 0 : Math.PI) + (F ? Math.PI/2 : 0), sw = wk*Math.sin(ph + beat)*0.36*(1 - run) + run*(F ? 0.85 : -0.85)*Math.sin(ph + (b > 0 ? 0.25 : 0)) + lp*(F ? 1.15 : -1.05), up = wk*(1 - run)*Math.max(0, Math.cos(ph + beat)); let L = (F ? LION.fore : LION.hind).map(p => p.slice());
+  const leg = (F, b, far) => { const ix = (F ? 0 : 2) + (b > 0 ? 0 : 1), step = AG.w > 0.001 || lp > 0; let L = (F ? LION.fore : LION.hind).map(p => p.slice()), sw = 0; if(step){ L = agStep(L, F ? [0, 1, 3, 4] : [0, 2, 3, 4], AG, ix, F ? 0 : bob - AB.pit*20*0.2, {}); sw = L.air ? (F ? -0.5 : -0.4)*(1 - lp) + lp*(F ? 0.5 : -1) : 0; }
     if(F){ const t = bp([L[0][0], L[0][1], 0, 0]); L = L.map((p, i) => [p[0] + (t[0] - 13)*(1 - 0.35*i/4*st), 4.4 + (p[1] - 4.4)*(t[1] - 4.4)/(41 - 4.4), p[2], p[3]]); } else if(st) { const S2 = [[-27, 27, 6, 8], [-22, 20, 7.6, 10], [-10, 12, 5.4, 6.4], [-19, 5.6, 3.7, 3.7], [-8, 4.2, 4.2, 4.2]]; L = L.map((p, i) => p.map((v, k) => v + (S2[i][k] - v)*st)); }
-    const o = L[1]; L = L.map((p, i) => i ? rot(p, L[0], sw) : p); if(up) L = L.map((p, i) => i > 2 ? rot(p, L[2], F ? -up*0.8 : up*0.4) : p); L = L.map(p => [p[0], Math.max(4.2, p[1]), p[2], p[3]]); if(lp > 0.3) L = L.map((p, i) => p);
+    L = L.map(p => [p[0], Math.max(4.2, p[1]), p[2], p[3]]); if(lp > 0.3) L = L.map((p, i) => p);
     const e = L[4], tx = lp > 0.5 || Math.abs(sw) > 0.6 ? [Math.cos(sw + (F ? 0 : 0))*5, Math.sin(sw)*3] : [5.4, -1], paw = () => limb([[e[0] - 2.4, e[1] - 0.2, 4.1, 4], [e[0] + tx[0]*0.6, e[1] + tx[1]*0.5, 5.1, 4.2], [e[0] + tx[0]*1.25, e[1] + tx[1], 4, 3]], b, far ? FAR : BD, 8); if(!ahead) paw(); limb(L, b, far ? FAR : BD, 9, { lean: [-3, -1, 0, 0, 0].map(v => v*Math.sign(b)) }); if(ahead) paw(); };
   const legs = (b, far) => { const q = b*6.6; if(ahead){ leg(false, q*(1 + 0.35*st), far); leg(true, q, far); } else { leg(true, q, far); leg(false, q*(1 + 0.35*st), far); } }, body = () => limb(LION.body.map(bp), 0, BD, 12, { mark: m => m[2] < -0.45 ? LION.belly : 0 });
   const tail = () => { const a = bp([-34, 37, 0, 0]), q = (P.tail || 0)*8, lo = st ? 3 : 0, V = st ? [[a[0], a[1]], [a[0] - 7, 9], [a[0] - 15, 4], [a[0] - 24, 4]] : [[a[0], a[1]], [a[0] - 9, a[1] - 5 + 8*lp], [a[0] - 16, a[1] - 15 + 20*(lp + run*0.6)], [a[0] - 24, a[1] - 15 + 24*(lp + run*0.6)]], le = [0, q*0.3, q*0.7, q]; limb(V.map((p, i) => [p[0], p[1], 2 - i*0.2, 2 - i*0.2]), 0, BD, 6, { lean: le }); const e = V[3]; limb([[e[0] + 1, e[1], 1.6, 1.6], [e[0] - 4, e[1] + 0.8, 3.8, 3.4], [e[0] - 10, e[1] + 1.5, 0.8, 0.8]], q, MA, 7); };
@@ -304786,7 +304849,7 @@ function btiBeasts(b){ const W = btiBeastWays(), E = BTI_B, CO = BTI_CO, S0 = bt
   const m = A[0]; if(m){ const k = [[2, 6], [22, 26], [E.fire - 0.6, E.fire + 3]].find(k => b > k[0] && b < k[1]), th = m.th; if(k){ const u = btiUp(b, k[0], k[1], 0.7); m.th = th - 1.0*u; m.pose = btiMixP({}, { lift: [0, 1.6], bend: [0, 0.08], armOut: [0, 0.4], gest: true }, u); } else if(S.clap.some(k => b > k[0] + 0.6 && b < k[1] - 0.6)) m.pose = btiClap(CO.master.build, b, 0); }
   const put = (q, o) => { A.push(Object.assign({ L: null, x: q.x, y: q.y, z: q.z || 0, th: q.th }, o)); return q; };
   /* the zebras */
-  { const V = 178; let f = null; for(let i = 0; i < 3; i++){ const s = 190 + (b - E.zeb)*V - i*122; if(s < 60 || s >= W.zeb.L) continue; const q = btiOn(W.zeb, s), ph = s*0.062; q.z = 3.2*Math.abs(Math.sin(ph)); put(q, { beast: 'zebra', ph, n: i }); if(!f) f = q; S.spots.push([q.x, q.y, 84]); } if(f) S.focus = [f.x, f.y, 80]; }
+  { const V = 178; let f = null; for(let i = 0; i < 3; i++){ const s = 190 + (b - E.zeb)*V - i*122; if(s < 60 || s >= W.zeb.L) continue; const q = btiOn(W.zeb, s), ph = s*0.062; put(q, { beast: 'zebra', ph, n: i }); if(!f) f = q; S.spots.push([q.x, q.y, 84]); } if(f) S.focus = [f.x, f.y, 80]; }
   /* the elephants: in, round to face across the lion's way, the hoop held out over it; out again, the nearer one to the curtain first */
   BTI_ELE.forEach((P, i) => { const V = 80, w = W.ele[i], o = W.eleOut[i], s = 190 + (b - E.ele)*V - i*178, t1 = E.ele + (w.L - 190 + i*178)/V, t2 = E.out + (1 - i)*2.6; if(s < 40) return; let q, mv = 1, g = s; if(b < t1) q = btiOn(w, s); else if(b < t2){ const u = (b - t1)/1.5; q = { x: P[0], y: P[1], th: btiTurn(btiOn(w, w.L).th, Math.PI/2, u) }; mv = 1 - fgE((u - 0.7)/0.4); g = w.L + Math.min(1.6, b - t1)*40; } else { g = (b - t2)*V; if(g >= o.L) return; q = btiOn(o, g); }
     const sal = btiUp(b, E.roar + 0.9, E.roar + 4.9, 0.8), fire = btiUp(b, E.fire + i*0.25, E.mid + 1 + i*0.3, 0.9); put(q, { beast: 'elephant', n: i, ph: g*0.045, walk: mv, hold: 1, lift: 0.5*sal, foot: sal, sway: 0.05*Math.sin(b*1.3 + i)*(1 - btiUp(b, E.go1 - 1, E.go2 + 2.5, 0.8)), flap: 0.5 + 0.5*Math.sin(b*2.1 + i*2), tail: Math.sin(b*1.7 + i), fire }); if(b > t1 && b < t2) S.spots.push([P[0]*0.9, -60, 110]); });
@@ -304798,7 +304861,7 @@ function btiBeasts(b){ const W = btiBeastWays(), E = BTI_B, CO = BTI_CO, S0 = bt
       else { const e = E.go2 + T1, L = W.lmid, g = (b - e - 0.9)*V, t2 = e + 0.9 + L.L/V, to = E.out + 0.5; if(g < 0){ q = { x: x0, y: y0, th: btiTurn(Math.PI, 2*Math.PI, (b - e)/0.9) }; o.walk = 1; o.ph = b*7; } else if(b < t2){ q = btiOn(L, g); o.walk = 1; o.ph = g*0.11; } else if(b < to){ q = { x: 6, y: 96, th: btiTurn(btiOn(L, L.L).th, D45, (b - t2)/0.5) }; o.sit = btiUp(b, t2 + 0.4, to - 0.1, 0.5); o.walk = 1 - fgE((b - t2 - 0.3)/0.3); o.ph = b*6; o.jaw = btiUp(b, Math.max(t2 + 1, E.roar), E.roar + 2.6, 0.45); } else { const g = (b - to)*V; if(g < W.lout.L){ q = btiOn(W.lout, g); o.walk = 1; o.ph = g*0.11; if(g < 30) q.th = btiTurn(D45, btiOn(W.lout, 30).th, (b - to)/0.35); } } }
       if(q){ put(q, o); if(b > t1 - 2 && b < E.out){ S.focus = [q.x, q.y, 70]; S.spots.unshift([q.x, q.y, 92]); } } } }
   return S; }
-function btiBeastDraw(s, g, a, X, Y){ const x = X + a.x, y = Y + a.y; if(a.beast === 'zebra') ponyHull(s, g, x, y, 0.8 + a.z, a.th, ZEB_COAT, { walk: 1.5, ph: a.ph, tail: Math.sin(a.ph*0.5)*0.5 }); else if(a.beast === 'elephant') elephantHull(s, g, x, y, 0.8, a.th, Object.assign({ cloth: a.n ? 0x3f57b8 : 0xc8342a }, a)); else lionHull(s, g, x, y, 0.8 + a.z, a.th, a); }
+function btiBeastDraw(s, g, a, X, Y){ const x = X + a.x, y = Y + a.y; if(a.beast === 'zebra') ponyHull(s, g, x, y, 0.8 + a.z, a.th, ZEB_COAT, { walk: 1, gait: 2, tail: Math.sin(a.ph*0.5)*0.5 }); else if(a.beast === 'elephant') elephantHull(s, g, x, y, 0.8, a.th, Object.assign({ cloth: a.n ? 0x3f57b8 : 0xc8342a }, a)); else lionHull(s, g, x, y, 0.8 + a.z, a.th, a); }
 /* ---- DRAWN: the show's people and things, each its own live item at its own depth, only while he is in there ---- */
 const BTI_EYE = [0.5, 0.5, 0.707];
 /* a point of someone's body on the screen as their pose has it: a right, b forward, h up (the waist, the crouch and the pitch in) */
@@ -304841,10 +304904,10 @@ function btiClub(s, g, x, y, z, th, f, held){ const an = held ? 1.05 : 1.05 + f*
 /* a pony with its plume, its girth and pad; whoever is up */
 function btiPonyDraw(s, g0, a, X, Y){ const L = shbLook('pony', a.pony), Q = shbParts(L, a.eat || 0), c = Math.cos(a.th), n = Math.sin(a.th), x = X + a.x, y = Y + a.y, W = (u, v, h) => s.W(x + u*c - v*n, y + u*n + v*c, h), K = s.K, col = [0xd8392e, 0x3f6fd0, 0xf2c230][a.pony], fr = c + n;
   const plume = g => { if(JB.bare) return; const b = W(Q.top[0], 0, Q.top[1]), sz = 6.6*K; for(const [u, h, r] of [[-7, 15, 1], [-3.4, 19, 1.15], [0.6, 20, 1.2], [4, 16, 1]]){ const e = W(Q.top[0] + u, 0, Q.top[1] + h); btiRod(g, b, e, sz*0.3, sz*r, u < 0 ? _pdk(col, 0.86) : col); btiDisc(g, e, sz*r, u < 0 ? _pdk(col, 0.86) : col); } btiDisc(g, b, sz*0.7, 0xf2d27a); };
-  if(fr < 0) plume(g0); shbBeast(s, g0, x, y, 0.8, a.th, 'pony', a.pony, { walk: a.walk, ph: a.ph, eat: a.eat, tail: Math.sin(a.ph*0.6)*0.5, halter: 0xf2d27a, live: true }); const g = s.g || g0, top = Q.ch + Q.body, side = c - n > 0 ? 1 : -1;
+  if(fr < 0) plume(g0); shbBeast(s, g0, x, y, 0.8, a.th, 'pony', a.pony, { walk: a.walk, ph: a.ph, eat: a.eat, tail: Math.sin(a.ph*0.6)*0.5, halter: 0xf2d27a, live: true }); const agUp = AG_LAST.up || 0, g = s.g || g0, top = Q.ch + Q.body, side = c - n > 0 ? 1 : -1;
   /* the girth and the pad: the arc of a ring the eye sees */
   const band = (u0, u1, r, cc, t0, t1) => { const A = [], B = [], ev = (c - n)*0.5, k0 = Math.atan2(ev, 0.707); for(let i = 0; i <= 12; i++){ const t = Math.max(t0, Math.min(t1, k0 - 1.5 + i*0.25)); A.push(W(u0, Math.sin(t)*r*Q.bw, Q.ch + 0.8 + Math.cos(t)*r)); B.unshift(W(u1, Math.sin(t)*r*Q.bw, Q.ch + 0.8 + Math.cos(t)*r)); } s.quadOn(g, A.concat(B), cc); }, mid = (Q.ra + Q.ca)/2; band(mid - 12, mid + 12, Q.body*1.03, col, -1.15, 1.15); band(mid - 9, mid + 9, Q.body*1.05, 0xf4ead8, -0.95, 0.95); band(mid - 2.5, mid + 2.5, Q.body*1.07, 0xd9b45a, -3, 3); if(fr >= 0) plume(g);
-  if(a.up){ const R = a.up, U = R.L, B = U.build, k = R.k, z = top + 1.5, bob = a.walk ? Math.abs(Math.sin(a.ph))*1.5 : 0, t = BTI_LIVE.t, pl = n*0 + 0; let P, zz; if(k < 0.02){ const h = armsPut(B, 4, 17, -B.torsoH*0.5, 0.05); P = { sit: B.legH, astride: true, waist: 0.05, lift: [h[0], h[0]], bend: [h[1], h[1]], armOut: [h[2], h[2]], at: 'reins' }; if(R.wave) Object.assign(P, btiMixP(P, Object.assign({}, btiWave(t, 0), { sit: B.legH, astride: true }), btiUp(t % 6, 0.3, 4.4, 0.4)), { sit: B.legH, astride: true, gest: true }); zz = z - B.legH + 1; }
+  if(a.up){ const R = a.up, U = R.L, B = U.build, k = R.k, z = top + 1.5, bob = agUp, t = BTI_LIVE.t, pl = n*0 + 0; let P, zz; if(k < 0.02){ const h = armsPut(B, 4, 17, -B.torsoH*0.5, 0.05); P = { sit: B.legH, astride: true, waist: 0.05, lift: [h[0], h[0]], bend: [h[1], h[1]], armOut: [h[2], h[2]], at: 'reins' }; if(R.wave) Object.assign(P, btiMixP(P, Object.assign({}, btiWave(t, 0), { sit: B.legH, astride: true }), btiUp(t % 6, 0.3, 4.4, 0.4)), { sit: B.legH, astride: true, gest: true }); zz = z - B.legH + 1; }
     else { const u = fgE((k - 0.02)/0.98), e = 1 - u; P = btiMixP({ drop: 30*e, waist: 0.7*e, lift: [0.5, 0.5], bend: [0.6, 0.6], at: 'pad' }, Object.assign({}, btiOut2, { armOut: [1.5 + 0.1*Math.sin(t*3), 1.5 - 0.1*Math.sin(t*3)] }), u); P.drop = 30*e + 3; P.waist = 0.7*e; P.legs = [[0.85*e + 0.12, 1.6*e + 0.25], [0.95*e + 0.1, 1.75*e + 0.25]]; zz = z; } P.noShadow = true;
     const q = { L: U, x: a.x + c*(mid - 1), y: a.y + n*(mid - 1), z: zz + bob, th: a.th, pose: P }; frDraw(s, g, U, X + q.x, Y + q.y, q.z, q.th, false, P); btiSkirt(s, g, q, X, Y); btiOver(s, g, q, X, Y); } }
 /* the rider's skirt: a short stiff ring of net round the hips, its near arc */
@@ -312825,11 +312888,32 @@ function daFence(M, S, a, b, h, gap){ const d = Math.hypot(b[0] - a[0], b[1] - a
   for(let i = 0; i <= n; i++){ const p = at(i/n); M.cyl(o, p[0], p[1], 0, h + 4, 3.4, 3.4, 6, 0x8f999d); }
   kgvBar(M, [a[0], a[1], h], [b[0], b[1], h], 4, 0x9aa4a8); S.quad([a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], h], [a[0], a[1], h], 0x9aa6ab, 0.16); }
 /* a plain vehicle along yaw (x forward): body, cab, glass, wheels */
-function daVehicle(M, Gl, o, L, W, H, col, van){ const P = M.at(o); M.box(o, -L/2, L/2, -W/2, W/2, 16, H*0.62, col, 2); if(van) M.box(o, -L/2, L*0.22, -W/2 + 1, W/2 - 1, H*0.62, H, col, 4); M.box(o, L*0.05, L*0.42, -W/2 + 3, W/2 - 3, H*0.62, H*(van ? 0.98 : 0.92), mnShade(col, 0.96), 6);
-  M.quad(P(L*0.42 + 0.5, -W/2 + 6, H*0.66), P(L*0.42 + 0.5, W/2 - 6, H*0.66), P(L*0.3 + 0.5, W/2 - 8, H*(van ? 0.95 : 0.9)), P(L*0.3 + 0.5, -W/2 + 8, H*(van ? 0.95 : 0.9)), 0x1b2128);
-  for(const sd of [-1, 1]) M.quad(P(L*0.1, sd*(W/2 - 2.6), H*0.66), P(L*0.36, sd*(W/2 - 2.6), H*0.66), P(L*0.34, sd*(W/2 - 2.6), H*0.88), P(L*0.1, sd*(W/2 - 2.6), H*0.88), 0x1f262d);
-  for(const u of [-L*0.32, L*0.3]) for(const v of [-W/2 + 6, W/2 - 6]) M.wheel(o, u, v, 16, 16, 10, 0x1c1d20, 0x9aa0a4);
-  for(const v of [-W*0.32, W*0.32]) Gl.box(o, L/2, L/2 + 1.5, v - 6, v + 6, 34, 42, 0xfff1c4); }
+/* THE STATION'S VAN AND PICKUP (art pass, Sir 2027-01-02: "These vehicles look bad"), each along its yaw (u its nose's way, v across), from the hackers' van's kit (daHVan): a body on a dark
+   chassis, glass laid over dark, wheels under flares, lights that shine, bumpers and mirrors. The van: KTDE's cream remote van, its teal band and name down both sides, a folded mast, a dish and an amber
+   beacon on its roof. The pickup: the station's teal truck, its cab, hood and grille, the bed with a toolbox across it and a cable reel in it */
+function daCarBits(M, Gl, o, u0, u1, hw, wb, hz){ const B = (...a) => M.box(o, ...a), DK = 0x24272b;
+  B(u0 + 6, u1 - 6, -hw + 3, hw - 3, 12, 26, DK); B(u1 - 2, u1 + 5, -hw, hw, 16, 32, 0x9aa4a8, 1); B(u0 - 5, u0 + 2, -hw, hw, 16, 30, DK, 1);
+  for(const u of wb) for(const sd of [-1, 1]){ M.wheel(o, u, sd*(hw - 7), 17, 17, 12, 0x1a1b1e, 0xb8c0c4); B(u - 24, u + 24, sd > 0 ? hw - 1 : -hw - 1.5, sd > 0 ? hw + 1.5 : -hw + 1, 30, 38, DK); }
+  for(const sd of [-1, 1]){ Gl.box(o, u1 + 0.5, u1 + 2, sd*hw*0.62 - 8, sd*hw*0.62 + 8, 40, 50, 0xfff1c4); Gl.box(o, u0 - 2, u0 - 0.5, sd*(hw - 8) - 4, sd*(hw - 8) + 4, 38, hz, 0xd8281e); Gl.box(o, u1 - 1, u1 + 1.2, sd*(hw - 2) - 3, sd*(hw - 2) + 3, 44, 48, 0xffa92e); } }
+function daStVan(M, Gl, o){ const B = (...a) => M.box(o, ...a), P = M.at(o), WH = 0xf1ecde, TL = 0x1f7f86, GL = 0x1e2a33, DK = 0x24272b, yw = o.yaw || 0, side = sd => [-Math.sin(yw)*sd, Math.cos(yw)*sd];
+  B(-100, 42, -45, 45, 24, 138, WH, 3); B(42, 70, -45, 45, 24, 122, WH, 2); B(70, 100, -45, 45, 24, 70, WH, 5); B(44, 66, -43, 43, 122, 126, WH, 2);
+  M.quad(P(71, -41, 71), P(71, 41, 71), P(57, 39, 119), P(57, -39, 119), GL); M.quad(P(71.4, -34, 76), P(71.4, -10, 76), P(58.6, -9, 113), P(58.6, -33, 113), 0x3a4c58);
+  for(const sd of [-1, 1]){ const v = sd*45.3; M.quad(P(46, v, 76), P(68, v, 76), P(60, v, 116), P(46, v, 116), GL); M.quad(P(-10, v, 80), P(34, v, 80), P(34, v, 120), P(-10, v, 120), GL); B(44, 48, sd > 0 ? 45 : -53, sd > 0 ? 53 : -45, 86, 100, DK);
+    B(-100, 100, sd > 0 ? 45 : -45.8, sd > 0 ? 45.8 : -45, 48, 60, TL); M.quad(P(-14, v + sd*0.4, 26), P(-12, v + sd*0.4, 26), P(-12, v + sd*0.4, 136), P(-14, v + sd*0.4, 136), 0xcfc8b6); M.quad(P(40, v + sd*0.4, 26), P(42, v + sd*0.4, 26), P(42, v + sd*0.4, 120), P(40, v + sd*0.4, 120), 0xcfc8b6);
+    const c = P(-44, sd*46.2, 0); kgvWord(M, [c[0], c[1]], side(sd), 92, 66, 78, "KTDE 98.1", TL); }
+  B(100, 101.4, -26, 26, 38, 60, DK); for(let z = 42; z < 60; z += 5) B(100.6, 101.8, -24, 24, z, z + 1.6, 0x9aa4a8); M.quad(P(-100.5, -36, 64), P(-100.5, 36, 64), P(-100.5, 36, 112), P(-100.5, -36, 112), 0xe4dece); M.quad(P(-100.7, -1, 30), P(-100.7, 1, 30), P(-100.7, 1, 134), P(-100.7, -1, 134), 0xcfc8b6);
+  for(const v of [-30, 30]) B(-86, 30, v - 2, v + 2, 138, 142, 0x8e979c); B(-80, 24, -8, 8, 142, 150, 0xb8c0c4); M.cyl(o, -86, 0, 138, 156, 7, 6, 10, 0x8e979c); kgvBar(M, P(-86, 0, 150), P(22, 0, 150), 5, 0xd6dcde); daDishAt(M, o, -50, 24, 152, 15, 1.2, 0.85);
+  M.cyl(o, 56, 0, 126, 129, 7, 7, 10, DK); daCarBits(M, Gl, o, -100, 100, 45, [-62, 66], 80); Gl.ball(o, 56, 0, 132, 5, 0xffa92e, 4, 8); }
+function daPickup(M, Gl, o){ const B = (...a) => M.box(o, ...a), P = M.at(o), TL = 0x2f8a86, TD = mnShade(0x2f8a86, 0.8), GL = 0x1e2a33, DK = 0x24272b, yw = o.yaw || 0;
+  B(-95, -14, -43, 43, 26, 32, TD); B(-95, -14, -43, -37, 32, 62, TL, 1); B(-95, -14, 37, 43, 32, 62, TL, 1); B(-95, -89, -37, 37, 32, 60, TD, 1); B(-89, -20, -37, 37, 32, 33, 0x2b2e33);
+  B(-14, 48, -43, 43, 26, 70, TL, 2); B(-10, 38, -41, 41, 70, 108, TL, 4); B(48, 95, -43, 43, 26, 66, TL, 5);
+  M.quad(P(48.5, -38, 68), P(48.5, 38, 68), P(36, 36, 106), P(36, -36, 106), GL); M.quad(P(-10.5, 30, 76), P(-10.5, -30, 76), P(-10.5, -28, 102), P(-10.5, 28, 102), GL);
+  for(const sd of [-1, 1]){ const v = sd*41.3; M.quad(P(-6, v, 74), P(34, v, 74), P(34, v, 104), P(-6, v, 104), GL); M.quad(P(17, sd*43.3, 28), P(18.5, sd*43.3, 28), P(18.5, sd*43.3, 70), P(17, sd*43.3, 70), 0x246e6b); B(40, 44, sd > 0 ? 43 : -50, sd > 0 ? 50 : -43, 80, 92, DK); B(24, 32, sd > 0 ? 43 : -44, sd > 0 ? 44 : -43, 56, 58, 0x9aa4a8); }
+  B(94.6, 96, -28, 28, 36, 60, DK); for(let z = 40; z < 58; z += 6) B(95.4, 96.6, -26, 26, z, z + 2, 0xb8c0c4);
+  B(-30, -16, -42, 42, 62, 74, 0xb8c0c4, 1); for(let u = -28; u < -17; u += 3) B(u, u + 1.4, -42.4, 42.4, 64, 72, 0x9aa4a8);
+  M.wheel({ x: P(-58, 0, 0)[0], y: P(-58, 0, 0)[1], yaw: yw + Math.PI/2 }, 0, 0, 52, 20, 30, 0x6b5440, 0x3a3f44); M.wheel({ x: P(-58, 0, 0)[0], y: P(-58, 0, 0)[1], yaw: yw + Math.PI/2 }, 0, 0, 52, 14, 26, 0x1d2023, 0x1d2023);
+  daCarBits(M, Gl, o, -95, 95, 43, [-60, 62], 56); }
+function daDishAt(M, o, u, v, z, R, az, el){ const p = M.at(o)(u, v, z); daDish(M, p[0], p[1], p[2], R, (o.yaw || 0) + az, el, 0xe6e8e4); }
 /* THE YARD, as the site is (ED_BUILD.radiomast): b the lit mesh, glow what shines, see what is seen through (fence mesh) */
 function daSite(){ return DAS.meshes.site || (DAS.meshes.site = (() => {
   const M = kgvMesh(), Gl = kgvMesh(), S = kgvMesh(), o = { x: 0, y: 0, yaw: 0 }, m = DA.mast, rr = mulberry32(0xda51), Lt = DA.lot, TL = 0x1f7f86;
@@ -312873,7 +312957,7 @@ function daSite(){ return DAS.meshes.site || (DAS.meshes.site = (() => {
   for(const [x, y, R, az] of [[111830, 75520, 96, 1.05], [111830, 75860, 78, 1.2]]){ M.cyl(o, x, y, 0, 10, R*0.5, R*0.5, 18, 0xb4b1a6); M.cyl(o, x, y, 10, R + 26, 11, 8, 10, 0x9aa4a8); daDish(M, x, y, R + 30, R, az, 0.72, 0xeceee9); }
   { const a = 111240, b = 111400, c = 76010, d = 76090; M.box(o, a - 10, b + 10, c - 8, d + 8, 0, 8, 0xb4b1a6); M.box(o, a, b, c, d, 8, 84, 0x4f7f6a, 2); for(let u = a + 12; u < a + 92; u += 9) M.quad([u, d + 0.6, 24], [u + 5, d + 0.6, 24], [u + 5, d + 0.6, 70], [u, d + 0.6, 70], 0x2f4f42);
     M.cyl(o, a + 26, c + 24, 84, 112, 5, 5, 8, 0x2b2e33); Gl.box(o, b - 40, b - 24, d + 0.6, d + 1.2, 50, 64, 0xf2c62e); }
-  daVehicle(M, Gl, { x: 110920, y: 75900, yaw: -Math.PI/2 }, 200, 90, 118, 0xcdb88c, true); daVehicle(M, Gl, { x: 110760, y: 75900, yaw: -Math.PI/2 }, 190, 86, 84, 0x2f8a86, false);
+  daStVan(M, Gl, { x: 110920, y: 75900, yaw: -Math.PI/2 }); daPickup(M, Gl, { x: 110760, y: 75900, yaw: -Math.PI/2 });
   for(const [x, y, d] of [[110620, 76300, 1], [111100, 75700, 1], [111700, 76060, -1]]){ M.box(o, x - 10, x + 10, y - 10, y + 10, 0, 9, 0xa9a79e); M.cyl(o, x, y, 9, 262, 5, 3.6, 8, 0x8e979c); kgvBar(M, [x, y, 258], [x + d*32, y, 264], 4, 0x8e979c); M.box(o, x + d*36 - 15, x + d*36 + 15, y - 9, y + 9, 250, 268, 0x5a6268); Gl.box(o, x + d*36 - 12, x + d*36 + 12, y - 7, y + 7, 248, 250, 0xfff6d8); }
   { const x = 110800, y = 76210; for(const v of [-90, 90]) M.box(o, x + v - 4, x + v + 4, y - 4, y + 4, 0, 90, 0x5a6268); M.box(o, x - 125, x + 125, y - 5, y + 5, 88, 216, TL); kgvWord(Gl, [x, y + 5.5], [0, 1], 220, 164, 206, "KTDE 98.1", 0xfff4de); kgvWord(Gl, [x, y + 5.5], [0, 1], 150, 104, 140, "THE TIDE", 0xf2d06a); }
   for(const [x, y, h, sp] of [[110560, 73800, 0.5, 'o'], [110570, 74500, 0.5, 'o'], [110560, 75200, 0.46, 'o'], [111960, 73790, 0.9, 'c'], [111980, 75240, 0.86, 'c'], [111960, 76560, 0.9, 'd'], [111560, 76900, 0.8, 'o'], [110900, 76920, 0.66, 'o'], [111960, 76950, 0.9, 'c'], [112300, 74200, 1, 'c'], [112400, 76000, 1.1, 'c'], [112250, 77500, 0.9, 'c'], [110900, 77600, 1, 'c'], [111600, 77800, 0.9, 'c']]){
@@ -313727,7 +313811,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const joint = (p, r, C) => pc(r, r, p[0], p[1], p[2] - dz - r, p[2] - dz + r, C || R.dark, r*0.45);
   const rodArm = (sh, hd, seg, bend, grip, fromEl) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
-    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
+    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 2.6, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 2.3); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
     rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")

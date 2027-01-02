@@ -7865,6 +7865,16 @@
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
+"id": "animal-steps",
+"title": "Every animal's legs",
+"spec": "Every four-legged animal (dogs, cats, wild and farm animals, ponies, horses, zebras, elephants, lions, the small critters, Jackson) walks, trots and runs on jointed legs whose feet stay where they are put; Buck Ridge's deer, elk and bear have hocks, elbows and level hooves and paws.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (library.md, How an animal steps). Sir, of Full Gallop: \"Ok this has proper leg movement that we need in all our animals\"; \"Look into the animals in the hunting mini game too\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-ring-cars",
 "title": "Streets: cars go round the roundabouts",
 "spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",
