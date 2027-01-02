@@ -442,6 +442,23 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
   street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.
 
+## SP24: every street has its own name (Sir, 2027-01-02: "Name them all")
+Every street gets its own name in its hood's theme, shown on the signs and in addresses. All of it is one section, THE STREETS' NAMES (`PL_NAMES`, `plStreetNames`):
+- **A street** is the plan's pieces end to end. At a junction it runs on into the piece most nearly straight ahead (0.6 rad off at most; an avenue into an avenue before a
+  street); round a bend it always does. It keeps its name over a hood line, the river and an overpass, and has the hood most of it lies in.
+- **A roundabout has no name.** A street that leaves it straight across is the one that came in; a door on a ring takes the street nearest it.
+- **The name is tied to a place**: each line of `PL_NAMES` is `Name@u,v` (blocks), and the street nearest that place has it. So houses, shops and blocks laid again never
+  rename a street. When the plan itself changes, a street with no line takes one of its hood's `spare` names, and the check fails until it has a line of its own.
+- **One first word, one street**, in the whole city (the blade drops St and Ave), the Flats' names, the plan's sites and the rivals' names left alone; nine letters at most: it
+  reads at view 1, and at view 2 the blade still has its letters, not strokes. Plain words from the hood's own shops and trade; no person, no brand, nothing that hints at a mission.
+- **The edge** of the plan is lattice streets (`rim`): they keep the names the map and the Flats' blades had (`streetRowName`, `streetColName`: Pier Ave, Founders St, Campus Loop,
+  10th St, 36th St), save one: the row at the kept blocks that was a second Pier Ave is Taffy St. The Flats is as it was, its three names repeating.
+- **Numbers** (`plAddressBook`) go up from the end nearest the Flats, a hundred a block of length, odd on the left and even on the right, by how far along the door is. The street
+  is the first road straight out from the door. Two doors at one place along (one set back behind another): the nearer has the number, the other the next free on its side.
+- **Who asks**: an order's address, a shop's or place's card (`tpPlaceAddress`), a house on the plan (`lostDogAddress`), a light's blade (`signalStreetName` -> `plBladeName`: the street
+  its arm reaches over, asked once a post), the map's labels close in (`plStreetLabels`) and its search (`plStreetRows`). Never read `HOODS[].streets` for a place past the Flats.
+- **Check**: `node tools/review/street_names.js` must PASS after any change to the plan, its houses or the names (`--list`, `--addr`, `--map <png>` for the whole plan with its names on).
+
 ## SP21: a monument on every roundabout (Sir, 2027-01-02: "For reach round about we should be using that central spot for a monument of some type")
 
 A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a
