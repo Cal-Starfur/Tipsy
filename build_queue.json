@@ -641,7 +641,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same rules, guns and best score as before; replaces the flat one",
+"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs, two animals about at most",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
@@ -7510,6 +7510,17 @@
 "status": "built"
 },
 {
+"id": "josie-ring-course",
+"title": "Center Ring: an art pass on the course itself -- the sawdust, hurdles, hoops, seesaw, tubs, ramp and the canvas",
+"deps": [
+"josie-ring-juggle"
+],
+"note": "\"Do a pass on the course itself\" (Sir, 2027-01-02)",
+"group": "Season 1: to build -- Edge lands",
+"orig_group": "Edge lands",
+"status": "built"
+},
+{
 "id": "critters-in-the-world",
 "title": "All the critters in the world where they would be naturally (secWorld): raccoons, possums and rats by bins and alleys at night; cats on walls and porches; coyotes and deer on the hill edges at dusk; skunks in the Sunset Terrace yards at night; squirrels in the parks' trees and the campus; gophers on the golf course; geese on its ponds; jackrabbits in the vineyard rows, the golf rough and the solar fields; owls on posts in the solar fields and the pines at night; sea lions hauled out on the harbour's floats; otters in the boatyard's water; crabs on the beach; pigeons and gulls as now -- each with its own hours, a few at a time, running off when Tipsey comes by",
 "spec": "Sir, 2027-01-01: \"I want to put all the critters into the world where they would be naturally\"",
@@ -7835,11 +7846,11 @@
 {
 "id": "flats-art",
 "title": "The Flats: kinetic art",
-"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, and Cove Grove's eight still plaza sculptures made again to move.",
+"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, Cove Grove's eight still plaza sculptures made again to move, and a kinetic merry-go-round in Carousel Square in place of the equestrian bronze.",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
 "status": "done",
-"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"",
+"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"; of the equestrian, \"Replace it\".",
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
@@ -8000,8 +8011,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a fossil tooth. Built: races.md RK42. Test: ?go=away&run=dinosaur."
 },
 {
 "id": "bike-away-sky",
@@ -8064,8 +8075,8 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Sir, 2027-01-02: \"Name them all\"."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Name them all\". 455 names (streets.md SP24); node tools/review/street_names.js holds them."
 },
 {
 "id": "flats-seam-stops",
@@ -8096,6 +8107,15 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "pending",
 "note": "Sir, 2027-01-02, University's plb24253,34724 circled: \"This is a mess\". Then, a line drawn round the corner from the one shop's front to the other's: \"Boost the depot to fill the area\": the depot itself grows, not shops beside it. The backs run together in its yard are mended by the City shops session's inside corners (its branch, not landed yet)."
+},
+{
+"id": "jackson-dog",
+"title": "Jackson, a white bull terrier with a brown left ear, loose about the town: chases Tipsey, leaps and tips him over, and runs off with the order in his jaws; outrun him, or stop him with a dog treat, smoke, marbles or the taser; Gideon's lid latch keeps the order safe",
+"spec": "JKS in game/index.html (Sir, 2027-01-02)",
+"group": "Built, awaiting your test -- Built, awaiting your test",
+"deps": [],
+"status": "built",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?jackson=1"
 }
 ],
 "meta": {
