@@ -8300,14 +8300,16 @@
 },
 {
 "id": "twk-fight-3d",
-"title": "Tweakers' brawl in 3D (KGV, as Center Ring / Dead Air): OPEN DECISION -- a big build, reported before starting",
+"title": "Tweakers' brawl in 3D, fighting-game style: the fight kit (docs/kits/fights.md), in three stages",
 "deps": [
-"twk-fight-cluster"
+"twk-fight-cluster",
+"twk-fight-3d-c"
 ],
 "status": "pending",
-"note": "Sir, 2027-01-02: \"I think it should go into 3d too\". No ready-made 3D mode carries a fight: each 3D game builds its own scene. Reusable: KGV canvas/camera/pad, the 3D person rig (daCrewMesh/crLimb), 3D Gideon (tdrBody/kglRobot(gideonParts())), a van mesh (daHVan). To build: the hideout yard in 3D (house, garage, junk, palm, their van), the three tweakers' looks in 3D, all 22 FIGHT_MOVES re-keyed as 3D poses, the carry/throw/hug/drill/knockdown states, hit sparks, the way in and out of KGV. Awaiting Sir's go.",
+"note": "Sir, 2027-01-02: \"Yes it should go 3d when the fight initiates. And there will be combos and actual mortal combat style fighting and finishing moves. This will be a theme going forward if it works out.\" Stages twk-fight-3d-a (into 3D, arena, fighters, the moves), -b (combos, hit counter, waves), -c (finishers).",
 "group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
-"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"spec": "docs/kits/fights.md"
 },
 {
 "id": "night-watch-3d",
@@ -8403,6 +8405,42 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "built",
 "note": "Sir, 2027-01-02: \"What's this giant bench?\", \"Go through and find any builds that don't match scale and fix them\". Every site, house and shop kind looked at beside a 184 door and a 124 person."
+},
+{
+"id": "twk-fight-3d-a",
+"title": "Fight kit stage a: Fight! goes into 3D (KGV) and back; the hideout yard arena; Gideon and the three Tweakers as 3D rigs posed by all 22 FIGHT_MOVES; side-on tracking camera; pad mapped to the camera; hit stars",
+"deps": [
+"twk-fight-cluster"
+],
+"status": "built",
+"note": "Test link ?twk=fight (fixed: it stuck at 'pull'); ?fight3d=0 keeps the street's view.",
+"spec": "docs/kits/fights.md",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
+},
+{
+"id": "twk-fight-3d-b",
+"title": "Fight kit stage b: combos (button strings on the diamond and pad), hit counter, rounds/waves against the gang",
+"deps": [
+"twk-fight-3d-a"
+],
+"status": "pending",
+"note": "Combo table per FK8.",
+"spec": "docs/kits/fights.md",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
+},
+{
+"id": "twk-fight-3d-c",
+"title": "Fight kit stage c: finishing moves -- a window at a foe's last health, a staged cartoon 3D move, named by us (FK10)",
+"deps": [
+"twk-fight-3d-b"
+],
+"status": "pending",
+"note": "Robot tricks and slapstick: spin, magnet toss into the junk, net. No gore.",
+"spec": "docs/kits/fights.md",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
 }
 ],
 "meta": {

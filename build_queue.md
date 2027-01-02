@@ -409,7 +409,11 @@ graph LR
   bike-runs-away --> bike-away-toyroom
   street-button-cluster --> twk-fight-cluster
   twk-fight-cluster --> twk-fight-3d
+  twk-fight-3d-c --> twk-fight-3d
   night-watch --> night-watch-3d
+  twk-fight-cluster --> twk-fight-3d-a
+  twk-fight-3d-a --> twk-fight-3d-b
+  twk-fight-3d-b --> twk-fight-3d-c
 ```
 
 ## Season 1: to build -- Season One: The Flats (build in order)
@@ -1156,7 +1160,10 @@ graph LR
 - [?] `cluster-corner-buttons` The cluster's corner buttons: Hop on / Hop off (scooter icon, off while riding) top right and Drop in (a board over the coping) top left, round like brake, eye, hop and kerb climb; the #scootBtn and Drop in pills retired; E presses whichever shows (Sir, 2027-01-02: "Yes build it with the scooter icon") (Only G1D30N rides the street's scooters (scootCan), and his fleet hides the cluster: the corner buttons show in the cluster's frame either way. Take off (#flyBtn) and Drop trailer (#trailerBtn) are their own pills, left as they are. Open: should G1D30N get the whole cluster (brake, eye) too?) [game/index.html PAD_CORNER]
 - [?] `fv-speed` Favour: Dario calls him over -- skill Speed Boost [test](?test=fv-speed) [docs/favours-plan.md]
 - [?] `twk-fight-cluster` Tweakers' brawl: Gideon's four fight buttons in the street cluster's look (hand, shield, fist, boot) and the races' d-pad to walk him (Sir, 2027-01-02: "Can I see the buttons Gideon gets when he's fighting the teekers? I want to make them match our game"; "He should get the s pad when fighting". KGP_BTN's places and KGP_ROUND's look; KGP_DPAD bottom left; the map and top chips away while he fights.)
-- [ ] `twk-fight-3d` Tweakers' brawl in 3D (KGV, as Center Ring / Dead Air): OPEN DECISION -- a big build, reported before starting (Sir, 2027-01-02: "I think it should go into 3d too". No ready-made 3D mode carries a fight: each 3D game builds its own scene. Reusable: KGV canvas/camera/pad, the 3D person rig (daCrewMesh/crLimb), 3D Gideon (tdrBody/kglRobot(gideonParts())), a van mesh (daHVan). To build: the hideout yard in 3D (house, garage, junk, palm, their van), the three tweakers' looks in 3D, all 22 FIGHT_MOVES re-keyed as 3D poses, the carry/throw/hug/drill/knockdown states, hit sparks, the way in and out of KGV. Awaiting Sir's go.)
+- [ ] `twk-fight-3d` Tweakers' brawl in 3D, fighting-game style: the fight kit (docs/kits/fights.md), in three stages (Sir, 2027-01-02: "Yes it should go 3d when the fight initiates. And there will be combos and actual mortal combat style fighting and finishing moves. This will be a theme going forward if it works out." Stages twk-fight-3d-a (into 3D, arena, fighters, the moves), -b (combos, hit counter, waves), -c (finishers).) [docs/kits/fights.md]
+- [?] `twk-fight-3d-a` Fight kit stage a: Fight! goes into 3D (KGV) and back; the hideout yard arena; Gideon and the three Tweakers as 3D rigs posed by all 22 FIGHT_MOVES; side-on tracking camera; pad mapped to the camera; hit stars (Test link ?twk=fight (fixed: it stuck at 'pull'); ?fight3d=0 keeps the street's view.) [docs/kits/fights.md]
+- [ ] `twk-fight-3d-b` Fight kit stage b: combos (button strings on the diamond and pad), hit counter, rounds/waves against the gang (Combo table per FK8.) [docs/kits/fights.md]
+- [ ] `twk-fight-3d-c` Fight kit stage c: finishing moves -- a window at a foe's last health, a staged cartoon 3D move, named by us (FK10) (Robot tricks and slapstick: spin, magnet toss into the junk, net. No gore.) [docs/kits/fights.md]
 
 ## Signed off -- Fleet polish (in order)
 - [x] `fp-avpod` Fleet polish: Delivery pod. Draw it, screenshot it from four headings, Sir signs off, then the next. Skip Tipsey and Gideon. It wears everything Tipsey has (paint, finish, print, stripe, flag, face) and the standing rules in docs/fleet-redesign.md "Fleet polish: the standing rules". [test](https://claude.ai/artifact/2gwNg67gKaYXjWHAjAZHBi) [docs/fleet-redesign.md]

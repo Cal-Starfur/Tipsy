@@ -217855,6 +217855,128 @@ function twkStandoffNext(){
    is a back elbow (FIGHT_MOVES.elbow) that knocks the grabber off his back. A blow lands at its move's `hit` within reach: the one hit plays 'hit'; at no health 'knockdown', then 'down' where they
    fell. All three down: twkWin (they lie where they fell). Gideon down: twkLose, from him lying where he fell. Gideon is the player all through --
    drawn by his own draw, ow.fightPose his pose (drawFleetAvatarAt) */
+/* ==================== THE FIGHT KIT (docs/kits/fights.md, FK1-FK12; Sir, 2027-01-02: "Yes it should go 3d when the fight initiates ... This will be a theme going forward
+   if it works out") ====================
+   A fight is played in 3D on the kart league's canvas (KGV's WebGL, Dead Air's lit program: daInit, daMesh), side-on to its backdrop, the camera tracking the
+   fighters. The kit owns the view and the bodies; a fight hands it a SPEC and keeps its own rules, hits and story:
+     spec.id        its name (its arena's meshes are kept under it)
+     spec.into      {x, y}: the way the camera looks (from the street at the backdrop: FK1)
+     spec.arena(M, S, G)  lays the still arena once, in the world's own places: M lit, S see-through, G glowing (FK5)
+     spec.fighters(now)   who is in it this frame: [{ key, rig, x, y, z, yaw, pose, mv, hold }] -- pose a FIGHT_MOVES pose (fightPose), null walking (mv) or standing
+     spec.focus(F)        optional: the fighters the camera keeps in the picture (default all of them)
+     spec.sky, spec.amb   its light
+   fkStart(spec) fades the canvas in over the street's view; fkStop() fades it out and the street draws again. fkFrame is the frame's (the game loop's 3D
+   chain). fkScreenToWorld(sx, sy) is the pad's way on the ground as the camera sees it (FK3).
+   THE BODIES (FK6): one rig per look, a person's from the hull's own look (build, skin, shirt, pants, hair, shoe: fkPersonRig) or a humanoid's from its parts
+   (gideonParts: fkRobotRig), posed by the FIGHT_MOVES poses the street's fighters use -- the hull's own skeleton turned into 3D (fkJoints): the legs' swing and bend,
+   the arms' lift, bend and out, the waist, the twist, the crouch, the fall (pitch) and the roll; the far limb the left, the near one the right */
+const TWK_FK_OFF = (() => { try { return new URLSearchParams(location.search).get('fight3d') === '0'; } catch(e){ return false; } })();   // (?fight3d=0: the brawl in the street's view, as before)
+const FK = { on: false, spec: null, t0: 0, out: 0, cam: null, sparks: [], hp: {} };
+const FK_CAM = { up: 118, min: 400, max: 760, fit: 1.9, pad: 230, lookZ: 58, fov: 46, ease: 0.0035, tall: 0.92 };
+const FK_LIT = { sky: [0.62, 0.78, 0.92], amb: [1.12, 1.1, 1.04] };
+/* a rig's meshes, made once a look (keyed by what it is, never by time or place) */
+function fkMesh(k, f){ return daMesh('fk|' + k, f); }
+function fkLen(B){ const t = (B.legH - 4)/2; return { thigh: t, shin: t, up: B.armLen*0.48, fore: B.armLen*0.52 }; }
+function fkPersonRig(L){ const B = L.build, K = JSON.stringify([B.n, B.legH, B.torsoW, B.hipW, B.headR, L.skin.c, L.shirt.c, L.pants.c, L.hair && L.hair.c, L.hair && L.hair.style, L.shoe.c, L.pants.shorts ? 1 : 0]);
+  const ln = fkLen(B), sk = L.skin.c, sh = L.shirt.c, pn = L.pants.c, hr = L.hair ? L.hair.c : 0x3a2c22, hs = L.hair ? L.hair.style : 'short', so = L.shoe.c, leg = L.pants.shorts ? sk : pn, tw = B.torsoW/2, td = (B.torsoD || 19)/2, hR = B.headR;
+  return { key: K, B, ln, robot: false,
+    torso: fkMesh('pT' + K, (M, o) => { crLoft(M, o, [[-5, td*0.78, tw*0.62], [2, td*0.9, tw*0.7], [8, td*0.86, tw*0.66]], pn, 14); crLoft(M, o, [[6, td*0.9, tw*0.7], [20, td*0.94, tw*0.78], [33, td, tw*0.9], [B.torsoH - 4, td*0.9, tw*0.92], [B.torsoH, td*0.5, tw*0.5]], sh, 14); M.cyl(o, 0, 0, B.torsoH - 2, B.torsoH + 5, 4.4, 4, 9, sk); }),
+    head: fkMesh('pH' + K, (M, o) => { M.ball(o, 0, 0, 0, hR, sk, hR*1.06, 12); M.ball(o, hR*0.86, 0, -hR*0.2, hR*0.24, sk, hR*0.22, 6); for(const s of [-1, 1]){ M.ball(o, hR*0.9, s*hR*0.36, hR*0.12, 1.7, 0x1c1a1a, 1.7, 5); M.ball(o, 0, s*hR*0.98, -1, 2.6, sk, 3.4, 6); }
+      if(hs === 'long'){ M.ball(o, -hR*0.12, 0, hR*0.18, hR*1.08, hr, hR*0.98, 12); M.box(o, -hR*1.05, -hR*0.2, -hR*0.95, hR*0.95, -hR*1.6, hR*0.3, hr); }
+      else if(hs !== 'none' && hs !== 'bald'){ const f = hs === 'buzz' ? 0.35 : 0.5; M.ball(o, -hR*0.14, 0, hR*f, hR*1.04, hr, hR*(0.8 - f*0.3), 12); } }),
+    up: fkMesh('pU' + K, (M, o) => { crLoft(M, o, [[-2, 4.6, 4.6], [3, 5, 5], [ln.up*0.55, 4.2, 4.2], [ln.up*0.62, 3.6, 3.6], [ln.up + 1, 3.3, 3.3]], sh, 9); crLoft(M, o, [[ln.up*0.6, 3.5, 3.5], [ln.up + 1, 3.2, 3.2]], sk, 9); }),
+    fore: fkMesh('pA' + K, (M, o) => { crLoft(M, o, [[-1, 3.2, 3.2], [ln.fore*0.8, 2.6, 2.6]], sk, 9); M.ball(o, 0.6, 0, ln.fore + 1, 4.2, sk, 4.4, 8); }),
+    thigh: fkMesh('pL' + K, (M, o) => { crLoft(M, o, [[-3, 6, 6], [2, 6.2, 6.2], [ln.thigh + 1, 4.8, 4.8]], pn, 10); }),
+    shin: fkMesh('pS' + K, (M, o) => { crLoft(M, o, [[-1, 4.8, 4.8], [ln.shin*0.6, 4.2, 4.2], [ln.shin, 3.8, 3.8]], leg, 10); }),
+    foot: fkMesh('pF' + K, (M, o) => { M.box(o, -5, 13, -4.6, 4.6, -4, 3, so); M.box(o, -5.4, 13.4, -4.9, 4.9, -4.6, -3.2, 0xe8e4da); }) }; }
+function fkRobotRig(G){ const B = G.build || HUMANOID_BUILD, b = G.uniform.robot, K = JSON.stringify(['r', B.legH, G.shell.c, G.pants.c, G.foot.c, b.joint, b.hand, b.eye, b.band, b.pack, b.screen]);
+  const ln = fkLen(B), c = G.shell.c, p = G.pants.c, j = b.joint, tw = B.torsoW/2, td = (B.torsoD || 19)/2, hR = B.headR;
+  return { key: K, B, ln, robot: true,
+    torso: fkMesh('rT' + K, (M, o) => { crLoft(M, o, [[-5, td*0.8, tw*0.6], [4, td*0.86, tw*0.64], [9, td*0.7, tw*0.5]], p, 14); crLoft(M, o, [[8, td*0.62, tw*0.44], [12, td*0.62, tw*0.44]], j, 12); crLoft(M, o, [[11, td*0.86, tw*0.68], [20, td*0.98, tw*0.86], [32, td*1.04, tw*0.98], [B.torsoH - 3, td*0.92, tw*0.9], [B.torsoH + 1, td*0.4, tw*0.5]], c, 16);
+      crLoft(M, o, [[22, td*1.05, tw*0.9], [26, td*1.07, tw*0.94]], b.band, 16, false); M.box(o, -td - 9, -td + 1, -tw*0.55, tw*0.55, 15, 38, b.pack == null ? 0x3a4048 : b.pack); M.cyl(o, 0, 0, B.torsoH - 2, B.torsoH + 6, 4.6, 4.2, 10, j); }),
+    head: fkMesh('rH' + K, (M, o) => { M.box(o, -hR*0.95, hR*0.95, -hR*0.98, hR*0.98, -hR*0.9, hR*0.95, c, 5); M.box(o, hR*0.9, hR*1.02, -hR*0.75, hR*0.75, -hR*0.55, hR*0.6, b.screen == null ? 0x1d2228 : b.screen);
+      for(const s of [-1, 1]){ M.ball(o, hR*1.03, s*hR*0.34, hR*0.06, hR*0.2, b.eye, hR*0.2, 8); M.ball(o, 0, s*hR*1.02, 0, hR*0.32, b.ear == null ? j : b.ear, hR*0.34, 8); } M.box(o, hR*1.0, hR*1.04, -hR*0.26, hR*0.26, -hR*0.38, -hR*0.3, b.eye); }),
+    up: fkMesh('rU' + K, (M, o) => { M.ball(o, 0, 0, 0, 5.6, j, 5.6, 9); crLoft(M, o, [[2, 4.6, 4.6], [ln.up*0.5, 4.4, 4.4], [ln.up - 1, 3.8, 3.8]], c, 10); }),
+    fore: fkMesh('rA' + K, (M, o) => { M.ball(o, 0, 0, 0, 4.4, j, 4.4, 8); crLoft(M, o, [[2, 3.8, 3.8], [ln.fore*0.7, 3.6, 3.6], [ln.fore*0.78, 4, 4], [ln.fore*0.84, 4, 4]], c, 10); M.ball(o, 0.8, 0, ln.fore + 1, 4.8, b.hand, 5, 8); }),
+    thigh: fkMesh('rL' + K, (M, o) => { M.ball(o, 0, 0, 0, 6, j, 6, 9); crLoft(M, o, [[2, 6, 6], [ln.thigh - 2, 5, 5]], p, 10); }),
+    shin: fkMesh('rS' + K, (M, o) => { M.ball(o, 0, 0, 0, 5.4, j, 5.4, 9); crLoft(M, o, [[2, 5.2, 5.2], [ln.shin*0.55, 5.4, 5.4], [ln.shin, 4.2, 4.2]], p, 10); }),
+    foot: fkMesh('rF' + K, (M, o) => { M.box(o, -6, 14, -5, 5, -4, 3, G.foot.c, 2); }) }; }
+/* THE POSE IN 3D (FK6): the hull's skeleton (drawPersonHull's pose: each angle as the street's people read it) worked into joints in the body's own frame -- x the way
+   he faces, y his left, z up, his feet at 0; the far limb (index 0) the left, the near (1) the right. mv: walking, ph its step */
+function fkJoints(rig, P, mv, ph){
+  const B = rig.B, L = rig.ln; P = P || {}; const drop = P.drop || 0, hz = B.legH - drop + (P.hover || 0), sd = [1, -1];
+  const two = (v, i, d) => v == null ? d : Array.isArray(v) ? (v[i] == null ? d : v[i]) : v;
+  const w = mv ? Math.sin(ph) : 0, wc = mv ? Math.cos(ph) : 0;
+  const J = { hip: [0, 0, hz], knee: [], foot: [], hipJ: [], sh: [], el: [], hand: [] };
+  for(let i = 0; i < 2; i++){ const s = sd[i], lg = P.legs && P.legs[i], th = lg ? lg[0] : mv ? 0.42*(i ? -w : w) : 0, kn = lg ? lg[1] : mv ? 0.9*Math.max(0, i ? -wc : wc) : 0, H = [0, s*B.hipW*0.3, hz];
+    let K = [H[0] + Math.sin(th)*L.thigh, H[1], H[2] - Math.cos(th)*L.thigh], A = [K[0] + Math.sin(th - kn)*L.shin, K[1], K[2] - Math.cos(th - kn)*L.shin];
+    const o = two(P.legOut, i, 0); if(o){ const c = Math.cos(o), q = Math.sin(o), r = p => { const dy = p[1] - H[1], dz = p[2] - H[2]; return [p[0], H[1] + dy*c - dz*q*s, H[2] + dy*q*s + dz*c]; }; K = r(K); A = r(A); }
+    J.hipJ.push(H); J.knee.push(K); J.foot.push(A); }
+  const shz = hz + B.torsoH - 1;
+  for(let i = 0; i < 2; i++){ const s = sd[i], S = [0, s*(B.torsoW/2 - 1), shz], lf = P.lift ? two(P.lift, i, 0.05) : mv ? 0.22*(i ? w : -w) : 0.04, bd = P.lift ? two(P.bend, i, 0.2) : mv ? 0.35 : 0.12, a = lf*Math.PI/2;
+    let E = [S[0] + Math.sin(a)*L.up, S[1], S[2] - Math.cos(a)*L.up], Hd = [E[0] + Math.sin(a + bd)*L.fore, E[1], E[2] - Math.cos(a + bd)*L.fore];
+    const o = two(P.armOut, i, mv || P.lift ? 0 : 0.08); if(o){ const c = Math.cos(o), q = Math.sin(o), r = p => { const dy = p[1] - S[1], dz = p[2] - S[2]; return [p[0], S[1] + dy*c - dz*q*s, S[2] + dy*q*s + dz*c]; }; E = r(E); Hd = r(Hd); }
+    J.sh.push(S); J.el.push(E); J.hand.push(Hd); }
+  J.neck = [0, 0, shz + 3]; J.head = [0, 0, shz + 4 + B.headR*1.05];
+  /* the turns, in the hull's own order: the twist and the waist (above the hips only), then the fall over (pitch, about the ground under his feet) and the roll */
+  const tw = P.twist || 0, ws = P.waist || 0, pt = P.pitch || 0, ro = P.roll || 0;
+  const T = (p, up) => { let [x, y, z] = p;
+    if(up){ if(tw){ const c = Math.cos(tw), q = Math.sin(tw); [x, y] = [x*c - y*q, x*q + y*c]; } if(ws){ const c = Math.cos(ws), q = Math.sin(ws), dz = z - hz; [x, z] = [x*c + dz*q, hz - x*q + dz*c]; } }
+    if(pt){ const c = Math.cos(pt), q = Math.sin(pt); [x, z] = [x*c + z*q, -x*q + z*c + (P.pitchLift || 0)*Math.abs(q)]; }
+    if(ro){ const g = Math.sign(ro), c = Math.cos(Math.abs(ro)), q = Math.sin(Math.abs(ro)), pa = -g*12, dy = y - pa; [y, z] = [pa + dy*c - z*q*g, dy*q*g + z*c + (P.rollLift || 0)*q]; }
+    return [x, y, z]; };
+  const D = (p, v, up) => crSub(T([p[0] + v[0], p[1] + v[1], p[2] + v[2]], up), T(p, up));
+  const O = { up: { X: D(J.hip, [1, 0, 0], 1), Y: D(J.hip, [0, 1, 0], 1), Z: D(J.hip, [0, 0, 1], 1) }, lo: { X: D(J.hip, [1, 0, 0]), Y: D(J.hip, [0, 1, 0]), Z: D(J.hip, [0, 0, 1]) } };
+  const ht = P.headTilt || 0; O.head = { X: D(J.neck, [Math.cos(ht), 0, -Math.sin(ht)], 1), Y: O.up.Y, Z: D(J.neck, [Math.sin(ht), 0, Math.cos(ht)], 1) };
+  const R = { hip: T(J.hip), neck: T(J.neck, 1), head: T(J.head, 1), hipJ: J.hipJ.map(p => T(p)), knee: J.knee.map(p => T(p)), foot: J.foot.map(p => T(p)), sh: J.sh.map(p => T(p, 1)), el: J.el.map(p => T(p, 1)), hand: J.hand.map(p => T(p, 1)), O };
+  R.torsoAt = T(J.hip, 1); return R; }
+/* a fighter drawn: F { rig, x, y, z, yaw, pose, mv, ph, hold }; put(mesh, matrix, glow, tint) */
+function fkDrawFighter(put, F){
+  const rig = F.rig, J = fkJoints(rig, F.pose, F.mv, F.ph || 0), c = Math.cos(F.yaw), s = Math.sin(F.yaw), z0 = F.z || 0;
+  const W = p => [F.x + c*p[0] - s*p[1], F.y + s*p[0] + c*p[1], z0 + p[2]], V = v => [c*v[0] - s*v[1], s*v[0] + c*v[1], v[2]];
+  const bone = (m, a, b, fw) => { const A = W(a), Bp = W(b), z = crN(crSub(Bp, A)), f = V(fw), q = crDot(f, z); let x = crN(f.map((v, i) => v - z[i]*q)); if(!isFinite(x[0])) x = [1, 0, 0]; put(m, crM4(A, x, crX(z, x), z)); };
+  const O = J.O, fu = O.up.X, fl = O.lo.X;
+  for(let i = 0; i < 2; i++){ bone(rig.thigh, J.hipJ[i], J.knee[i], fl); bone(rig.shin, J.knee[i], J.foot[i], fl); put(rig.foot, crM4(W(J.foot[i]), V(fl), V(O.lo.Y), V(O.lo.Z))); }
+  put(rig.torso, crM4(W(J.torsoAt), V(fu), V(O.up.Y), V(O.up.Z)));
+  put(rig.head, crM4(W(J.head), V(O.head.X), V(O.head.Y), V(O.head.Z)));
+  for(let i = 0; i < 2; i++){ const back = [-fu[0], -fu[1], -fu[2]]; bone(rig.up, J.sh[i], J.el[i], back); bone(rig.fore, J.el[i], J.hand[i], back); }
+  if(F.hold){ const h = W(J.hand[1]), e = W(J.el[1]), z = crN(crSub(h, e)), x = crN(crX(z, V(O.up.Y))), y = crX(z, x); put(fkDrill(), crM4(h, x, y, z)); }
+  return { chest: W([0, 0, rig.B.legH + rig.B.torsoH*0.6 - (F.pose && F.pose.drop || 0)]), J, W }; }
+/* what a fighter may hold in the near hand (FIGHT_HOLD's: the driller's drill) */
+function fkDrill(){ return fkMesh('drill', (M, o) => { M.box(o, -4, 4, -3, 3, -2, 10, 0xe2b12a, 1); M.box(o, -5, 5, -8, 4, 8, 18, 0x2d3238, 1); M.cyl(o, 0, 8, 12, 16, 2.6, 2.2, 8, 0x9aa0a6); M.cyl(o, 0, 16, 12.5, 15.5, 1.3, 0.4, 6, 0xc8ccd0); }); }
+/* the pad on the ground as the camera sees it (FK3): right is the camera's right, up is away from it */
+function fkScreenToWorld(sx, sy){ const C = FK.cam; if(!C) return owScreenToWorld(sx, sy); const f = C.f, r = [-f[1], f[0]]; return { x: r[0]*sx - f[0]*sy, y: r[1]*sx - f[1]*sy }; }
+function fkStart(spec){ const sc = scn(); if(!sc || !daInit()) return false; Object.assign(FK, { on: true, spec, t0: sc.time.now, out: 0, cam: null, sparks: [], hp: {} }); FK.arena = null;
+  const cv = KGV.cv; cv.style.display = 'block'; cv.style.zIndex = 60; cv.style.filter = ''; cv.style.transition = 'opacity .4s'; void cv.offsetWidth; cv.style.opacity = 1; document.body.classList.add('kgvMode', 'fkMode'); return true; }
+function fkStop(){ if(!FK.on) return; FK.on = false; FK.spec = null; document.body.classList.remove('kgvMode', 'fkMode'); const cv = KGV.cv; if(cv){ cv.style.opacity = 0; setTimeout(() => { if(!FK.on && !DAS.on && !CRS.on && !MN.on && !KGV.on) cv.style.display = 'none'; }, 450); } if(KGV.gl && KGV.prog) KGV.gl.useProgram(KGV.prog); }
+/* a blow landed: a burst of stars where it met (FK9: cartoon, never blood) */
+function fkSpark(p, big, col){ FK.sparks.push({ p, t: (scn() || { time: { now: 0 } }).time.now, big: big || 1, col: col || [1, 0.92, 0.45] }); if(FK.sparks.length > 12) FK.sparks.shift(); }
+function fkFrame(scene, dt){ if(!FK.on || !FK.spec) return false; if(!daInit()){ fkStop(); return false; } fkDraw(scene, Math.min(50, dt), scene.time.now); return true; }
+function fkArena(S){ if(FK.arena && FK.arena.id === S.id && FK.arena.gl === KGV.gl) return FK.arena; const M = kgvMesh(), T = kgvMesh(), G = kgvMesh(); S.arena(M, T, G); return (FK.arena = { id: S.id, gl: KGV.gl, b: kgvBuf(M), see: kgvBuf(T), glow: kgvBuf(G) }); }
+function fkDraw(scene, dt, now){
+  const S = FK.spec, gl = KGV.gl, cv = KGV.cv, dpr = Math.min(2, window.devicePixelRatio || 1), Wd = Math.round(innerWidth*dpr), Hd = Math.round(innerHeight*dpr); if(cv.width !== Wd || cv.height !== Hd){ cv.width = Wd; cv.height = Hd; }
+  gl.viewport(0, 0, Wd, Hd); gl.useProgram(DAS.pr); const U = DAS.u, asp = Wd/Hd, tall = asp < 1;
+  const Fs = S.fighters(now), Fc = S.focus ? S.focus(Fs) : Fs;
+  /* THE CAMERA (FK1): side-on, from the street at the backdrop (spec.into), over the middle of who is fighting, back as far as their spread needs */
+  const f0 = crN([S.into.x, S.into.y, 0]), r0 = [f0[1], -f0[0]]; let mx = 0, my = 0, n = 0; for(const F of Fc){ const k = F.key === 'me' ? 2 : 1; mx += F.x*k; my += F.y*k; n += k; } mx /= n || 1; my /= n || 1;
+  let sp = 0, dp = 0; for(const F of Fc){ sp = Math.max(sp, Math.abs((F.x - mx)*r0[0] + (F.y - my)*r0[1])); dp = Math.max(dp, Math.abs((F.x - mx)*f0[0] + (F.y - my)*f0[1])); }
+  const want = { x: mx, y: my, d: Math.max(FK_CAM.min, Math.min(FK_CAM.max, (sp + FK_CAM.pad)*FK_CAM.fit*(tall ? FK_CAM.tall : 1) + dp*0.6)) };
+  if(!FK.cam){ FK.cam = Object.assign({ f: f0 }, want); } const C = FK.cam, e = 1 - Math.exp(-dt*FK_CAM.ease); C.x += (want.x - C.x)*e; C.y += (want.y - C.y)*e; C.d += (want.d - C.d)*e*0.7; C.f = f0;
+  const E = [C.x - f0[0]*C.d, C.y - f0[1]*C.d, FK_CAM.up + C.d*0.14], Lk = [C.x, C.y, FK_CAM.lookZ];
+  let fv = [Lk[0] - E[0], Lk[1] - E[1], Lk[2] - E[2]]; { const l = Math.hypot(...fv); fv = fv.map(q => q/l); } const rl = Math.hypot(fv[0], fv[1]), r = [-fv[1]/rl, fv[0]/rl, 0], u = [-fv[2]*fv[0]/rl, -fv[2]*fv[1]/rl, rl], vf = FK_CAM.fov*Math.PI/180*(tall ? 1.35 : 1), k = 1/Math.tan(vf/2), zn = 20, zf = 14000, A = (zf + zn)/(zf - zn), Bq = -2*zf*zn/(zf - zn), kx = k/asp;
+  const V = [kx*r[0], k*u[0], A*fv[0], fv[0], kx*r[1], k*u[1], A*fv[1], fv[1], kx*r[2], k*u[2], A*fv[2], fv[2], 0, 0, Bq, 0];
+  const sky = S.sky || FK_LIT.sky, amb = S.amb || FK_LIT.amb; gl.clearColor(...sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U.V, false, V); gl.uniform3f(U.F, ...sky); gl.uniform3f(U.A, ...amb); gl.uniform2f(U.Q, 0, 0); gl.uniform4fv(U.L, new Float32Array(32));
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mat = (x, y, z, yaw, sc) => { const c = Math.cos(yaw || 0), q = Math.sin(yaw || 0), s = sc || 1; return [c*s, q*s, 0, 0, -q*s, c*s, 0, 0, 0, 0, s, 0, x, y, z, 1]; };
+  const put = (b, m, G, t) => { if(!b || !b.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.vertexAttribPointer(KGV.at[0], 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(KGV.at[1], 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(KGV.at[2], 4, gl.FLOAT, false, 40, 24); const q = (m || I).slice(); q[12] -= E[0]; q[13] -= E[1]; q[14] -= E[2]; gl.uniformMatrix4fv(U.M, false, q); gl.uniform1f(U.G, G || 0); gl.uniform4f(U.T, ...(t || [1, 1, 1, 1])); gl.drawArrays(gl.TRIANGLES, 0, b.n); };
+  gl.disable(gl.BLEND); const Ar = fkArena(S); put(Ar.b); put(Ar.glow, null, 1);
+  /* their shadows, then them */
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for(const F of Fs) put(daDisc(), mat(F.x, F.y, 1.2, 0, 24*Math.max(0.5, 1 - (F.z || 0)/260)), 0, [0, 0, 0, 0.28]); gl.depthMask(true); gl.disable(gl.BLEND);
+  const at = {}; for(const F of Fs) at[F.key] = fkDrawFighter(put, F);
+  if(S.live) S.live(put, mat, now, at);
+  /* the stars of a blow */
+  gl.enable(gl.BLEND); gl.depthMask(false); const lamp = daSpark(); FK.sparks = FK.sparks.filter(q => now - q.t < 420); for(const q of FK.sparks){ const t = (now - q.t)/420; for(let i = 0; i < 9; i++){ const a = i*0.698 + q.t, rr = (6 + 34*t)*q.big; put(lamp, mat(q.p[0] + Math.cos(a)*rr*r[0], q.p[1] + Math.cos(a)*rr*r[1], q.p[2] + Math.sin(a)*rr, 0, (3.4 - 2.4*t)*q.big), 1, [...q.col, 1 - t]); } put(lamp, mat(q.p[0], q.p[1], q.p[2], 0, 9*q.big*(1 - t)), 1, [1, 1, 0.9, 0.8*(1 - t)]); }
+  put(Ar.see); gl.depthMask(true); gl.disable(gl.BLEND);
+  const io = fgE((now - FK.t0)/350); cv.style.filter = io < 0.99 ? `brightness(${io.toFixed(3)})` : ''; }
 const TWK_BRAWL = { gHp: 100, fHp: 45, ring: 112, walkV: 0.13, foeV: 0.1, inV: 0.15, push: 42, arena: 330,
   /* his blows: [reach, damage] */
   me: { punch: [64, 8], hook: [64, 10], kick: [80, 12] }, comboMs: 450, combo: ['punch', 'punch', 'hook', 'kick'], finDmg: 16, finBack: 70, face: 170, arc: 0.85,
@@ -217877,6 +217999,7 @@ function twkBrawl(){
     m.f = { hp: TWK_BRAWL.fHp, st: 'circle', act: null, slot: Math.atan2(m.y - ow.py, m.x - ow.px), seed: i };
     if(m === R.brawl.drill) m.f.act = { id: 'stow', t0: now, ms: FIGHT_MOVES.stow.ms }; });   // (the driller puts the drill back on his belt: it comes out for the hug)
   twkFightUi(true);
+  if(!TWK_FK_OFF) fkStart(twkFkSpec());   // (into 3D: THE TWEAKERS' BRAWL IN 3D)
 }
 /* A LINK STRAIGHT TO THE FIGHT (Sir, 2026-11-30: "i need a link to the fight to play test"): ?twk=fight (or ?twk=standoff, to stop at its cards)
    runs the mission's own way there by itself -- the gang pops by him and takes Tipsey, the drive to the hideout skipped, the garage shut, the SOS
@@ -217896,7 +218019,9 @@ function twkBrawl(){
       if(!set){ if(s.state !== 'play') return; set = true;
         tpProfile.missionsCompleted.add('minding-the-shop'); NIGHT_CLOCK.time = 12; R.next = 0;
         if(q !== 'lurk') R.cruiseOff = true;   // (the fight's links: the gang at its spot, to be taken straight off)
-        TWK.linkAny = true; const L = twkLurks(s)[0];   // (the first district's gang, the one by his own streets -- Sir, 2026-12-01: with it jailed the link took him to the next district's, out of bounds)
+        TWK.linkAny = true; const L = twkLurks(s)[0];
+        /* (every van set down where it was making for: the prowl is off for the link, and a van left mid-drive or mid-pull never arrived -- the link stuck at 'pull') */
+        if(q !== 'lurk') for(const V of twkLurks(s)){ const C = V.cr; if(C && C.ph !== 'park' && C.to){ V.plan = C.to; V.door = twkDoorOf(V.plan.P, V.plan.fd); } V.cr = { ph: 'park', until: Infinity }; }   // (the first district's gang, the one by his own streets -- Sir, 2026-12-01: with it jailed the link took him to the next district's, out of bounds)
         /* (the lurk: along the pavement from the van's door, past where they see him, facing it -- his own to drive in) */
         /* (the van parked where it stands -- mid-drive it is set down at the kerb it was making for -- and held there till he comes to it: the gangs
            prowl the whole district now, so the link holds this one for him, TWK.lurkHold) */
@@ -217932,7 +218057,7 @@ function twkBrawlStep(scene, ow, sx, sy, mag, dt){
   const busy = B.act || B.held || B.blk || B.hp <= 0;
   let moving = false;
   if(!busy && mag > 0){
-    const w = owScreenToWorld(sx, sy), wl = Math.hypot(w.x, w.y) || 1, v = TWK_BRAWL.walkV*Math.min(1, mag)*(B.carry ? TWK_BRAWL.carryV : 1);   // (slower with one over his head)
+    const w = FK.on ? fkScreenToWorld(sx, sy) : owScreenToWorld(sx, sy), wl = Math.hypot(w.x, w.y) || 1, v = TWK_BRAWL.walkV*Math.min(1, mag)*(B.carry ? TWK_BRAWL.carryV : 1);   // (slower with one over his head)
     const m = { x: ow.px, y: ow.py, th: ow.yaw };
     twkStep(scene, m, ow.px + w.x/wl*60, ow.py + w.y/wl*60, v, dt);
     /* (not through them: held off each by TWK_BRAWL.push; and kept to the yard's front, an arena round where it began) */
@@ -218286,11 +218411,83 @@ function twkFightUiTick(B, now){
   sign('punch', B.held ? 'elbow' : 'punch', B.held ? 'Elbow' : 'Punch');   // (held: the punch is an elbow)
   sign('grab', B.carry ? 'throw' : 'grab', B.carry ? 'Throw' : 'Grab');   // (carrying one: the grab is the throw)
 }
+/* ==================== THE TWEAKERS' BRAWL IN 3D (the fight kit's first fight: FK; Sir, 2027-01-02: "Yes it should go 3d when the fight initiates") ====================
+   Fight! and the street's view gives way to the kit's: the hideout's front yard in the round (the house's front with its boarded door and windows, the garage shut on
+   Tipsey, the yard's junk where it lies -- pushed about as it is pushed -- the palm, the pavement and the road), seen side-on from the street, Gideon and the three on it
+   as the brawl has them (twkBrawlTick: every blow, block, grab, throw, hug and fall is the brawl's own). Won or lost, the street's view again for what follows. */
+const TWK_FK = Object.freeze({ wall: 0xcfc7b6, wallDk: 0xb8af9c, roof: 0x8e8a84, roofDk: 0x77736d, trim: 0xe9e4d8, board: 0xc9974f, boardDk: 0xa7773a, x: 0x2f6fd0, door: 0x8c8a84, grass: 0x86a35c, dirt: 0xa89272, slab: 0xcfcabd, kerb: 0xb9b4a8, road: 0x4b4e53, line: 0xe6dfc8,
+  house: [70, 650], deep: 430, H: 112, ridge: 78, garage: [655, 790], gFront: -91, gH: 96, side: 175, roadV: [185, 760] });
+/* the yard's own frame: u along the street the house faces (its edge's al), v out from the lot's line toward the street (its lat), z up */
+function twkFkAt(){ const Hs = TWK.hide && TWK.hide.house; if(!Hs) return null; const e = Hs.e; return (u, v, z) => { const p = edgePt(e, u, v); return [p.x, p.y, z || 0]; }; }
+function twkFkArena(M, S, G){
+  const P = twkFkAt(), C = Object.assign({}, TWK_FK), Hs = TWK.hide.house, fw = Hs.d.bDoor, q = (a, b, c, d, col, al) => M.quad(a, b, c, d, col, al);
+  const flat = (u0, u1, v0, v1, z, col) => q(P(u0, v0, z), P(u1, v0, z), P(u1, v1, z), P(u0, v1, z), col);
+  /* the ground: grass all round, the lot's worn yard, the pavement's slabs and joints, the kerb, the road and its line; the cross street past the corner */
+  flat(-2600, 3200, -2200, 2400, 0, C.grass);
+  flat(0, 800, fw - 20, 0, 0.4, C.dirt); for(let i = 0; i < 9; i++){ const u = 40 + i*86, v = fw + 20 + (i*53 % 110); flat(u, u + 46 + (i % 3)*14, v, v + 24, 0.6, C.grass); }
+  flat(-2600, 3200, 0, C.side, 0.8, C.slab); for(let u = -2600; u < 3200; u += 96) flat(u, u + 2, 0, C.side, 1, C.kerb); flat(-2600, 3200, C.side*0.5 - 1, C.side*0.5 + 1, 1, C.kerb);
+  flat(-2600, 3200, C.side, C.side + 10, 6, C.kerb); q(P(-2600, C.side + 10, 6), P(3200, C.side + 10, 6), P(3200, C.side + 10, 0), P(-2600, C.side + 10, 0), C.wallDk);
+  flat(-2600, 3200, C.side + 10, C.roadV[1], 0.5, C.road); for(let u = -2600; u < 3200; u += 180) flat(u, u + 90, (C.roadV[0] + C.roadV[1])/2 + 80, (C.roadV[0] + C.roadV[1])/2 + 86, 0.7, C.line);
+  flat(-420, -70, -2200, 0, 0.6, C.road); flat(-70, 0, -2200, 0, 0.9, C.slab);
+  /* a box of the house's kind from u0..u1, front v1, back v0, walls h, a gable ridge r high along u (the faces the eye can see: its front, ends and roof) */
+  const house = (u0, u1, v0, v1, h, r, wall, roof) => { const f = (a, b, c, d, col) => q(a, b, c, d, col); f(P(u0, v1, 0), P(u1, v1, 0), P(u1, v1, h), P(u0, v1, h), wall);
+    for(const u of [u0, u1]){ f(P(u, v0, 0), P(u, v1, 0), P(u, v1, h), P(u, v0, h), C.wallDk); M.tri(P(u, v0, h), P(u, v1, h), P(u, (v0 + v1)/2, h + r), [0, 0, 1], C.wallDk); }
+    const e = 18; f(P(u0 - e, v1 + e, h - 6), P(u1 + e, v1 + e, h - 6), P(u1 + e, (v0 + v1)/2, h + r), P(u0 - e, (v0 + v1)/2, h + r), roof); f(P(u0 - e, (v0 + v1)/2, h + r), P(u1 + e, (v0 + v1)/2, h + r), P(u1 + e, v0 - e, h - 6), P(u0 - e, v0 - e, h - 6), C.roofDk);
+    f(P(u0 - e, v1 + e, h - 6), P(u1 + e, v1 + e, h - 6), P(u1 + e, v1 + e, h - 12), P(u0 - e, v1 + e, h - 12), C.trim); };
+  house(C.house[0], C.house[1], fw - C.deep, fw, C.H, C.ridge, C.wall, C.roof);
+  /* the boarded front door and windows: planks over the openings, the blue cross painted across the door */
+  const boards = (uc, w, z0, z1, X) => { const v = fw + 1.5; q(P(uc - w/2 - 4, v - 0.5, z0), P(uc + w/2 + 4, v - 0.5, z0), P(uc + w/2 + 4, v - 0.5, z1 + 4), P(uc - w/2 - 4, v - 0.5, z1 + 4), C.trim);
+    const n = Math.max(3, Math.round((z1 - z0)/15)); for(let i = 0; i < n; i++){ const a = z0 + (z1 - z0)*i/n, b = a + (z1 - z0)/n - 2; q(P(uc - w/2, v, a), P(uc + w/2, v, a), P(uc + w/2, v, b), P(uc - w/2, v, b), i % 2 ? C.board : C.boardDk); }
+    if(X){ const t = 4; for(const [a0, a1] of [[[uc - w/2 + 4, z0 + 6], [uc + w/2 - 4, z1 - 6]], [[uc + w/2 - 4, z0 + 6], [uc - w/2 + 4, z1 - 6]]]){ const du = a1[0] - a0[0], dz = a1[1] - a0[1], L = Math.hypot(du, dz), nu = -dz/L*t, nz = du/L*t; q(P(a0[0] - nu, v + 1, a0[1] - nz), P(a1[0] - nu, v + 1, a1[1] - nz), P(a1[0] + nu, v + 1, a1[1] + nz), P(a0[0] + nu, v + 1, a0[1] + nz), C.x); } } };
+  boards(Hs.al, 50, 0, 92, true); boards(Hs.al - 170, 64, 38, 88); boards(Hs.al + 150, 64, 38, 88);
+  { const u = Hs.al; q(P(u - 40, fw + 24, 7), P(u + 40, fw + 24, 7), P(u + 40, fw, 7), P(u - 40, fw, 7), C.slab); q(P(u - 40, fw + 24, 7), P(u + 40, fw + 24, 7), P(u + 40, fw + 24, 0), P(u - 40, fw + 24, 0), C.kerb); }
+  /* the chimney up the roof */ { const u0 = C.house[0] + 190, v = fw - C.deep*0.36; for(const [a, b, c, d, col] of [[P(u0, v + 24, 0), P(u0 + 36, v + 24, 0), P(u0 + 36, v + 24, C.H + C.ridge + 40), P(u0, v + 24, C.H + C.ridge + 40), 0x9a8f86], [P(u0 + 36, v + 24, 0), P(u0 + 36, v - 12, 0), P(u0 + 36, v - 12, C.H + C.ridge + 40), P(u0 + 36, v + 24, C.H + C.ridge + 40), 0x877d74]]) q(a, b, c, d, col); flat(u0, u0 + 36, v - 12, v + 24, C.H + C.ridge + 40, 0x6f6760); }
+  /* the garage, shut on Tipsey: its roll door's slats (where the house's garage really is: Hs.garage) */
+  { const g = Hs.garage, e = Hs.e; if(g){ const gu = (g.mouth.x - e.ox)*e.dv.x + (g.mouth.y - e.oy)*e.dv.y, gv = (g.mouth.x - e.ox)*e.rv.x + (g.mouth.y - e.oy)*e.rv.y; C.garage = [gu - 66, gu + 66]; C.gFront = gv; } }
+  house(C.garage[0], C.garage[1], C.gFront - C.deep, C.gFront, C.gH, 40, C.wall, C.roof); { const u0 = C.garage[0] + 12, u1 = C.garage[1] - 12, v = C.gFront + 1; for(let i = 0; i < 8; i++){ const a = i*10.5, b = a + 9.6; q(P(u0, v, a), P(u1, v, a), P(u1, v, b), P(u0, v, b), i % 2 ? C.door : 0x9a9892); } flat(u0 - 4, u1 + 4, C.gFront, 0, 0.7, 0xb5b0a4); }
+  /* the neighbours either side, plain, to close the picture */
+  house(900, 1500, -620, -140, 104, 70, 0xd9d2c2, 0x8a847c); house(-1100, -520, -620, -150, 104, 70, 0xcfd3cf, 0x7f8480);
+  /* the palm: its trunk's rings, its fronds */ { const B = twkYardAt(80, -52), o = { x: B.x, y: B.y, z: 0, yaw: 0 }; for(let i = 0; i < 9; i++) M.cyl(o, i*1.6, 0, i*24, i*24 + 24, 7 - i*0.3, 6.6 - i*0.3, 8, i % 2 ? 0x8a6a48 : 0x7a5c3e); const top = [14, 0, 222];
+    for(let i = 0; i < 9; i++){ const a = i/9*6.2832, c = Math.cos(a), s = Math.sin(a), L = 92, p = (t, w) => [B.x + top[0] + c*L*t - s*w, B.y + top[1] + s*L*t + c*w, top[2] + 30*Math.sin(t*2.2) - 70*t*t]; for(let j = 0; j < 4; j++){ const t0 = j/4, t1 = (j + 1)/4, w0 = 13*Math.sin(t0*3.1 + 0.2), w1 = 13*Math.sin(t1*3.1 + 0.2); M.quad(p(t0, -w0), p(t1, -w1), p(t1, w1), p(t0, w0), i % 2 ? 0x4f7a34 : 0x5f8a3c); M.quad(p(t0, w0), p(t1, w1), p(t1, -w1), p(t0, -w0), 0x44692c); } } }
+}
+/* the yard's junk, each a piece made once by its kind, laid where it lies now (the brawl knocks it about: twkJunkAt) */
+const TWK_FK_JUNK = {
+  sofa: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.box(o, -26, 26, -56, 56, 0, 22, 0x7a5a48); M.box(o, -30, -14, -56, 56, 22, 50, 0x6e5040); for(const s of [-1, 1]) M.box(o, -26, 26, s*56 - 9, s*56 + 9, 0, 36, 0x6e5040); M.box(o, -20, 22, -46, -2, 22, 28, 0x8a6a56); M.box(o, -20, 22, 2, 46, 22, 28, 0x85654f); },
+  mattress: M => { const o = { x: 0, y: 0, z: 0, yaw: 0.3 }; M.box(o, -42, 42, -60, 60, 0, 16, 0xdcd6c6); M.box(o, -20, 8, -30, 10, 16, 16.6, 0xb8a47a); },
+  wheelie: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.box(o, -15, 15, -14, 14, 4, 56, 0x2f4d3c); M.box(o, -17, 16, -15, 15, 56, 60, 0x264032); M.cyl({ x: -15, y: -11, z: 0, yaw: 0 }, 0, 0, 0, 8, 5, 5, 8, 0x1c1e20); M.cyl({ x: -15, y: 11, z: 0, yaw: 0 }, 0, 0, 0, 8, 5, 5, 8, 0x1c1e20); },
+  cart: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; for(const [u, v] of [[-22, -14], [22, -14], [-22, 14], [22, 14]]) M.cyl(o, u, v, 0, 30, 1.2, 1.2, 5, 0x9aa0a6); M.box(o, -26, 26, -16, 16, 30, 31.5, 0xb0b6bc); for(let i = -2; i <= 2; i++) M.box(o, i*12 - 0.8, i*12 + 0.8, -16, 16, 31, 52, 0xa8aeb4); M.box(o, -26, 26, -16, -15, 31, 52, 0xb4bac0); M.box(o, -26, 26, 15, 16, 31, 52, 0xb4bac0); },
+  trash: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.ball(o, 0, 0, 12, 14, 0x24272b, 12, 8); M.ball(o, 12, 8, 9, 10, 0x2a2d32, 9, 7); M.ball(o, 0, 0, 25, 4, 0x24272b, 4, 5); },
+  can: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.cyl(o, 0, 0, 0, 10, 3.2, 3.2, 8, 0xc8342a); },
+  paper: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.box(o, -9, 9, -7, 7, 0, 1, 0xeeeae0); M.box(o, 4, 14, 2, 10, 0, 1.2, 0xe4dfd2); },
+  bikewheel: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; for(let i = 0; i < 16; i++){ const a = i/16*6.2832, b = (i + 1)/16*6.2832; M.box({ x: Math.cos(a)*24, y: Math.sin(a)*24, z: 0, yaw: a + Math.PI/2 }, -4.8, 4.8, -2, 2, 0, 3, 0x222428); } M.cyl(o, 0, 0, 0, 3, 3, 3, 6, 0x9aa0a6); },
+  fridge: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.box(o, -20, 20, -20, 20, 0, 86, 0xe8e6e0); M.box(o, 20, 21, -16, 16, 52, 53, 0x9aa0a6); M.box(o, 20, 22, 12, 14, 56, 76, 0xb0b4b8); },
+  pallets: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; for(let k = 0; k < 3; k++) M.box(o, -34, 34, -30, 30, k*14, k*14 + 12, k % 2 ? 0xb8925e : 0xa98452); },
+  barrel: M => { const o = { x: 0, y: 0, z: 0, yaw: 0 }; M.cyl(o, 0, 0, 0, 46, 14, 14, 12, 0x2f5fa0); M.cyl(o, 0, 0, 14, 17, 14.6, 14.6, 12, 0x244c84); M.cyl(o, 0, 0, 30, 33, 14.6, 14.6, 12, 0x244c84); },
+  box: M => { const o = { x: 0, y: 0, z: 0, yaw: 0.4 }; M.box(o, -16, 16, -14, 14, 0, 26, 0xc09a68); M.box(o, -16, 16, -1, 1, 26, 26.5, 0xd8c8a0); } };
+function twkFkJunkMesh(k){ const f = TWK_FK_JUNK[k]; return f ? fkMesh('junk|' + k, f) : null; }
+function twkFkSpec(){
+  const S = { id: 'twk|' + (TWK.hide && TWK.hide.house ? TWK.hide.house.al + ',' + Math.round(TWK.hide.house.e.ox) : 0), ph: {}, last: {} };
+  { const Hs = TWK.hide.house; S.into = { x: -Hs.n.x, y: -Hs.n.y }; }   // (from the street at the house)
+  S.arena = (M, T, G) => twkFkArena(M, T, G);
+  S.fighters = now => { const s = scn(), ow = s.ow, B = TWK.brawl, out = [], step = (k, x, y, mv) => { const L = S.last[k]; if(L && mv) S.ph[k] = (S.ph[k] || 0) + Math.min(40, Math.hypot(x - L.x, y - L.y))*0.085; S.last[k] = { x, y }; return S.ph[k] || 0; };
+    const gp = gideonParts(); S.gRig = S.gRig && S.gRig.gl === KGV.gl ? S.gRig : Object.assign(fkRobotRig(gp), { gl: KGV.gl });
+    const mv = !!(B && B.moving && !ow.fightPose); out.push({ key: 'me', rig: S.gRig, x: ow.px, y: ow.py, z: 0, yaw: ow.yaw, pose: ow.fightPose, mv, ph: step('me', ow.px, ow.py, mv), hp: B ? B.hp : 0 });
+    TWK.gang.forEach((m, i) => { if(!m.on && !m.run && !m.f) return; const rk = 'r' + i; if(!S[rk] || S[rk].gl !== KGV.gl) S[rk] = Object.assign(fkPersonRig(m.L), { gl: KGV.gl }); const p = m.fp, mm = !!(m.mv && !p);
+      out.push({ key: 'g' + i, rig: S[rk], x: m.x, y: m.y, z: m.z || 0, yaw: m.th, pose: p, mv: mm, ph: step('g' + i, m.x, m.y, mm), hold: !!(p && p.hold), hp: m.f ? m.f.hp : 0 }); });
+    return out; };
+  /* the camera keeps Gideon and whoever is still up and near him */
+  S.focus = Fs => { const me = Fs[0]; return Fs.filter((F, i) => !i || (F.hp > 0 && Math.hypot(F.x - me.x, F.y - me.y) < 520)); };
+  S.live = (put, mat, now, at) => {
+    for(const J of TWK_JUNK){ if(J.lat < -600) continue; const p = twkJunkAt(J), m = twkFkJunkMesh(J.k); if(!p || !m) continue; const s = J.s; put(m, mat(p.x, p.y, 0, (s && (s.psi || s.psiW)) || (J.al*0.37 % 1.2), 1)); }
+    /* a blow landed: stars at the chest of whoever took it (the brawl's own health falling) */
+    const hpNow = { me: TWK.brawl ? TWK.brawl.hp : 0 }; TWK.gang.forEach((m, i) => { hpNow['g' + i] = m.f ? m.f.hp : 0; });
+    for(const k in hpNow){ const was = FK.hp[k]; if(was != null && hpNow[k] < was - 0.5 && at[k]) fkSpark(at[k].chest, Math.min(1.6, 0.7 + (was - hpNow[k])/12), k === 'me' ? [0.6, 0.85, 1] : [1, 0.9, 0.4]); FK.hp[k] = hpNow[k]; } };
+  return S; }
 /* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
    drive to Gideon (meetWalk: face to face) -- then the thanks as before (twkFinish), and the three pick themselves up and limp back into the house */
 /* out of the brawl (won, lost, or the run let go): his pose back to his own, the screen's buttons and bars put away */
-function twkBrawlEnd(scene){ const R = TWK; R.brawl = null; if(scene && scene.ow) scene.ow.fightPose = null; for(const m of R.gang){ m.hug = null; m.z = 0; m.keyAt = null; m.def = null; } twkFightUi(false); }
+function twkBrawlEnd(scene){ const R = TWK; R.brawl = null; fkStop(); if(scene && scene.ow) scene.ow.fightPose = null; for(const m of R.gang){ m.hug = null; m.z = 0; m.keyAt = null; m.def = null; } twkFightUi(false); }
 const TWK_WIN = { goAt: 1900, reachMs: 500, throwBack: 55, kdGap: 260, sayAt: 1100, doorAt: 1500, slideAt: 2500, tipAt: 3200, limpV: 0.05 };
 function twkWin(){
   const scene = scn(), R = TWK; if(!scene || !scene.ow) return;
@@ -280454,7 +280651,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        postupdate writes landing on a frame already drawn. */
     this._frameDt = dt;
     const _nwLive = typeof nwLiveFrame === "function" ? nwLiveFrame(this) : null;   // (a Night Watch feed asking: this frame is drawn at its camera)
-    if(!(typeof tdrFrame === "function" && tdrFrame(this, dt)) && !(typeof mnFrame === "function" && mnFrame(this, dt)) && !(typeof crFrame === "function" && crFrame(this, dt)) && !(typeof daFrame === "function" && daFrame(this, dt)) && !(typeof nw3Frame === "function" && nw3Frame(this, dt)) && !kgvFrame(this, dt) && _nwLive !== NW_LIVE_SKIP) this.drawWorld(t);   // (or he is down the Old Seam Mine: mnFrame)   // (a kart race is seen from behind him: THE CHASE VIEW)
+    if(!(typeof tdrFrame === "function" && tdrFrame(this, dt)) && !(typeof mnFrame === "function" && mnFrame(this, dt)) && !(typeof crFrame === "function" && crFrame(this, dt)) && !(typeof daFrame === "function" && daFrame(this, dt)) && !(typeof fkFrame === "function" && fkFrame(this, dt)) && !(typeof nw3Frame === "function" && nw3Frame(this, dt)) && !kgvFrame(this, dt) && _nwLive !== NW_LIVE_SKIP) this.drawWorld(t);   // (or he is down the Old Seam Mine: mnFrame)   // (a kart race is seen from behind him: THE CHASE VIEW)
     if(_nwLive){ _nwLive(); } else
     /* drawRobot is NOT called here any more -- he is queued into
        worldVQ at his own depth and drawn in sort order with every other
