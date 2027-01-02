@@ -314539,8 +314539,17 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     rodArm(sh, hd, 11, bend, () => claw(hd[0], hd[1], hd[2], o.rest === s)); };
   if(o.world){ const ph = o.walk || 0, k0 = S.kScale(), p0 = S.P(0, 0, 0); g.fillStyle(0x000000, 0.18); g.fillEllipse(p0.x, p0.y, 36*k0, 18*k0);
     const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, y = s*6.5, ft = [st, y, 7 + lift];   // (Sir, 2026-12-31: "What's up with Rusty's feet?" -- the legs had been all but hidden under him, the boots one dark lump: now longer, apart, and a boot each with a sole, a toe cap and a steel ankle)
-      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { pc(4.6, 3, ft[0] + 2, y, ft[2] - 7, ft[2] - 5.5, [0x1e2024, 0x1e2024, 0x16181b], 0.6); pc(4.2, 2.7, ft[0] + 1.6, y, ft[2] - 5.5, ft[2] - 1, R.dark, 1.2); pc(2, 2.5, ft[0] + 4.2, y, ft[2] - 5.5, ft[2] - 2.2, R.steel, 1); joint([ft[0], y, ft[2]], 1.5, R.steel); }); };
-    leg(-eyeY); leg(eyeY); wArm(-eyeY); }
+      /* HIS COWBOY BOOTS, robot-made (Sir, 2027-01-02): a tall leather shaft up his shin with a darker scalloped top, a raised block heel, a pointed
+         steel-capped toe and a brass spur -- back to front: the shaft first when his front is to the eye, last when his back is */
+      const x = ft[0], z = ft[2], LB = [0x8a5530, 0x70431f, 0x523016], shaft = () => { pc(2.3, 2.5, x - 0.6, y, z - 3, z + 4, LB, 0.9); pc(2.6, 2.8, x - 0.6, y, z + 3, z + 5, [0x5e3a1e, 0x4c2e17, 0x38210f], 1); };
+      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { if(front) shaft();
+        pc(1.3, 2.1, x - 1.8, y, z - 7.4, z - 5.2, [0x2a1a10, 0x24160d, 0x1a1009], 0.4);   // (the block heel)
+        pc(4.4, 2.5, x + 1.6, y, z - 5.6, z - 4.9, [0x2a1a10, 0x24160d, 0x1a1009], 0.8);   // (the sole, up off the ground at the heel's height)
+        pc(3.4, 2.4, x + 1.2, y, z - 4.9, z - 1.8, LB, 1.2); pc(1.5, 1.3, x + 5.2, y, z - 5.4, z - 3.4, R.steel, 0.7);   // (the foot, and its pointed steel toe)
+        if(!front) shaft(); if(vis(-1, 0, 0)){ pc(0.5, 0.5, x - 3.4, y, z - 5, z - 4.2, R.brass, 0.2); dot(x - 4, y, z - 4.6, 0.9, R.brass[0]); } }); };   // (the spur)
+    /* the far leg first: whichever foot stands further from the eye (deeper on the screen), whatever way he steps -- never a set side */
+    const ftY = s => { const st = Math.sin(ph)*7*s; return P3(st, s*6.5, 7).y; };
+    (ftY(-1) < ftY(1) ? [-1, 1] : [1, -1]).forEach(leg); wArm(-eyeY); }
   if(!front) beam();
   /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
   /* a stick from a to b (his body's terms), w wide: above the rim only in the uncut pass, cut at the rim like his arms' rods */
@@ -314570,11 +314579,12 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
   if(front){ for(const y of [-7, -2.5, 2.5, 7]) dot(8.1, by + y, zc + 11.4, 0.75, R.body[2]); dot(8.35, by + 5.8, zc + 4.5, 2.4, 0x3a3e44); dot(8.4, by + 5.8, zc + 4.5, 1.8, 0xf4efe0);
     if(cut || zc + 4.5 + dz >= zc + 0.5){ const c0 = P3(8.45, by + 5.8, zc + 4.5), c1 = P3(8.45, by + 4.6, zc + 5.4); g.lineStyle(0.9*k3, 0xc8402e, 1); g.lineBetween(c0.x, c0.y, c1.x, c1.y); } }
-  /* HIS BANDANA (the western miner: Sir, 2026-12-31): a red band round the top of his body and its point down his chest -- a ring, only the faces
-     turned to the eye, never a lid over him */
-  { const RD = [0xd4472f, 0xb03826, 0x8f2c1e], O = [[8, -7.5], [8, 7.5], [5.5, 10], [-5.5, 10], [-8, 7.5], [-8, -7.5], [-5.5, -10], [5.5, -10]].map(([x, y]) => [x*1.025, by + y*1.02]), z0 = zc + 10, z1 = zc + 13.2;
+  /* HIS BANDANA (the western miner: Sir, 2026-12-31), round his NECK (Sir, 2027-01-02): a ring round it, only the faces turned to the eye, and
+     its point over his shoulders' top and down his chest */
+  { const RD = [0xd4472f, 0xb03826, 0x8f2c1e], ny0 = sw*0.7, O = [[4.8, -2], [4.8, 2], [2, 4.8], [-2, 4.8], [-4.8, 2], [-4.8, -2], [-2, -4.8], [2, -4.8]].map(([x, y]) => [x, ny0 + y]), z0 = zc + 13.4, z1 = zc + 16.4;
     O.forEach((p, i) => { const q = O[(i + 1) % 8], nx = q[1] - p[1], ny = -(q[0] - p[0]); if(!vis(nx, ny, 0)) return; mark([[p[0], p[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], [p[0], p[1], z1]], nx > 0.1 ? RD[0] : nx < -0.1 ? RD[2] : RD[1]); });
-    if(front){ mark([[8.25, by - 6.5, z0 + 0.5], [8.25, by + 5.5, z0 + 0.5], [8.25, by - 0.5, zc + 3.5]], RD[0]); mark([[8.28, by - 1.5, z0 + 0.3], [8.28, by + 2.5, z0 + 0.3], [8.28, by - 0.3, zc + 5.8]], RD[1]); } } };
+    if(front){ mark([[4.7, ny0 - 3.4, zc + 13.5], [4.7, ny0 + 3.4, zc + 13.5], [8.3, by + 4.6, zc + 13.5], [8.3, by - 4.6, zc + 13.5]], RD[1]);
+      mark([[8.35, by - 4.6, zc + 13.4], [8.35, by + 4.6, zc + 13.4], [8.35, by, zc + 7]], RD[0]); } } };
   bodyUp();
   if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world){ wArm(eyeY); pack(); }
   /* HIS HEAD AND HARD HAT (the refining pass, Sir, 2027-01-02: "let's do a pass on him and focus on refining him"): a head a little narrower than
@@ -314586,8 +314596,8 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const seen = !vis(-1, 0, 0);   // (his front or his side to the eye)
   if(seen) for(const y of [-3.3, 3.3]){ pc(0.8, 2, 7.35, sw + y, zc + 20.8, zc + 24.4, [0x9af4ff, 0x6ad8ec, 0x48b0c8], 1); if(front) dot(8, sw + y - 0.7, zc + 23.7, 0.7, 0xffffff); }
   /* HIS MOUSTACHE (the old prospector: the refining pass): a silver handlebar under his lenses, its ends drooping past his jaw */
-  if(seen){ const H = [[0, 20.5], [3, 20.1], [5.1, 19.1], [6.5, 17], [6.3, 14.8], [5.2, 15.5], [4.4, 17.3], [2.6, 18.1], [0, 17.8]], M = [...H, ...H.slice(1, -1).reverse().map(([y, z]) => [-y, z])];   /* (one piece, Sir, 2027-01-02) */
-    mark(M.map(([y, z]) => [7.3, sw + y, zc + z]), 0xa3aab2); mark(M.map(([y, z]) => [8.1, sw + y, zc + z + 0.2]), 0xe4e7ea); }
+  if(seen){ const H = [[0, 20.1], [3, 19.9], [5, 19.4], [6.1, 18.6], [6.3, 17.5], [5.4, 17.7], [4.4, 18.4], [2.6, 18.8], [0, 18.6]], M = [...H, ...H.slice(1, -1).reverse().map(([y, z]) => [-y, z])];   /* (one piece, Sir, 2027-01-02) */
+    mark(M.map(([y, z]) => [6.9, sw + y, zc + z - 0.15]), 0xa3aab2); mark(M.map(([y, z]) => [7.3, sw + y, zc + z]), 0xe4e7ea); }   /* (on his face, under the lenses, above his jaw) */
   for(const y of [-1, 1]) if(vis(0, y, 0)) pc(1.6, 0.8, 0, sw + y*7.9, zc + 21.3, zc + 23.9, R.dark, 0.8);   // (his ear bolts)
   /* THE RETRO MINER'S HELMET (Sir, 2027-01-02): a leather dome with a raised comb front to back, a narrow brim that sweeps out into a peak behind,
      and a brass carbide lamp on a bracket at the front -- a round reflector dish round its lens */
