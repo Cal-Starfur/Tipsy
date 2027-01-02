@@ -312548,7 +312548,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const mark = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
   const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
   const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
-  const beam = () => { if(cut) return; const L0 = [12.5, sw + (o.askew ? 3.5 : 0), zc + 33.5];
+  const beam = () => { if(cut) return; const L0 = [11, sw + (o.askew ? 3.5 : 0), zc + 32.9];
     if(typeof MN !== 'undefined' && MN.on && !o.world){ MN.lamp = [lox + L0[0], L0[1], L0[2] + dz]; return; }   // (in the run his beam is the run's own soft cone, from here: mnFxDraw -- the 2D fans lose their see-through in its meshes)   /* (a cone: fanned across and up and down, so it reads from behind and in profile alike -- Sir, 2027-01-02, "his helmet light looks silly") */
     for(let k = 1; k <= 9; k++){ const f = k/9, e = 18 + f*46; for(const [a, b] of [[[e, sw - 15*f, zc + 33.5 - 9*f], [e, sw + 15*f, zc + 33.5 - 9*f]], [[e, sw, zc + 33.5 - 20*f], [e, sw, zc + 33.5 + 4*f]]]) S.quadOn(g, [P3(...L0), P3(...a), P3(...b)], 0xfff0b8, 0.028); } };   // (fans one inside another, faint: soft at the edges)
   /* ON HIS OWN FEET (o.world: mnRustyDraw, at the adit): his shadow, two jointed legs with dark boots (far one first, the stride from o.walk),
@@ -312580,15 +312580,21 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     if(front){ mark([[8.25, by - 6.5, z0 + 0.5], [8.25, by + 5.5, z0 + 0.5], [8.25, by - 0.5, zc + 3.5]], RD[0]); mark([[8.28, by - 1.5, z0 + 0.3], [8.28, by + 2.5, z0 + 0.3], [8.28, by - 0.3, zc + 5.8]], RD[1]); } } };
   bodyUp();
   if(near && !shut) reach(); if(fNear && !shut) frontArm(); if(o.world){ wArm(eyeY); pack(); }
+  /* HIS HEAD AND HARD HAT (the refining pass, Sir, 2027-01-02: "let's do a pass on him and focus on refining him"): a head a little narrower than
+     his body, a dark visor band wrapped round it with two lenses standing proud of its front (so they read in profile too), ear bolts; a miner's
+     hard hat -- a brim jutting at the front, a crown rounded off to a dome, the lamp's can on the crown's front */
   const head = () => {
-  pc(3, 3, 0, sw*0.7, zc + 13, zc + 16, R.dark); pc(7.5, 8, 0, sw, zc + 16, zc + 29, R.steel, 3);
-  if(front) for(const y of [-3.4, 3.4]){ dot(7.65, sw + y, zc + 22.5, 2.5, 0x2a2e34); dot(7.7, sw + y, zc + 22.5, 1.8, 0x8af0ff); dot(7.75, sw + y - 0.6, zc + 23.2, 0.6, 0xffffff); }
-  else if(vis(0, 1, 0) || vis(0, -1, 0)){ const y = vis(0, 1, 0) ? 8.05 : -8.05; dot(0, sw + y, zc + 22, 1.6, R.dark[1]); }   // (his ear bolt)
-  const ha = o.askew ? 3.5 : 0, lamp = () => { pc(2.4, 2.6, 9.6, sw + ha, zc + 31.6, zc + 35.6, R.dark, 1.6); pc(0.5, 2.1, 12.3, sw + ha, zc + 32.1, zc + 35.1, [0xfff6d0, 0xffe9a0, 0xe0c070], 1.2); };
+  pc(3, 3, 0, sw*0.7, zc + 13, zc + 17, R.dark); pc(6.8, 7.4, 0, sw, zc + 17, zc + 28, R.steel, 2.6);
+  pc(6.95, 7.55, 0, sw, zc + 20.6, zc + 24.6, R.dark, 2.6);   // (the visor band)
+  const seen = !vis(-1, 0, 0);   // (his front or his side to the eye)
+  if(seen) for(const y of [-3.2, 3.2]){ pc(0.7, 1.5, 7.3, sw + y, zc + 21.4, zc + 23.8, [0x8af0ff, 0x6ad8ec, 0x48b0c8], 0.8); if(front) dot(7.9, sw + y - 0.5, zc + 23.3, 0.55, 0xffffff); }
+  for(const y of [-1, 1]) if(vis(0, y, 0)) pc(1.6, 0.8, 0, sw + y*7.9, zc + 21.3, zc + 23.9, R.dark, 0.8);   // (his ear bolts)
+  pc(4.6, 0.8, 1.2, sw + (vis(0, 1, 0) ? 7.5 : -7.5), zc + 17.6, zc + 18.6, R.dark, 0.3);   // (the jaw line)
+  const ha = o.askew ? 3.5 : 0, lamp = () => { pc(2.3, 2.5, 8.2, sw + ha, zc + 30.9, zc + 34.9, R.dark, 1.5); pc(0.5, 2, 10.8, sw + ha, zc + 31.4, zc + 34.4, [0xfff6d0, 0xffe9a0, 0xe0c070], 1.1); };
   if(!front) lamp();   // (his back to the eye: the helmet over it)
-  pc(10, 9.8, 1.2, sw + ha, zc + 28, zc + 31, R.hat, 1.5); pc(7.8, 7.8, 0, sw + ha*1.3, zc + 31, zc + 37.5, R.hat, 3.6);
-  /* the lamp: a squat round can on the helmet's brow, its lit lens at the front -- a solid, so it reads from any side */
-  if(front){ lamp(); dot(12.9, sw + ha, zc + 33.6, 1.2, 0xffffff); beam(); } };
+  pc(10.6, 9.8, 1.6, sw + ha, zc + 27.6, zc + 29.6, R.hat, 2);   // (the brim, further out at the front)
+  pc(7.4, 7.2, 0.3, sw + ha*1.2, zc + 29.6, zc + 35.8, R.hat, 4.4);   // (the crown, well rounded off to a dome)
+  if(front){ lamp(); dot(11.4, sw + ha, zc + 32.9, 1.2, 0xffffff); beam(); } };
   head(); }
 /* RUSTY'S BOT (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange, no lid, on rail
    wheels, broken down at the river lookout's adit (mnCartWorld). Its wagon is what Tipsey tows (Sir: "Rusty's bot needs a wagon that we will tow to
