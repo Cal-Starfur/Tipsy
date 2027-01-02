@@ -306983,7 +306983,7 @@ function planElbows(got, { b, taken, apart, inside, inB }){
    think they can't be correct?"; "The buildings could extend to fill that?"). Ground between the backs of a row and the other street is no building of its
    own: each shop runs straight on to that street, its own walls, height and roof, between lines square to its front halfway across to its
    neighbours. What lies past the last of a row goes with it, unless it is the piece's own shop's side. */
-const PLAN_THROUGH = { touch: 50, side: 60, least: 9000 };
+const PLAN_THROUGH = { touch: 50, side: 60, least: 9000, near: 48, tall: 330, spire: 130 };   // (near: on the street, a curved one's middle standing off its chord)
 function planThrough(got, { b, taken }){
   const C = PLAN_THROUGH, P = b.poly, D = h => h.sh.dd*h.sc, len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), line = (x, y) => { let d = Infinity; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; d = Math.min(d, volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d); }); return d; };
   const area = Q => Math.abs(Q.reduce((r, p, j) => { const q = Q[(j + 1) % Q.length]; return r + p[0]*q[1] - q[0]*p[1]; }, 0))/2, box = h => [[0, 0], [h.u.w, 0], [h.u.w, -D(h)], [0, -D(h)]].map(([a, c]) => [h.ux + h.e.dv.x*a + h.e.rv.x*c, h.uy + h.e.dv.y*a + h.e.rv.y*c]);
@@ -306991,7 +306991,16 @@ function planThrough(got, { b, taken }){
   const along = (Q, p, q) => { const l = len(p, q), dx = (q[0] - p[0])/l, dy = (q[1] - p[1])/l; let t = 0; Q.forEach((u, i) => { const v = Q[(i + 1) % Q.length], a = (u[0] - p[0])*dx + (u[1] - p[1])*dy, c = (v[0] - p[0])*dx + (v[1] - p[1])*dy, lo = Math.max(0, Math.min(a, c)), hi = Math.min(l, Math.max(a, c)); if(hi - lo < 2 || Math.abs(c - a) < 1) return;
     const d = k => Math.abs((u[1] + (v[1] - u[1])*(k - a)/(c - a) - p[1])*dx - (u[0] + (v[0] - u[0])*(k - a)/(c - a) - p[0])*dy); if(d(lo) < 6 && d(hi) < 6) t += hi - lo; }); return t; };
   const cut = (S, f) => { const o = []; S.forEach((p, i) => { const q = S[(i + 1) % S.length], a = f(p.p), c = f(q.p); if(a >= 0) o.push(p); if((a >= 0) !== (c >= 0)){ const k = a/(a - c); o.push({ p: [p.p[0] + (q.p[0] - p.p[0])*k, p.p[1] + (q.p[1] - p.p[1])*k], t: a >= 0 ? "n" : p.t }); } }); return o.filter((p, i) => len(p.p, o[(i + 1) % o.length].p) > 0.5); };
-  for(const h of got.slice()) for(const w of (h.wings || []).slice()){ if(!w.fill || w.slot || w.skin || !w.tags || !w.tags.some((t, i) => { const p = w.quad[i], q = w.quad[(i + 1) % w.quad.length]; return t === "s" && len(p, q) > 44 && line((p[0] + q[0])/2, (p[1] + q[1])/2) < 12; })) continue;
+  /* whose is it: a piece that touches nothing of its own shop (it grew along the line of that shop's side, past its back) goes to the shop whose walls it
+     shares most of */
+  const walls = (g, not) => [box(g)].concat((g.wings || []).filter(v => v !== not && !v.skin).map(v => v.quad)), by = (Q, L) => L.reduce((t, B) => t + B.reduce((r, p, i) => { const q = B[(i + 1) % B.length]; return r + (len(p, q) > 4 ? along(Q, p, q) : 0); }, 0), 0);
+  const wide = Q => { let m = Infinity; for(let k = 0; k < 24; k++){ const c = Math.cos(k*Math.PI/24), n = Math.sin(k*Math.PI/24), v = Q.map(p => p[0]*c + p[1]*n); m = Math.min(m, Math.max(...v) - Math.min(...v)); } return m; }, tall = g => planRoofOf(g)[0] > C.tall;
+  /* (nor does a narrow sliver go up as a tower: a low shop beside it has it) */
+  const whose = () => { for(const h of got) for(const w of (h.wings || []).slice()){ if(!w.fill || w.slot || w.skin || w.elbow || w.room || !w.tags) continue; const loose = by(w.quad, walls(h, w)) <= 20, spire = tall(h) && wide(w.quad) < C.spire; if(!loose && !spire) continue;
+    const at = got.filter(g => g !== h).map(g => ({ g, t: by(w.quad, walls(g, w)) })).filter(q => q.t > 20).sort((p, q) => tall(p.g) - tall(q.g) || q.t - p.t), to = at[0]; if(!to || !loose && tall(to.g)) continue; const g = to.g, L = walls(g, w);
+    h.wings.splice(h.wings.indexOf(w), 1); w.tags = w.tags.map((t, i) => t === "s" || t === "d" ? t : by([w.quad[i], w.quad[(i + 1) % w.quad.length]], L) > len(w.quad[i], w.quad[(i + 1) % w.quad.length]) ? "m" : t === "m" ? "n" : t);
+    (g.wings || (g.wings = [])).push(Object.assign(w, { side: 2, h: planRoofOf(g)[0]*PLAN_WING.z, through: true })); g.wr = Math.max(g.wr || 0, len([w.x, w.y], [g.cx, g.cy]) + w.r); h.join = null; } }; whose();
+  for(const h of got.slice()) for(const w of (h.wings || []).slice()){ if(!w.fill || w.slot || w.skin || !w.tags || !w.tags.some((t, i) => { const p = w.quad[i], q = w.quad[(i + 1) % w.quad.length]; return t === "s" && len(p, q) > 44 && line((p[0] + q[0])/2, (p[1] + q[1])/2) < C.near; })) continue;
     const on = got.map(g => { const B = box(g); return { g, B, t: along(w.quad, B[3], B[2]) }; }).filter(q => q.t > C.touch); if(!on.length || on.length === 1 && on[0].g === h) continue;
     /* (one row: those that face one way, the one with the most of it behind them) */
     const lead = on.slice().sort((p, q) => q.t - p.t)[0], row = on.filter(q => q.g.e.rv.x*lead.g.e.rv.x + q.g.e.rv.y*lead.g.e.rv.y > 0.98), L = lead.g, u = q => (q[0] - L.ux)*L.e.dv.x + (q[1] - L.uy)*L.e.dv.y;
@@ -307015,6 +307024,7 @@ function planThrough(got, { b, taken }){
       (g.wings || (g.wings = [])).push({ quad: Q, tags: T, fill: true, through: g !== h, elbow: g === h && w.elbow, dv, rv: { x: dv.y, y: -dv.x }, len: fl || r, free: true, side: 2, h: planRoofOf(g)[0]*PLAN_WING.z, x, y, r, area: area(Q), look: hashStr(tag) % 3, seed: hashStr(tag) >>> 0, tag });
       { const A = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length]; if(along([p, q], B[3], B[2]) > 20) for(const c of [p, q]) A.push((c[0] - g.ux)*g.e.dv.x + (c[1] - g.uy)*g.e.dv.y); }); if(A.length) (g.backs || (g.backs = [])).push([Math.max(7, Math.min(...A)), Math.min(g.u.w - 7, Math.max(...A))]); }
       g.wr = Math.max(g.wr || 0, len([x, y], [g.cx, g.cy]) + r); }); h.join = null; }
+  whose();
 }
 /* THE STRIPS (Sir, 2026-12-31, a block end of shops and their fills circled: "This should be a strip mall right it's filling every thing so it should
    share a roof let's put that in for this and little strips"). Two to PLAN_STRIP.most low shops that touch, by themselves or through their fills, are
