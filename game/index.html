@@ -307001,7 +307001,11 @@ function planThrough(got, { b, taken }){
       for(const e of [0, 1]){ if(e ? hi < Infinity : lo > -Infinity) continue; const at = e ? q.hi + 2 : q.lo - 2, R = cut(S0, p => e ? u(p) - at : at - u(p)); if(R.length > 2 && !row.some(z => z.g === h) && area(R.map(p => p.p)) > C.least && mine(R.map(p => p.p))){ if(e) hi = at; else lo = at; out.push({ g: h, S: R }); } }
       let S = S0; if(lo > -Infinity) S = cut(S, p => u(p) - lo); if(hi < Infinity) S = cut(S, p => hi - u(p)); if(S.length > 2) out.push({ g: q.g, S }); });
     if(!out.length) continue; h.wings.splice(h.wings.indexOf(w), 1); { const i = taken.indexOf(w.quad); if(i >= 0) taken.splice(i, 1); }
-    out.forEach(({ g, S }, k) => { const Q = S.map(p => p.p), B = box(g), T = S.map((p, i) => { const q = S[(i + 1) % S.length].p; return p.t !== "s" && len(p.p, q) > 4 && [0, 1, 2, 3].some(j => along([p.p, q], B[j], B[(j + 1) % 4]) > len(p.p, q)*0.9) ? "m" : p.t; }); if(area(Q) < 150) return;
+    /* the pocket left between a shop's new piece and its own wing, against a neighbour, goes under the same roof */
+    for(const o of out) for(const v of o.g.wings || []){ if(v.fill || v.skin || v.quad.length !== 4) continue; const S = o.S, [p, q] = [v.quad[2], v.quad[3]]; for(const [a, c] of [[p, q], [q, p]]){ const i = S.findIndex((e, i) => { const f = S[(i + 1) % S.length]; return e.t === "n" && (len(e.p, a) < 20 || len(f.p, a) < 20) && area([e.p, f.p, c]) < PLAN_THROUGH.least && area([e.p, f.p, c]) > 150; }); if(i < 0) continue;
+      const e = S[i], f = S[(i + 1) % S.length], far = len(e.p, a) < 20 ? f : e; if(!got.some(z => z !== o.g && along([far.p, c], ...[[0, 1], [1, 2], [2, 3], [3, 0]].map(([m, n]) => [box(z)[m], box(z)[n]]).sort((x, y) => along([far.p, c], y[0], y[1]) - along([far.p, c], x[0], x[1]))[0]) > len(far.p, c)*0.8)) continue;
+      (far === e ? f : e).p = a.slice(); e.t = far === e ? "n" : "j"; S.splice(i + 1, 0, { p: c.slice(), t: far === e ? "j" : "n" }); break; } }
+    out.forEach(({ g, S }, k) => { const Q = S.map(p => p.p), B = box(g), T = S.map((p, i) => { const q = S[(i + 1) % S.length].p; return p.t !== "s" && p.t !== "j" && len(p.p, q) > 4 && [0, 1, 2, 3].some(j => along([p.p, q], B[j], B[(j + 1) % 4]) > len(p.p, q)*0.9) ? "m" : p.t; }); if(area(Q) < 150) return;
       const x = Q.reduce((r, q) => r + q[0], 0)/Q.length, y = Q.reduce((r, q) => r + q[1], 0)/Q.length, r = Math.max(...Q.map(q => len(q, [x, y]))); Q.m = [x, y, r]; taken.push(Q); let f = -1, fl = 0; S.forEach((p, i) => { const l = len(p.p, S[(i + 1) % S.length].p); if(p.t === "s" && l > fl){ fl = l; f = i; } });
       const dv = f < 0 ? g.e.dv : { x: (Q[(f + 1) % Q.length][0] - Q[f][0])/fl, y: (Q[(f + 1) % Q.length][1] - Q[f][1])/fl }, tag = w.tag + "|t" + k;
       (g.wings || (g.wings = [])).push({ quad: Q, tags: T, fill: true, through: g !== h, elbow: g === h && w.elbow, dv, rv: { x: dv.y, y: -dv.x }, len: fl || r, free: true, side: 2, h: planRoofOf(g)[0]*PLAN_WING.z, x, y, r, area: area(Q), look: hashStr(tag) % 3, seed: hashStr(tag) >>> 0, tag });
@@ -307117,7 +307121,7 @@ function planWingAt(h, x, y, R){
 /* a shop's own roof colour (the saw-tooth's is its wall's, darker: it has no deck of its own in the table) */
 function planDeckOf(h){ const c = planRoofOf(h)[1]; return c ? planShopTone(h.shop)(parseInt(c.slice(1), 16)) : h.lib === "Pelican Photo" ? _pdk(parseInt(h.shop.paint[0].slice(1), 16), 0.66) : 0xb9b6ac; }
 /* a shop that runs through: its deck laid over its old back's coping, so the two are one roof (planThrough's h.backs, each [a0, a1] along its back) */
-function planThroughSeam(s, g, h){ if(h.strip) return; const z = planRoofOf(h)[0]*PLAN_WING.z, D = h.sh.dd*h.sc, at = (a, b) => s.W(h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b, z + 1); for(const [a0, a1] of h.backs) s.quadOn(g, [at(a0, -D - 3), at(a1, -D - 3), at(a1, -D + 13), at(a0, -D + 13)], planDeckOf(h)); }
+function planThroughSeam(s, g, h){ if(h.strip) return; const z = planRoofOf(h)[0]*PLAN_WING.z, D = h.sh.dd*h.sc, at = (a, b) => s.W(h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b, z + 1); for(const [a0, a1] of h.backs) s.quadOn(g, [at(a0, -D - 8), at(a1, -D - 8), at(a1, -D + 13), at(a0, -D + 13)], planDeckOf(h)); }
 function planWingDraw(s, g, h, w){ if(w.draw) return w.draw(s, g, h, w);   // (a side of its own: Pier Plaza's dining rooms)
   const hex = c => parseInt(c.slice(1), 16), [wall, trim, board, ink] = h.shop.paint.map(hex), z1 = w.h, Z = v => v*PLAN_WING.z, Q = w.quad, R = mulberry32(w.seed), wide = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   const face = (a, b) => { const l = wide(a, b) || 1, dx = (b[0] - a[0])/l, dy = (b[1] - a[1])/l, at = (t, z, o) => s.W(a[0] + dx*t + dy*o, a[1] + dy*t - dx*o, z);
@@ -307126,16 +307130,16 @@ function planWingDraw(s, g, h, w){ if(w.draw) return w.draw(s, g, h, w);   // (a
   const nQ = Q.length, T = w.tags || (w.side ? ["s", w.free ? "o" : "n", "o", "m"] : ["s", "m", "o", w.free ? "o" : "n"]), F = Q.map((q, i) => face(q, Q[(i + 1) % nQ])), light = _pdk(wall, 1.16), RF = planRoofOf(h), tone = c => planShopTone(h.shop)(hex(c)), roof = planDeckOf(h), cc = RF[5] ? tone(RF[5]) : _pdk(trim, 0.95);
   /* the roof: the shop's own deck carried on -- its height, its colour, no line where they meet (ROOF_JOIN), its coping along the open edges only */
   const over = (q, t) => { const l = wide(q, [h.cx, h.cy]) || 1; return [q[0] + (h.cx - q[0])*t/l, q[1] + (h.cy - q[1])*t/l]; };
-  s.quadOn(g, Q.map((q, i) => { const p = !w.skin && (T[i] === "m" || T[(i + nQ - 1) % nQ] === "m") ? over(q, 3) : q; return s.W(p[0], p[1], z1); }), w.skin ? _pdk(trim, 0.95) : roof);
+  s.quadOn(g, Q.map((q, i) => { const p = !w.skin && (T[i] === "m" || T[(i + nQ - 1) % nQ] === "m" || T[i] === "j" || T[(i + nQ - 1) % nQ] === "j") ? over(q, 3) : q; return s.W(p[0], p[1], z1); }), w.skin ? _pdk(trim, 0.95) : roof);
   if(!w.skin){ const f = F[0]; for(let i = 0; i < nQ; i++) if(T[i] === "s" || T[i] === "d"){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.1)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.82)); }
     for(let i = 0; i < nQ; i++) if(T[i] === "o" && F[i].l > 24){ F[i].lid(0, F[i].l, z1, -6.5, 0, _pdk(roof, 1.08)); F[i].lid(0, F[i].l, z1, -8.5, -6.5, _pdk(roof, 0.84)); }
     if(w.fill){ if(w.area > 30000) planFillRoof(s, g, w, roof, z1); }
     else if(w.r > 110){ const L = f.l; for(let t = 125; t < L - 60; t += 125){ const n = Math.min(60, w.r*0.45); f.lid(t - 1, t + 1, z1, -n, -9, _pdk(roof, 0.9)); } } }
   /* the back and the ends */
-  for(let i = 0; i < nQ; i++){ const f = F[i]; if(!f.sees || f.l < 3 || w.room || T[i] === "s" || T[i] === "d") continue;   // (a back room has walls of others all round it)
+  for(let i = 0; i < nQ; i++){ const f = F[i]; if(!f.sees || f.l < 3 || w.room || T[i] === "j" || T[i] === "s" || T[i] === "d") continue;   // (a back room has walls of others all round it)
     const dx = Q[(i + 1) % nQ][0] - Q[i][0], dy = Q[i][1] - Q[(i + 1) % nQ][1], k = dx > dy ? 0.86 : 0.78; f.q(0, f.l, 0, z1, _pdk(wall, k)); f.q(0, f.l, 0, 16, _pdk(wall, k*0.7));
     if(T[i] === "o" && f.l > 110){ const m = f.l/2; f.q(m - 34, m + 34, Z(84), Z(130), _pdk(wall, 0.6), 0.4); f.q(m - 29, m + 29, Z(87), Z(127), 0x4a5a64, 0.6); f.q(m - 1.5, m + 1.5, Z(87), Z(127), _pdk(wall, 0.6), 0.8); f.lid(m - 38, m + 38, Z(84), 0.8, 6, _pdk(wall, 1.1)); }
-    f.q(0, f.l, z1 - 9, z1, _pdk(trim, 0.8), 0.5); }
+    if(T[i] !== "m") f.q(0, f.l, z1 - 9, z1, _pdk(trim, 0.8), 0.5); }   // (no band on the side against the shop itself)
   const mid = i => Q[i][0] + Q[i][1] + Q[(i + 1) % nQ][0] + Q[(i + 1) % nQ][1];
   for(const fi of Q.map((_, i) => i).filter(i => (T[i] === "s" || T[i] === "d") && F[i].sees && F[i].l > 3).sort((i, j) => mid(i) - mid(j))){ const f = F[fi], L = f.l;
   /* the front: riser, band, glass, board and cornice at the corner shop's own heights */
@@ -307148,7 +307152,7 @@ function planWingDraw(s, g, h, w){ if(w.draw) return w.draw(s, g, h, w);   // (a
     for(let k = 0; k < N; k++) for(let i = 0; i < n; i++){ const t = 15 + st*(i + 0.5), a = t - 21, b = t + 21, za = Z(172 + H*k + H*0.2), zb = Z(172 + H*k + H*0.82), m = (za + zb)/2; if(L < 60 && n > 1) break;
       f.q(a - 5, b + 5, za - 4, zb + 6, _pdk(trim, 0.92), 1); f.q(a, b, za, zb, 0x55707e, 1.4); f.q(a, b, m, zb, 0x6d8a98, 1.5); f.q(t - 1.2, t + 1.2, za, zb, trim, 2); f.q(a, b, m - 1.6, m + 1.6, trim, 2); f.lid(a - 7, b + 7, za - 4, 1, 6, _pdk(trim, 1.1)); f.q(a - 7, b + 7, za - 9, za - 4, _pdk(trim, 0.82), 6); } }
   /* the cornice: the shop's own, its colour, height and set, run a little on past each end so the two are one */
-  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; if(w.roof) continue; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));   // (a strip's has the strip's band: planStripRoof)
+  const zc = z1 + (w.skin ? Z(9) : Math.max(Z(6), Z(RF[2]) - z1)), o1 = w.skin ? 5 : RF[3]*1.3, o0 = w.skin ? -5 : Math.min(RF[4]*1.3, o1 - 5), x = w.skin ? 2 : 4; if(w.roof || w.fill && L < 44 && ![fi + 1, fi + nQ - 1].some(i => /[sd]/.test(T[i % nQ]))) continue; f.q(-x, L + x, z1, zc, cc, o1); f.lid(-x, L + x, zc, o0, o1, _pdk(cc, 1.12));   // (a strip's has the strip's band: planStripRoof)
   }
   function planWingBay(F0, off, L, look, named){ const f = { l: L, at: (t, z, o) => F0.at(t + off, z, o), q: (a, b, c, d, e, o, l) => F0.q(a + off, b + off, c, d, e, o, l), lid: (a, b, z, o, p, c) => F0.lid(a + off, b + off, z, o, p, c) };
   const m0 = 16, span = L - 2*m0, panel = look === 2 && span > 190 ? Math.min(150, span*0.42) : 0, ws = span - panel, n = Math.max(1, Math.round(ws/(PLAN_WING.win + 14))), pw = (ws - (n - 1)*14)/n, px0 = w.side ? L - m0 - panel : m0, x0 = w.side ? m0 : m0 + panel + (panel ? 14 : 0);
