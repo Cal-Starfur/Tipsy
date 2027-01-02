@@ -9,7 +9,8 @@ characters, art, sounds or move names from an existing game. The Tweakers' brawl
 ## What the kit owns and what a fight owns
 
 The kit (`FK`, `fkStart`, `fkStop`, `fkFrame`, `fkDraw`, `fkJoints`, `fkDrawFighter`, `fkPersonRig`, `fkRobotRig`,
-`fkScreenToWorld`, `fkSpark`) owns the view and the bodies. A fight owns its rules, its hits, its foes' minds and its story, and
+`fkScreenToWorld`, `fkSpark`, and FK8's `fkComboFeed`, `fkComboDir`, `fkHit`, FK13's `fkCall`) owns the view, the bodies, the combo engine and the fight's
+counter and calls. A fight owns its rules, its hits, its foes' minds and its story, and
 hands the kit a SPEC:
 
 | spec field | what it is |
@@ -41,14 +42,31 @@ hands the kit a SPEC:
   out, the waist, the twist, the crouch, the fall, the roll, the head's tilt). The far limb is the left, the near the right. A new move
   is a new `FIGHT_MOVES` entry, and it works in both views.
 - **FK7 Hits read.** A blow that lands shows a burst of stars at the chest of whoever took it (`fkSpark`); blue for the player.
-- **FK8 The combo table** (stage b). Each combo is one row, `{ id, name, seq, move, dmg, back }`: `seq` the buttons in order (`P` punch,
-  `K` kick, `B` block, `G` grab, `F`/`R` the pad toward or away from the foe), held to a beat between presses; `move` the move it
-  ends in. The hit counter shows the chain.
+- **FK8 The combo table.** A fighter's moves are a table (`FK_COMBOS_GIDEON` is Gideon's), never code per move. Each row is
+  `{ id, name, seq, move, dmg, back, lunge, floor, end }`: `seq` the presses in order (`P` punch, `K` kick, `B` block, `G` grab), each
+  with the pad's way before it where the row asks for one (`F` toward the nearest foe, `R` away; `fkComboDir`); `move` the
+  `FIGHT_MOVES` id it throws; `back` how far it knocks him; `lunge` how far the fighter steps in with it; `floor` off his feet (down,
+  then up again); `end` the chain starts over after it. `fkComboFeed(chain, table, key, way, now)` takes each press: presses chain while
+  each comes within `FK_COMBO.gap` of the last blow's end (a block's, of letting go), and the longest row the chain ends with is thrown;
+  a row that names the way beats one the same length that does not, and a row with no way takes any (walking in while jabbing is
+  still the jab string). Presses during a blow are kept and thrown when it ends.
+  Gideon's: P, PP, PPP One-Two Hook, PPPK Rush Down, K, KK Double Boot, FP Dash Punch, FK Charge Kick, RK Step-Back Sweep, BP Counter
+  Hook, PPFP Bolt Breaker, PKK Gear Spin.
+  **The hit counter** (`fkHit(now, name)`, `#fkHits`): every blow landed within `FK_COMBO.chainMs` of the last adds one; it shows from
+  the second hit (or any named move) down the left under the bars, the move's name under the count; a blow taken unblocked breaks it
+  (`fkHitsBreak`). The kit's, in both views; `fkHudOff()` at the fight's end.
 - **FK9 Tone.** Cartoon and slapstick, the game's friendly voice: no blood, no gore, nothing grisly. Stars, not wounds.
 - **FK10 Finishers** (stage c). When a foe is down to the last of his health, a short window for the finisher's input; it plays a
   staged 3D move and he is out. Robot tricks and slapstick: a spin, a magnet toss into the junk, a net. Named by us.
 - **FK11 Names.** Every move, combo and finisher is named by us, in the game's plain words.
 - **FK12 A test link** goes straight into each fight (the Tweakers': `?twk=fight`); `?fight3d=0` plays it in the street's view.
+  It must reach the fight on the built page (`game.html`) as well as `game/index.html`.
+- **FK13 Rounds.** A gang comes in rounds, not all at once: the first round one of them (in a fight with a two-man move, such as the
+  Tweakers' hug and drill, never one of that pair alone); the rest wait it out stood back at the arena's sides, in sight, watching --
+  out of the fight (not hit, grabbed or counted: the Tweakers' `st: 'wait'`, left out of `twkAlive`), their bars dimmed -- and come in
+  together when the round is down, after a breath (`waveGap`). Nobody pops in: those waiting are on the ground from the start and walk in.
+  Each round is called big over the fight (`fkCall('ROUND 1')`, `'ROUND 2'`, `'FINAL ROUND'` for the last), once the 3D is in. The win is
+  every round down.
 
 ## A second fight
 

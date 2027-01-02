@@ -8420,12 +8420,12 @@
 },
 {
 "id": "twk-fight-3d-b",
-"title": "Fight kit stage b: combos (button strings on the diamond and pad), hit counter, rounds/waves against the gang",
+"title": "Fight kit stage b: the combo table (FK8: button strings and pad-way + button, 12 named moves for Gideon), the hit counter, the gang in rounds (FK13: one, then the final round)",
 "deps": [
 "twk-fight-3d-a"
 ],
-"status": "pending",
-"note": "Combo table per FK8.",
+"status": "built",
+"note": "Combo table per FK8 (FK_COMBOS_GIDEON, fkComboFeed): P P P K Rush Down, toward+P Dash Punch, away+K Step-Back Sweep, Block then P Counter Hook, P P toward+P Bolt Breaker, and more. Hit counter down the left; ROUND 1 / FINAL ROUND called over the fight; the two waiting stand back at the yard's sides. Test link ?twk=fight (reaches the brawl on game.html too).",
 "spec": "docs/kits/fights.md",
 "group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
 "orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"

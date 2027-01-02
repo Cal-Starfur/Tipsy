@@ -1133,6 +1133,21 @@
   #twkFight .tfFoe i{width:calc(92px*var(--k));height:11px;}
   #twkFight .tfBar b{display:block;height:100%;width:100%;background:linear-gradient(#7fe08a,#3fae4f);transition:width .15s;}
   #twkFight .tfFoe b{background:linear-gradient(#ff8a5a,#d4452a);}
+  #twkFight .tfFoe.wait{opacity:.45;}   /* (one still waiting his round: FK13) */
+  /* THE FIGHT KIT'S HIT COUNTER AND ROUND CALL (fkHits, fkCall: FK8, FK13): the chain's count down the left under the bars, the move's name under it; the
+     round called big in the middle and gone. Drawn over the fight, never over the buttons or the pad, and never taking a touch */
+  #fkHits{position:fixed;z-index:60;left:calc(max(16px,env(safe-area-inset-left)) + 6px);top:calc(max(14px,env(safe-area-inset-top)) + 68px);pointer-events:none;opacity:0;
+    transform:translateX(-14px);transition:opacity .35s ease-out,transform .35s ease-out;font-family:system-ui,-apple-system,sans-serif;color:#fff;}
+  #fkHits.on{opacity:1;transform:none;transition:opacity .08s,transform .08s;}
+  #fkHits .n{font:900 italic calc(30px + 22px*var(--fk,1))/1 system-ui,-apple-system,sans-serif;color:#ffd84a;-webkit-text-stroke:2px #3a2410;text-shadow:0 3px 0 #3a2410;display:inline-block;}
+  #fkHits .n.pop{animation:fkPop .22s ease-out;}
+  #fkHits .h{font:900 italic calc(12px + 8px*var(--fk,1))/1 system-ui;letter-spacing:.06em;margin-left:6px;text-shadow:0 2px 0 #3a2410,0 0 4px #000;}
+  #fkHits .m{font:800 calc(11px + 6px*var(--fk,1))/1.1 system-ui;letter-spacing:.04em;margin-top:4px;color:#fff;text-shadow:0 1px 0 #000,0 0 5px #000;min-height:1em;}
+  @keyframes fkPop{0%{transform:scale(1.5);}100%{transform:scale(1);}}
+  #fkCall{position:fixed;z-index:60;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;opacity:0;
+    font:900 italic calc(34px + 34px*var(--fk,1))/1 system-ui,-apple-system,sans-serif;letter-spacing:.04em;color:#fff;-webkit-text-stroke:2px #14253f;text-shadow:0 4px 0 #14253f,0 0 18px rgba(0,0,0,.5);}
+  #fkCall.on{animation:fkCall 1.6s ease-out forwards;}
+  @keyframes fkCall{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8);}14%{opacity:1;transform:translate(-50%,-50%) scale(1);}78%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(-50%,-50%) scale(.9);}}
   /* (four in a diamond -- Sir, 2026-12-01: "it should be 4 butons in the shpae of a diamond": Grab on top, Block left, Punch right, Kick below)
      THE STREET CLUSTER'S OWN (Sir, 2027-01-02: "Can I see the buttons Gideon gets when he's fighting the teekers? I want to make them match our game"):
      the cluster's box, size, places and look (TWK_FIGHT_BTN on KGP_BTN's places, KGP_ROUND: the white rim, the shadow, the press), each its sign, not a word;
@@ -1817,6 +1832,6 @@
 
 <script src="viewport-fix.js"></script>
 <script src="phaser.min.js"></script>
-<script src="game-logic.js?v=35297f93eda1"></script>
+<script src="game-logic.js?v=327715d4bbdc"></script>
 </body>
 </html>
