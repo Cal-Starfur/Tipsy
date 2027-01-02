@@ -488,6 +488,9 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Ground with no pavement (the Fairgrounds, 2026-12-31):** a ground over several blocks and the streets between them is made after the blocks are dealt (`fairMark`,
   from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
   street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.
+  A yard need not be one plain shape: `planYardGrow` joins further pieces on (round a neighbour's corner, down a bend of the block, its garage with someone close
+  behind it) and the fence runs round the whole. Left out on purpose: ground nearer an unfenced house, a shop or a station (that is theirs), and strips under 130
+  wide. The fence stops at the garage's own walls and is open across its drive. 210 of 218 garages are inside; the other 8 have another building between.
 
 ## SP24: every street has its own name (Sir, 2027-01-02: "Name them all")
 Every street gets its own name in its hood's theme, shown on the signs and in addresses. All of it is one section, THE STREETS' NAMES (`PL_NAMES`, `plStreetNames`):
