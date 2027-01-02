@@ -400,6 +400,8 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
   ones. Dealt after the lots, so no baked lot moves. Pier Plaza, the edge homes and Josie Bellamy's cottage keep their own.
   **Institutions are exempt (2027-01-02; Sir, Sugar Hill's pink bank circled: "Any institutions need to be exempt")** (`PLAN_CIVIC`, `STN_LOOK`): banks are stone; police, fire and post stations, schools,
   the hospital, City Hall and libraries are brick, stone or plain render wherever they stand, never a hood's theme colours. A new one follows this.
+  **To scale (2027-01-02; Sir: "Go through and find any builds that don't match scale and fix them"):** a person is 124 and a door 184. A floor with a door in it is 200 at least (shops and offices 280-320 with their sign); a school's or hospital's
+  upper floors 180-200, a flat's or office's over a tall ground floor 106-150. A canopy clears 170, a garage door is 210. A bench's seat is 36 up and its back 69 (`BENCH_ART`). Look at a new build beside a person and its own door before it lands.
 - **Kin (2026-12-31; Sir: "clustered in groups not all identical on a block but similar")** (`PLAN_HOMES.hoods[..].kin`, `planKin`). A block's houses are all of one kin, never all one
   style, and a kin's blocks lie together: Sugar Hill Victorian, Southern and country; University New England, Craftsman and old world. All 19 traditional styles are used; the
   other 39 (modern, beach, Spanish and Mediterranean, desert, tropical, mid-century) are kept for the later hoods.

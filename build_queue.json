@@ -8396,13 +8396,13 @@
 },
 {
 "id": "school-floors",
-"title": "OPEN: raise the other ten schools' floors to scale, as Gingerbell's (142-150 a floor now, under their own 184 doors; 200 is right)",
+"title": "Everything to scale: the other ten schools' and General Hospital's floors (142-150, lower than their own 184 doors, now 180-200), the Girderworks' workshop doors, the city's bench",
 "spec": "docs/city-plan.md (SCH_SITES; fh in each sch* builder)",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
-"note": "Asked Sir 2027-01-02, after \"The school to scale yet? Something seems off with it\" (Gingerbell, done)."
+"status": "built",
+"note": "Sir, 2027-01-02: \"What's this giant bench?\", \"Go through and find any builds that don't match scale and fix them\". Every site, house and shop kind looked at beside a 184 door and a 124 person."
 }
 ],
 "meta": {
