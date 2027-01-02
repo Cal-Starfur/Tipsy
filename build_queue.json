@@ -165,8 +165,8 @@
 "deps": [
 "ul-s1-houses"
 ],
-"status": "blocked",
-"note": "Waiting on Sir for sites: Sugar Hill police (two homes on plb43756,17476) and University fire (three homes on plb19966,42444). University Police and Sugar Hill Fire Station are built.",
+"status": "built",
+"note": "Sir, 2027-01-02: \"Take a shop's place\". Sugar Hill police on plb41204,21855, University fire on plb24253,34724.",
 "spec": "docs/city-plan.md",
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)"
@@ -249,9 +249,9 @@
 "deps": [
 "ul-s1-blocks"
 ],
-"status": "blocked",
+"status": "built",
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"note": "2027-01-02: Sugar Hill's school and mid-rise built. Left: Sugar Hill's police and post, University's fire and post, each taking a shop's place (Sir, 2027-01-02)."
+"note": "2027-01-02: all built; the last, Sugar Hill's police and post and University's fire and post, each in a shop's place."
 },
 {
 "id": "ul-s1-rest",
@@ -7745,8 +7745,8 @@
 "spec": "docs/city-plan.md",
 "group": "City map: planned landmarks (by season)",
 "deps": [],
-"status": "blocked",
-"note": "Waiting on Sir: the frontages the map gives them are homes' yards, alleys or too shallow; each needs a site of its own or a shop's place."
+"status": "built",
+"note": "Sir, 2027-01-02: \"Take a shop's place\". 27 stations in 37 shops' places, no homes (STN)."
 },
 {
 "id": "bike-run-champion",

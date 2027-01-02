@@ -3,7 +3,7 @@ const srv=http.createServer((req,res)=>{const f=path.join(ROOT,decodeURIComponen
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const {chromium}=require('playwright');const b=await chromium.launch({args:['--no-sandbox']});
 const p=await b.newPage({viewport:{width:1180,height:820}});p.on('pageerror',e=>console.log('ERR',e.message));
 await p.route(/fonts\.googleapis|fonts\.gstatic/,r=>r.abort());
-await p.goto(`http://127.0.0.1:${srv.address().port}/game.html?hour=12`);
+await p.goto(`http://127.0.0.1:${srv.address().port}/game.html?hour=12`,{timeout:180000});
 await p.waitForFunction(()=>typeof game!=='undefined'&&game.scene&&game.scene.getScene('world')&&game.scene.getScene('world').route,null,{timeout:180000});
 const r=JSON.parse(await p.evaluate(fs.readFileSync(process.argv[2]||path.join(__dirname,'render.js'),'utf8')));const OUT=path.resolve(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
 for(const k of Object.keys(r.png)) fs.writeFileSync(path.join(OUT,k),Buffer.from(r.png[k].split(',')[1],'base64'));

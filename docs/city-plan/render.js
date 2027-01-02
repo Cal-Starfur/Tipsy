@@ -9,7 +9,7 @@ const L=plBlocks(P).list.filter(b=>!b.fair);   // (the fairgrounds and their car
  _harborGeo=null;const g0=harborGeo();window._hg0=g0;_harborGeo=sc(g0,0);
  const hf=harborFleet;harborFleet=function(){return hf.apply(this,arguments).map(b=>Object.assign({},b,{x:AX+(b.x-AX)*K,y:AY+(b.y-AY)*K,L:b.L*K}))};_hwFleet=null;}
 
-{const t0=Date.now();while(Date.now()-t0<120000){const a=mapTerrain(grid),b=mapTopoOverlay(grid);if(a&&_mapTopo&&_mapTopo.done)break;await new Promise(r=>setTimeout(r,500))}}
+{const t0=Date.now();while(Date.now()-t0<900000){const a=mapTerrain(grid),b=mapTopoOverlay(grid);if(a&&_mapTopo&&_mapTopo.done)break;await new Promise(r=>setTimeout(r,500))}}
 
 const inPoly=(p,x,y)=>{let ins=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])ins=!ins;return ins};
 const wet=(x,y)=>riverWaterAt(grid,x,y)||oceanWaterAt(grid,x,y);
@@ -148,14 +148,10 @@ for(const b of BL){if(b.type!=='commercial'||!b.G||b.thin||WHOLE.has(b.use)||b.u
     const lane=[[seg[0][0]-p[2].y*45,seg[0][1]+p[2].x*45],[seg[0][0]+p[2].y*45,seg[0][1]-p[2].x*45],[seg[1][0]+p[2].y*45,seg[1][1]-p[2].x*45],[seg[1][0]-p[2].y*45,seg[1][1]+p[2].x*45]];
     if(b.placed.some(q=>q!==Q&&!sep(q,lane)))continue;const dd=Math.hypot(p[0]-b.ix,p[1]-b.iy);if(dd<bd){bd=dd;bestP=p}}}
   if(bestP){const c=cen(Q);lots[lots.length-1].lane=[[bestP[0],bestP[1]],[c[0],c[1]]]}}
-/* ---------- 2b. FRONTAGE SERVICES: a fire station, police and a post office in each hood, in place of the shops or houses there ---------- */
-const swap=(h,kind,pref,frac)=>{const used=new Set(svc.filter(q=>q.u).map(q=>q.u.blk));const C=HC[h];
-  const cs=units.filter(u=>u.hood===h&&!u.svc&&pref(u)&&!used.has(u.blk)&&u.l>=T2*2.6);if(!cs.length)return null;
-  /* near the hood's middle (frac: how far out, of the hood's reach), on a block of its own, the same kind's neighbours far off */
-  const R=Math.max(...BL.filter(b=>b.hood===h).map(b=>dist(b,C)));
-  const sc=u=>{const d=Math.hypot(u.mid[0]-C[0],u.mid[1]-C[1]);const o=Math.min(...svc.filter(q=>q.k===kind&&q.u).map(q=>Math.hypot(q.u.mid[0]-u.mid[0],q.u.mid[1]-u.mid[1])).concat([9e9]));return -Math.abs(d-R*frac)-(o<B*3?B*4:0)+u.l*0.5};
-  const best=cs.sort((a,c)=>sc(c)-sc(a))[0];best.svc=kind;svc.push({k:kind,u:best,hood:h});return best};
-for(const h of hoods){swap(h,'Fire',u=>u.use==='shop'||u.use==='house'||u.use==='warehouse',0.35);swap(h,'Police',u=>u.use==='shop'||u.use==='house',0.25);swap(h,'Post',u=>u.use==='shop',0.1);}
+/* ---------- 2b. FRONTAGE SERVICES: each hood's fire station, police and post office, where the game has built them (STN_SITES, and the six of CB_SITES) ---------- */
+const STB=STN_SITES.concat(CB_SITES).map(S=>{const k=/Fire Station/.test(S.name)?'Fire':/Police/.test(S.name)?'Police':/Post Office/.test(S.name)?'Post':null;if(!k)return null;
+  const Q=S.F?(S.U?[[S.U[0],-345],[S.U[1],-345],[S.U[1],0],[S.U[0],0]]:[[0,-330],[S.F.len||400,-330],[S.F.len||400,0],[0,0]]).map(p=>cvAt(S.F,p[0],p[1])):null,b=BL.find(b=>b.key===S.key),c=Q?cen(Q):b?[b.cx,b.cy]:null;if(!c)return null;
+  const hood=S.T?S.T.hood:b?b.hood:(hoodAtWorld(c[0],c[1])||{}).n;svc.push({k,hood});return {k,Q:Q||b.poly,mid:c,hood}}).filter(Boolean);
 /* ---------- 6. WALK-INS and PICKUPS: shops spread across each hood ---------- */
 for(const h of hoods){const S=units.filter(u=>u.hood===h&&!u.svc&&(u.use==='shop'||u.use==='beach'));const pick=(n,k)=>{const got=[];for(let i=0;i<n&&S.length;i++){let bu=null,bd=-1;for(const u of S){if(u.tag)continue;const d=Math.min(...units.filter(q=>q.tag).map(q=>Math.hypot(q.mid[0]-u.mid[0],q.mid[1]-u.mid[1])).concat([3e5]))+u.l*2;if(d>bd){bd=d;bu=u}}if(!bu)break;bu.tag=k;got.push(bu)}return got};
   pick(6,'walk');pick(10,'pick');}
@@ -403,6 +399,7 @@ const draw=(X0,Y0,X1,Y1,W,title,focus,sub)=>{const SC=W/(X1-X0),ty=title?(sub?92
   for(const o of corners){if(focus&&o.hood!==focus)continue;poly(o.poly,o.shop?'#8a4a22':'#2f5f2a','#111',lw)}
   const lab=(x,y,t,bg,fs)=>{c.font='bold '+fs+'px sans-serif';const w=c.measureText(t).width+8;const [a,q]=T(x,y);c.fillStyle=bg;c.fillRect(a-w/2,q-fs+1,w,fs+5);c.fillStyle='#fff';c.fillText(t,a-w/2+4,q+2)};
   const fs=focus?14:10;
+  for(const o of STB){if(focus&&o.hood!==focus)continue;poly(o.Q,SVC[o.k],'#2b2b2b',lw);lab(o.mid[0]+200,o.mid[1]+200,o.k.toUpperCase(),SVC[o.k],fs)}
   for(const o of units){if(focus&&o.hood!==focus)continue;if(o.svc)lab(o.mid[0]+o.nx*200,o.mid[1]+o.ny*200,o.svc==='Fire'?'FIRE':o.svc==='Police'?'POLICE':'POST',SVC[o.svc],fs);
     else if(o.tag){const [a,q]=T(o.mid[0]+o.nx*140,o.mid[1]+o.ny*140);c.fillStyle=o.tag==='walk'?'#ffd400':'#00c2ff';c.strokeStyle='#111';c.lineWidth=1.5;c.beginPath();if(o.tag==='walk'){for(let k=0;k<10;k++){const r=k%2?(focus?6:3.5):(focus?13:8),t=-Math.PI/2+k*Math.PI/5;c.lineTo(a+r*Math.cos(t),q+r*Math.sin(t))}}else c.arc(a,q,focus?8:5,0,7);c.closePath();c.fill();c.stroke()}}
   if(FY&&FY.hall&&!(focus&&FY.b.hood!==focus)){const c0=cen(FY.hall),U=FLEET_HALL_F4._frame.u;lab(c0[0]-U[0]*820,c0[1]-U[1]*820,'FLEET HEAVY','#24497a',focus?14:10)}

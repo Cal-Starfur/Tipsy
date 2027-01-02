@@ -148,9 +148,20 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     **The Car Barn** `plb6390,63818` (the old cable car sheds, five gables, car 12 on its turntable).
   - **Police**: **Harbor Police** `plb67332,62056` (Little Harbor: white clapboard, a glazed lookout tower), **Meridian Heights Police** `plb15536,71611` (blue glass over
     pale stone), **Warehouse District Police**, a plot (37957,41102) on `plb38194,41113`'s open green, its two homes as they were (brick, a saw-tooth garage).
-  - **Fire, police and post still without a place** (looked at on the ground, 2027-01-01): what is free on the other planned frontages is a home's front yard, a side away
-    from the eye, or a shop's alley. Fire: Little Harbor, Market, Meridian, Old Town, Palm Gardens, Scooter Row, Sunset, the Bluffs, University, Warehouse. Police: Market,
-    Old Town, Palm Gardens, Scooter Row, Sugar Hill, Sunset, the Bluffs. Post: all but Meridian. They want a site of their own or a shop's place given up.
+  - **The hoods' stations** (2027-01-02, the section THE HOODS' STATIONS, after PLAN_SHOPS: `STN`; Sir: "Take a shop's place"): the fire stations, police stations and post offices
+    still wanting, so every hood now has all three. Each stands in a shop row in the place of one or two shops, wall to wall with its neighbours, in its hood's own manner
+    (`STN_LOOK`); a fire station or a police garage has its drive over the walk and its kerb dropped. Outside only. No homes went. Another: add a row to `STN`.
+    - Sugar Hill: police `plb41204,21855` (was Plum Playthings); post `plb51754,18632` (was Saltbox Retro).
+    - University: fire `plb24253,34724` (was Laurel Wheels and Quad Puzzles); post `plb4636,33783` (was Mascot Pinball).
+    - Little Harbor: fire `plb67688,70736` (was Starboard Chandlery and Spindrift Cleaners); post `plb67688,70736` (was Net Loft Photo).
+    - Market Dist.: fire `plb32196,67714` (was Harvest Carpets and Weighbridge Gems); police `plb50538,65094` (was Harvest Lunch); post `plb50584,62574` (was Haggler's Bread).
+    - Meridian Hts.: fire `plb7039,57205` (was Parapet Bookshop and Cogwheel Suds).
+    - Old Town: fire `plb66047,19751` (was Cornerstone Bird Seed and Tannery Chambers); police `plb72628,18986` (was Cobble Playthings); post `plb68662,9953` (was Cobble Tours).
+    - Palm Gardens: fire `plb89362,68478` (was Lagarto Boxing); police `plb97051,80220` (was Bromeliad Shoes); post `plb97906,63324` (was Plantain Chambers).
+    - Scooter Row: fire `plb98814,11618` (was Turbo Needle and Torque Bento); police `plb98814,11618` (was Clutch Playthings); post `plb102542,7057` (was Moped Vintage).
+    - Sunset Terrace: fire `plb65451,41608` (was Sundial Aquatics and Ember Maki); police `plb73157,35680` (was Afterglow Arcade and Amber Retro); post `plb69766,40668` (was Sundial Games).
+    - The Bluffs: fire `plb91770,44195` (was Raven Trains and Basalt Portraits); police `plb98110,28674` (was Summerset Photo and Cairn Vintage); post `plb93510,49019` (was Ladder Discs).
+    - Warehouse Dist.: fire `plb34299,36805` (was Pallet Inn); post `plb34299,36805` (was Gantry Lofts).
   - **Sweetbay House** `plb46510,9062` (Sugar Hill's mid-rise, built 2027-01-02, `SUG_SITES`): a painted house grown to five floors, lilac boards behind white verandahs, a
     round turret under a witch's hat, a blue wing over the Sugar Bowl tea room and a lower green one; the long garden behind with its summerhouse. Outside only.
   - **Built round the charge depot that stood there first** (Sir, 2027-01-01: "Build round the depot"; the section ROUND THE CHARGE DEPOTS, `CD_SITES`; the depot's door, sign and

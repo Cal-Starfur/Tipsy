@@ -1,23 +1,24 @@
 # The shops past the Flats
 
-1,145 shops in 11 hoods, 81 trades. A trade may stand in several hoods; no name is used twice, and each hood has its own names and colours.
+1,108 shops in 11 hoods, 81 trades. A trade may stand in several hoods; no name is used twice, and each hood has its own names and colours.
 Made from the game (`PLAN_SHOPS`, `planShops`), 2026-12-31. They have no rooms yet. Sugar Hill's and University's give orders (below, "How they come to life"); the other hoods' are fronts for now.
+37 of the 1,145 first laid were given up for the hoods' fire stations, police stations and post offices (`STN`, `PLAN_SHOPS.gone`; `docs/city-plan.md`): taken out after all are dealt, so no other changed.
 Bare ground still to cover along their blocks: `node tools/review/shop_gaps.js` (queue `ul-shop-gaps`).
 
 | Hood | Shops | Trades |
 |---|---|---|
-| Little Harbor | 152 | 54 |
-| Market Dist. | 57 | 31 |
-| Meridian Hts. | 85 | 47 |
-| Old Town | 177 | 56 |
-| Palm Gardens | 118 | 52 |
-| Scooter Row | 123 | 46 |
-| Sugar Hill | 77 | 34 |
-| Sunset Terrace | 150 | 52 |
-| The Bluffs | 86 | 37 |
-| University | 73 | 38 |
+| Little Harbor | 149 | 54 |
+| Market Dist. | 53 | 31 |
+| Meridian Hts. | 83 | 47 |
+| Old Town | 173 | 56 |
+| Palm Gardens | 115 | 52 |
+| Scooter Row | 119 | 46 |
+| Sugar Hill | 75 | 34 |
+| Sunset Terrace | 145 | 52 |
+| The Bluffs | 81 | 37 |
+| University | 70 | 38 |
 | University (boutique block behind Pier Plaza) | 33 | 12 |
-| Warehouse Dist. | 14 | 11 |
+| Warehouse Dist. | 12 | 11 |
 
 ## How they come to life
 
@@ -34,7 +35,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Saved**: nothing new. Goodwill is `tpCollect.shops[name]`, open slices come from the missions done.
 - **To see it**: `HOOD_LOCK.session.add(sliceId(3, 0)); sliceSync()` opens Sugar Hill 1 until the page is reloaded; `tpProfile.missionsCompleted.add('pier-fry'); tpSaveProfile(); sliceSync()` opens it for good (`'campus-radio'`: University A).
 
-## Little Harbor (152)
+## Little Harbor (149)
 
 - **Antiques**: Keel Antiques
 - **Art**: Gull Point Paints
@@ -47,9 +48,9 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Burgers**: Capstan Shakes, Jetty Burgers, Oyster Bed Patties, Wharfside Burgers
 - **Butchers**: Ebb Meats, Gull Point Sausages, Kittiwake Butchers, Mooring Butchers, Oyster Bed Meats, Skipper's Sausages, Starboard Meats
 - **Candles**: Foghorn Candles
-- **Chandlery**: Barnacle Rope, Ebb Rope, Fathom Rope, Foghorn Outfitter, Foghorn Rope, Keel Outfitter, Starboard Chandlery, Trawler Outfitter
+- **Chandlery**: Barnacle Rope, Ebb Rope, Fathom Rope, Foghorn Outfitter, Foghorn Rope, Keel Outfitter, Trawler Outfitter
 - **Cinema**: Lighthouse Pictures
-- **Cleaners**: Capstan Cleaners, Ebb Pressing, Harbormast Cleaners, Keel Cleaners, Kittiwake Pressing, Mooring Garment, Net Loft Pressing, Spindrift Cleaners, Trawler Garment
+- **Cleaners**: Capstan Cleaners, Ebb Pressing, Harbormast Cleaners, Keel Cleaners, Kittiwake Pressing, Mooring Garment, Net Loft Pressing, Trawler Garment
 - **Clocks**: Mooring Clocks
 - **Comics**: Barnacle Panels, Gull Point Comics, Gull Point Panels, Lighthouse Heroes, Lighthouse Panels, Net Loft Panels, Skipper's Comics, Starboard Comics
 - **Creamery**: Jetty Creamery, Trawler Creamery
@@ -75,7 +76,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **News**: Ebb Kiosk
 - **Pets**: Trawler Pets
 - **Phones**: Harbormast Phones, Net Loft Gadgets
-- **Photo**: Barnacle Portraits, Foghorn Portraits, Net Loft Photo, Starboard Cameras
+- **Photo**: Barnacle Portraits, Foghorn Portraits, Starboard Cameras
 - **Pigeons**: Trawler Feathers
 - **Pizza**: Barnacle Pizzeria
 - **Pub**: Bosun's Tavern, Dory Tavern, Harbormast Tavern, Kittiwake Arms, Net Loft Alehouse
@@ -91,25 +92,25 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Toys**: Barnacle Playthings, Keel Playthings, Mooring Toy Box, Spindrift Toy Box
 - **Wines**: Cutlass Wines, Kittiwake Cellar
 
-## Market Dist. (57)
+## Market Dist. (53)
 
 - **Antiques**: Larder Antiques
 - **Art**: Pantry Art
-- **Bakery**: Awning Bread, Basket Bakehouse, Farmstand Bread, Haggler's Bread
+- **Bakery**: Awning Bread, Basket Bakehouse, Farmstand Bread
 - **Bank**: Barrel Savings
 - **Barbers**: Bazaar Barbers, Cardamom Shaves, Harvest Shaves, Pomelo Cuts
 - **Butchers**: Cardamom Butchers, Cardamom Meats, Harvest Meats, Paper Bag Sausages, Stallkeeper Sausages, Tin Scoop Butchers
 - **Cinema**: Cornucopia Pictures
 - **Dance**: Cornucopia Tango
 - **Deli**: Basket Deli, Harvest Pickles
-- **Diner**: Harvest Lunch, Weighbridge Lunch
+- **Diner**: Weighbridge Lunch
 - **Fish**: Stallkeeper Fish
 - **Florist**: Cardamom Blooms
 - **Garage**: Two Baskets Auto
 - **Grocer**: Bazaar Produce
 - **Hair**: Pantry Curls, Pantry Salon, Peddler's Curls
 - **Ironworks**: Bazaar Metalwork
-- **Jewels**: Bazaar Gems, Farmstand Jewels, Weighbridge Gems
+- **Jewels**: Bazaar Gems, Farmstand Jewels
 - **Law**: Haggler's Law, Stallkeeper Chambers
 - **Locks**: Turnip Keys
 - **Models**: Turnip Models
@@ -119,13 +120,13 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Plants**: Pomelo Greenery
 - **Radio**: Cardamom Radio
 - **Records**: Pantry Records
-- **Rugs**: Awning Weavers, Harvest Carpets, Pomelo Carpets
+- **Rugs**: Awning Weavers, Pomelo Carpets
 - **Sushi**: Turnip Maki
 - **Tacos**: Bazaar Taqueria, Costers Burritos, Tin Scoop Taqueria
 - **Thrift**: Paper Bag Seconds
 - **Travel**: Costers Travel, Stallkeeper Travel
 
-## Meridian Hts. (85)
+## Meridian Hts. (83)
 
 - **Antiques**: Tramline Curios
 - **Arcade**: Skyline Pinball
@@ -133,7 +134,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Bakery**: Belltop Bread, Grip Line Bakehouse, Pulley Bread
 - **Bank**: Tramline Bank
 - **Board games**: Gradient Boards, Mezzanine Puzzles
-- **Books**: Gradient Pages, Parapet Bookshop
+- **Books**: Gradient Pages
 - **Butchers**: Ascent Butchers, Belltop Butchers, Belltop Meats
 - **Chandlery**: Meridian Chandlery
 - **Cheese**: Meridian Fromage, Pulley Dairy
@@ -155,7 +156,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Ironworks**: Parapet Ironworks
 - **Jewels**: Terminus Gems
 - **Kites**: Skylark Kite Co.
-- **Laundry**: Cable Car Laundry, Cogwheel Laundry, Cogwheel Suds, Summit Washhouse, Tramline Washhouse, Turntable Laundry
+- **Laundry**: Cable Car Laundry, Cogwheel Laundry, Summit Washhouse, Tramline Washhouse, Turntable Laundry
 - **Models**: Summit Trains
 - **Music**: Altitude Music, Cable Car Music, Skylark Pianos, Turntable Music
 - **Nails**: Turntable Lacquer
@@ -175,7 +176,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Vintage**: Cogwheel Wardrobe
 - **Wines**: Uptown Wines
 
-## Old Town (177)
+## Old Town (173)
 
 - **Antiques**: Candlewick Curios
 - **Arcade**: Founders Games, Printer's Arcade
@@ -204,7 +205,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Hardware**: Pewter Supply, Quill Tools, Tannery Supply
 - **Ink**: Founders Tattoo, Parchment Tattoo
 - **Ironworks**: Candlewick Ironworks
-- **Law**: Candlewick Law, Founders Accounts, Parchment Accounts, Pewter Chambers, Quill Accounts, Quill Law, Tannery Chambers, Turnpike Accounts
+- **Law**: Candlewick Law, Founders Accounts, Parchment Accounts, Pewter Chambers, Quill Accounts, Quill Law, Turnpike Accounts
 - **Locks**: Ironmonger Locks
 - **Lofts**: Ironmonger Lofts, Wagon Yard Lofts, Wagon Yard Works
 - **Models**: Cobble Models, Cooper's Hobbies
@@ -216,7 +217,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Paper**: Old Bell Paper, Tannery Pens
 - **Pharmacy**: Cobble Remedies, Founders Pharmacy, Lantern Chemist, Printer's Chemist, Wagon Yard Pharmacy
 - **Photo**: Hearth Photo, Heritage Cameras
-- **Pigeons**: Almshouse Bird Seed, Apothecary Pigeons, Cooper's Feathers, Cornerstone Bird Seed, Heritage Feathers
+- **Pigeons**: Almshouse Bird Seed, Apothecary Pigeons, Cooper's Feathers, Heritage Feathers
 - **Pizza**: Archway Pizzeria, Candlewick Slices, Cobble Pizzeria, Cooper's Slices, Cornerstone Pizza, Cornerstone Pizzeria, Hearth Pizza, Heritage Pizzeria, Pewter Pizza, Printer's Pizza, Tannery Slices
 - **Plants**: Hearth Greenery
 - **Pottery**: Cobble Clayworks, Founders Pottery, Millwright Pottery, Quill Clayworks
@@ -229,12 +230,12 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Tacos**: Cobble Burritos, Gaslight Tacos, Quill Burritos, Quill Tacos
 - **Tailors**: Old Bell Suits
 - **Thrift**: Almshouse Thrift, Gaslight Bargains, Hearth Thrift, Old Bell Thrift, Printer's Seconds
-- **Toys**: Candlewick Toy Box, Cobble Playthings, Millwright Toys, Wagon Yard Toys
-- **Travel**: Archway Travel, Candlewick Voyages, Cobble Tours, Old Bell Tours, Parchment Tours, Parchment Voyages, Quill Voyages, Steeple Travel, Tannery Voyages
+- **Toys**: Candlewick Toy Box, Millwright Toys, Wagon Yard Toys
+- **Travel**: Archway Travel, Candlewick Voyages, Old Bell Tours, Parchment Tours, Parchment Voyages, Quill Voyages, Steeple Travel, Tannery Voyages
 - **Vintage**: Pewter Wardrobe, Turnpike Retro, Wagon Yard Wardrobe
 - **Wines**: Tannery Cellar
 
-## Palm Gardens (118)
+## Palm Gardens (115)
 
 - **Antiques**: Fan Palm Auctions
 - **Bait**: Flamingo Angling, Oasis Bait
@@ -256,7 +257,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Diner**: Banyan Diner
 - **Donuts**: Palmetto Crullers, Tamarind Doughnuts
 - **Fabrics**: Frond Textiles, Guava Fabrics, Papaya Yarns
-- **Fitness**: Lagarto Boxing, Oasis Fitness
+- **Fitness**: Oasis Fitness
 - **Florist**: Bromeliad Blooms, Flamingo Florist, Lanai Florist, Mango Florist, Veranda Flowers
 - **Furniture**: Hibiscus Home
 - **Garage**: Hammock Auto
@@ -266,7 +267,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Ironworks**: Heliconia Metalwork
 - **Jewels**: Coconut Jewels, Tamarind Gems
 - **Kites**: Lanai Kites, Papaya Kites, Plantain Kite Co.
-- **Law**: Canopy Accounts, Hammock Accounts, Jacaranda Law, Lagarto Law, Plantain Chambers
+- **Law**: Canopy Accounts, Hammock Accounts, Jacaranda Law, Lagarto Law
 - **Models**: Bromeliad Hobbies, Canopy Hobbies, Flamingo Models, Palmetto Trains, Tamarind Models
 - **Optical**: Coconut Optical, Hammock Optical
 - **Paper**: Oasis Pens, Veranda Stationer
@@ -279,7 +280,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Records**: Jacaranda Records, Oasis Discs, Plantain Discs
 - **Rooms**: Hibiscus Inn, Lagarto Inn, Macaw Lodgings
 - **Rugs**: Lagarto Rugs
-- **Shoes**: Bromeliad Shoes, Lagarto Shoes
+- **Shoes**: Lagarto Shoes
 - **Skate**: Guava Skate, Heliconia Decks, Lagarto Skate, Oasis Boards Co, Shade Skate
 - **Spices**: Mango Saffron
 - **Sushi**: Heliconia Bento, Mango Maki, Veranda Sushi
@@ -289,7 +290,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Wines**: Bromeliad Wines, Macaw Cellar, Oasis Cellar, Veranda Cellar
 - **Yoga**: Heliconia Yoga
 
-## Scooter Row (123)
+## Scooter Row (119)
 
 - **Antiques**: Sidecar Antiques
 - **Arcade**: Dynamo Games, Gearbox Arcade, Handlebar Arcade, Ignition Games, Kickstand Pinball, Moped Games, Sprocket Pinball, Torque Games, Torque Pinball
@@ -312,7 +313,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Frames**: Sidecar Gallery
 - **Furniture**: Turbo Home
 - **Garage**: Throttle Motors
-- **Ink**: Freewheel Needle, Kickstand Tattoo, Turbo Needle, Turbo Tattoo
+- **Ink**: Freewheel Needle, Kickstand Tattoo, Turbo Tattoo
 - **Ironworks**: Moped Forge
 - **Locks**: Neon Locksmith
 - **Lofts**: Moped Studios, Torque Lofts
@@ -330,15 +331,15 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Shoes**: Amp Sneakers, Flywheel Shoes, Overdrive Footwear
 - **Skate**: Chrome Decks, Redline Decks, Turbo Boards Co
 - **Spices**: Handlebar Saffron, Kickstand Spices, Moped Pepper, Turbo Saffron
-- **Sushi**: Chrome Bento, Clutch Maki, Dynamo Sushi, Handlebar Bento, Kickstand Sushi, Neon Sushi, Torque Bento, Turbo Sushi
+- **Sushi**: Chrome Bento, Clutch Maki, Dynamo Sushi, Handlebar Bento, Kickstand Sushi, Neon Sushi, Turbo Sushi
 - **Thrift**: Charger Seconds, Ignition Bargains, Moped Thrift, Sprocket Thrift, Torque Seconds
-- **Toys**: Charger Toys, Clutch Playthings, Sprocket Playthings
+- **Toys**: Charger Toys, Sprocket Playthings
 - **Travel**: Neon Tours, Sidecar Travel
-- **Vintage**: Gearbox Vintage, Ignition Wardrobe, Moped Vintage, Neon Vintage, Torque Retro
+- **Vintage**: Gearbox Vintage, Ignition Wardrobe, Neon Vintage, Torque Retro
 - **Wines**: Amp Wines, Charger Wines, Flywheel Vintners, Ignition Vintners, Ignition Wines, Moped Vintners
 - **Yoga**: Turbo Pilates
 
-## Sugar Hill (77)
+## Sugar Hill (75)
 
 - **Antiques**: Larkspur Curios
 - **Art**: Cane Easel, Honeycomb Art, Larkspur Paints, Sorghum Easel
@@ -372,13 +373,13 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Rooms**: Marzipan Rooms, Orchard Lodgings, Saltbox Rooms, Taffy Inn
 - **Spices**: Juniper Saffron, Larkspur Spices, Orchard Spices, Toffee Spices
 - **Sushi**: Bramble Bento, Maple Bento, Plum Maki, Sorghum Maki, Sorghum Sushi, Toffee Bento
-- **Toys**: Plum Playthings, Thistle Toy Box
-- **Vintage**: Cane Vintage, Hazel Vintage, Larkspur Vintage, Marzipan Vintage, Molasses Vintage, Plum Vintage, Saltbox Retro
+- **Toys**: Thistle Toy Box
+- **Vintage**: Cane Vintage, Hazel Vintage, Larkspur Vintage, Marzipan Vintage, Molasses Vintage, Plum Vintage
 
-## Sunset Terrace (150)
+## Sunset Terrace (145)
 
 - **Antiques**: Afterglow Curios
-- **Arcade**: Afterglow Arcade, Dusk Arcade, Firefly Pinball, Lamplight Pinball, Rosewater Games, Rosewater Pinball, Saffron Pinball, Sundial Games, Westview Pinball
+- **Arcade**: Dusk Arcade, Firefly Pinball, Lamplight Pinball, Rosewater Games, Rosewater Pinball, Saffron Pinball, Westview Pinball
 - **Bait**: Dusk Bait, Firefly Tackle, Lull Bait, Saffron Bait, Sienna Bait
 - **Bakery**: Sunflare Bakehouse
 - **Bank**: Sundial Credit
@@ -411,7 +412,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Nails**: Evening Polish, Marigold Lacquer, Topaz Polish
 - **News**: Marigold Magazines, Saffron News
 - **Noodles**: Golden Hour Noodles, Horizon Pho, Rosewater Ramen
-- **Pets**: Apricot Pets, Evening Pets, Firefly Pet Shop, Sundial Aquatics
+- **Pets**: Apricot Pets, Evening Pets, Firefly Pet Shop
 - **Pharmacy**: Dusk Pharmacy, Horizon Chemist
 - **Pigeons**: Copper Sky Bird Seed, Rosewater Bird Seed, Topaz Bird Seed
 - **Pizza**: Vesper Pizza
@@ -423,14 +424,14 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Rugs**: Evening Carpets, Firefly Rugs, Westview Carpets
 - **Skate**: Firefly Decks, Lamplight Decks, Sundial Boards Co, Topaz Skate, Vista Boards Co
 - **Spices**: Apricot Saffron, Dusk Spices, Golden Hour Pepper, Twilight Pepper
-- **Sushi**: Afterglow Maki, Apricot Maki, Dusk Maki, Ember Maki, Evening Maki, Golden Hour Maki, Marigold Sushi, Sundial Maki, Vesper Bento
+- **Sushi**: Afterglow Maki, Apricot Maki, Dusk Maki, Evening Maki, Golden Hour Maki, Marigold Sushi, Sundial Maki, Vesper Bento
 - **Sweets**: Horizon Candy
 - **Thrift**: Marigold Seconds
 - **Toys**: Firefly Toy Box, Lamplight Playthings
-- **Vintage**: Afterglow Retro, Amber Retro, Marigold Vintage, Sienna Vintage, Skyglow Vintage, Twilight Vintage, Vesper Wardrobe
+- **Vintage**: Afterglow Retro, Marigold Vintage, Sienna Vintage, Skyglow Vintage, Twilight Vintage, Vesper Wardrobe
 - **Wines**: Apricot Vintners, Skyglow Wines, Sunflare Vintners, Vista Cellar
 
-## The Bluffs (86)
+## The Bluffs (81)
 
 - **Antiques**: Headwall Auctions
 - **Arcade**: Scree Arcade
@@ -451,34 +452,34 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Furniture**: Ridge Furniture, Summerset Home
 - **Garage**: Scree Motors
 - **Law**: Crestline Chambers, High Pine Chambers
-- **Models**: Cliffside Models, Eagle's Hobbies, Falcon Hobbies, Raven Trains
+- **Models**: Cliffside Models, Eagle's Hobbies, Falcon Hobbies
 - **News**: Falcon Magazines, Headwall Magazines
 - **Noodles**: Raven Ramen
 - **Optical**: Lichen Eyewear, Scree Optical
 - **Paper**: Eagle's Paper
 - **Pharmacy**: Ridge Remedies
-- **Photo**: Alder Portraits, Basalt Portraits, Headwall Photo, Ladder Cameras, Precipice Portraits, Scree Portraits, Summerset Photo, Timberline Photo, Vantage Portraits
+- **Photo**: Alder Portraits, Headwall Photo, Ladder Cameras, Precipice Portraits, Scree Portraits, Timberline Photo, Vantage Portraits
 - **Plants**: Eagle's Plants, Ridge Greenery, Scree Plants
 - **Pottery**: Alder Clayworks, Falcon Pottery, Ridge Pottery, Scree Ceramics
 - **Pub**: Basalt Tavern
 - **Radio**: Belay Electric, Lichen TV Repair, Summerset Radio
-- **Records**: Belay Vinyl, Cairn Discs, Eagle's Records, Ladder Discs, Summerset Records, Vantage Discs
+- **Records**: Belay Vinyl, Cairn Discs, Eagle's Records, Summerset Records, Vantage Discs
 - **Rooms**: Alder Inn, Belay Rooms
 - **Rugs**: Granite Weavers
 - **Shoes**: Lichen Shoes, Precipice Footwear
 - **Tacos**: Belay Taqueria, Lichen Taqueria, Precipice Tacos, Ridge Burritos, Ridge Taqueria, Windward Burritos
 - **Travel**: Precipice Tours
-- **Vintage**: Cairn Vintage, Timberline Wardrobe
+- **Vintage**: Timberline Wardrobe
 
-## University (73)
+## University (70)
 
 - **Antiques**: Thesis Auctions
-- **Arcade**: Bell Tower Arcade, Chapter Games, Kestrel Games, Laurel Games, Mascot Pinball, Provost Pinball, Quad Games
+- **Arcade**: Bell Tower Arcade, Chapter Games, Kestrel Games, Laurel Games, Provost Pinball, Quad Games
 - **Bait**: Provost Angling
 - **Bakery**: Provost Bakery, Seminar Bread
 - **Bank**: Bursar Savings
-- **Bikes**: Bell Tower Bikes, Freshman Bikes, Laurel Wheels, Varsity Bikes
-- **Board games**: Kestrel Boards, Quad Puzzles
+- **Bikes**: Bell Tower Bikes, Freshman Bikes, Varsity Bikes
+- **Board games**: Kestrel Boards
 - **Books**: Dean's Bookshop, Honors Bookshop, Kestrel Books, Quad Pages, Semester Pages
 - **Butchers**: Alumni Sausages
 - **Cantina**: Bursar Cantina, Seminar Tapas
@@ -526,7 +527,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Tailors**: Castellan Suits, Esperanza Bespoke
 - **Wines**: Delacroix Vintners, Esperanza Vintners, Laurent Cellar
 
-## Warehouse Dist. (14)
+## Warehouse Dist. (12)
 
 - **Cantina**: Night Shift Tapas
 - **Chandlery**: Rustwater Rope
@@ -535,7 +536,7 @@ The code is one section of the game, "PLAN LIFE", which hands the plan's shops a
 - **Creamery**: Rustwater Ice Cream, Tarpaulin Ice Cream
 - **Florist**: Crate Florist
 - **Furniture**: Ballast Furniture
-- **Lofts**: Gantry Lofts, Rustwater Works
+- **Lofts**: Rustwater Works
 - **Paper**: Dockside Pens
-- **Rooms**: Pallet Inn, Piston Inn
+- **Rooms**: Piston Inn
 - **Tailors**: Smokestack Suits
