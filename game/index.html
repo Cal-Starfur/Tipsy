@@ -22517,6 +22517,7 @@ const PLAN_PARK = {
   lane: 150,                // a car's middle line from a moving lane's (the Flats': 174)
   gap: 48,                  // the air between one and the longest car (290) turning past it on its lane (the Flats': 75)
   bend: 200,                // a bumper from a corner of the street's (a turn of more than 37 degrees)
+  mouths: [[41300, 35097], [68158, 63046]],   // a site's drive onto the street with no dropped kerb of its own (Heartwood Timber's, Little Harbor Police's side one): by hand
   bulge: 12                 // how far off the kerb one may be eased so neither bumper touches the stone on a bend
 };
 function planKerbCars(grid, W, byCell, all, free){
@@ -22530,7 +22531,9 @@ function planKerbCars(grid, W, byCell, all, free){
   for(const J of plJunctions(grid).list) for(const a of J.arms) put(a.x, a.y, half + 160);                                      // (each way in's own stop or yield line)
   for(const m of grid.nodes) if(m.conn.filter(Boolean).length > 2 && !RING_NODES.has(m.i + "," + m.j)) put(m.x, m.y, JR);
   for(const d of depotsOf(grid)){ const q = depotPadWorld(d); if(q) put(q.x, q.y, PK.depot + 250); }
-  planKerbPlaces(grid, put);
+  planKerbPlaces(grid, put); for(const [x, y] of PK.mouths) put(x, y, half + 120);
+  /* (only the plan's outer edge and its seam with the Flats have anything solid standing in a street: asked there alone, it is half the cost of all this) */
+  const rim = (x, y) => [[700, 0], [-700, 0], [0, 700], [0, -700]].some(q => !spInPlan((x + q[0])/BLOCK, (y + q[1])/BLOCK));
   /* the doors: [x, y] at the block's edge, out to the kerb */
   const DH = new Map(), SH = new Map(), HH = new Map(), XH = new Map(), TH = new Map(), add = (M, x, y, v) => { const k = Math.floor(x/C)*4096 + Math.floor(y/C); let L = M.get(k); if(!L) M.set(k, L = []); L.push(v); };
   const near = (M, x, y, f) => { const i = Math.floor(x/C), j = Math.floor(y/C); for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++){ const L = M.get((i + a)*4096 + j + b); if(L) for(const q of L) if(f(q)) return true; } return false; };
@@ -22569,7 +22572,7 @@ function planKerbCars(grid, W, byCell, all, free){
         if(laneNear(x, y) || laneNear(x + d.x*half*0.7, y + d.y*half*0.7) || laneNear(x - d.x*half*0.7, y - d.y*half*0.7)) return null;
         if(near(TH, x, y, c => Math.hypot(c[0] - x, c[1] - y) < CARC.len + 50)) return null;                                       // (two kerbs at one place: a thin strip's)
         for(const [a, b] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1]]) if(!road(x + d.x*a*half - n.x*b*hw, y + d.y*a*half - n.y*b*hw)) return null;
-        if(swept(x, y, d) || [-0.7, 0, 0.7].some(k => W.solidAt(x + d.x*half*k, y + d.y*half*k, 36))) return null;
+        if(swept(x, y, d) || rim(x, y) && [-0.7, 0, 0.7].some(k => W.solidAt(x + d.x*half*k, y + d.y*half*k, 36))) return null;
         return { x, y, o }; };
       const at = on(); if(!at){ u += PK.step; continue; }
       const bx = q.x + n.x*SIDEWALK_W, by = q.y + n.y*SIDEWALK_W, kind0 = near(SH, bx, by, p => Math.hypot(p[0] - bx, p[1] - by) < 620) ? 'shop' : near(HH, bx, by, p => Math.hypot(p[0] - bx, p[1] - by) < 620) ? 'home' : 'other';
