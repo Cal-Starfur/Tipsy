@@ -8186,6 +8186,36 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2027-01-02: \"Get rid of the purple flag icon ... it should be something else\". missionIcon(id) names the item; every mission already had one, so no new item was drawn. The 'flag' and 'story' violet pennants are out of SHOP_ICONS; Old Seam's start had been showing the violet pennant and now floats the miner's lamp. The Lighthouse Run's beacon over Tipsey is lifted clear of his head (lift). The Purple Flag keepsake (KEY_ITEMS, later) stays, given by nothing."
+},
+{
+"id": "hood-colors-looser",
+"title": "Looser colours in the hoods past the Flats: about half of each hood's houses and shops keep its own paints, the rest take everyday colours, no two neighbours alike",
+"spec": "PLAN_HOMES.hoods[].paint, PLAN_SHOPS.hoods[].paint, planHomeLiv",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Sir, 2027-01-02: \"I think the color themes are to strict\". Today every building in a hood wears one of six paints. Before and after pictures sent; waiting on Sir's go. The everyday set to be lighter than the mock-up's (its browns and navies run dark in The Bluffs and Scooter Row)."
+},
+{
+"id": "plan-parked-cars",
+"title": "Parked cars along the kerbs past the Flats (the Flats have about 1,400; the plan's streets have none)",
+"spec": "KERB_PARK, docs/kits/vehicles.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Found looking the city over for Sir, 2027-01-02 (\"what other fixes can you find in the city\"). Waiting on Sir's go."
+},
+{
+"id": "plan-walk-furniture",
+"title": "Benches, planters and cafe tables on the walks outside the shops past the Flats (their kerbs have only lamps, trees, hydrants and a few bins)",
+"spec": "plFurniture, CITY_FURN",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Found looking the city over for Sir, 2027-01-02. Waiting on Sir's go."
 }
 ],
 "meta": {
