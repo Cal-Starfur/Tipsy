@@ -299372,7 +299372,7 @@ const TDR_BIG = {
   truck: { of: ['spin+bar', 'bar+spin'], name: 'TRUCKDRIVER', ms: 1280, pts: 1050 }, truck2: { of: ['spin2+bar', 'truck+spin'], name: '720 TRUCKDRIVER', ms: 1525, pts: 1440 },
   swhip: { of: ['spin+tail', 'tail+spin'], name: '360 WHIP', ms: 1300, pts: 1100 }, swhip2: { of: ['spin2+tail', 'swhip+spin'], name: '720 WHIP', ms: 1525, pts: 1400 },
   flip2: { of: ['flip+flip'], name: 'DOUBLE BACKFLIP', ms: 1460, pts: 1200 }, front2: { of: ['front+front'], name: 'DOUBLE FRONT FLIP', ms: 1500, pts: 1220 },
-  tail2: { of: ['tail+tail'], name: 'DOUBLE WHIP', ms: 1320, pts: 1000 }, bar2: { of: ['bar+bar'], name: 'DOUBLE BAR SPIN', ms: 1200, pts: 900 },
+  tail2: { of: ['tail+tail'], name: 'DOUBLE WHIP', ms: 1320, pts: 1000 }, bar2: { of: ['bar+bar'], name: 'DOUBLE BAR SPIN', ms: 1260, pts: 900 },
   fbar: { of: ['flip+bar', 'bar+flip'], name: 'BACKFLIP BAR SPIN', ms: 1300, pts: 1100 }, ftail: { of: ['flip+tail', 'tail+flip'], name: 'BACKFLIP WHIP', ms: 1340, pts: 1150 }, fhand: { of: ['flip+nohand'], name: 'BACKFLIP NO HANDER', ms: 1280, pts: 950 },
   fsup: { of: ['flip+superman'], name: 'SUPERMAN BACKFLIP', ms: 1420, pts: 1150 }, fcan: { of: ['flip+cancan', 'cancan+flip'], name: 'BACKFLIP CAN CAN', ms: 1300, pts: 1000 }, frhand: { of: ['front+nohand', 'nohand+front'], name: 'FRONT FLIP NO HANDER', ms: 1340, pts: 1100 },
   cash: { of: ['flip+spin', 'spin+flip'], name: 'CASH ROLL', ms: 1500, pts: 1220 },
