@@ -315562,7 +315562,8 @@ function mnWarnDraw(T, S, now, put, mat){ const gb = mnMesh('glass', (Mm, o) => 
    when his front is. o (MN_RIDER's, the run's): dz (down into the box: ducked), sway (his lean into a bend), askew (his helmet knocked over) */
 const MN_RIDER = { name: 'Rusty', flip: false, lid: 1.75, sideUp: 12, sink: 48,   // (in a side view he stands up out of the box, the lid held open behind him as ever -- Sir, 2027-01-02: "Rusty's body to be visible while maintaining the open lid")
     // (lid: held just past upright by his hand on its edge, off to the side the run's eye is on, its inside and his hand turned to the eye)
-  body: [0xe8b13a, 0xd9a030, 0xb07e22], steel: [0xc4ccd4, 0xa7b0ba, 0x7f8892], dark: [0x5a6068, 0x4a4f56, 0x3a3e44], hat: [0xffd24a, 0xf2c14e, 0xc7932c] };
+  body: [0x6c9a86, 0x5a8573, 0x44685a], steel: [0xc4ccd4, 0xa7b0ba, 0x7f8892], dark: [0x5a6068, 0x4a4f56, 0x3a3e44], hat: [0xa27c52, 0x8a6841, 0x6a4f31],   // (no yellow: old mine-machinery green, and a retro miner's leather helmet -- Sir, 2027-01-02)
+  brass: [0xe8c060, 0xc9a040, 0x9a7a2c] };
 /* the cut pass draws everything of him through the box's opening only -- fills, outlines, the arms' rods alike (clipGraphics): never through Tipsey's walls */
 function mnRiderDraw(S, g, zf, zc, o, cut){ if(!cut || !S.drawClip) return mnRiderDraw0(S, g, zf, zc, o, cut);
   const g0 = S.g, cg = clipGraphics(g, S.drawClip); S.g = cg; try { mnRiderDraw0(S, cg, zf, zc, o, cut); } finally { S.g = g0; } }
@@ -315585,7 +315586,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const joint = (p, r, C) => pc(r, r, p[0], p[1], p[2] - dz - r, p[2] - dz + r, C || R.dark, r*0.45);
   const rodArm = (sh, hd, seg, bend, grip, fromEl) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
-    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 2.6, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 2.3); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
+    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 1.5); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
     rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
@@ -315611,7 +315612,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const mark = (pts, c, al) => { if(!cut && pts.some(p => p[2] + dz < zc + 0.5)) return; S.quadOn(g, pts.map(p => P3(...p)), c, al); };
   const dot = (x, y, z, r, c) => { if(!cut && z + dz < zc + 0.5) return; const p = P3(x, y, z); g.fillStyle(c, 1); g.fillCircle(p.x, p.y, r*k3); };
   const RU = [0xa8622a, 0x8f5222], by = sw*0.4;
-  const beam = () => { if(cut) return; const L0 = [11, sw + (o.askew ? 3.5 : 0), zc + 32.9];
+  const beam = () => { if(cut) return; const L0 = [11.4, sw + (o.askew ? 3.5 : 0), zc + 32.8];
     if(typeof MN !== 'undefined' && MN.on && !o.world){ MN.lamp = [lox + L0[0], L0[1], L0[2] + dz]; return; }   // (in the run his beam is the run's own soft cone, from here: mnFxDraw -- the 2D fans lose their see-through in its meshes)   /* (a cone: fanned across and up and down, so it reads from behind and in profile alike -- Sir, 2027-01-02, "his helmet light looks silly") */
     for(let k = 1; k <= 9; k++){ const f = k/9, e = 18 + f*46; for(const [a, b] of [[[e, sw - 15*f, zc + 33.5 - 9*f], [e, sw + 15*f, zc + 33.5 - 9*f]], [[e, sw, zc + 33.5 - 20*f], [e, sw, zc + 33.5 + 4*f]]]) S.quadOn(g, [P3(...L0), P3(...a), P3(...b)], 0xfff0b8, 0.028); } };   // (fans one inside another, faint: soft at the edges)
   /* ON HIS OWN FEET (o.world: mnRustyDraw, at the adit): his shadow, two jointed legs with dark boots (far one first, the stride from o.walk),
@@ -315623,7 +315624,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     rodArm(sh, hd, 11, bend, () => claw(hd[0], hd[1], hd[2], o.rest === s)); };
   if(o.world){ const ph = o.walk || 0, k0 = S.kScale(), p0 = S.P(0, 0, 0); g.fillStyle(0x000000, 0.18); g.fillEllipse(p0.x, p0.y, 36*k0, 18*k0);
     const leg = s => { const st = Math.sin(ph)*7*s, lift = Math.max(0, Math.cos(ph)*s)*3, y = s*6.5, ft = [st, y, 7 + lift];   // (Sir, 2026-12-31: "What's up with Rusty's feet?" -- the legs had been all but hidden under him, the boots one dark lump: now longer, apart, and a boot each with a sole, a toe cap and a steel ankle)
-      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { pc(4.6, 3, ft[0] + 2, y, ft[2] - 7, ft[2] - 5.5, [0x1e2024, 0x1e2024, 0x16181b], 0.6); pc(4.2, 2.7, ft[0] + 1.6, y, ft[2] - 5.5, ft[2] - 1, R.dark, 1.2); pc(2, 2.5, ft[0] + 4.2, y, ft[2] - 5.5, ft[2] - 2.2, R.steel, 1); joint([ft[0], y, ft[2]], 2.2, R.steel); }); };
+      rodArm([0, s*6, zf + 1], ft, 9.6, [1, 0, 0], () => { pc(4.6, 3, ft[0] + 2, y, ft[2] - 7, ft[2] - 5.5, [0x1e2024, 0x1e2024, 0x16181b], 0.6); pc(4.2, 2.7, ft[0] + 1.6, y, ft[2] - 5.5, ft[2] - 1, R.dark, 1.2); pc(2, 2.5, ft[0] + 4.2, y, ft[2] - 5.5, ft[2] - 2.2, R.steel, 1); joint([ft[0], y, ft[2]], 1.5, R.steel); }); };
     leg(-eyeY); leg(eyeY); wArm(-eyeY); }
   if(!front) beam();
   /* his pack, on his back: drawn after his near arm on his own feet (from behind it is nearer the eye than the arm at his side) */
@@ -315641,7 +315642,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const bodyUp = () => {
   pc(8, 10, 0, by, zf, zc + 13, R.body, 4.6);   // (a barrel: well rounded off at its corners -- the refining pass, Sir, 2027-01-02)
   pc(8.2, 10.2, 0, by, zc - 1.4, zc + 1.6, [0x6a4a32, 0x5a3e2a, 0x46301f], 4.7);   // (his belt)
-  if(front) pc(0.5, 2.3, 8.35, by, zc - 1.7, zc + 1.9, [0xe8c060, 0xc9a040, 0x9a7a2c], 0.5);   // (its brass buckle)
+  if(front) pc(0.5, 2.3, 8.35, by, zc - 1.7, zc + 1.9, R.brass, 0.5);   // (its brass buckle)
   if(!front){ mark([[-8.1, by - 7, zc + 1], [-8.1, by - 1.5, zc + 1], [-8.1, by - 2.5, zc + 6], [-8.1, by - 6, zc + 7]], RU[0]); mark([[-8.1, by + 4, zc + 8.5], [-8.1, by + 7.5, zc + 9], [-8.1, by + 7, zc + 11.5], [-8.1, by + 4.5, zc + 11]], RU[1]); }
   if(!o.world) pack();
   for(const y of [-1, 1]) if(vis(0, y, 0)){ const yy = by + y*10.1; mark([[-5, yy, zc + 2], [-1, yy, zc + 1.5], [0, yy, zc + 5], [-4, yy, zc + 6]], RU[0]); for(const x of [-5.5, 0, 5.5]) dot(x, yy, zc + 11.4, 0.75, R.body[2]); }
@@ -315665,11 +315666,15 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   /* HIS MOUSTACHE (the old prospector: the refining pass): a silver handlebar under his lenses, its ends drooping past his jaw */
   if(seen){ const MU = [0xeef0f2, 0xcfd4da, 0xa3aab2]; pc(1.5, 5.2, 7.3, sw, zc + 17.8, zc + 20.4, MU, 0.8); for(const y of [-1, 1]) pc(1.5, 1.7, 7.1, sw + y*5.6, zc + 15, zc + 19.4, MU, 0.7); }
   for(const y of [-1, 1]) if(vis(0, y, 0)) pc(1.6, 0.8, 0, sw + y*7.9, zc + 21.3, zc + 23.9, R.dark, 0.8);   // (his ear bolts)
-  const ha = o.askew ? 3.5 : 0, lamp = () => { pc(2.3, 2.5, 8.2, sw + ha, zc + 30.9, zc + 34.9, R.dark, 1.5); pc(0.5, 2, 10.8, sw + ha, zc + 31.4, zc + 34.4, [0xfff6d0, 0xffe9a0, 0xe0c070], 1.1); };
+  /* THE RETRO MINER'S HELMET (Sir, 2027-01-02): a leather dome with a raised comb front to back, a narrow brim that sweeps out into a peak behind,
+     and a brass carbide lamp on a bracket at the front -- a round reflector dish round its lens */
+  const ha = o.askew ? 3.5 : 0, lamp = () => { pc(1.2, 1.2, 7.8, sw + ha, zc + 30.6, zc + 32.8, R.dark, 0.4); pc(1.6, 1.5, 9, sw + ha, zc + 31, zc + 34.4, R.brass, 1);
+    pc(0.4, 2.5, 10.8, sw + ha, zc + 30.3, zc + 35.3, R.brass, 1.6); pc(0.3, 1.3, 11.2, sw + ha, zc + 31.6, zc + 34, [0xfff6d0, 0xffe9a0, 0xe0c070], 0.9); };
   if(!front) lamp();   // (his back to the eye: the helmet over it)
-  pc(10.6, 9.8, 1.6, sw + ha, zc + 27.6, zc + 29.6, R.hat, 2);   // (the brim, further out at the front)
-  pc(7.4, 7.2, 0.3, sw + ha*1.2, zc + 29.6, zc + 35.8, R.hat, 4.4);   // (the crown, well rounded off to a dome)
-  if(front){ lamp(); dot(11.4, sw + ha, zc + 32.9, 1.2, 0xffffff); beam(); } };
+  pc(9.6, 8.8, -1.4, sw + ha, zc + 27.6, zc + 29.2, R.hat, 3.6);   // (the brim, narrow round the sides, out further behind)
+  pc(7.2, 7, 0, sw + ha*1.2, zc + 29.2, zc + 36, R.hat, 4.8);   // (the crown, a tall dome)
+  pc(7.6, 1, 0, sw + ha*1.3, zc + 33, zc + 37.2, R.hat, 0.5);   // (its comb, front to back over the top)
+  if(front){ lamp(); dot(11.6, sw + ha, zc + 32.8, 0.8, 0xffffff); beam(); } };
   head(); }
 /* RUSTY'S BOT (Sir, 2026-12-31: "It's similar to tipsy with no lid and has track wheels"): a Tipsey hull in old rusted orange, no lid, on rail
    wheels, broken down at the river lookout's adit (mnCartWorld). Its wagon is what Tipsey tows (Sir: "Rusty's bot needs a wagon that we will tow to
