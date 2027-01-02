@@ -317210,15 +317210,15 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   /* AN ARM (Sir, 2026-12-31: "he's got no elbow and the arm is too skinny"): upper arm and forearm, two thick steel rods (lit and shaded halves, a
      dark outline) meeting at a round elbow joint, shoulder to hand (absolute z); the elbow where two fixed lengths put it, bent out along `bend`
      (a direction, x y z). Above the rim only -- the part of him inside is the cut pass's, and a rod is no clipped prism */
-  const rod = (a, b) => enq(a.map((v, i) => (v + b[i])/2), () => rod0(a, b));
+  const rod = (a, b, rr) => enq(a.map((v, i) => (v + b[i])/2), () => rod0(a, b, rr));
   /* HIS LIMBS IN THE ROUND (Sir, 2027-01-02: "all of Rusty's joints seem piece meal, let's polish him for 3d"): each arm and leg bone a steel tube --
      a dark rim, its body, a shaded underside and a lit stripe along its top, round at both ends -- and each joint a steel ball a touch fuller than
      the tube, lit from the top left, so a limb reads as one smooth piece, never a flat strip butted on a box */
   const OUTC = 0x2a2d33, LR = 2.6, circ = (c, r) => Array.from({ length: 16 }, (_, i) => ({ x: c.x + Math.cos(i/16*6.2832)*r, y: c.y + Math.sin(i/16*6.2832)*r }));
-  const rod0 = (a, b) => { let t0 = 0; if(!cut && a[2] < zc + 0.5){ if(b[2] <= zc + 0.5) return; t0 = (zc + 0.5 - a[2])/(b[2] - a[2]); }
+  const rod0 = (a, b, rr) => { let t0 = 0; if(!cut && a[2] < zc + 0.5){ if(b[2] <= zc + 0.5) return; t0 = (zc + 0.5 - a[2])/(b[2] - a[2]); }
     const P0 = S.P(lox + a[0] + (b[0] - a[0])*t0, a[1] + (b[1] - a[1])*t0, a[2] + (b[2] - a[2])*t0), P1 = S.P(lox + b[0], b[1], b[2]), k = S.kScale(), dx = P1.x - P0.x, dy = P1.y - P0.y, l = Math.hypot(dx, dy) || 1;
     let nx = -dy/l, ny = dx/l; if(ny > 0){ nx = -nx; ny = -ny; }   // (n: toward the top of the screen, the lit side)
-    const r = LR*k, o = 1.1*k, band = (u0, u1, c) => S.quadOn(g, [{ x: P0.x + nx*r*u0, y: P0.y + ny*r*u0 }, { x: P1.x + nx*r*u0, y: P1.y + ny*r*u0 }, { x: P1.x + nx*r*u1, y: P1.y + ny*r*u1 }, { x: P0.x + nx*r*u1, y: P0.y + ny*r*u1 }], c);
+    const r = (rr || LR)*k, o = (rr ? 0.8 : 1.1)*k, band = (u0, u1, c) => S.quadOn(g, [{ x: P0.x + nx*r*u0, y: P0.y + ny*r*u0 }, { x: P1.x + nx*r*u0, y: P1.y + ny*r*u0 }, { x: P1.x + nx*r*u1, y: P1.y + ny*r*u1 }, { x: P0.x + nx*r*u1, y: P0.y + ny*r*u1 }], c);
     const e = 1 + o/r; S.quadOn(g, circ(P0, r + o), OUTC); S.quadOn(g, circ(P1, r + o), OUTC); band(-e, e, OUTC);
     S.quadOn(g, circ(P0, r), R.steel[1]); S.quadOn(g, circ(P1, r), R.steel[1]); band(-1, 1, R.steel[1]); band(-1, -0.35, R.steel[2]); band(0.2, 0.62, R.steel[0]); };
   const ball0 = (p, r, C) => { if(!cut && p[2] < zc + 0.5) return; const P = S.P(lox + p[0], p[1], p[2]), k = S.kScale(), rr = r*k, o = 1.1*k;
@@ -317230,7 +317230,15 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
     part([0, 1, 2].map(i => (sh[i] + el[i] + hd[i])/3), () => { const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ rod(sh, el); if(shSeen) joint(sh, 3.3); } rod(el, hd); if(cut || el[2] >= zc + 0.5) joint(el, 3); grip(); }); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
-    rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
+    const at = lidAt(LHX, hy, hz); rodArm(sh, at(-2.6, dzE + 1.6, 0), -0.38, [0.8, sd*0.4, -0.35], () => lidGrip(at), fromEl); };   // (the forearm to his palm on the lid)
+  /* HIS HAND ON THE LID'S EDGE (Sir, 2027-01-02: "this hand isn't making any sense"): the palm flat on the lid's inside face, just under its free
+     edge, and two fingers hooked up over the edge and down its outside -- holding the lid, never a box sat on top of it. u: up the lid from its
+     hinge to the edge; n: out of its inside face (toward him) */
+  const lidAt = (x, hy, hz) => { const uy = hy - yh, uz = hz - zh, ul = Math.hypot(uy, uz) || 1, u = [0, uy/ul, uz/ul]; let n = [0, -u[2], u[1]]; if(n[1]*(0 - hy) < 0) n = n.map(v => -v);
+    return (a, b, dx) => [x + dx, hy + u[1]*a + n[1]*b, hz + u[2]*a + n[2]*b]; };
+  const lidGrip = at => { const t = dzE + 1.2;
+    for(const dx of [-1.8, 1.8]){ rod(at(-2.4, t, dx*0.8), at(1.4, t*0.6, dx), 1.15); rod(at(1.4, t*0.6, dx), at(1.6, -t*0.6, dx), 1.15); rod(at(1.6, -t*0.6, dx), at(-0.6, -t, dx), 1.15); }
+    joint(at(-2.6, t + 0.4, 0), 2.7, R.dark); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
   /* the other (Sir, 2026-12-31: "Let's have the other hand on the front edge"): forward onto the box's front rim, the elbow out over the side */
   /* a claw hand (his art pass, Sir, 2026-12-31): a dark knuckle block and two steel fingers closed round what it holds */
   const claw = (x, y, z, along) => { pc(2.6, 2.6, x, y, z - dz - 2.4, z - dz + 2.4, R.dark, 1); for(const f of [-1, 1]) pc(along ? 3 : 1, along ? 1 : 3, x + (along ? 2.2 : 0), y + (along ? f*1.8 : 0), z - dz + (along ? -1 : f*2.6) - 1, z - dz + (along ? -1 : f*2.6) + 1, R.steel, 0.5); };
