@@ -7823,6 +7823,16 @@
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
+"id": "flats-art",
+"title": "The Flats: kinetic art",
+"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, and Cove Grove's eight still plaza sculptures made again to move.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-ring-cars",
 "title": "Streets: cars go round the roundabouts",
 "spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",

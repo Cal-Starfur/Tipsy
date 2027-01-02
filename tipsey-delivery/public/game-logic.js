@@ -7955,7 +7955,7 @@ function owBuildWorld(route){
     { const el = edgeSolidAt(x, y, R) || lmDressSolid(x, y, R); if(el) return el; }
     { const eh = ehSolidAt(x, y, R); if(eh) return eh; }
     /* THE PLAN'S PARKS: their trunks, beds, benches, centrepieces and playgrounds (pkSolidAt) */
-    { const pk = pkSolidAt(x, y, R); if(pk) return pk; }
+    { const pk = pkSolidAt(x, y, R) || flatSolidAt(x, y, R); if(pk) return pk; }
     /* THE ROUNDABOUTS' MONUMENTS: the foot and the beds (monuSolidAt) */
     { const mn = monuSolidAt(x, y, R); if(mn) return mn; }
     /* THE CIVIC LANDMARKS: their walls, steps, columns, beds, trees and parked cars (cvSolidAt) */
@@ -21460,7 +21460,7 @@ function vetTrailOf(grid){
   }
   /* each turnaround ringed in shrubs, a tree behind */
   for(const n of nodes) if(n.end){
-    plants.push({ kind: "tree", x: n.x, y: n.y, r: 60, h: 0.9, col: 0x679a4e });   // on the island the loop runs round
+    /* (on the island the loop runs round: FLAT_TRAIL's sculpture) */
     const col = SHRUB[Math.floor(rng()*SHRUB.length)], bloom = BLOOM[Math.floor(rng()*BLOOM.length)];
     for(let a = 0; a < Math.PI*2; a += 0.34){
       const r = VET_TRAIL.loopR + 50;
@@ -34833,8 +34833,8 @@ const COVE = (() => {
   /* THE SCULPTURE (Sir, 2026-10-09: "there should be more sculpture in that
      plaza/ walk way area like corporate modern art sculpture"): eight
      pieces, each on a spot of its own clear of the walk, the ramps and the
-     planters; r is its footprint, solid to him. Drawn by kind in the
-     entries (see coveSculpture). */
+     planters; r is its footprint, solid to him. Drawn by kind, kinetic
+     (FLAT_MOVE's cg_ pieces). */
   const sculptures = [
     { kind: "arc",    x: 4100, y: 25330, r: 150 },   // a red steel arc, by the north walk
     { kind: "cubes",  x: 5250, y: 24650, r: 110 },   // three steel cubes, stacked and turned
@@ -87826,80 +87826,7 @@ function houseCanopy(fn){
             kitPlanter(A(px - 70), A(px + 70), B(py + 40), B(py - 40), H, 26, { kind: 'box', mat: 'stone', col: stone, group: 'cove podium' });   // (the shared planter: kitPlanter)
           }});
         }
-        /* ---- THE SCULPTURE (see COVE.sculptures) ----
-           solid(): a convex piece from its bottom outline to its top one,
-           lab (a, b) points, z0..z1 -- the faces turned to the camera, lit
-           by which way they face, then its top. A prism is the same outline
-           twice; a spire narrows. */
-        const solid = (bot, top, z0, z1, col) => {
-          const n = bot.length, faces = [];
-          let cx = 0, cy = 0; for(const q of bot){ cx += q[0]; cy += q[1]; } cx /= n; cy /= n;
-          for(let i = 0; i < n; i++){
-            const j = (i + 1) % n, m = [(bot[i][0] + bot[j][0])/2, (bot[i][1] + bot[j][1])/2];
-            let nx = bot[j][1] - bot[i][1], ny = -(bot[j][0] - bot[i][0]);
-            if(nx*(m[0] - cx) + ny*(m[1] - cy) < 0){ nx = -nx; ny = -ny; }
-            const L_ = Math.hypot(nx, ny) || 1; nx /= L_; ny /= L_;
-            const p0 = P(m[0], m[1], z0), p1 = P(m[0] + nx, m[1] + ny, z0);
-            if(p1.y - p0.y <= 0) continue;                                 // turned away
-            const lit = 0.78 + 0.3*Math.max(0, -(p1.x - p0.x)/(Math.abs(p1.x - p0.x) + Math.abs(p1.y - p0.y) + 1e-6));
-            faces.push({ y: p0.y, pts: [P(bot[i][0], bot[i][1], z0), P(bot[j][0], bot[j][1], z0), P(top[j][0], top[j][1], z1), P(top[i][0], top[i][1], z1)], c: shade(col, lit) });
-          }
-          faces.sort((u, v) => u.y - v.y).forEach(f => poly(f.pts, f.c));
-          poly(top.map(q => P(q[0], q[1], z1)), shade(col, 1.15));
-        };
-        const rect = (ca, cb, w, d, ang) => { const c = Math.cos(ang), s_ = Math.sin(ang), hw = w/2, hd = d/2;
-          return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => [ca + u*c - v*s_, cb + u*s_ + v*c]); };
-        const plinth = (ca, cb, w, h) => box(ca - w/2, ca + w/2, cb - w/2, cb + w/2, H, H + h, stoneL, stone, stoneD);
-        const coveSculpture = (sc, ca, cb) => {
-          if(sc.kind === 'arc'){                       // a tall curved plate of red steel
-            const R0 = 210, R1 = 222, N = 14, t0 = 3.4, t1 = 5.6, oa = ca - R0*Math.cos((t0 + t1)/2), ob = cb - R0*Math.sin((t0 + t1)/2);
-            const segs = [];
-            for(let k = 0; k < N; k++){ const u = t0 + (t1 - t0)*k/N, v = t0 + (t1 - t0)*(k + 1)/N;
-              const pts = [[oa + R0*Math.cos(u), ob + R0*Math.sin(u)], [oa + R0*Math.cos(v), ob + R0*Math.sin(v)], [oa + R1*Math.cos(v), ob + R1*Math.sin(v)], [oa + R1*Math.cos(u), ob + R1*Math.sin(u)]];
-              segs.push({ y: P((pts[0][0] + pts[2][0])/2, (pts[0][1] + pts[2][1])/2, 0).y, pts }); }
-            segs.sort((u, v) => u.y - v.y).forEach(sg => solid(sg.pts, sg.pts, H, H + 150, '#b5452f'));
-          } else if(sc.kind === 'cubes'){              // three polished cubes, each turned against the last
-            plinth(ca, cb, 150, 8);
-            solid(rect(ca, cb, 96, 96, 0.35), rect(ca, cb, 96, 96, 0.35), H + 8, H + 72, '#b9c2c8');
-            solid(rect(ca + 10, cb - 6, 72, 72, -0.3), rect(ca + 10, cb - 6, 72, 72, -0.3), H + 72, H + 120, '#c9a24a');
-            solid(rect(ca - 4, cb + 4, 50, 50, 0.75), rect(ca - 4, cb + 4, 50, 50, 0.75), H + 120, H + 154, '#d6dde1');
-          } else if(sc.kind === 'ring'){               // a brass ring stood on edge
-            plinth(ca, cb, 120, 12);
-            const R_ = 92, zc = H + 12 + 6 + R_/1.5, du = [0.8, -0.6], N = 32, pts = [];
-            for(let k = 0; k <= N; k++){ const t = 2*Math.PI*k/N; pts.push([ca + du[0]*R_*Math.cos(t), cb + du[1]*R_*Math.cos(t), zc + R_/1.5*Math.sin(t)]); }
-            const segs = [];
-            for(let k = 0; k < N; k++) segs.push({ k, y: P(pts[k][0], pts[k][1], 0).y });
-            segs.sort((u, v) => u.y - v.y).forEach(({ k }) => tube(pts[k][0], pts[k][1], pts[k][2], pts[k + 1][0], pts[k + 1][1], pts[k + 1][2], 9, '#c9a24a'));
-          } else if(sc.kind === 'twist'){              // white slabs, each turned a little more
-            plinth(ca, cb, 130, 8);
-            for(let k = 0; k < 13; k++){ const z0 = H + 8 + k*14, r_ = rect(ca, cb, 118, 30, k*0.2);
-              solid(r_, r_, z0, z0 + 10, k % 2 ? '#e6e8e4' : '#f4f5f2'); }
-          } else if(sc.kind === 'sphere'){             // a mirror sphere on a round plinth
-            cyl(ca, cb, H, H + 26, 62, stone, stoneL);
-            ball(ca, cb, H + 26 + 70/1.5 + 10, 70, '#b9c7cd', '#ffffff');
-          } else if(sc.kind === 'spire'){              // a tall tapering blue spire
-            plinth(ca, cb, 110, 14);
-            solid(rect(ca, cb, 64, 64, 0.785), rect(ca, cb, 10, 10, 0.785), H + 14, H + 330, '#3d6fa0');
-          } else if(sc.kind === 'fins'){               // a wave of teal fins
-            for(let k = 0; k < 11; k++){ const a_ = ca - 130 + k*26, hgt = 60 + 70*(0.5 + 0.5*Math.sin(k*0.7));
-              const r_ = rect(a_, cb, 8, 90, 0); solid(r_, r_, H, H + hgt, k % 2 ? '#2f7f86' : '#3a959c'); }
-          } else if(sc.kind === 'stones'){             // balanced stones, dark and light
-            plinth(ca, cb, 120, 10);
-            plateCircle(ca, cb, H + 10.3, 46, 'rgba(40,40,40,.25)', null, 0);   // where the stack bears on it
-            const z1 = H + 10 + 52/1.5*0.9, z2 = z1 + (52 + 38)/1.5*0.82, z3 = z2 + (38 + 26)/1.5*0.82;
-            ball(ca, cb, z1, 52, '#4a4f55', '#6d747b');
-            ball(ca + 6, cb - 4, z2, 38, '#cbbd9c', '#e6dbc2');
-            ball(ca - 4, cb + 2, z3, 26, '#3d4248', '#626970');
-          }
-        };
-        for(const sc of C.sculptures){
-          if(!mine(sc.x, sc.y)) continue;
-          const ca = A(sc.x), cb = B(sc.y), rr = sc.r + 60;
-          items.push({ a: ca, b: cb, z: 0, draw: () => {
-            if(!inView(ca - rr, ca + rr, cb - rr, cb + rr, H, H + 360)) return;
-            coveSculpture(sc, ca, cb);
-          }});
-        }
+        /* (the sculptures on the plaza move: drawn live in the world, flatArts) */
         /* the fountain: a round basin, its water, a bowl on a stem */
         if(mine(C.fountain.x, C.fountain.y)){
           const fx = A(C.fountain.x), fb = B(C.fountain.y), fr = C.fountain.r;
@@ -296980,7 +296907,8 @@ function kgvCityStill(C, grid){
     if(K.art) monuSolidTo(M, K.art, xf); for(const q of K.items) if(!(K.art && q.i === 0)) REC.push({ key: 'pk|' + K.cp, x: q.x, y: q.y, r: q.h > 200 ? 3000 : 1900, fn: g => q.fn(S, g) }); for(const [x, y, z] of K.lamps){ const [u, v] = xf(x, y); BL.push([u, v, z || 209, 7, 0xffe9c0]); }
     for(const p of K.plants){ const [x, y] = xf(p.x, p.y), d = near(x, y, 5200); if(d > 1700){ if(d < 5200 && p.kind !== 'shrub' && !/^palm/.test(p.kind || '')) kgvFarTree(M, x, y, p.h > 0 && p.h < 3 ? p.h : 1, Math.abs(Math.round(p.x + p.y)) % 2); continue; } if(p.kind === 'shrub'){ if(d < 1300) shrub(p); continue; } const vq = []; quiet(() => S.queueParkPlants(vq, [p])); for(const v of vq) REC.push({ key: 'pkp|' + p.kind, x: p.x, y: p.y, r: 1700, fn: g => v.fn(g, 0) }); } }
   /* each roundabout's monument and its beds (monuPieces) */
-for(const m of monuList()){ const [X, Y] = xf(m.x, m.y); if(near(X, Y, 6500) >= 6500) continue; monuSolidTo(M, m, xf); if(M.a.length > 240000) kgvSpill(M); for(const q of monuPieces(m)) if(q.k !== 'art') REC.push({ key: 'monu|' + m.id + '|' + q.k, x: q.x, y: q.y, r: q.h > 200 ? KGV_FAR : 1900, fn: g => q.fn(S, g) }); }   // (the monument itself as the solid it is, all round: monuSolidTo)
+for(const m of flatArts()){ const [X, Y] = xf(m.x, m.y); if(near(X, Y, 6500) < 6500) monuSolidTo(M, m, xf); }
+  for(const m of monuList()){ const [X, Y] = xf(m.x, m.y); if(near(X, Y, 6500) >= 6500) continue; monuSolidTo(M, m, xf); if(M.a.length > 240000) kgvSpill(M); for(const q of monuPieces(m)) if(q.k !== 'art') REC.push({ key: 'monu|' + m.id + '|' + q.k, x: q.x, y: q.y, r: q.h > 200 ? KGV_FAR : 1900, fn: g => q.fn(S, g) }); }   // (the monument itself as the solid it is, all round: monuSolidTo)
   /* the river's own: each bridge's parapets, the quays' rails, lamps and benches (riverQueue) */
   if(riverRuns(grid)){ const RL = riverFurn(grid).items.filter(q => q.kind === 'lamp'); for(const q of RL){ const [X, Y] = xf(q.x, q.y), d = near(X, Y, 3000); if(d < 1900 && clear(X, Y, 40)) C.lamps.push({ x: X, y: Y, a: q.f*Math.PI/2 + xf.th, seed: 77, city: true }); }
     quiet(() => riverQueue(S, (x, y, fn) => { const [X, Y] = xf(x, y); if(near(X, Y, 3000) > 2200 || RL.some(q => Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 2)) return; const i0 = REC.length; quiet(() => fn(kgvRec(), 0)); if(REC.length === i0) REC.push({ key: 'rv', x, y, fn: g => fn(g, 0) }); for(let i = i0; i < REC.length; i++) REC[i].r = 2200; })); }
@@ -304153,7 +304081,7 @@ function pkGroundPaint(S, g, b, M){
 /* ---- the queue: each park on screen, then each piece; live: a fountain's water, the lamps' light after dark ---- */
 function pkParks(){ const s = scn(), P = s && s.route && s.route.grid && s.route.grid.plan; if(!P || typeof plBlocks !== "function") return []; const L = plBlocks(P).list; if(!P._parks || P._parks.of !== L){ P._parks = L.filter(b => b.park && !b.park.kind && !b.fair && !b.edge && !b.gap); P._parks.of = L; } return P._parks; }
 function pkQueue(scene, vq){
-  if(scene._inside) return;
+  if(scene._inside) return; flatQueue(scene, vq);
   const nl = nightLevel();
   for(const b of pkParks()){ if(!scene.visWorldPt(b.cx, b.cy, Math.max(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1])*0.75, 400)) continue; const K = pkOf(b); if(!K) continue;
     scene.queueParkPlants(vq, K.plants);
@@ -304300,7 +304228,7 @@ function monuPieces(m){ if(m.items) return m.items; const A = MONU_ART[m.id], L 
 function monuMove(scene, g, m){ const yaw = monuYaw(scene, m.x, m.y), k = m.k || 1, c = Math.cos(yaw)*k, s = Math.sin(yaw)*k, o = scene.W(m.x, m.y, 0), at = (u, v, z) => { const p = scene.W(m.x + c*u - s*v, m.y + s*u + c*v, z*k); return [(p.x - o.x)/100, (p.y - o.y)/100]; }, X = at(100, 0, 0), Y = at(0, 100, 0), Z = at(0, 0, 100), P = (u, v, z) => ({ x: o.x + X[0]*u + Y[0]*v + Z[0]*z, y: o.y + X[1]*u + Y[1]*v + Z[1]*z });
   const f = { P, q: (Q, col) => scene.quadOn(g, Q.map(p => P(p[0], p[1], p[2])), col, 1) }; (m.A || MONU_ART[m.id]).move(f, monuMesh(f), scene.time.now/1000 + (m.t0 || 0), m); }
 /* in a race: what moves, as a solid, laid again each frame while the course is near it */
-function monuRace(put, E, now){ const T = kglT(), gl = KGV.gl; if(!T || !T.src || !gl) return; const xf = kglXf(T); const arts = pkParks().map(b => pkOf(b)).filter(K => K && K.art).map(K => K.art); for(const m of monuList().concat(arts)){ const [x, y] = xf(m.x, m.y); if(Math.hypot(x - E[0], y - E[1]) > (m.A ? 3000 : 7000)) continue; const M = kgvMesh(); monuSolidTo(M, m, xf, now/1000); const B = monuRace.b && gl.isBuffer(monuRace.b) ? monuRace.b : (monuRace.b = gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.DYNAMIC_DRAW); put({ b: B, n: M.a.length/10 }, null, 1); } }
+function monuRace(put, E, now){ const T = kglT(), gl = KGV.gl; if(!T || !T.src || !gl) return; const xf = kglXf(T); const arts = pkParks().map(b => pkOf(b)).filter(K => K && K.art).map(K => K.art); for(const m of monuList().concat(arts, flatArts())){ const [x, y] = xf(m.x, m.y); if(Math.hypot(x - E[0], y - E[1]) > (m.A ? 3000 : 7000)) continue; const M = kgvMesh(); monuSolidTo(M, m, xf, now/1000); const B = monuRace.b && gl.isBuffer(monuRace.b) ? monuRace.b : (monuRace.b = gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(M.a), gl.DYNAMIC_DRAW); put({ b: B, n: M.a.length/10 }, null, 1); } }
 function monuQueue(scene, vq){ if(scene._inside) return; const nl = nightLevel(); for(const m of monuList()){ if(!scene.visWorldPt(m.x, m.y, 760, 1200)) continue;
     for(const q of monuPieces(m)) if(scene.visWorldPt(q.x, q.y, q.r, q.h)) vq.push({ depth: q.d, fn: g => scene.bcDraw(g, "monu|" + m.i + "|" + q.k, q.x, q.y, gb => q.fn(scene, gb)) });
     vq.push({ depth: m.x + m.y + 1, fn: g => monuMove(scene, g, m) });
@@ -304312,16 +304240,16 @@ function monuSolidAt(x, y, R){ for(const m of monuList()){ const dx = x - m.x, d
 /* (and the parks' kinetic pieces, those of the parks laid so far) */
 let PK_ARTS = null;
 function pkArts(){ if(!PK_ARTS) PK_ARTS = []; const L = pkParks(); if(PK_ARTS.src !== L){ PK_ARTS = []; PK_ARTS.src = L; } return PK_ARTS; }
-function monuHeightAt(x, y){ for(const m of pkArts()) if(m.A.mass && Math.abs(x - m.x) < 260 && Math.abs(y - m.y) < 260){ const t = monuYaw(scn(), m.x, m.y), c = Math.cos(t), s = Math.sin(t), u = ((x - m.x)*c + (y - m.y)*s)/m.k, v = ((y - m.y)*c - (x - m.x)*s)/m.k; let h = 0; for(const q of m.A.mass) if(q[3] > h && Math.hypot(u - q[0], v - q[1]) < q[2]) h = q[3]; return h*m.k; }
+function monuHeightAt(x, y){ for(const m of pkArts().concat(flatArts())) if(m.A.mass && Math.abs(x - m.x) < 260 && Math.abs(y - m.y) < 260){ const t = monuYaw(scn(), m.x, m.y), c = Math.cos(t), s = Math.sin(t), u = ((x - m.x)*c + (y - m.y)*s)/m.k, v = ((y - m.y)*c - (x - m.x)*s)/m.k; let h = 0; for(const q of m.A.mass) if(q[3] > h && Math.hypot(u - q[0], v - q[1]) < q[2]) h = q[3]; if(h || !m.z) return h*m.k + (m.z || 0); }
   for(const m of monuList()){ const dx = x - m.x, dy = y - m.y; if(Math.abs(dx) > 420 || Math.abs(dy) > 420) continue; const A = MONU_ART[m.id].mass; if(!A) return 0; if(m.yaw == null) m.yaw = monuYaw(scn(), m.x, m.y); const c = Math.cos(m.yaw), s = Math.sin(m.yaw), u = dx*c + dy*s, v = -dx*s + dy*c; let h = 0; for(const q of A) if(q[3] > h && Math.hypot(u - q[0], v - q[1]) < q[2]) h = q[3]; return h; } return 0; }
 /* the monument as a solid in a race's own world, every face of it (the races' view goes all round it): laid in mesh M by xf */
-function monuSolidTo(M, m, xf, t){ if(m.yaw == null) m.yaw = monuYaw(scn(), m.x, m.y); const o = xf(m.x, m.y), th = m.yaw + xf.th, K = xf.k*(m.k || 1), c = Math.cos(th)*K, s = Math.sin(th)*K, W = p => [o[0] + c*p[0] - s*p[1], o[1] + s*p[0] + c*p[1], p[2]*K], N = n => [(c*n[0] - s*n[1])/K, (s*n[0] + c*n[1])/K, n[2]];
+function monuSolidTo(M, m, xf, t){ if(m.yaw == null) m.yaw = monuYaw(scn(), m.x, m.y); const o = xf(m.x, m.y), th = m.yaw + xf.th, K = xf.k*(m.k || 1), c = Math.cos(th)*K, s = Math.sin(th)*K, W = p => [o[0] + c*p[0] - s*p[1], o[1] + s*p[0] + c*p[1], p[2]*K + (m.z || 0)*xf.k], N = n => [(c*n[0] - s*n[1])/K, (s*n[0] + c*n[1])/K, n[2]];
   const all = (Q, col, n, both, back) => { const q = Q.map(W); for(const k of both ? [1, -1] : [1]){ const v = N(n.map(a => a*k)), e = both ? n.map(a => a*k*0.6) : [0, 0, 0], r = both ? Q.map(p => W([p[0] + e[0], p[1] + e[1], p[2] + e[2]])) : q; for(let i = 1; i < r.length - 1; i++) M.tri(r[0], r[i], r[i + 1], v, k < 0 && back ? back : col); } };
   const f = { all, P: (u, v, z) => ({ x: (u - v)*0.5, y: (u + v)*0.25 - z*0.5 }), disc(){}, dot(){},
     q: (Q, col) => { const a = Q[0], b = Q[1], d = Q[Q.length - 1], u = b.map((t, i) => t - a[i]), v = d.map((t, i) => t - a[i]), n = [u[1]*v[2] - u[2]*v[1], u[2]*v[0] - u[0]*v[2], u[0]*v[1] - u[1]*v[0]], l = Math.hypot(...n) || 1, k = (n[0]*(a[0] + b[0]) + n[1]*(a[1] + b[1]))/l + n[2]/l < 0 ? -1/l : 1/l, w = n.map(t => t*k); all(Q.map(p => p.map((t, i) => t + w[i]*1.2)), col, w); },
     ln: (a, b, w, col) => { const r = [(a[0] + b[0])/2, (a[1] + b[1])/2], l = Math.hypot(...r) || 1, n = [r[0]/l, r[1]/l, 0], t = b.map((q, i) => q - a[i]), x = [t[1]*n[2] - t[2]*n[1], t[2]*n[0] - t[0]*n[2], t[0]*n[1] - t[1]*n[0]], h = Math.hypot(...x) || 1, e = x.map(q => q/h*w/2); all([a, b].flatMap((p, i) => (i ? [1, -1] : [-1, 1]).map(k => p.map((q, j) => q + e[j]*k + n[j]*1.2))), col, n); } };
   const A = m.A || MONU_ART[m.id]; if(t == null) A.base(f, monuMesh(f)); else A.move(f, monuMesh(f), t + (m.t0 || 0), m); }
-function monuTopNear(s){ for(const m of pkArts()) if(m.A.mass && Math.abs(s.botX - m.x) < 900 && Math.abs(s.botY - m.y) < 900) return Math.max(...m.A.mass.map(q => q[3]))*m.k;
+function monuTopNear(s){ for(const m of pkArts().concat(flatArts())) if(m.A.mass && Math.abs(s.botX - m.x) < 900 && Math.abs(s.botY - m.y) < 900) return Math.max(...m.A.mass.map(q => q[3]))*m.k;
   for(const m of monuList()) if(Math.abs(s.botX - m.x) < 1800 && Math.abs(s.botY - m.y) < 1800){ const A = MONU_ART[m.id].mass; return A ? Math.max(...A.map(q => q[3])) : 0; } return 0; }
 /* ==================== (end: the roundabouts' monuments) ==================== */
 /* ==================== KINETIC ART IN THE PARKS (streets.md SP22) ====================
@@ -304428,6 +304356,70 @@ const PK_MOVE = {
         const hoop = s => { monuRibbon(M, monuLine(20, q => { const k = (s ? 0 : 3.14159) + q*3.14159; return [MONU_COS(k)*150, MONU_SIN(k)*46, Z - MONU_SIN(k)*22 + MONU_COS(k)*40]; }), () => [0, 0, 2.4], 0xc9a24a, 0x9a7830); M.flush(); for(const [u, v, z, i] of L) if((v > 0) === !!s) moon(u, v, Z + z, 12, 1.5708 + i/12*6.28319, 4, 10); M.flush(); }; hoop(0); moon(0, 0, Z, 82, ph, 10, 24); M.flush(); hoop(1); } },
 };
 /* ==================== (end: kinetic art in the parks) ==================== */
+/* ==================== KINETIC ART IN THE FLATS (streets.md SP23) ====================
+   Sir, 2027-01-02: "What about in the flats?" The five lawn islands the Veterans Memorial Park's trail turns round at (they stood empty), and Cove Grove's eight still sculptures on its plaza, each made again so the wind moves it: the same spot, footprint and
+   color, the same thing (an arc, a stack, a ring ...). Made and drawn as the parks' are (PK_MOVE, monuMove), `z` the ground it stands on (the plaza's podium) */
+const FLAT_TRAIL = { "1564,1564": "surf", "7820,14076": "kites", "17204,14076": "colors", "20332,17204": "pelican", "8540,20332": "palm" };
+let FLAT_ARTS = null;
+function flatArts(){ const s = scn(), G = s && s.route && s.route.grid; if(!G || !G.blockByIJ) return []; if(FLAT_ARTS && FLAT_ARTS.of === G) return FLAT_ARTS; const L = [], V = vetTrailOf(G), put = (id, x, y, k, z, r, t0) => L.push({ id, A: FLAT_MOVE[id], x, y, k, z, r, t0, v: 0 });
+  if(V) for(const n of V.nodes) if(n.end){ const id = FLAT_TRAIL[Math.round(n.x) + "," + Math.round(n.y)]; if(id) put(id, n.x, n.y, 1.12, 0, 84, n.x*0.013); }
+  for(const q of COVE.sculptures) put('cg_' + q.kind, q.x, q.y, q.r/80, COVE.H*1.5, q.r, q.x*0.017); L.of = G; return (FLAT_ARTS = L); }
+function flatQueue(scene, vq){ if(scene._inside) return; for(const m of flatArts()){ if(!scene.visWorldPt(m.x, m.y, 260, 640)) continue; const d = m.x + m.y;
+    vq.push({ depth: d, fn: g => scene.bcDraw(g, "flat|" + m.id, m.x, m.y, gb => scene.hillLift(m.z, () => { const f = pkF(scene, gb, m.x, m.y, monuYaw(scene, m.x, m.y), m.k); m.A.base(f, monuMesh(f)); })) });
+    vq.push({ depth: d + 1, fn: g => scene.hillLift(m.z, () => monuMove(scene, g, m)) }); } }
+/* (the trail's: Cove Grove's are the landmark's own solids) */
+function flatSolidAt(x, y, R){ for(const m of flatArts()) if(!m.z && Math.hypot(x - m.x, y - m.y) < m.r + R) return FU_BLK; return null; }
+const FLAT_MOVE = {
+  /* Set Coming In: seven surfboards stood in a fan, a swell going through them */
+  surf: { h: 400, mass: [[0, 0, 62, 300]], base: (f, M) => { pkFoot(M, 74, 22, 0xe2d3b0); },
+    move: (f, M, t) => { const C = [[0xf26a4b, 0xfff3dc], [0x2aa6b8, 0xfff3dc], [0xf7c544, 0xf26a4b], [0xfff3dc, 0x2aa6b8], [0xe2557f, 0xfff3dc], [0x3f8f8c, 0xf7c544], [0xf28f3c, 0xfff3dc]]; for(const i of [0, 6, 1, 5, 2, 4, 3]){ const q = (i - 3)/3, a = q*0.62 + 0.2*MONU_SIN(t*0.9 - i*0.75), w = 0.5*MONU_SIN(t*0.9 - i*0.75 + 0.9), v = 20 - Math.abs(q)*34, u0 = q*44, H = 322 - Math.abs(q)*44, X = MONU_SIN(a), Z = MONU_COS(a), c = MONU_COS(w), s = MONU_SIN(w);
+        const P = (e, h, o) => [u0 + X*h*H + Z*e*c - o*s, v + e*s + o*c, 22 + Z*h*H - X*e*c], wd = h => 31*Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(h - 0.46)/0.545, 2.7))), n = 14; for(const [o, d] of [[-3.5, 0], [3.5, 1]]) for(const [e0, e1, k] of [[-1, -0.09, 0], [-0.09, 0.09, 2], [0.09, 1, 0]]) M.sheet(monuLine(n, h => [P(e0*wd(h), h, o), P(e1*wd(h), h, o)]), h => k === 2 ? 0x8a5a34 : (h > 0.3 && h < 0.42) || (h > 0.48 && h < 0.54) ? C[i][1] : C[i][0], { sh: 0.6, up: d ? 2 : -2 }); M.flush(); } } },
+  /* Tug of War: three kites on tall rods, pulling one way and another, their tails looping after */
+  kites: { h: 460, base: (f, M) => { pkFoot(M, 72, 22, 0xe2d3b0); },
+    move: (f, M, t) => { [[-26, -14, 330, 0xe8452f, 0xf7c544, 1], [30, -6, 262, 0x2a7fb8, 0xfff3dc, 0.86], [0, 22, 408, 0xf28f3c, 0x3fa58c, 1.08]].forEach(([u0, v0, H, a, b, S], j) => { const g = MONU_SIN(t*0.7 + j*2.1) + 0.35*MONU_SIN(t*1.9 + j), lx = u0*1.5 + g*46, lz = H - g*g*12, ly = v0 + 10*MONU_COS(t*0.5 + j); M.tube(monuLine(8, q => [u0*0.6 + (lx - u0*0.6)*q*q, v0*0.6 + (ly - v0*0.6)*q*q, 22 + (lz - 22)*q]), q => 4 - 2.4*q, 0x56636b, false, 6, { ref: [0.02, 1, 0.03] }); M.flush();
+        const r = 0.5*g + 0.2, c = MONU_COS(r), s = MONU_SIN(r), tw = 0.45*MONU_SIN(t*1.1 + j*1.7), P = (x, y, o) => { const X = x*MONU_COS(tw), Y = o + x*MONU_SIN(tw); return [lx + (X*c - y*s)*S, ly + 6 + Y*S, lz + (X*s + y*c)*S]; };
+        M.sheet(monuLine(22, q => { const m = 1 - q, k = q*9 - t*2.6 + j, y = -62 - 150*q, x = 26*q*MONU_SIN(k) - g*58*q, o = 16*q*MONU_COS(k); const p = P(0, -62, 0); return [-1, 1].map(e => [p[0] + (x + e*(6.5*m + 2)*MONU_COS(k*0.5))*S, p[1] + (o + e*(6.5*m + 2)*MONU_SIN(k*0.5))*S, p[2] + (y + 62)*S]); }), q => Math.floor(q*11) % 2 ? a : b, { sh: 0.3 }); M.flush();
+        const T = P(0, 58, 0), B = P(0, -64, 0), L = P(-44, 12, -9), R = P(44, 12, -9), O = P(0, 12, 7); for(const [Q, col] of [[[T, L, O], a], [[T, R, O], b], [[B, L, O], b], [[B, R, O], a]]) M.face(Q, col, null, { back: _pdk(col, 0.84), sh: 0.4 }); M.flush(); }); } },
+  /* Homecoming: thirteen hoops, red and white, blue at the top, falling and rising one after another round a mast */
+  colors: { h: 420, base: (f, M) => { pkFoot(M, 74, 22, 0xc9c5bb); M.tube([[0, 0, 22], [0, 0, 220], [0, 0, 392]], 5, 0xe8ecee, false, 10); M.flush(); M.ball(0, 0, 400, 11, 0xd9a93c, 6, { sh: 0.9 }); M.flush(); },
+    move: (f, M, t) => { for(let i = 0; i < 13; i++){ const q = i/12, r = 64 + 34*MONU_SIN(q*3.1416 + 0.15*MONU_SIN(t*0.6)), z = 62 + i*24.5, a = 0.34*MONU_SIN(t*0.8 - i*0.42), w = t*0.25 - i*0.24, c = MONU_COS(w), s = MONU_SIN(w), col = i > 8 ? (i % 2 ? 0x2b4f8c : 0x3f6bb0) : i % 2 ? 0xf6f3ea : 0xc9382f, n = 22; monuRibbon(M, monuLine(n, k => { const e = k*6.28319, x = MONU_COS(e)*r, y = MONU_SIN(e)*r, h = x*MONU_SIN(a); const X = x*MONU_COS(a); return [X*c - y*s, X*s + y*c, z + h]; }), () => [0, 0, 7.5], col, _pdk(col, 0.72), { sh: 0.45, up: i*22 }); } M.flush(); } },
+  /* The Long Glide: a pelican in slats, its wings beating slowly over the water it skims */
+  pelican: { h: 400, base: (f, M) => { pkFoot(M, 74, 22, 0x9fb0b4); M.tube([[10, -6, 22], [-6, -6, 130], [0, -2, 226]], q => 8 - 4*q, 0x7f8f97, false, 8); M.flush(); },
+    move: (f, M, t) => { const b = MONU_SIN(t*1.15), Z = 262 - b*13, w = 0.5*MONU_SIN(t*0.22) + 0.35, c = MONU_COS(w), s = MONU_SIN(w), P = (x, y, z) => [x*c - y*s, x*s + y*c, Z + z]; const wing = d => { for(let i = 0; i < 9; i++){ const q0 = i/9, q1 = (i + 0.84)/9, at = (q, x) => { const y = 14 + 150*q, h = 62*b*Math.pow(q, 1.15) - 34*b*q*q*(MONU_COS(t*1.15) > 0 ? 1 : 0.8) + 15*MONU_SIN(q*3); return P(x - 26*q*q, d*y, h + 8); }, ch = 40*(1 - 0.5*q0), col = i > 5 ? 0x46525c : i % 2 ? 0xd8d2c2 : 0xf3eee0; M.face([at(q0, ch), at(q1, ch*0.97), at(q1, -ch*0.75), at(q0, -ch*0.8)], col, null, { back: _pdk(col, 0.86), sh: 0.35 }); } M.flush(); };
+      wing(-1); for(let i = 0; i < 9; i++){ const x = -58 + i*13, r = 4 + 17*MONU_SIN(0.35 + i*0.3), q = Array.from({ length: 10 }, (_, k) => [MONU_COS(k*0.62832)*r*0.8, MONU_SIN(k*0.62832)*r]); M.loft(q.map(([y, z]) => P(x, y, z)), q.map(([y, z]) => P(x + 9, y, z)), i % 2 ? 0xf3eee0 : 0xd8d2c2, { sh: 0.3 }); } M.flush();
+      const nk = monuLine(7, q => P(58 + 20*MONU_SIN(q*3.0) - 4*q, 0, 2 + 46*q)); M.tube(nk, q => 9 - 2*q, 0xfff8e6, false, 7, { ref: [0.02, 1, 0.03] }); M.ball(...P(60, 0, 52), 12, 0xfff3d0, 5, { sh: 0.5 }); M.flush(); M.loft([P(66, -5, 56), P(66, 5, 56), P(66, 5, 48), P(66, -5, 48)], [P(140, -2, 24), P(140, 2, 24), P(140, 2, 21), P(140, -2, 21)], 0xe9a23a, { sh: 0.4 }); M.face([P(68, 0, 48), P(136, 0, 21), P(104, 0, 20 - 5*b), P(80, 0, 26 - 5*b)], 0xd9743c, null, { back: 0xc8642f }); M.face([P(-58, -14, 4), P(-58, 14, 4), P(-92, 20, 0), P(-92, -20, 0)], 0x46525c, null, { back: 0x5b6872 }); M.flush(); wing(1); } },
+  /* Trade Wind: a palm, its trunk a stack of cups that lean with the gusts, its fronds ribbons streaming */
+  palm: { h: 440, base: (f, M) => { pkFoot(M, 72, 22, 0xe2d3b0); },
+    move: (f, M, t) => { const g = 0.55*MONU_SIN(t*0.55) + 0.25*MONU_SIN(t*1.4) + 0.45, X = q => g*92*q*q - 14*q, Z = q => 22 + 290*q - g*g*16*q*q, n = 15; for(let i = 0; i < n; i++){ const q = i/n, p = (i + 0.9)/n, r = 19 - 7*q; const a = Array.from({ length: 10 }, (_, k) => [MONU_COS(k*0.62832), MONU_SIN(k*0.62832)]); M.loft(a.map(([x, y]) => [X(q) + x*r*0.72, y*r*0.72, Z(q)]), a.map(([x, y]) => [X(p) + x*r*1.12, y*r*1.12, Z(p)]), i % 2 ? 0xc8925a : 0xa9713f, { sh: 0.2, cap: 0xe0b27c }); M.flush(); }
+      const cx = X(1), cz = Z(1), F = []; for(let i = 0; i < 11; i++){ const a = i/11*6.28319 + 0.2; F.push([a, MONU_SIN(a), i]); } F.sort((p, q) => p[1] - q[1]); let hub = false; const nut = () => { hub = true; for(const [x, y] of [[-12, 4], [11, 7], [0, 13]]) M.ball(cx + x, y, cz - 8, 11, 0x8a5a2e, 5, { sh: 0.5 }); M.flush(); };
+      for(const [a, sn, i] of F){ if(sn > 0.2 && !hub) nut(); const fl = 0.3*MONU_SIN(t*2.1 + i*1.3), L = 158, c = MONU_COS(a), col = [0x2f9a57, 0x49b56a, 0x1f7f5a][i % 3]; const at = q => [cx + c*L*q*(1 - 0.16*q) + g*44*q*q, sn*L*0.9*q*(1 - 0.16*q), cz + 74*q - (150 + 40*fl - (c > 0 ? 40*g : -22*g))*q*q]; M.sheet(monuLine(9, q => { const p = at(q), w = 17*MONU_SIN(0.25 + q*2.85), d = 9*MONU_SIN(0.25 + q*2.85); return [[p[0] - sn*w, p[1] + c*w, p[2] - d], p, [p[0] + sn*w, p[1] - c*w, p[2] - d]]; }), (q, k) => k > 0.6 ? col : _pmix(col, 0xffffff, 0.16), { back: _pdk(col, 0.82), sh: 0.4 }); M.flush(); } if(!hub) nut(); } },
+  /* ---- Cove Grove's eight ---- */
+  /* the red arc: five arcs, one inside another, each rocking on its foot a beat after the last */
+  cg_arc: { h: 260, base: (f, M) => { pkFoot(M, 78, 12, 0xd9ccb4); },
+    move: (f, M, t) => { for(let i = 0; i < 6; i++){ const v = -45 + i*18, a = 0.85*MONU_SIN(t*0.7 - i*0.62), r = 96 - Math.abs(i - 2.5)*5, n = 16, col = [0x8f2f22, 0xa63a2a, 0xbb4632, 0xcf553c, 0xe2694b, 0xf08463][i]; const at = (q, R) => { const e = -3.0 + q*2.9 + a, x = MONU_COS(e)*R, z = MONU_SIN(e)*R; return [x, 12 + 104 + z]; }; M.sheet(monuLine(n, q => { const w = 11*(0.35 + 0.65*MONU_SIN(0.15 + q*2.85)); return [r - w, r + w].map(R => { const p = at(q, R); return [p[0], v, p[1]]; }); }), col, { back: _pdk(col, 0.8), sh: 0.4 }); M.sheet(monuLine(n, q => { const w = 11*(0.35 + 0.65*MONU_SIN(0.15 + q*2.85)), p = at(q, r - w); return [[p[0], v - 8, p[1]], [p[0], v, p[1]]]; }), _pmix(col, 0xffffff, 0.18), { back: _pdk(col, 0.7) }); M.flush(); } } },
+  /* the cubes: five, each turning against the one under it */
+  cg_cubes: { h: 300, mass: [[0, 0, 46, 240]], base: (f, M) => { pkFoot(M, 74, 12, 0xd9ccb4); },
+    move: (f, M, t) => { let z = 14; [[41, 0xaab6bd], [34, 0xd0a546], [28, 0xdbe2e5], [22, 0xd0a546], [16, 0xf4f6f6]].forEach(([h, col], i) => { const w = (i % 2 ? -1 : 1)*(t*0.3 + monuEase(((t*0.16 + i*0.2) % 1)*2.2)*1.5708), e = 5*MONU_SIN(t*0.6 + i*1.1); M.box(e, 0, w, h, h, z, z + h*1.5, col, { sh: 0.75, cap: _pmix(col, 0xffffff, 0.25) }); M.flush(); z += h*1.5 + 4; }); } },
+  /* the brass ring: three, turning inside each other on their own axles */
+  cg_ring: { h: 270, base: (f, M) => { pkFoot(M, 72, 14, 0xd9ccb4); M.lathe(0, 0, [[18, 14], [7, 28], [6, 40]], 0xc9a24a, 12, { sh: 0.7 }); M.flush(); },
+    move: (f, M, t) => { const Z = 138; [[96, 9, 0xc9a24a, 0xf1d88c], [74, 8, 0xb98a35, 0xe7c673], [52, 7, 0xe0bd62, 0xfbecb8]].forEach(([r, w, c, b], i) => { const a = t*(0.34 + i*0.2)*(i % 2 ? -1 : 1) + i, n = 30, ca = MONU_COS(a), sa = MONU_SIN(a), at = (e, R, o) => { const x = MONU_COS(e)*R, z = MONU_SIN(e)*R, X = x*ca - o*sa, Y = x*sa + o*ca; return i === 1 ? [x, z*sa + o*ca, Z + z*ca - o*sa] : [X, Y, Z + z]; }; for(const R of [r - 3, r + 3]) M.sheet(monuLine(n, q => [at(q*6.28319, R, -w), at(q*6.28319, R, w)]), R > r ? c : b, { back: R > r ? c : b, sh: 0.8 }); for(const o of [-w, w]) M.sheet(monuLine(n, q => [at(q*6.28319, r - 3, o), at(q*6.28319, r + 3, o)]), _pmix(c, b, 0.5), { sh: 0.6 }); }); M.ball(0, 0, Z, 17, 0xfff0c0, 7, { sh: 0.95 }); M.flush(); } },
+  /* the white slabs: a twist that runs up them and lets go */
+  cg_twist: { h: 340, mass: [[0, 0, 40, 300]], base: (f, M) => { pkFoot(M, 74, 12, 0xd9ccb4); M.tube([[0, 0, 12], [0, 0, 316]], 4, 0xb9c2c6, false, 8); M.flush(); },
+    move: (f, M, t) => { for(let k = 0; k < 20; k++){ const q = k/19, w = 0.4 + 1.9*MONU_SIN(t*0.45 - q*2.4)*q + t*0.1, h = 66 - 26*q, z = 18 + k*15.4; M.box(0, 0, w, h, 15 - 4*q, z, z + 9, k % 2 ? 0xdfe5e5 : 0xfcfcf9, { sh: 0.5 }); M.flush(); } } },
+  /* the mirror sphere: cut in gores that open like a flower at night, a gold one inside */
+  cg_sphere: { h: 240, mass: [[0, 0, 60, 180]], base: (f, M) => { pkFoot(M, 72, 14, 0xd9ccb4); M.lathe(0, 0, [[34, 14], [20, 26], [16, 38]], 0xb9c7cd, 14, { sh: 0.6 }); M.flush(); },
+    move: (f, M, t) => { const Z = 116, r = 76, o = monuEase(0.5 - 0.62*MONU_COS(t*0.5)), w = t*0.16, n = 10; M.ball(0, 0, Z, 42, 0xe0b04a, 8, { sh: 0.9 }); for(let i = 0; i < n; i++){ const a = i/n*6.28319 + w, c = MONU_COS(a), s = MONU_SIN(a), T = o*0.95, hw = 0.29; M.sheet(monuLine(8, q => { const e = -1.5 + q*3.0, x = MONU_COS(e)*r, z = MONU_SIN(e)*r + r, X = x*MONU_COS(T) + z*MONU_SIN(T), zz = z*MONU_COS(T) - x*MONU_SIN(T)*0.35; return [-1, 0, 1].map(d => { const y = MONU_SIN(d*hw)*x*(d ? 1 : 0), xx = X - x*(1 - MONU_COS(d*hw)); return [xx*c - y*s, xx*s + y*c, Z - r + zz]; }); }), i % 2 ? 0xa9bcc6 : 0xc8d6dc, { back: 0xf2e2b4, sh: 1 }); } M.flush(); } },
+  /* the blue spire: a dozen lengths of it, swaying as a reed does */
+  cg_spire: { h: 520, base: (f, M) => { pkFoot(M, 72, 16, 0xd9ccb4); },
+    move: (f, M, t) => { const n = 13, sw = q => 52*q*q*MONU_SIN(t*0.7 - q*1.6), sv = q => 30*q*q*MONU_SIN(t*0.53 - q*1.3 + 1); for(let i = 0; i < n; i++){ const q = i/n, p = (i + 0.86)/n, r0 = 34*(1 - q*0.93), r1 = 34*(1 - p*0.93), w = 0.785 + q*1.6*MONU_SIN(t*0.35), R = (r, u, v, z) => [0, 1, 2, 3].map(k => [u + MONU_COS(w + k*1.5708)*r, v + MONU_SIN(w + k*1.5708)*r, z]), c = _pmix(0x2f5f96, 0x9fd0ee, q); M.loft(R(r0, sw(q), sv(q), 16 + 470*q), R(r1, sw(p), sv(p), 16 + 470*p), c, { sh: 0.6, cap: _pmix(c, 0xffffff, 0.3) }); M.flush(); } } },
+  /* the teal fins: a swell going down the row, each fin rising and bowing as it passes */
+  cg_fins: { h: 260, base: (f, M) => { pkFoot(M, 78, 10, 0xd9ccb4); },
+    move: (f, M, t) => { const n = 15; for(let i = 0; i < n; i++){ const u = -64 + i*128/(n - 1), e = t*0.95 - i*0.46, H = 92 + 58*MONU_SIN(e), b = 26*MONU_COS(e), d = Math.sqrt(Math.max(0, 1 - Math.pow(u/78, 2)))*44 + 8, col = _pmix(0x1f6b74, 0x8fe0d8, 0.5 + 0.5*MONU_SIN(e)); for(const [o, k] of [[-2.2, 0.8], [2.2, 1]]) M.sheet(monuLine(6, q => { const w = d*Math.sqrt(1 - q*q*0.94), x = u + o + b*q*q; return [-1, 0, 1].map(y => [x, y*w, 10 + H*q*(y ? 1 : 1.06)]); }), _pdk(col, k), { back: _pdk(col, k*0.84), sh: 0.4 }); M.flush(); } } },
+  /* the balanced stones: they float apart, turn over slowly, and settle again */
+  cg_stones: { h: 330, mass: [[0, 0, 48, 200]], base: (f, M) => { pkFoot(M, 72, 12, 0xd9ccb4); },
+    move: (f, M, t) => { const o = monuEase(0.5 - 0.65*MONU_COS(t*0.45)); let z = 12; [[54, 25, 0x4a4f55], [44, 21, 0xcbbd9c], [36, 18, 0x6a7278], [27, 15, 0xe6dbc2], [18, 12, 0x3d4248]].forEach(([r, h, col], i) => { z += h; const zz = z + o*i*15 + 2*MONU_SIN(t*0.9 + i), w = t*(i % 2 ? -0.22 : 0.18) + i*1.3, tl = o*0.16*MONU_SIN(t*0.6 + i*1.7), n = 14, K = [[0.5, -1], [0.88, -0.62], [1, -0.05], [0.9, 0.55], [0.55, 0.95], [0, 1.04]], at = (k, e) => { const a = e/n*6.28319, ec = 1 + 0.12*MONU_COS(2*a), x = MONU_COS(a)*K[k][0]*r*ec, y = MONU_SIN(a)*K[k][0]*r/ec, X = x*MONU_COS(w) - y*MONU_SIN(w); return [X + 4*MONU_SIN(i*2), x*MONU_SIN(w) + y*MONU_COS(w), zz + K[k][1]*h + X*tl]; }; for(let k = 1; k < K.length; k++) for(let e = 0; e < n; e++) M.face(k === K.length - 1 ? [at(k - 1, e), at(k - 1, e + 1), at(k, e)] : [at(k - 1, e), at(k - 1, e + 1), at(k, e + 1), at(k, e)], col, [0, 0, zz], { sh: 0.5 }); M.flush(); z += h*0.92; }); } },
+};
+/* ==================== (end: kinetic art in the Flats) ==================== */
 /* a block's outline in triangles (ear clipping, on its own winding): each one the convex clip its ground is laid through (planBlockGround) */
 function plTriangles(b){
   if(b._tris) return b._tris;
