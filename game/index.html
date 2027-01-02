@@ -302327,7 +302327,7 @@ function tdrPartPose(M, J, K, about, C){ const H = K.H, re = H ? tdrSm(0, 220, K
     /* the bike stood on its tail and turned out, one hand back on the saddle */
     case 'tobog': M = about(M, 0.72*h, -f*0.5*h, f*0.5*h); J.ht = { w: h, p: [-6, f*9, 77], lean: 0.28 }; J.hand = s => one(s, { grab: true, m: 'R', p: [-28, f*4, 65], v: [-22, f*38, 88] }); J.twist = (J.twist || 0) + f*0.5*h; J.look += f*0.5*h; J.nod -= 0.5*h; break;
     /* off it altogether but for his hands, flat out behind */
-    case 'superman': M = about(M, 0.16*h, 0, 0); J.lie = tdrSm(0.2, 0.8, h); J.ht = { w: h, p: [-43, 0, 106], lean: 1.44 }; J.foot = s => ({ w: h, p: [-92, s*9, 112], v: [-50, s*20, 70], pt: 1 }); J.nod -= 0.3*h; J.cro *= 1 - h; break;
+    case 'superman': M = about(M, 0.16*h, 0, 0); J.lie = tdrSm(0.2, 0.8, h); J.ht = { w: h, p: [-43, 0, 106], lean: 1.44 }; J.foot = s => ({ w: h, p: [-92, s*9, 112], v: [-50, s*20, 70], pt: 1 }); J.nod -= 0.3*h; J.cro *= 1 - h; /* (the bars straight at full stretch: turned, they pull a hand off its grip) */ J.steer *= 1 - h; break;
     /* one leg up over the top tube and out the far side */
     case 'cancan': M = about(M, 0.1*h, f*0.2*h, f*0.34*h); J.ht = { w: h, p: [-19, f*5, 83], lean: 0.75 }; J.foot = s => one(s, { p: [13, -f*36, 62], v: [18, f*6, 118], pt: 0.5 }); J.look -= f*0.35*h; break;
     /* one leg round behind, over the back wheel and out */
