@@ -315609,7 +315609,7 @@ function mnRiderDraw0(S, g, zf, zc, o, cut){
   const joint = (p, r, C) => pc(r, r, p[0], p[1], p[2] - dz - r, p[2] - dz + r, C || R.dark, r*0.45);
   const rodArm = (sh, hd, seg, bend, grip, fromEl) => { const m = [0, 1, 2].map(i => (sh[i] + hd[i])/2), L = Math.hypot(hd[0] - sh[0], hd[1] - sh[1], hd[2] - sh[2]), h = seg < 0 ? -seg*L/2 : Math.sqrt(Math.max(0, seg*seg - L*L/4)),   // (seg < 0: a set bend, that share of half its reach)
   bl = Math.hypot(...bend) || 1, el = m.map((v, i) => v + bend[i]/bl*h);
-    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 3.2, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 3.4); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
+    const shSeen = cut || sh[2] >= zc + 0.5; if(!fromEl){ if(shSeen) joint(sh, 2.6, R.steel); rod(sh, el); } if(cut || el[2] >= zc + 0.5) joint(el, 2.3); rod(el, hd); grip(); };   // (the shoulder first, under the upper arm; fromEl: only the forearm on -- the part laid over the lid)
   /* the lid's: his hand on the middle of its free edge, wherever drawLid's hinge has swung it; the elbow a little down and back, the arm raised to it */
   const LHX = 11, reach = fromEl => { const hy = yh - 2*yh*cA - dzE*sA, hz = zh - 2*yh*sA + dzE*cA, sh = [0, sd*12.5 + sw*0.3, zc + 10 + dz];
     rodArm(sh, [LHX, hy, hz], -0.38, [0.8, sd*0.4, -0.35], () => claw(LHX, hy - sd*0.4, hz, false), fromEl); };   // (his hand forward on the lid's edge, the elbow forward and out, the whole arm in front of him: he faces the way he goes -- Sir, 2027-01-01, "both arms being back like this makes him feel like he should be facing us")
