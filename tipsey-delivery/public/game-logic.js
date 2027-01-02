@@ -15958,8 +15958,16 @@ const signalAxisState = (node, t, axis) => { const p = signalPhaseAt(node, t);
    served once the box is clear (updateSignalHolds); walkers and the crews cross when they reach it; riders roll through. buildWorldSignals
    fills STOP_NODES, so everything that reads a light's clock asks stopNodeIs first. */
 const STOP_SIGN = { on: true, poleH: 206, R: 28, A: 3.4, plate: 1.6, dwell: 1100, walkR: 130, walkSoon: 1500, pull: 0.6, turnMs: 5000 };   // walkR: how near its way a walker stops it; walkSoon: one about to step off counts; pull: a car's mean speed pulling away, of its cruise; turnMs: a rider's or rig's turn through it
-const STOP_NODES = new Set(), RING_NODES = new Set();                // (RING_NODES: on a street nothing crosses, by a roundabout or by the plan's junction that has its stop now: no sign, no light, no box -- PLJ)
-const stopNodeIs = node => !!node && (RING_NODES.has(node.i + "," + node.j) || STOP_NODES.has(node.i + "," + node.j) || (!!node.pl && PLJ_YIELD.has(node.i + "," + node.j)));   // (and the plan's junctions with no light: PLJ)
+const STOP_NODES = new Set(), RING_NODES = new Set(), BEND_NODES = new Set();                // (RING_NODES: on a street nothing crosses, by a roundabout or by the plan's junction that has its stop now: no sign, no light, no box -- PLJ)
+const stopNodeIs = node => !!node && (RING_NODES.has(node.i + "," + node.j) || BEND_NODES.has(node.i + "," + node.j) || STOP_NODES.has(node.i + "," + node.j) || (!!node.pl && PLJ_YIELD.has(node.i + "," + node.j)));   // (and the plan's junctions with no light: PLJ)
+/* NO STOP WHERE NOTHING MEETS (Sir, 2027-01-02: "Kill the stop signs that have no purpose"): a stop stands only where a street really crosses or joins.
+   Two streets end to end are one street: straight on it is nothing at all (RING_NODES), and round a corner a bend (BEND_NODES) -- no sign, no
+   stop line, nobody takes turns -- whose zebras stay: whatever is on wheels goes round it, but waits for anyone walking over. joined: the corners where
+   a street of the plan comes in (plJunctions, which asks this last, once the stops by its own junctions have been handed to them) */
+function deadStops(grid, joined){
+  for(const n of grid.nodes){ const k = n.i + "," + n.j, c = n.conn; if(!STOP_NODES.has(k) || (joined && joined.has(k)) || c.filter(Boolean).length !== 2) continue;
+    STOP_NODES.delete(k); (c[0] === c[2] ? RING_NODES : BEND_NODES).add(k); }
+}
 /* WHO IS ON AN ALL-WAY STOP'S ZEBRAS, AND WHERE (Sir, 2026-12-19: "is everything aware of stop signs like they were the lights?"). At a
    light the clock kept walkers and wheels apart; at a stop nothing does, so the walkers -- a pure plan on the world clock (pedPlan), and
    the crews' robots -- write down each crossing leg they will walk there: when, and from where to where. What is on wheels reads where
@@ -16029,7 +16037,7 @@ function planCrossings(grid, L){ if(!grid.plan) return L;
   return L.filter(q => { const f = DIRV[q.f], u = 2*WORLD_RAMP.along; return grid.classify(q.x, q.y) !== "road" && grid.classify(q.x + f.x*u, q.y + f.y*u) !== "road"; }); }
 function buildWorldSignals(grid){
   const out = [];
-  STOP_NODES.clear(); RING_NODES.clear();
+  STOP_NODES.clear(); RING_NODES.clear(); BEND_NODES.clear();
   const rings = grid.plan ? grid.plan.nodes.filter(n => n.ring) : [];
   for(const n of grid.nodes){
     if(rings.length && n.conn[0] === n.conn[2] && n.conn[1] === n.conn[3] && n.conn[0] !== n.conn[1] && rings.some(q => Math.hypot(q.x - n.x, q.y - n.y) < PLJ.ringLat)){ RING_NODES.add(n.i + "," + n.j); continue; }
@@ -16101,6 +16109,7 @@ function buildWorldSignals(grid){
     const armF = (inF+3)%4;                               // back across toward the lanes
     out2.push({ x, y, node:{ i:n.i, j:n.j }, axis: k % 2, armF, headF: k });
   }
+  if(!grid.plan){ deadStops(grid); return out.concat(out2).filter(q => !q.stop || STOP_NODES.has(q.node.i + "," + q.node.j)); }   // (with the plan: plJunctions, plSignals)
   return out.concat(out2);
 }
 /* ...and the hydrant on the OPPOSITE corner (2026-09-22, Sir: "on the
@@ -16161,11 +16170,11 @@ function plJunctions(grid){
     arms[ni].push({ k, ni, E, rim, art: e.kind === "art", half, len, at, w, Dc: E.Dc || 0, x: p.x, y: p.y, ux: (q.x - r.x)/l, uy: (q.y - r.y)/l, ang: Math.atan2(p.y - n.y, p.x - n.x) }); };
   /* (a street is the plan's edges end to end through every node where it only bends: an arm runs on to the next junction, or PLJ.reach) */
   const open = N.map(() => []), stOf = new Map(KT.streets.map(st => [st.k, st])); P.edges.forEach((e, k) => { if(e.kind === "river" || e.indClosed || e.under) return; open[e.a].push([k, 0]); open[e.b].push([k, 1]); });
-  /* (the border street runs straight on through a corner of the lattice nothing crosses any more) */
+  /* (the border street runs straight on through a corner of the lattice nothing crosses any more; and a stub too short to stand in goes on round into it) */
   const latNear = n => { const i = Math.round(n.x/BLOCK), j = Math.round(n.y/BLOCK); return Math.hypot(n.x - i*BLOCK, n.y - j*BLOCK) < ROAD_HALF*0.8 ? grid.nodeAt(i, j) : null; };
   const plain = m => m.conn[0] === m.conn[2] && m.conn[1] === m.conn[3] && m.conn[0] !== m.conn[1], bare = n => { const m = latNear(n); return !!m && !m.harbor && !m.svGate && plain(m); };
   const way = (k, end) => { const pts = [], on = []; let n = -1, past = false; for(let g = 0, l = 0; g < 40 && l < PLJ.reach; g++){ const e = P.edges[k], q = end ? e.pts.slice().reverse() : e.pts; for(let i = pts.length ? 1 : 0; i < q.length; i++) pts.push(q[i]); const l0 = l; for(let i = 1; i < q.length; i++) l += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); on.push([k, end, l0, l]);
-      n = end ? e.a : e.b; const O = open[n]; if(O.length !== 2 || N[n].ring || N[n].ovEnd != null) break; const t = O[0][0] === k && O[0][1] === 1 - end ? O[1] : O[0]; if(P.edges[t[0]].kind === "rim" && !(P.edges[k].kind === "rim" && bare(N[n]))) break; if(P.edges[k].kind === "rim") past = true; k = t[0]; end = t[1]; }
+      n = end ? e.a : e.b; const O = open[n]; if(O.length !== 2 || N[n].ring || N[n].ovEnd != null) break; const t = O[0][0] === k && O[0][1] === 1 - end ? O[1] : O[0]; if(P.edges[t[0]].kind === "rim"){ if(P.edges[k].kind === "rim" ? !bare(N[n]) : l >= PLJ.room) break; past = true; } k = t[0]; end = t[1]; }
     return { C: plCurve(pts), n, k, end: 1 - end, on, past }; };
   open.forEach((O, ni) => { if(O.length < 3 && !N[ni].ring) return; for(const [k, end] of O){ const e = P.edges[k], st = stOf.get(k), R = way(k, end); if(e.kind !== "rim" && !st) continue;
       arm(ni, e, k, s => R.C.at(s, 0), R.C.len, st ? (end ? st.B : st.A) : {}, st ? st.w : ROAD_HALF); Object.assign(arms[ni][arms[ni].length - 1], { end, to: R.n, toK: R.k, toEnd: R.end, on: R.on, past: R.past }); } });
@@ -16208,10 +16217,11 @@ function plJunctions(grid){
   /* the seams' all-way stops: a stop on the border street with nothing of the lattice crossing it goes to the plan's junction just along from it
      (never one by a roundabout: that stays a yield), and its own corner is no junction any more (RING_NODES) */
   for(const m of grid.nodes){ const k = m.i + "," + m.j; if(!STOP_NODES.has(k) || joined.has(k) || !plain(m)) continue;
-    let J = null, bd = PLJ.seam; for(const q of out.list){ const d = Math.hypot(q.x - m.x, q.y - m.y); if(d < bd && q.mode === "yield" && !q.byRing && q.arms.length >= 3 && (d < ROAD_HALF*0.8 || q.arms.some(a => a.rim))){ bd = d; J = q; } }
+    let J = null, bd = PLJ.seam; for(const q of out.list){ const d = Math.hypot(q.x - m.x, q.y - m.y); if(d < bd && q.mode === "yield" && !q.byRing && q.arms.length >= 3 && (d < ROAD_HALF*0.8 || q.arms.some(a => a.rim || a.past))){ bd = d; J = q; } }
     if(!J) continue;
     J.mode = "stop"; J.from = k; for(const a of J.arms) a.main = false;
     STOP_NODES.delete(k); RING_NODES.add(k); out.lat.delete(k); STOP_NODES.add(J.key); }
+  deadStops(grid, joined); for(const k of [...out.lat.keys()]) if(RING_NODES.has(k)) out.lat.delete(k); else if(BEND_NODES.has(k)) out.lat.set(k, "bend");
   out.arms = arms; plYields(grid, out, inner); return (P._jn = out);
 }
 /* THE YIELD LINES round a ring: one on each lane coming in, where its stop line would be (behind the zebra, or as far back where there is none; a
@@ -16234,7 +16244,7 @@ function plYields(grid, JN, inner){
         for(const [k, end, l0, l1] of a.on){ const st = stOf.get(k), u = s + PLJ.tooth + 20 - l0; if(u <= 0) break; if(st) (end ? st.B : st.A).yu = Math.min(u, l1 - l0); } } } }
   /* (the all-way stops' lines: where the cars' noses stop, if the lane is road there) */
   const zeb = a => { const c = a.at(WORLD_RAMP.cross); return (grid.curbRamps || []).some(r => Math.abs(r.x - c.x) < 520 && Math.abs(r.y - c.y) < 520); };   // (the lattice's own zebra on it)
-  const bar = a => { if(at.has(a.E) || a.half + PLJ.tooth > a.len - back - 60 || (a.rim && zeb(a))) return; const Y = clear(a, a.half + back, 0) || clear(a, a.half + back, 1) || clear(a, a.half + back, 2); if(!Y) return; KT.sl.push(Y); Y.arm = a;
+  const bar = a => { if(at.has(a.E) || a.half + PLJ.tooth > a.len - back - 60 || (a.rim && zeb(a))) return; const Y = clear(a, a.half + back, 0) || clear(a, a.half + back, 1) || (a.past && !a.rim ? null : clear(a, a.half + back, 2)); if(!Y) return;      // (a stub's line never out in the open mouth of another street) KT.sl.push(Y); Y.arm = a;
     for(const [k, end, l0, l1] of a.on){ const st = stOf.get(k), u = a.half + back + ZEBRA.w + 20 - l0; if(u <= 0) break; if(st) (end ? st.B : st.A).yu = Math.min(u, l1 - l0); } };
   for(const J of JN.list) if(J.mode === "stop") J.arms.forEach(bar);
   P.nodes.forEach((n, ni) => { if(n._lat && STOP_NODES.has(n._lat.i + "," + n._lat.j)) JN.arms[ni].forEach(bar); });
@@ -16316,7 +16326,7 @@ function plJnGap(c, P, o, Q, merge){
    junction gets the post (or the stop sign) its other approaches have. Added to the city's own list (grid.signals) */
 function plSignals(grid){
   const JN = plJunctions(grid); if(!JN || JN.posts === grid.signals) return grid.signals;
-  const L = (grid.signals || []).filter(q => !q.plan && !RING_NODES.has(q.node.i + "," + q.node.j));      // (a stop moved to the junction along from it: its old signs are gone)
+  const L = (grid.signals || []).filter(q => !q.plan && !RING_NODES.has(q.node.i + "," + q.node.j) && !(q.stop && BEND_NODES.has(q.node.i + "," + q.node.j)));      // (a stop moved to the junction along from it: its old signs are gone; and the stops nothing met at: deadStops)
   const P = grid.plan, K = JN.KT, bi = (x, y) => Math.floor(x/BLOCK)*4096 + Math.floor(y/BLOCK), RH = new Map();
   for(const r of K.ramps) { const k = bi(r.x, r.y); if(!RH.has(k)) RH.set(k, []); RH.get(k).push(r); }
   const F = new Map(), fk = (x, y) => Math.floor(x/512)*4096 + Math.floor(y/512), put = q => { const k = fk(q.x, q.y); if(!F.has(k)) F.set(k, []); F.get(k).push(q); };
@@ -16328,7 +16338,8 @@ function plSignals(grid){
     return true; };
   /* a stop sign keeps off every drive's mouth and its flares, and out of a door's way */
   const HD = hoodDrivewaysOf(grid), PD = plDrives(P);
-  const way = (x, y) => HD.some(d => { const q = driveFrame(d, x, y); return q.al > d.al0 - T2 - 40 && q.al < d.al1 + T2 + 40 && q.lat > -40 && q.lat < SIDEWALK_W + 40; })
+  const mouth = (x, y, m) => HD.some(d => { const q = driveFrame(d, x, y); return q.al > d.al0 - T2 - m && q.al < d.al1 + T2 + m && q.lat > -40 && q.lat < SIDEWALK_W + 40; });
+  const way = (x, y) => mouth(x, y, 40)
     || PD.some(D => { const dx = x - D.x, dy = y - D.y; return Math.abs(dx*D.e[0] + dy*D.e[1]) < D.w + T2 + 40 && Math.abs(dx*D.n[0] + dy*D.n[1]) < SIDEWALK_W + 60; })
     || planHomesNear(grid, x, y).some(rec => rec.homes.some(h => { const dx = x - h.ux, dy = y - h.uy, o = dx*h.e.rv.x + dy*h.e.rv.y; if(o < -40 || o > 2*SIDEWALK_W) return false;
       return Math.abs(dx*h.e.dv.x + dy*h.e.dv.y - houseDoorOf(h.e, { shop: h.u.shop, w: h.u.w }).al*h.sc/(LIB.get(h.lib).sc || 1)) < PLJ.door; }));
@@ -16340,6 +16351,8 @@ function plSignals(grid){
       const x = c.x + uy*W*sd, y = c.y - ux*W*sd; if(!ok(x, y) || stop && way(x, y)) continue;
       const g = { x, y, node, axis, armF: quart(-uy*sd, ux*sd), headF: quart(ux, uy), plan: true, cont: true }; if(stop) g.stop = true; L.push(g); put(g); return (a.sign = g); }
     return (a.sign = null); };
+  /* (one of the lattice's own that came on a house's drive goes back along its street to clear pavement) */
+  for(const q of L) if(q.stop && mouth(q.x, q.y, 0)){ const d = DIRV[q.headF]; for(let u = 20; u <= 700; u += 20){ const x = q.x + d.x*u, y = q.y + d.y*u; if(ok(x, y) && !way(x, y)){ q.x = x; q.y = y; put(q); break; } } }
   let miss = 0;                                     // (an approach with no clear pavement for a post has its cars stop all the same)
   for(const J of JN.list) if(J.mode === "light" || J.mode === "stop") for(const a of J.arms) if(!post(a, J.node, a.ax, J.mode === "stop")) miss++;
   P.nodes.forEach((n, ni) => { const m = n._lat; if(!m) return; const stop = JN.lat.get(m.i + "," + m.j) === "stop", key = m.i + "," + m.j;
@@ -240583,7 +240596,7 @@ class WorldScene extends Phaser.Scene {
       if(s1 <= s0) continue;
       const ao = { ax: edge.a.x, ay: edge.a.y, dv, rv, s0, s1, len,
         key: edge.a.x + ',' + edge.a.y + '>' + edge.b.x + ',' + edge.b.y,
-        stopAt: [endB ? null : { s: len - STOP_LINE_AT, side: -1, dir: 1 }, endA ? null : { s: STOP_LINE_AT, side: 1, dir: -1 }].filter(Boolean) };
+        stopAt: [endB || BEND_NODES.has(edge.b.i + "," + edge.b.j) ? null : { s: len - STOP_LINE_AT, side: -1, dir: 1 }, endA || BEND_NODES.has(edge.a.i + "," + edge.a.j) ? null : { s: STOP_LINE_AT, side: 1, dir: -1 }].filter(Boolean) };
       roadAsphaltPaint(this, g, Object.assign({ vp: true }, ao));
       for(const [on, nd, sg] of [[endA, edge.a, -1], [endB, edge.b, 1]]){
         if(!on) continue;
@@ -240881,7 +240894,7 @@ class WorldScene extends Phaser.Scene {
         const dx = tv.x*away, dy = tv.y*away, side = Math.sign(dy*fv.x - dx*fv.y) || 1; // approach heading -d; its right is (d.y, -d.x)
         const t0 = away*(ZW + ZEBRA.gap), t1 = away*(ZW + ZEBRA.gap + ZEBRA.w);
         const ua = side > 0 ? 0 : lo, ub = side > 0 ? hi : 0;
-        Q(ua, ub, Math.min(t0, t1), Math.max(t0, t1), 3.4, 0xece7da);
+        if(!BEND_NODES.has(ni + "," + nj)) Q(ua, ub, Math.min(t0, t1), Math.max(t0, t1), 3.4, 0xece7da);      // (none at a bend: deadStops)
       }
     }
     /* THE WORLD'S CURB RAMPS GO DOWN BEFORE THE KERB (Sir: "clean up all
@@ -274856,6 +274869,15 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     }
     return (c.path = out);
   }
+  /* anyone walking at junction `key` now, or about to step off */
+  stopWalkers(key, t){
+    if(!STOP_XINGS.has(key)) return false;
+    /* (a walker on its zebras or in the box: the junction's and its four zebras' ground, none of the pavements) */
+    const JN = plJunctions(this.route && this.route.grid), PJ = JN && JN.byKey.get(key);      // (one of the plan's: PLJ)
+    const [ki, kj] = key.split(",").map(Number), cx = PJ ? PJ.x : ki*BLOCK, cy = PJ ? PJ.y : kj*BLOCK, Z = STOP_LINE_AT;
+    const way = []; for(let u = -Z; u <= Z; u += 60) way.push({ x: cx + u, y: cy - 200 }, { x: cx + u, y: cy + 200 }, { x: cx - 200, y: cy + u }, { x: cx + 200, y: cy + u });
+    return stopWalkerOn(key, stopWc(t), way, 190);
+  }
   /* AN ALL-WAY STOP'S TURN, for what is on wheels but not a loop car (the street's riders, the convoy's rigs): `who` stopped at its line
      (who.stopKey, who.stopT, kept by the caller), waited STOP_SIGN.dwell, nobody on the zebras, and no car has the junction (its claim) nor
      anyone else on their turn -- then it is who's turn, for STOP_SIGN.turnMs, and the cars wait for it in their turn (stopOthersGoing) */
@@ -274864,11 +274886,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const mine = this._stopGo.get(who);
     if(mine && mine.key === key && t - mine.t < STOP_SIGN.turnMs) return true;
     if(who.stopKey !== key || t - who.stopT < STOP_SIGN.dwell) return false;
-    /* (a walker on its zebras or in the box: the junction's and its four zebras' ground, none of the pavements) */
-    const JN = plJunctions(this.route && this.route.grid), PJ = JN && JN.byKey.get(key);      // (one of the plan's: PLJ)
-    const [ki, kj] = key.split(",").map(Number), cx = PJ ? PJ.x : ki*BLOCK, cy = PJ ? PJ.y : kj*BLOCK, Z = STOP_LINE_AT;
-    const way = []; for(let u = -Z; u <= Z; u += 60) way.push({ x: cx + u, y: cy - 200 }, { x: cx + u, y: cy + 200 }, { x: cx - 200, y: cy + u }, { x: cx + 200, y: cy + u });
-    if(stopWalkerOn(key, stopWc(t), way, 190) || this.stopOthersGoing(key, t, who)) return false;
+    if(this.stopWalkers(key, t) || this.stopOthersGoing(key, t, who)) return false;
     const fleet = this.trafficActive(t) || [];
     for(const tr of fleet) if(tr.claim === key) return false;
     this._stopGo.set(who, { key, t });
@@ -274922,6 +274940,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const L = c.tr.walk.totalLen, P = plJnWay(q, c.trS, L, -c.half), n = q.key.split(",").map(Number), R2 = PLJ.clear*PLJ.clear;
     for(const o of occ.get(q.key) || []){ if(o.f === q.f && plJnSelf(q, c, o.c)) return false; if(o.c === c || plJnSame(q, q.f, c, o) || q.J && q.J.ring) continue;      // (a ring is asked for a gap: _plJnGo)
       const Q = this._trafBoxPath(o.c, q.key, this._trafBoxOf); for(const a of P) for(const b of Q){ const dx = a.x - b.x, dy = a.y - b.y; if(dx*dx + dy*dy < R2) return false; } }
+    if(BEND_NODES.has(q.key)) return true;
     if(!STOP_NODES.has(q.key) && !(q.J && q.J.mode !== "light")){ const ph = signalPhaseAt({ i: n[0], j: n[1] }, t); return !SIGNAL.aware || (ph.axis === q.axis && ph.state === "green"); }
     return !q.J || this._plJnGo(Object.assign({}, c, { sp: q, key: q.key, d: plJnOff(q, c.trS, L)[0] }), q.J, cars, occ, due);
   }
@@ -274980,9 +274999,9 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
          centre, or tail still in it */
       if(tr.stopKey && tr.stopKey !== c.key) tr.stopKey = null;   // (a stop made at a junction behind it: STOP_SIGN)
       const tailKey = SJ ? (c.tsp ? c.tsp.key : null) : boxOf(this._trafPathPt(tr, trS, -HALF));
-      /* (a plan car stood at an all-way stop, its turn not come, is at the line and not in the box, its nose a little over it or not: two of them
+      /* (a car stood at an all-way stop, its turn not come, is at the line and not in the box, its nose a little over it or not: two of them
          would each have waited for the other to come out) */
-      const bodyKey = (c.key && c.d - HALF < LINE && !(SJ && tr.stopKey === c.key && tr.claim !== c.key)) ? c.key : tailKey;
+      const bodyKey = (c.key && c.d - HALF < LINE && !(tr.stopKey === c.key && tr.claim !== c.key)) ? c.key : tailKey;
       if(SJ && !bodyKey) tr.jnKey = null;                         // (a dealt loop may come through the same one again, another way)
       if(bodyKey){
         if(tr.jnKey !== bodyKey){
@@ -275011,7 +275030,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
       for(const c of cars){
         const k = c.tr.jnKey || c.tr.claim;
         const PJ = JN && JN.byKey.get(k);
-        if(!k || !(STOP_NODES.has(k) || PJ) || !STOP_XINGS.has(k)) continue;
+        if(!k || !(STOP_NODES.has(k) || BEND_NODES.has(k) || PJ) || !STOP_XINGS.has(k)) continue;
         const [ki, kj] = k.split(",").map(Number);
         if(PJ ? Math.hypot(c.wp.x - PJ.x, c.wp.y - PJ.y) > PJ.r + STOP_LINE_AT + 400 : Math.abs(c.wp.x - ki*BLOCK) + Math.abs(c.wp.y - kj*BLOCK) > ROAD_HALF + STOP_LINE_AT + 400) continue;
         const P = []; for(let a = c.half - 10; a <= c.half + 150; a += 40) P.push(this._trafPathPt(c.tr, c.trS, a));
@@ -275022,7 +275041,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
        gets the box */
     /* (at an all-way stop a car that braked a little past its line on a long frame is still held there: STOP_SIGN) */
     const gate = cars.filter(c => c.key && c.d - c.half <= LINE + SIGNAL.stopBand
-                                  && (c.d - c.half >= LINE || ((STOP_NODES.has(c.key) || c.sp) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
+                                  && (c.d - c.half >= LINE || ((STOP_NODES.has(c.key) || BEND_NODES.has(c.key) || c.sp) && c.tr.claim !== c.key && c.d - c.half >= LINE - 80)))
                      .sort((a, b) => a.d - b.d);
     /* (a side street's car that has stood at a plan junction past PLJ.patience: its turn next, and the street running through lets it in) */
     const due = new Map(), dueQ = new Map(); for(const c of gate){ const J = c.sp && c.sp.J, W = c.tr.jnW || 0; if(!J || c.tr.claim === c.key || W <= PLJ.patience || (W - PLJ.patience) % (PLJ.turn + 4000) > PLJ.turn || t - c.tr.jnFull < 1500) continue;
@@ -275031,6 +275050,8 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
     const fdt = this._shT !== undefined ? Math.min(400, Math.max(0, t - this._shT)) : 16; this._shT = t;
     for(const c of gate){
       const tr = c.tr;
+      /* (round a bend of one street nobody crosses: only someone on its zebras holds it -- BEND_NODES) */
+      if(BEND_NODES.has(c.key)){ if(tr.claim !== c.key){ if(STOP_XINGS.has(c.key) && this._stopWalkerAhead(c)) tr.stopAt = t; else { tr.claim = c.key; if(c.sp) tr.jnQ = c.sp; } } continue; }
       if(c.sp && tr.claim === c.key && c.d - c.half < LINE + 36 && (tr.v === undefined || tr.v > 0.3)) continue;   // (too near its line to stop behind it: a plan junction once taken is not given up there)
       const [i, j] = c.key.split(",").map(Number);
       const ph = signalPhaseAt({ i, j }, t), stopN = STOP_NODES.has(c.key);
@@ -276894,6 +276915,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
         who.stopFor = sk; return true;
       }
       if(a < LINE) return false;
+      if(BEND_NODES.has(sk)) return this.stopWalkers(sk, t);           // (a bend: only for someone on its zebras)
       if(b[2] && b[2].J.mode !== "light") return false;
       const axis = b[2] ? b[2].arm.ax : Math.abs(hx) >= Math.abs(hy) ? 0 : 1, ph = signalPhaseAt({ i: b[0], j: b[1] }, t);
       return ph.axis !== axis || ph.state !== "green";
@@ -276995,6 +277017,7 @@ const sx = side*F.basis(S).x[0], far = !torsoDone, tn = F.tone(up), fl = Math.ab
             if(rd.stopKey !== sk && rd.v < 0.08 && (a <= LINE + 120 || rd.stopFor === sk)){ rd.stopKey = sk; rd.stopT = t; }
             if((a <= LINE + 80 || rd.stopKey === sk || rd.stopFor === sk) && !this.stopTurn(sk, t, rd)){ stop = true; rd.stopFor = sk; }   // (rolling up to its line till then)
           }
+          else if(BEND_NODES.has(sk)) stop = a >= LINE - 80 && a <= LINE + 120 && this.stopWalkers(sk, t);      // (a bend: only for someone on its zebras)
           else if(a >= LINE){
             const q = segsWorldOf(rd.walk.segs, ((s2 + rd.dir*20) % tot + tot) % tot, rd.laneOffset);
             const axis = Math.abs(q.x - p.x) >= Math.abs(q.y - p.y) ? 0 : 1, ph = signalPhaseAt({ i: bxy[0], j: bxy[1] }, t);
