@@ -353,8 +353,11 @@ Every junction of the plan, in every hood (walkers only in Sugar Hill and Univer
   cars stopping and taking turns by the Flats' rule (`STOP_NODES` has its key). The old corner is no junction (`RING_NODES`).
   - Never by a roundabout (`byRing` stays a yield), nor in a knot of more than three nodes. Where the plan's node is on the lattice's corner (40) it is the corner's stop, as before.
   - A sign keeps off ramps, drives and their flares, and a door's way out (`PLJ.door`); the left kerb by the line comes before the right one far back.
-  - A plan car stood at its line is not in the box, its nose a little over it or not: counted in, two at their lines each waited for the other for good.
-  - Left as they were: the border's stop signs with no street of the plan near them.
+- **No stop where nothing meets** (Sir, 2027-01-02: "Kill the stop signs that have no purpose"; `deadStops`): two streets end to end are one street. Straight on, the corner is
+  nothing at all (`RING_NODES`); round a bend (`BEND_NODES`, the Flats' own corners too) there is no sign, no stop line and no turns, but its zebras stay, and cars, riders and
+  rigs wait for anyone walking over them (`stopWalkers`). With the plan it is asked last, once the seams have their stops; with `?streets=0` in `buildWorldSignals`.
+  A sign of the lattice's own that fell on a house's drive goes back along its street to clear pavement (`plSignals`).
+- **A car stood at its stop line is not in the box**, in the Flats as on the plan: counted in, its nose a little over, two or more at one stop waited for each other for good.
 
 ## Lost to the plan (audit, 2026-12-18)
 With the plan on, `spCarve` drops every lattice block past the Flats (910 blocks to 81), so whatever was sited on a lattice block, node
