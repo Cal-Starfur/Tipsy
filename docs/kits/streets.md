@@ -428,3 +428,26 @@ They are kinetic sculptures, not big objects (Sir, 2027-01-02: "I want them to b
 - A new one is real surfaces (`monuMesh`: `lathe`, `loft`, `box`, `tube`, `sweep`, `ball`, `sheet` with a `back` color, `monuRibbon`; then `flush`), each part flushed before what stands in front of it. Its `mass` (rounds with a height) is
   what shows Tipsey through it from behind; one he is seen through has none. Nothing of it reaches past the foot (`MONU_R`) at the ground. A street race has it as a solid, moving there too (`monuSolidTo`, `monuRace`), so an
   art asks `M.all` before leaving out a far side by hand.
+
+## SP22: kinetic art in the parks (Sir, 2027-01-02: "We need more art like this in the game"; "Look at parks that already have art too")
+
+70 of the plan's 87 dressed parks have a kinetic sculpture on the plaza, where the same few still centrepieces stood again and again. Two a hood, turn about park by park (`PK_KIN`), each park's in its own colors and its own time.
+
+| Hood | Sculptures |
+|---|---|
+| Old Town | `clock` Clockwork: brass wheels in mesh; `lantern` Festival of Lanterns (lit after dark) |
+| Scooter Row | `whirl` Whirligig: a mast of little wheels; `flip` Flip Dot: a board of discs turning over in a wave |
+| University | `mobius` One Side: a band with one side, a ball for ever on its way round; `abacus` The Long Sum |
+| Warehouse Dist. | `beams` Counterweight: beams hung one from another; `pistons` Night Shift: steel posts going up and down |
+| Sunset Terrace | `rays` Daybreak (lit after dark); `mirage` Heat Haze: laths that shimmer |
+| The Bluffs | `flock` On the Updraft: gulls round a column of air; `reeds` Tall Grass |
+| Sugar Hill | `pinwheel` Pinwheels; `gumball` Gumball Run |
+| Market Dist. | `peel` In One Piece: an orange and its peel; `fruit` A Fair Weight |
+| Little Harbor | `shoal` The Shoal; `wave` Ninth Wave |
+| Palm Gardens | `butterfly` Painted Ladies; `fern` Fiddleheads |
+| Meridian Hts. | `orrery` The Orrery; `moon` A Month of Moons (both lit after dark) |
+
+- Made as SP21's are: `PK_MOVE[id]` is `{ h, base(f, M), move(f, M, t, m), lights?, mass? }`, `m.v` its color set; drawn by `monuMove`, in a street race by `monuSolidTo` and `monuRace`.
+- The fountains, lighthouses, anchors, the bell, the cable car (`PK_STAY`) and the founder's and the provost's statues stay.
+- A plaza is still laid from the room its old centrepiece took (`PK_ART` keeps that as a bare `{ r, h }`), so changing a park's art never moves its walks, benches or trees. `pkCpOf` reads that roll without laying the park.
+- `lights(t)` is what shines after dark: `[u, v, z, radius, color]`, moving with the piece.

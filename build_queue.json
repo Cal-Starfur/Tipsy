@@ -7812,6 +7812,16 @@
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
+"id": "streets-park-art",
+"title": "Parks: kinetic art on the plazas",
+"spec": "22 kinetic sculptures, two a hood, in 70 of the plan's 87 dressed parks, in place of the repeated still centrepieces; the fountains, lighthouses, anchors, bell, cable car and named statues stay.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (streets.md SP22). Sir: \"We need more art like this in the game\"; \"Look at parks that already have art too\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-ring-cars",
 "title": "Streets: cars go round the roundabouts",
 "spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",
