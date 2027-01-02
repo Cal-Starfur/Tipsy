@@ -73,4 +73,4 @@ The owner, 2027-01-02: "Build all the suggested tracks". Each in a place made fo
 | 3 | CLOUDBREAK (built) | Sky islands. Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands | Amara Finch | a brass altimeter | `bike-away-sky` |
 | 4 | MIDNIGHT MANOR (built) | Haunted hill. A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar | Mortimer Gray, a friendly ghost | a dripping candelabra | `bike-away-haunted` |
 | 5 | THE LOST STEPS (built) | Lost temple. Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him | Idris Vale | a golden sun disc | `bike-away-temple` |
-| 6 | TOP BUNK | Giant's toy room. Off the top bunk, down book ramps and toy train track, everything huge | Captain Cog, a wind-up tin rider | a giant wind-up key | `bike-away-toyroom` |
+| 6 | TOP BUNK (built) | Giant's toy room. Off the top bunk, down book ramps and toy train track, everything huge | Captain Cog, a wind-up tin rider | a giant wind-up key | `bike-away-toyroom` |

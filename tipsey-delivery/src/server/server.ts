@@ -768,6 +768,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   sky: 'CLOUDBREAK',
   'haunted': 'MIDNIGHT MANOR',
   temple: 'THE LOST STEPS',
+  toyroom: 'TOP BUNK',
   monsoon: 'MONSOON',
   dinosaur: 'BONEYARD',
   volcano: 'CALDERA',

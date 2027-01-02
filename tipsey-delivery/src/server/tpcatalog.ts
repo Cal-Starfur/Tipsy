@@ -301,6 +301,7 @@ export const TS_MISSIONS: Record<string, TsMissionDef> = {
   sky: {bestMax: 1, completeAt: 1},
   'haunted': {bestMax: 1, completeAt: 1},
   temple: {bestMax: 1, completeAt: 1},
+  toyroom: {bestMax: 1, completeAt: 1},
   monsoon: {bestMax: 1, completeAt: 1},
   dinosaur: {bestMax: 1, completeAt: 1},
   volcano: {bestMax: 1, completeAt: 1},
