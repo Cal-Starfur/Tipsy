@@ -165,6 +165,10 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
   - **Sweetbay House** `plb46510,9062` (Sugar Hill's mid-rise, built 2027-01-02, `SUG_SITES`): a painted house grown to five floors, lilac boards behind white verandahs, a
     round turret under a witch's hat, a blue wing over the Sugar Bowl tea room and a lower green one; the long garden behind with its summerhouse. Outside only.
   - **Built round the charge depot that stood there first** (Sir, 2027-01-01: "Build round the depot"; the section ROUND THE CHARGE DEPOTS, `CD_SITES`; the depot's door, sign and
+  - **A charge depot among shops IS its corner** (Sir, 2027-01-02, a line drawn round one from shop to shop: "Boost the depot to fill the area"; the section THE DEPOT CORNERS, `dcrOf`). One depot from
+    the wall of the shop on one side to the corner of the shop on the other and back to what stands behind it, its roof up to theirs (324 to 480), its doorway, sign, room and mat where they were.
+    The ground is worked out when it is asked for, from what stands there (shops, wings, fills, stations), so a re-planned row still meets it; nothing is laid by hand. Kept clear: 130 before every shop's front (a shop whose door is right behind the lot: the depot goes no deeper than its lot).
+    Not: a house block's depot, one with no neighbour within 500, one a whole building is built round.
     room unchanged, the building over and round it as at Windlass Tower): **Pennyweight Market** `plb28972,67823` (Market's second hall: a round white and cobalt hall under tiers of
     green copper, gilt scales on top, a square of stalls and a fountain, a range of shops out to its gatehouse over the depot); **Flamboyan Court** `plb93648,68628` (Palm Gardens:
     coral flats with thin white balconies, a stair tower of pierced blocks under a butterfly roof, a pool, red flamboyant trees); **The Dyeworks** `plb50583,67952` (Market: a

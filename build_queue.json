@@ -641,7 +641,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs, two animals about at most",
+"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs; he walks the woods on the D-pad, and the animals graze, listen and bolt",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
@@ -7846,11 +7846,11 @@
 {
 "id": "flats-art",
 "title": "The Flats: kinetic art",
-"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, Cove Grove's eight still plaza sculptures made again to move, and a kinetic merry-go-round in Carousel Square in place of the equestrian bronze.",
+"spec": "Five kinetic sculptures on the Veterans Memorial Park trail's empty islands, Cove Grove's eight still plaza sculptures made again to move, and a kinetic horse of bronze ribbons (Full Gallop) in Carousel Square in place of the equestrian bronze.",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
 "status": "done",
-"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"; of the equestrian, \"Replace it\".",
+"note": "Done 2027-01-02 (streets.md SP23). Sir: \"What about in the flats?\"; of the equestrian, \"Replace it\"; then \"let's keep it a horse\".",
 "orig_group": "City map: planned landmarks (by season)"
 },
 {
@@ -8086,7 +8086,7 @@
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "built",
-"note": "Sir, 2027-01-02: \"Add stop signs\". 47 corners, the stop moved from the Flats' old corner to the real junction. Known: three cars lock for a while near 46730,1940 (there before). Ask Sir: about 50 old signs on straight road where nothing crosses -- take them down?"
+"note": "Sir, 2027-01-02: \"Add stop signs\". 47 corners, the stop moved from the Flats' old corner to the real junction. Known: three cars lock for a while near 46730,1940 (there before)."
 },
 {
 "id": "pier-plaza-orders",
@@ -8105,7 +8105,7 @@
 "group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
 "deps": [],
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
-"status": "pending",
+"status": "built",
 "note": "Sir, 2027-01-02, University's plb24253,34724 circled: \"This is a mess\". Then, a line drawn round the corner from the one shop's front to the other's: \"Boost the depot to fill the area\": the depot itself grows, not shops beside it. The backs run together in its yard are mended by the City shops session's inside corners (its branch, not landed yet)."
 },
 {
@@ -8126,6 +8126,36 @@
 "status": "done",
 "note": "Done 2027-01-02.",
 "orig_group": "Robot races"
+},
+{
+"id": "dead-stop-signs",
+"title": "The old stop signs on straight road where nothing crosses (about 50 round the Flats' edge) come down, their stops with them",
+"spec": "docs/kits/streets.md (SP23)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Kill the stop signs that have no purpose\"."
+},
+{
+"id": "depot-corners-flats",
+"title": "The Flats' six lease depots grown to fill their corners too (blocks 2,8; 7,4; 1,4; 8,1; 4,7; 1,6), over the fenced slots beside them; Tipsey's own garage stays as it is",
+"spec": "docs/kits/library.md (THE DEPOT CORNERS, dcrOf)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "pending",
+"note": "Sir, 2027-01-02: \"Look over all the for lease depots and see if this could help them\"."
+},
+{
+"id": "depot-empty-blocks",
+"title": "The eleven lease depots standing alone on an empty block: what goes round them (Warehouse Dist. 44986,52186; 36847,33545; 32560,47477; 31428,41733; 41667,33659; 46058,48509; Little Harbor 60875,57930; 60526,73340; Market 32037,75449; University 18912,45417; Scooter Row 105818,22700)",
+"spec": "docs/city-plan.md",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "blocked",
+"note": "Waiting on Sir: growing the depot does not help, there is nothing beside it to meet; each wants a building round it, as Pennyweight Market. plb36847,33545 and plb32037,75449 are also proposed fleet sites (fleet-housing-by-slice)."
 }
 ],
 "meta": {

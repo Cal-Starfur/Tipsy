@@ -526,6 +526,7 @@ The Flats is the lattice, so its art is a list of its own (`flatArts`), made and
   (red, white and blue hoops round a mast), `pelican` The Long Glide, `palm` Trade Wind. An island is 100 round, so a foot is 84 at most. Solid: `flatSolidAt`.
 - Cove Grove's plaza: its eight still sculptures (`COVE.sculptures`) each made again to move, on the same spot, footprint and color (`cg_arc`, `cg_cubes`, `cg_ring`, `cg_twist`, `cg_sphere`, `cg_spire`, `cg_fins`, `cg_stones`), up on
   the podium. They are drawn in the world, not by the landmark's entry; they stay the landmark's own solids.
-- Carousel Square: `carousel` The Merry-Go-Round, in place of the equestrian bronze (Sir, 2027-01-02: "Replace it"): eleven free blades curling off a gold crown, ten ribbon horses rising and falling under them, a light on each
-  blade's tip after dark. 900 high on a foot 226 round (its people stand from 257 out); first drawn as a whole striped tent, which read as a real ride, not as art.
+- Carousel Square: `gallop` Full Gallop, in place of the equestrian bronze (Sir, 2027-01-02: "Replace it", then "let's keep it a horse"): one horse at full stretch in open ribbons of bronze, mane and tail streaming, on three curls
+  of wind strung with lights after dark. 900 high on a foot 226 round (its people stand from 257 out). A merry-go-round stood here for an hour ("We have a carousel": Sugar Hill's). Before a new sculpture, look for
+  its subject elsewhere in the game and among the other sculptures: never the same one twice.
 - Left as they are: the Veterans Memorial, and the parks given over to a yard, a landmark or a race.
