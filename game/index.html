@@ -303546,7 +303546,7 @@ tdrRun({ id: 'saltline', name: 'SALTLINE', icon: 'weathervane', hood: 'The Flats
   set: K => { const { T, C, M } = K, big = T.F.find(f => f.k === 'last'), cv = T.F.find(f => f.k === 'canyon'), A0 = big.s0 - 500, fin = T.fin; K.tower('SALTLINE', { roof: C.cream, gable: C.tealLt, trim: C.gold, board: C.teal, ink: C.cream, flag: C.teal }); { const o = K.fr(40), P = M.at(o), z = T.z[2], br = 0xe0ab45, bd = 0xb8862e; M.box(o, -4, 4, -4, 4, z + 440, z + 600, bd); for(const [a, b] of [[40, 4], [4, 40]]) M.box(o, -a, a, -b, b, z + 520, z + 527, bd); const q = (a, b, c, d) => { for(const s of [-5, 5]) M.quad(...[a, b, c, d].map(([u, w]) => P(u, s, z + 590 + w)), br); }; q([-70, -5], [34, -5], [34, 5], [-70, 5]); q([34, -20], [78, 0], [78, 0], [34, 20]); q([-96, -22], [-62, -5], [-62, 5], [-96, 22]); }
     K.lipFlags(C.teal, C.gold, C.cream); K.gate(A0, 'THE FLATS', 260, 260, C.teal, C.cream, C.teal); K.gate(fin, 'FINISH', 270, 300, C.teal, C.gold, C.red); K.line(); K.boards(A0 + 120, fin + 900, [['SALTLINE', C.teal, C.cream], ['THE FLATS', C.cream, 0x1f4f7a], ['COSTA PALMA', C.gold, 0x1f4f7a]]); for(const [s, l] of [[big.lip + 200, 900], [fin - 900, 980]]) K.stand(s, l, C.cream, [C.teal, C.gold, C.cream]);
     for(const [s0, n, sd] of [[cv.lip - 620, 9, -1], [cv.lip + cv.gap + 260, 12, -1], [1900, 6, 1], [T.F[3].lip + 200, 5, -1], [T.F[9].lip + 260, 6, 1], [T.F[17].lip + 260, 6, -1], [T.F[22].lip + 260, 5, 1]]) K.folk(s0, n, sd); },
-  champ: { name: 'TAVI LUND', short: 'TAVI', say: 'Tavi', score: 8500, title: 'The Flats champion',
+  champ: { name: 'TAVI LUND', short: 'TAVI', say: 'Tavi', score: 9500, title: 'The Flats champion',
     kit: { id: 'tv', num: '7', gold: 0x2bb3c0, dk: 0x1c8590, teal: 0xf4f1e6, red: 0xf07a4a, cream: 0xf07a4a, ink: 0x1f4f7a, her: { shirt: { c: 0xf0a63a, dk: 0xc9822a }, pants: { c: 0x35566e, dk: 0x294457 }, foot: { c: 0xf4f1e6, dk: 0x2bb3c0 }, skin: { c: 0xe0ac7e, dk: 0xbf8a60 }, glove: 0x2bb3c0, hair: 0xd8b878, braid: false } },
     look: () => { const H = TDR_KIT.saltline.her, L = streetLook(0x5a31, { adult: true, aid: 'none', type: 'cyclist', sex: 'm', heavy: false }); return Object.assign({}, L, { skin: PEOPLE_SKIN[1], shirt: H.shirt, pants: H.pants, hair: Object.assign({}, L.hair, { c: 0xd8b878, dk: 0xb4945a }), uniform: Object.assign({}, L.uniform, { cap: Object.assign({}, L.uniform.cap, { c: 0xf4f1e6, dk: 0xcfcabb }), glasses: null }) }); } },
   hi: [ { f: 12, s: -420, ms: 2500, tk: ['superman'], shot: (S, T, f) => { const c = T.pos(f.lip + f.gap*0.66, -520), z = T.under(f.lip - 30, 0).z; return tdrFilm(S, T, [c.x, c.y, z + 470], 56, 34); } },
@@ -323952,7 +323952,7 @@ const TP_SIDE_MISSIONS = [
   { id:"saltline", name:"SALTLINE",
     desc:"The sea bluffs above the Flats, top to bottom, ridden by G1D30N, for a better score than the champion's. Judged on air, tricks, landings and the clock.",
     card:"the sea bluffs above the Flats, top to bottom",
-    par:"Beat Tavi Lund's 8,500 points",
+    par:"Beat Tavi Lund's 9,500 points",
     status:"playable", trophyId:"saltline", icon:"weathervane", place:"The top of the bluffs, the Flats",
     note:"G1D30N waits with his bike at the foot of the start tower: drive up to him. Going about as G1D30N, ride up onto the tower's deck." },
   { id:"knife-edge", name:"KNIFE EDGE",
