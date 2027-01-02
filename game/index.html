@@ -68921,6 +68921,7 @@ function streetPadWant(s){
   const ow = s && s.ow; if(!ow || !ow.on || s.attract || s.state !== "play" || s._garage || s._inside || !owTripMode(s.mode)) return false;
   if(fleetCur() || ow.deck || ow.lift || ow.scoot || ow.rescue || ow.splash || ow.cliff || (typeof KGP !== "undefined" && KGP.on) || ollieRaceOn()) return false;
   const bc = document.body.classList; if(bc.contains("tpPanelOpen") || bc.contains("tpGarage") || bc.contains("attractBare") || bc.contains("kgvMode")) return false;
+  if(bc.contains("slFailUp") || bc.contains("tdFailUp") || document.getElementById("tdrCard")) return false;   // (a Try again card up, any race's or mission's: Sir, 2027-01-02, "the buttons should not be over the yet again card")
   if(typeof tpMapUp === "function" && tpMapUp()) return false;
   { const dc = document.getElementById("docCard"); if(dc && !dc.classList.contains("hidden")) return false; }   // (somebody talking to him)
   { const rc = document.getElementById("tdReceipt"), hw = document.getElementById("heartWin"); if((rc && rc.classList.contains("show")) || (hw && !hw.classList.contains("hidden"))) return false; }   // (an end card up: DELIVERED, a story's, a trophy's)
