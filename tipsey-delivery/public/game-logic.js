@@ -310843,7 +310843,7 @@ const MINE_BRANCH = {
    runaway cart coming up it (cart): throw the points or meet it. A SPEED RUN (speed): downhill, nothing holding him back -- faster than the gas,
    and a bend's board at its foot. THE TRESTLE GOES DOWN (collapse): the deck falls in behind him, a little slower than he runs; keep going.
    THE BRIDGE OUT: a long gap, cleared only at speed */
-const MN_SPEED = { slope: 0.003, max: 1.75 }, MN_COL = { v: 0.9, lead: 240, tail: 200 }, MN_CARTS = { lead: 600, k: 0.8, r: 60 };
+const MN_SPEED = { slope: 0.003, max: 1.75 }, MN_COL = { v: 0.9, lead: 200, tail: 160 }, MN_CARTS = { lead: 600, k: 0.8, r: 60 };
 const MN_SPLIT = { tube: 600, stub: 240 };   // (how far the wide drift takes to close round the line taken; the other line's stub to its mouth)
 var MN = { on: false, st: null, T: null, gl: null };
 /* the course laid out: samples every MINE.step along its line (x, y, z, th, slope, which piece, cave, bridge, the switch's spread w),
@@ -310905,6 +310905,8 @@ function mnHalf(T, s){ const a = mnAt(T, s, 0); return MINE.W + MINE.fork*a.w + 
    the drift a slot through it with an older gallery showing under its floor. In a cavern the eye is inside, so nothing is cut */
 const MN_CUT = { v: 0.34, top: 700, gal: [-50, -180], foot: -620 };
 function mnSideZ(s){ for(const q of mnTrack.sides || []) if(s > q.a - 350 && s < q.b + 350) return q; return null; }
+/* how far into a side view the eye is at s (0..1, eased), as the camera blends */
+function mnSideK(s){ const ke = (mnTrack.sides || []).reduce((m, q) => Math.max(m, Math.min(1, (s - (q.a - 350))/350, ((q.b + 350) - s)/350)), 0); return ke*ke*(3 - 2*ke); }
 function mnCutAt(s){ const q = mnSideZ(s); return !!(q && q.cut); }
 function mnGapAt(T, s, ln){ for(const g of T.gaps) if(s > g.s0 && s < g.s1 && (g.ln === ln || (g.ln === 0 && ln === 0))) return g; return null; }
 /* THE MINE'S OWN LIGHT: the rock lit by the lanterns near the eye (L: where, relative to the eye, w how bright) and his lamp (H: where and
@@ -311197,7 +311199,8 @@ function mnWarnDraw(T, S, now, put, mat){ const gb = mnMesh('glass', (Mm, o) => 
    floor zf, its rim zc and the opening's point PL): first everything cut to the opening (what is inside the box), then again only what stands
    above the rim, uncut. Back to front: the far arm, his body, his pack when his back is to the eye, the near arm, his head, helmet, its lamp
    when his front is. o (MN_RIDER's, the run's): dz (down into the box: ducked), sway (his lean into a bend), askew (his helmet knocked over) */
-const MN_RIDER = { name: 'Rusty', flip: false, lid: 1.75, sink: 48,   // (lid: held just past upright by his hand on its edge, off to the side the run's eye is on, its inside and his hand turned to the eye)
+const MN_RIDER = { name: 'Rusty', flip: false, lid: 1.75, sideLid: 3.0, sideUp: 12, sink: 48,   // (sideLid: in a side view the lid lies well back on the far side, out from behind his head -- Sir, 2027-01-02, "Rusty looks bad from the side")
+    // (lid: held just past upright by his hand on its edge, off to the side the run's eye is on, its inside and his hand turned to the eye)
   body: [0xe8b13a, 0xd9a030, 0xb07e22], steel: [0xc4ccd4, 0xa7b0ba, 0x7f8892], dark: [0x5a6068, 0x4a4f56, 0x3a3e44], hat: [0xffd24a, 0xf2c14e, 0xc7932c] };
 /* the cut pass draws everything of him through the box's opening only -- fills, outlines, the arms' rods alike (clipGraphics): never through Tipsey's walls */
 function mnRiderDraw(S, g, zf, zc, o, cut){ if(!cut || !S.drawClip) return mnRiderDraw0(S, g, zf, zc, o, cut);
@@ -311297,7 +311300,7 @@ function mnWagonMesh(M, o){
   M.box(o, 40, 54, -4, 4, 18, 24, 0x3d4349); M.cyl(o, 56, 0, 17, 25, 5, 5, 8, 0x2b2e34); }
 /* where his cart is: MINE_RIDER's tow back along the line, up off it as he was (his height there a moment ago: it hops the gaps he hopped) */
 function mnCartDraw(T, S, now, put, mat){
-  const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, tow = 104 + 26*sz, cs = S.s - tow, H = MN.zh || (MN.zh = []); H.push([S.s, S.z]); while(H.length > 2 && H[1][0] < cs - 40) H.shift();
+  const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, tow = 74 + 26*sz, cs = S.s - tow,   /* (a short hitch: Sir, 2027-01-02, "the wagon hitch is too long") */ H = MN.zh || (MN.zh = []); H.push([S.s, S.z]); while(H.length > 2 && H[1][0] < cs - 40) H.shift();
   let z = 0; for(let i = H.length - 1; i >= 0; i--) if(H[i][0] <= cs){ z = H[i][1]; break; }
   if(S.stage === 'fall' && cs > (T.gaps.find(g => S.s > g.s0 && S.s < g.s1 + 300) || { s0: 1e9 }).s0) z = S.z;
   const a = mnAt(T, cs, S.ln), b = mnAt(T, cs + 20, S.ln), wob = S.v > 0.05 ? 0.045*Math.sin(now/70) : 0, cart = mnMesh('wagon', mnWagonMesh);
@@ -311497,11 +311500,11 @@ function mnDraw(scene, dt, now){
   /* HIM: his own build, as the race draws it (kgvBuild, in the race's own light) */
   gl.useProgram(KGV.prog); gl.uniform3f(KGV.u.F, ...fog); gl.uniform4f(KGV.u.N, 0.78 + day*0.2, 0.74 + day*0.24, 0.68 + day*0.3, 0);
   { const sz = (KGL_PLAN.size || {})[SKIN.build || ''] || 1.18, ko = S.stage === 'crash' && S.ko, roll = ko ? mnKoRoll(ko, now - S.t1) : S.tipT/260*0.35, lat = S.lat || 0, dz = S.z + (ko ? mnKoBump(ko, now - S.t1) : 0), nx = mnAt(T, S.s + 20, S.ln), ux = -Math.sin(me.th), uy = Math.cos(me.th);
-    MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x + ux*lat, y: me.y + uy*lat, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, rig: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: ko && ko.m ? 2.2 + 0.25*Math.sin((now - S.t1)/70)*Math.exp(-(now - S.t1)/400) : MN_RIDER.lid*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (thrown wide as he flies out)
+    MN.wp = (MN.wp || 0) + S.v*dt/8; kgvBuild(scene, { x: me.x + ux*lat, y: me.y + uy*lat, z: me.z + dz + 2, yaw: me.th, s: sz, key: 'mine', me: true, rig: true, gr: S.z > 1 ? 0 : (nx.z - me.z)/20, live: { loadout: SKIN, roll: roll + S.lean*0.12, pitch: 0, steer: 0, wheelPhase: MN.wp, moving: S.v > 0.02, lidAng: ko && ko.m ? 2.2 + 0.25*Math.sin((now - S.t1)/70)*Math.exp(-(now - S.t1)/400) : (MN_RIDER.lid + (MN_RIDER.sideLid - MN_RIDER.lid)*mnSideK(S.s))*(1 - Math.max(0, Math.min(1, (S.duck - 0.15)/0.8))),   // (thrown wide as he flies out)
     // (he pulls it shut over him as he goes down)
   lidFlip: MN_RIDER.flip,
       rider: ko && ko.m ? null : { thr: now - S.thr < MN_THR.all ? (now - S.thr)/MN_THR.all : 0, grip: (() => { if(now - S.thr >= MN_THR.all) return null; const fi = T.forks.findIndex(f => Math.abs(f.s0 - MINE.lever - S.s) < 600); if(fi < 0) return null;
-        const G = mnGripW(T, S, fi, now), d = [G[0] - me.x - ux*lat, G[1] - me.y - uy*lat, G[2] - me.z - dz - 2], c = Math.cos(me.th), n = Math.sin(me.th); return [(d[0]*c + d[1]*n)/sz, (d[0]*ux + d[1]*uy)/sz, d[2]/sz]; })(), dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
+        const G = mnGripW(T, S, fi, now), d = [G[0] - me.x - ux*lat, G[1] - me.y - uy*lat, G[2] - me.z - dz - 2], c = Math.cos(me.th), n = Math.sin(me.th); return [(d[0]*c + d[1]*n)/sz, (d[0]*ux + d[1]*uy)/sz, d[2]/sz]; })(), dz: -MN_RIDER.sink*Math.min(1, S.duck/0.85) + MN_RIDER.sideUp*mnSideK(S.s)*(1 - Math.min(1, S.duck/0.85)) + (now - S.cheer < 420 ? 6*Math.sin((now - S.cheer)/420*Math.PI) : 0), sway: -S.lean - (S.tipT > 0 ? 0.6 : 0), askew: S.stage === 'crash' || now - S.bonk < 1400 ? 1 : 0 } } }, E, V, innerWidth, innerHeight, k, now, I);
   }
   gl.useProgram(MN.pr); gl.enable(gl.DEPTH_TEST); mnCartDraw(T, S, now, put, mat); if(S.ko && S.ko.m && (S.stage === 'crash')) mnKoDraw(T, S, now, put, mat);
   mnFx(T, S, dt, now, me); const chs = []; for(let c = c0; c <= c1; c++) if(ch[c]) chs.push(ch[c]); mnFxDraw(gl, put, E, T, S, now, me, chs, Ls, day);
