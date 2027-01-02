@@ -175,6 +175,9 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     whitewashed mill, coloured cloth in its drying loft, a banded chimney, vats of indigo, weld and madder); **Frangipani House** `plb96658,70372` (Palm Gardens: three painted timber
     houses, a verandah to every floor, a garden with a thatched round house and hammocks); **Skerry Light** `plb92088,35376` (The Bluffs: slate-blue boards over fieldstone, a banded
     light tower over the depot whose beam turns at night, a compass in the garden).
+  - **The Flats' depots the same** (Sir, 2027-01-02: "Look over all the for lease depots and see if this could help them"; `dcrFlat`): blocks 2,8, 7,4, 8,1, 4,7 and 1,6 run from the
+    shop on their left to the one behind them on the side street; the fenced slot and its alley gate are gone (`commercialEdgeGatesOf`), and the crew who fetch Tipsey out of the yard go in by
+    the block's open neck (`dcrNecks`). Left as they were: 2,0, his own garage, and 1,4, whose yard is the Kart Works' practice loop.
 - **Mountain trails, planned** (Sir, 2026-12-22: "lets plan for more trails in the mountains surrounding the city in a few key spots"):
   on the map dashed green with their trailheads (`MTN_PLAN` in render.js), the built ones solid brown. Not built yet:
   - **Vista Summit Trail** (built 2026-12-26): off Sierra Vista's turning circle across the top terrace's garden, out over the hills' lower shelves on a timber trestle (MT_TRESTLE) level with the terrace, then switchbacks up the top two risers to a lookout on the plateau's lip above the estate.

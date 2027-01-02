@@ -23668,7 +23668,8 @@ function commercialEdgeGatesOf(grid, e, units, authored){
   if(grid && units.length && typeof depotsOf === "function"){
     const G = depotGeom();
     for(const d of depotsOf(grid)){
-      const pts = [[0,0],[G.WW,0],[G.WW,-G.DD],[0,-G.DD]].map(([da,db]) => depotWorld(d.cu, da, db));
+      const _gb = d.plan ? null : dcrOf(d, grid), _a0 = _gb ? _gb.P[0][0] - 2 : 0, _b0 = _gb ? _gb.P[4][1] - 2 : -G.DD;   // (grown to its neighbours, no alley is left: THE DEPOT CORNERS)
+      const pts = [[_a0,0],[G.WW,0],[G.WW,_b0],[_a0,_b0]].map(([da,db]) => depotWorld(d.cu, da, db));
       const la = pts.map(p => (p.x - e.ox)*e.rv.x + (p.y - e.oy)*e.rv.y);
       if(Math.max(...la) > 12 || Math.max(...la) < -12) continue;   // no side on this frontage
       const al = pts.map(p => (p.x - e.ox)*e.dv.x + (p.y - e.oy)*e.dv.y);
@@ -26231,7 +26232,7 @@ function courtyardGateStep(scene, dt){
   const rv = scene._rescueVan, cg = rv && rv.crew && rv.crew.via;
   if(cg && rv.route === scene.route){
     const u = rescueClock(rv, scene.time.now), c = rv.crew;
-    if(u > c.exit - 700 && u < c.back1 + 500) want.set(cg.key, 1);
+    if(cg.key && u > c.exit - 700 && u < c.back1 + 500) want.set(cg.key, 1);
   }
   for(const key of new Set([...CY_GATES.keys(), ...want.keys()])){
     const w = want.get(key) || 0;
@@ -26265,8 +26266,9 @@ function courtyardRouteOf(grid, x, y){
   /* deep enough into the block that the point is past the shops */
   const cx = (blk.x0 + blk.x1)/2, cy = (blk.y0 + blk.y1)/2;
   let best = null;
-  for(const r of fp){
-    if(!r.gate) continue;
+  const _necks = dcrNecks(grid, blk, fp);   // (a gate gone under a grown depot: by an open neck of the block too)
+  for(const r of fp.concat(_necks)){
+    if(!r.gate && !r.neck || _necks.length && r.gate && Math.max(r[1] - r[0], r[3] - r[2]) < 60) continue;   // (never by a slit, with a neck to go by)
     const mx = (r[0] + r[1])/2, my = (r[2] + r[3])/2;
     /* the gate is a sliver across its alley: the thin axis is the normal */
     const alongX = (r[1] - r[0]) > (r[3] - r[2]);
@@ -26274,14 +26276,15 @@ function courtyardRouteOf(grid, x, y){
     const t = { x: -n.y, y: n.x }, half = (alongX ? r[1] - r[0] : r[3] - r[2]) / 2;
     let k = 10;
     for(; k < 900; k += 10){
-      const px = mx - n.x*k, py = my - n.y*k, w = half + 25;
+      const px = mx - n.x*k, py = my - n.y*k, w = half + (r.neck ? 5 : 25);
       if(!solid(px + t.x*w, py + t.y*w) && !solid(px - t.x*w, py - t.y*w)) break;
     }
     if(k >= 900) continue;
     const inP = { x: mx - n.x*(k + 50), y: my - n.y*(k + 50) };
+    if(r.neck && [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]].some(o => solid(inP.x + o[0], inP.y + o[1]))) continue;   // (a neck that only comes up against a wall)
     const cost = k + Math.hypot(inP.x - x, inP.y - y);
     if(!best || cost < best.cost)
-      best = { key: r.gate, cost, n, t, half, mid: { x: mx, y: my },
+      best = { key: r.gate || null, cost, n, t, half, mid: { x: mx, y: my },
                out: { x: mx + n.x*70, y: my + n.y*70 }, in: inP };
   }
   return best;
@@ -26329,6 +26332,7 @@ function commercialScatterOf(grid, blk){
   for(let k=0;k<nBench;k++){ const sp = roll(); if(sp) out.push({ kind:"bench", x:sp.x, y:sp.y }); }
   /* (none on block 2,0's yard: Sir, 2026-11-17, "remove this random bench" -- it stood against Palmline Savings' wing) */
   if(blk.i === 2 && blk.j === 0) for(let k = out.length - 1; k >= 0; k--) if(out[k].kind === "bench") out.splice(k, 1);
+  { const _gb = _lot && !_lot.plan && dcrOf(_lot, grid); if(_gb) for(let k = out.length - 1; k >= 0; k--) if(out[k].x > _gb.bb[0] - 40 && out[k].x < _gb.bb[2] + 40 && out[k].y > _gb.bb[1] - 40 && out[k].y < _gb.bb[3] + 40) out.splice(k, 1); }   // (none under a grown depot; the rest of the roll as it was)
   _csMap.set(blk, out);
   return out;
 }
@@ -43780,7 +43784,7 @@ const SPH_PLAN = walkinDefine({ name: SPH_IN.name, from: 'Seabreeze Playhouse', 
   street: { to: [0, 184], routes: [[[-1500, 184], [-3600, 184]], [[1500, 184], [3600, 184]]] },
   /* (seen through, W11: the open doorway) */
   openings: [{ lab: [[SPH_IN.DOOR[0], 0], [SPH_IN.DOOR[1], 0]], z: [0, SPH_IN.DZ] }] });
-POCKETS[POCKETS.length - 1].ghosts = [];
+POCKETS[POCKETS.length - 1].ghosts = ['Charge depot'];   // (the depot on its corner, grown to the Veterans Hall, stands over the foyer's east end)
 /* THE FAIRWEATHERS, WHO KEEP IT: their own looks, set by hand (lookFn) -- a theatre family in front-of-house dress. Margot, who runs the
    playhouse and keeps its keys, at the box office (her grey bob, gold glasses and pearls, a burgundy cardigan over a cream blouse); her
    husband Julian behind the foyer bar (a grey-flecked part, a black waistcoat over a white shirt); their daughter Rosie, the usher, with an
@@ -252907,7 +252911,7 @@ class WorldScene extends Phaser.Scene {
   queueDepotLot(vq, _lot){
     const _dvq0 = vq.length;
     if(_lot){
-      const cu = _lot.cu, map0 = depotMap.call(this, cu), _bst = dcrOf(_lot);
+      const cu = _lot.cu, map0 = depotMap.call(this, cu), _bst = dcrOf(_lot, this.route && this.route.grid);
       /* this depot's own door, set on the shared LIB state before every
          part it draws */
       const map = map0, doorOf = () => (this._doorTs && this._doorTs.has(_lot.key)) ? this._doorTs.get(_lot.key) : 0;
@@ -253027,7 +253031,7 @@ class WorldScene extends Phaser.Scene {
       if(_bst) dcrQueue(this, vq, _lot, _bst, occ, g => wallImg(g, 'plant'));
     }
     /* (under a room that displaces it -- pk.displace: off while he is in it, eased as a ghost is) */
-    if(_lot){ const dk = shellGhostK(this, 'Charge depot');
+    if(_lot){ const _fb = !_lot.plan && dcrOf(_lot, this.route && this.route.grid), dk = Math.min(shellGhostK(this, 'Charge depot'), _fb ? frontGhostK(this, 'depot|' + _lot.key, [_fb.bb[0], _fb.bb[2], _fb.bb[1], _fb.bb[3]], 0, _fb.HB*DCR.zs) : 1);   // (grown to its neighbours: off any room it would stand in front of)
       if(dk < 1) for(let k = _dvq0; k < vq.length; k++){ const f = vq[k].fn; vq[k].fn = dk < 0.002 ? () => {} : (g, t) => this.withFade(g, dk, () => f(g, t)); }
       if(displacedLib(this, 'Charge depot')) for(let k = _dvq0; k < vq.length; k++) vq[k].depth = -1e8 + k*1e-3; }
   }
@@ -292005,7 +292009,7 @@ function mapFootprintsOf(grid){
         }
       } else if(blk.type === "commercial"){
         const d = depotOnBlock(grid, blk);
-        if(d){ emit(depotVol(), (a, b) => depotWorld(d.cu, a, b), "s"); }
+        if(d){ const B = dcrOf(d, grid); if(B) out.push(["s", B.wq]); emit(depotVol(), (a, b) => depotWorld(d.cu, a, b), "s"); }
         const fp = commercialFootprintsOf(grid, blk);
         const E = blockEdgesOf(blk);
         for(let ei = 0; ei < E.length; ei++){
@@ -295500,6 +295504,7 @@ CV_DRIVES.push({ id: "cd-pennyweight", a: [29802, 67362], b: [29827, 68289], atY
    A plan depot among shops IS its corner: one charge depot from the wall of the shop on its left to the corner of the one on its right and back to what stands behind it. The
    street walls are that line -- along the front, across the door, and straight on to the next shop's corner -- and its roof comes up to theirs. Nothing of it is laid by hand:
    dcrOf finds the ground from what stands there when it is asked (the shops' boxes, their wings and fills, the stations), so the rows may be re-planned and it still fits.
+     dcrFlat(d)     the same for the Flats' own on the lattice (their rows are laid by hand, so its ground is four straight walls)
      dcrOf(d)       the enlarged depot of a lot, or null (no shop near it, a house block, a block a whole building has: ROUND THE CHARGE DEPOTS). { P its outline in the lot's own
                     (a, b), E its sides (dtSides), HB its roof in the depot's units, parts (what of it is solid beyond the lot), behind / before (its neighbours in the sort) }
      dcrQueue       its walls, each one cached image keyed at its farther end and raised over whoever is inside, as the depot's own are (queueDepotLot); its roof, with the depot's own
@@ -295516,7 +295521,7 @@ const dcrSides = Q => { const m = [0, 1].map(j => Q.reduce((r, q) => r + q[j], 0
 const dcrMeet = (S, Q) => { let T = S; for(const [a, b, c] of dcrSides(Q)){ T = dcrCut(T, a, b, c, 'q'); if(T.length < 3) return 0; } return dcrArea(T); };
 /* how far a point is from an outline (0 inside) */
 const dcrDist = (Q, x, y) => { if(indIn(Q, x, y)) return 0; let d = 1e9; for(let i = 0; i < Q.length; i++){ const p = Q[i], q = Q[(i + 1) % Q.length]; d = Math.min(d, volSegDist(x, y, [p[0], p[1], q[0], q[1]]).d); } return d; };
-function dcrOf(d){ if(d._dcr !== undefined) return d._dcr; const s = scn(), g = s && s.route && s.route.grid, P = g && g.plan; if(!d.plan || !P || !P._homes || !P._homes.list) return null; const no = why => { d._dcrNo = why; return (d._dcr = null); };
+function dcrOf(d, grid){ if(d._dcr !== undefined) return d._dcr; if(!d.plan) return dcrFlat(d, grid); const s = scn(), g = s && s.route && s.route.grid, P = g && g.plan; if(!d.plan || !P || !P._homes || !P._homes.list) return null; const no = why => { d._dcrNo = why; return (d._dcr = null); };
   if(d.blk.type !== "commercial") return no("a house block"); const C = cvSites(); if(C.some(E => E.b === d.blk && !E.S.F) && !P._homes.list.some(h => h.blk === d.blk && h.shop)) return no("a whole building stands round it");
   const G = depotGeom(), W = G.WW, D = G.DD, K = W - G.CW, cu = d.cu, L = (x, y) => { const p = depotLabXY(d, x, y); return [p.a, p.b]; }, foot = [[0, 0], [K, 0], [W, -G.CW], [W, -D], [0, -D]], N = [];
   for(const h of P._homes.list){ if(h.blk !== d.blk) continue; const q = (a, b) => L(h.ux + h.e.dv.x*a + h.e.rv.x*b, h.uy + h.e.dv.y*a + h.e.rv.y*b), w = h.u.w, dd = h.sh.dd*h.sc, z = h.strip ? h.strip.top || h.strip.z : planRoofOf(h)[0]*PLAN_WING.z;
@@ -295535,17 +295540,37 @@ function dcrOf(d){ if(d._dcr !== undefined) return d._dcr; const s = scn(), g = 
   /* the street's sides of it: the front, the door's chamfer, and straight on to the next shop's corner */
   const n = S.length, i0 = S.findIndex((p, i) => p[2] === 's' && S[(i + n - 1) % n][2] !== 's'); if(i0 < 0) return no("no street to it"); let j = i0; while(S[(j + 1) % n][2] === 's' && (j + 1) % n !== i0) j++; let f0 = i0; while(f0 < j && !(Math.abs(S[f0 % n][1]) < 6 && Math.abs(S[(f0 + 1) % n][1]) < 6)) f0++; const fl = S[f0 % n], far = S[(j + 1) % n], rest = []; for(let i = j + 1; (i % n) !== i0; i++) rest.push(S[i % n]); for(let i = i0; i < f0; i++) rest.push(S[i % n]);   // (a narrow end of a block: a street on its far side too)
   if(fl[0] > 1 || Math.abs(fl[1]) > 6) fl[0] = Math.min(0, fl[0]); const Q = [[fl[0], 0, 's'], [K, 0, 'd'], [W, -G.CW, 's']].concat((far[1] > -G.CW - 20 ? rest.slice(1) : rest).map(p => [p[0], p[1], p[2]])).filter((p, i, A) => i < 3 || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 3);
+  return dcrBuild(d, Q, near, P, L); }
+/* the depot of an outline Q (the lot's own a, b), from its neighbours */
+function dcrBuild(d, Q, near, P, L){ const G = depotGeom(), W = G.WW, D = G.DD, K = W - G.CW, cu = d.cu, foot = [[0, 0], [K, 0], [W, -G.CW], [W, -D], [0, -D]];
   const E = dtSides(Q.map(p => [p[0], p[1]])); E.forEach((e, i) => { e.t = Q[i][2]; }); const touch = near.filter(m => !m.walk && m.z && Math.min(...m.Q.map(p => dcrDist(Q, p[0], p[1])), ...Q.map(p => dcrDist(m.Q, p[0], p[1]))) < 12), zs = touch.map(m => m.z/DCR.zs).filter(z => z < DCR.hi + 1);
   const wq = Q.map(p => { const w = depotWorld(cu, p[0], p[1]); return [w.x, w.y]; }), B = { d, P: Q, E, wq, HB: Math.max(DCR.lo, ...(zs.length ? zs : [Math.min(DCR.hi, DCR.lo + 24)])), o: { x: cu.ux, y: cu.uy, yaw: Math.atan2(cu.e.dv.y, cu.e.dv.x) }, seed: hashStr(d.key) >>> 0, foot, touch: touch.length, near: near.filter(m => !m.walk).length };
   B.parts = [dcrCut(Q, 1, 0, 0, 'q'), dcrCut(dcrCut(Q, -1, 0, 0, 'q'), 0, 1, -D, 'q'), dcrCut(dcrCut(dcrCut(Q, -1, 0, 0, 'q'), 0, -1, D, 'q'), -1, 0, -W, 'q')].filter(T => T.length > 2 && dcrArea(T) > 60); const X = wq.map(p => p[0]), Y = wq.map(p => p[1]); B.bb = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; B.cx = (B.bb[0] + B.bb[2])/2; B.cy = (B.bb[1] + B.bb[3])/2; B.r = Math.hypot(B.bb[2] - B.bb[0], B.bb[3] - B.bb[1])/2;
-  const sb = scn(); B.rel = near.filter(m => m.it && m.d < 420).map(m => [m.it, planFront(m.Q.map(p => { const w = depotWorld(cu, p[0], p[1]); return [w.x, w.y]; }), wq)]).filter(r => r[1]);
+  B.rel = near.filter(m => m.it && m.d < 420).map(m => [m.it, planFront(m.Q.map(p => { const w = depotWorld(cu, p[0], p[1]); return [w.x, w.y]; }), wq)]).filter(r => r[1]);
   /* (what a shop keeps in its yard, where the yard is now the depot's: gone) */
-  for(const h of P._homes.list) if(h.blk === d.blk && h.court){ const gone = p => { const q = L(p.x, p.y); return dcrDist(Q, q[0], q[1]) < (p.r || 12); }; h.court.pieces = h.court.pieces.filter(p => !gone(p)); h.court.sol = h.court.sol.filter(v => { const a = L((v[0] + v[2])/2, (v[1] + v[3])/2); return dcrDist(Q, a[0], a[1]) > 4; }); }
+  if(P) for(const h of P._homes.list) if(h.blk === d.blk && h.court){ const gone = p => { const q = L(p.x, p.y); return dcrDist(Q, q[0], q[1]) < (p.r || 12); }; h.court.pieces = h.court.pieces.filter(p => !gone(p)); h.court.sol = h.court.sol.filter(v => { const a = L((v[0] + v[2])/2, (v[1] + v[3])/2); return dcrDist(Q, a[0], a[1]) > 4; }); }
   return (d._dcr = B); }
-function dcrAt(grid, x, y, m){ const P = grid && grid.plan; if(!P || !P._depotLots || !P._homes) return null; for(const d of P._depotLots){ if(Math.abs(x - d.cu.ux) > 1100 || Math.abs(y - d.cu.uy) > 1100) continue; const B = dcrOf(d); if(B && x > B.bb[0] - m && x < B.bb[2] + m && y > B.bb[1] - m && y < B.bb[3] + m) return B; } return null; }
+/* THE FLATS' (queue depot-flats; Sir, 2027-01-02: "Look over all the for lease depots and see if this could help them"): a lattice depot on its block's near corner, from the
+   wall of the shop on its left to the wall of the one behind it on the other street, over the fenced slot between (its alley gate goes: commercialEdgeGatesOf). Read off the
+   block's own rows (hoodShopEdgeUnits). Not Tipsey's own garage (home), and not the far-corner one (nw, block 1,4): the Kart Works' practice loop has the yard behind it */
+function dcrFlat(d, grid){ if(!grid || !grid.blocks) return null; const no = why => { d._dcrNo = why; return (d._dcr = null); }; if(d.home) return no("his own garage"); if(d.hoodIndex !== DEPOT_HOOD) return no("not the Flats'"); if(d.corner === "nw") return no("the yard behind it is used");
+  const G = depotGeom(), W = G.WW, K = W - G.CW, L = (x, y) => { const p = depotLabXY(d, x, y); return [p.a, p.b]; }, es = blockEdgesOf(d.blk), N = [];
+  es.forEach((e, ei) => { for(const u of hoodShopEdgeUnits(grid, d.blk, ei) || []){ const r = hoodShopRect(e, u), sh = u.shop && LIB.get(u.shop.lib); if(!r || !sh) continue; const q = [L(r[0], r[2]), L(r[1], r[3])], a = q.map(p => p[0]), b = q.map(p => p[1]), x = { a0: Math.min(...a), a1: Math.max(...a), b0: Math.min(...b), b1: Math.max(...b), z: libExtH(u.shop.lib, sh.sc || 1) || 0 };
+    x.Q = [[x.a0, x.b0], [x.a1, x.b0], [x.a1, x.b1], [x.a0, x.b1]]; N.push(x); } });
+  const left = N.filter(n => n.a1 < 1 && n.b1 > -G.CW && n.a1 > -DCR.reach).sort((p, q) => q.a1 - p.a1)[0], rear = N.filter(n => n.b1 < 1 - G.DD && n.a1 > W - 20 && n.b1 > -900).sort((p, q) => q.b1 - p.b1)[0]; if(!left || !rear) return no("no wall to one side of it");
+  const a = left.a1 + DCR.off, b = rear.b1 + DCR.off; return dcrBuild(d, [[a, 0, "s"], [K, 0, "d"], [W, -G.CW, "s"], [W, b, "n"], [a, b, "n"]], [left, rear], null, L); }
+/* the grown depots of the Flats, once the grid's depots are settled */
+function dcrFlats(grid){ if(!grid) return []; if(grid._dcrF) return grid._dcrF; if(!grid.blockByIJ) return []; const all = depotsOf(grid); if(_depotsGrid !== grid) return []; return (grid._dcrF = all.filter(d => !d.plan && dcrOf(d, grid))); }
+/* an open neck into a block whose alley gate the depot took: the way in there is left, for the crew who fetch him out of its yard (courtyardRouteOf) */
+function dcrNecks(grid, blk, fp){ const d = depotOnBlock(grid, blk), B = d && !d.plan && dcrOf(d, grid); if(!B) return []; const out = [], all = fp.concat([[B.bb[0], B.bb[2], B.bb[1], B.bb[3]]]);
+  blockEdgesOf(blk).forEach(e => { const al = all.map(r => { const q = [[r[0], r[2]], [r[1], r[3]]].map(p => [(p[0] - e.ox)*e.dv.x + (p[1] - e.oy)*e.dv.y, (p[0] - e.ox)*e.rv.x + (p[1] - e.oy)*e.rv.y]); return [Math.min(q[0][0], q[1][0]), Math.max(q[0][0], q[1][0]), Math.max(q[0][1], q[1][1])]; }).filter(q => q[2] > -60).sort((p, q) => p[0] - q[0]);
+    let t = 0; for(const q of al.concat([[e.len, e.len, 0]])){ if(q[0] - t > 90){ const m0 = t, m1 = q[0], P = [[m0, -8], [m1, -4]].map(([a, b]) => [e.ox + e.dv.x*a + e.rv.x*b, e.oy + e.dv.y*a + e.rv.y*b]), r = [Math.min(P[0][0], P[1][0]), Math.max(P[0][0], P[1][0]), Math.min(P[0][1], P[1][1]), Math.max(P[0][1], P[1][1])]; r.neck = true; out.push(r); } t = Math.max(t, q[1]); } });
+  return out; }
+function dcrAt(grid, x, y, m){ const P = grid && grid.plan, hit = d => { if(Math.abs(x - d.cu.ux) > 1100 || Math.abs(y - d.cu.uy) > 1100) return null; const B = dcrOf(d, grid); return B && x > B.bb[0] - m && x < B.bb[2] + m && y > B.bb[1] - m && y < B.bb[3] + m ? B : null; };
+  for(const d of dcrFlats(grid)){ const B = hit(d); if(B) return B; } if(!P || !P._depotLots || !P._homes) return null; for(const d of P._depotLots){ const B = hit(d); if(B) return B; } return null; }
 function dcrSolidAt(grid, x, y, R){ const B = dcrAt(grid, x, y, R); if(!B) return null; const p = depotLabXY(B.d, x, y); return B.parts.some(Q => dcrDist(Q, p.a, p.b) < R) ? B.d.blk : null; }
 /* (over the depot's own room too, unless he is in it) */
-function dcrHeightAt(grid, x, y, bx, by){ const B = dcrAt(grid, x, y, 0); if(!B || !indIn(B.wq, x, y)) return null; const inLot = (u, v) => planDepotAt(grid, u, v, 0) === B.d; return inLot(x, y) && inLot(bx, by) ? null : B.HB*DCR.zs; }
+function dcrHeightAt(grid, x, y, bx, by){ const B = dcrAt(grid, x, y, 0); if(!B || !indIn(B.wq, x, y)) return null; const inLot = (u, v) => { const p = depotLabXY(B.d, u, v); return p.a > 0 && p.a < B.d.cu.w && p.b > -depotGeom().DD && p.b < 0; }; return inLot(x, y) && inLot(bx, by) ? null : B.HB*DCR.zs; }
 /* its colours, the library's (the Charge depot's LEASE, SVLD and his own) */
 function dcrLook(d){ const svl = chargeStationSvl(d), let_ = !svl && chargeStationLeased(d); return { k: svl ? "svl" : let_ ? "let" : chargeStationOwned(d) ? "own" : "tip", wall: svl ? 0x8f99a3 : let_ ? 0xa08c72 : 0x3d4653, trim: svl ? 0x14171b : let_ ? 0x52493f : 0x1f262e, brand: svl ? 0xe4e9ee : let_ ? 0xb9a78c : 0xff7a1a, steel: 0x8d949a, bare: let_, foot: (STN_LOOK[HOODS[d.hoodIndex].n] || {}).foot || 0x5a5550 }; }
 /* one wall, in the depot's own units: along it t, up it z, out from it f; toned as the library tones its faces */
@@ -295578,6 +295603,7 @@ function dcrFloor(s, g, B, L){ const W = (a, b, z) => { const w = depotWorld(B.d
 function dcrQueue(s, vq, d, B, occ, plant){ if(!s.visWorldPt(B.cx, B.cy, B.r, B.HB*DCR.zs + 200)) return; const L = dcrLook(d), id = "dcr|" + d.key + "|" + L.k + "|", o = depotWorld(d.cu, 0, 0), S = (a, b) => { const w = depotWorld(d.cu, a, b); return w.x + w.y; }, U = (a, b) => { const w = depotWorld(d.cu, a, b); return w.x - w.y; }, street = depotStreetView(d.cu), put = (depth, k, fn) => vq.push({ depth, fn: g => s.bcDraw(g, id + k, o.x, o.y, gg => fn(gg)) });
   const ks = B.P.map(p => S(p[0], p[1])), cut = !!(s._garage && s._garage.key === d.key); put(Math.min(...ks) - 300, "floor", g => dcrFloor(s, g, B, L)); if(cut) return;
   const inn = occ.filter(q => q.lab && q.lab.a > 0 && q.lab.a < d.cu.w && q.lab.b < 0 && q.lab.b > -depotGeom().DD && q.lab.a + q.lab.b < depotGeom().WW - depotGeom().CW); let back = -1e12; for(const [it, r] of B.rel) if(r > 0 && it.key !== undefined) back = Math.max(back, it.key0 === undefined ? it.key : it.key0);
+  if(!d.plan) for(const u of s._unitKeys || []) if((u.x1 < B.bb[0] + 4 || u.y1 < B.bb[1] + 4) && u.x1 > B.bb[0] - 40 && u.y1 > B.bb[1] - 40) back = Math.max(back, u.k);   // (the Flats' rows: the keys they really got)
   let top = -1e12; B.E.forEach((e, i) => { if(!cvSees(s, B.o, e.nu, e.nv)){ top = Math.max(top, S(...e.a), S(...e.b)); return; } if(e.t === 'd' && !street) return; const u0 = Math.min(U(...e.a), U(...e.b)) - 40, u1 = Math.max(U(...e.a), U(...e.b)) + 40; let k = Math.min(S(...e.a), S(...e.b)); for(const q of inn) if(q.u > u0 && q.u < u1) k = Math.max(k, q.k + 0.6); if(e.t === 'd') k = Math.max(S(...e.a), S(...e.b)) + 0.6; put(Math.max(k, back + 0.2), "w" + i, g => dcrWall(s, g, B, i, L)); });
   top = Math.max(top, back + 0.3); for(const q of inn) top = Math.max(top, q.k + 0.7); put(top, "roof", g => dcrRoof(s, g, B, L)); vq.push({ depth: top + 0.05, fn: plant }); }
 /* ==================== (end: the depot corners) ==================== */
