@@ -769,6 +769,7 @@ const MISSION_LABELS: {[missionId: string]: string} = {
   'haunted': 'MIDNIGHT MANOR',
   monsoon: 'MONSOON',
   dinosaur: 'BONEYARD',
+  volcano: 'CALDERA',
   'dead-air': 'Dead Air',
   'space-cats': 'SPACE CATS',
   'dorm-drill': 'Dorm Drill',
