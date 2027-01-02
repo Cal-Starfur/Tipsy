@@ -70,7 +70,7 @@ The owner, 2027-01-02: "Build all the suggested tracks". Each in a place made fo
 |---|---|---|---|---|---|
 | 1 | CALDERA | Volcano. Lava rivers, black rock and ash, ember light. A jump across the crater | Ignacio Reyes | an obsidian arrowhead on a cord | `bike-away-volcano` |
 | 2 | BONEYARD (built) | Dinosaur valley. Down the spine of a giant skeleton, through its ribs and out of its jaws, fossil digs either side | Billie Stroud | a fossil tooth | `bike-away-dinosaur` |
-| 3 | CLOUDBREAK | Sky islands. Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands | Amara Finch | a brass altimeter | `bike-away-sky` |
+| 3 | CLOUDBREAK (built) | Sky islands. Island to island above the clouds, waterfalls off the edges, windmills and balloons. A long leap between two islands | Amara Finch | a brass altimeter | `bike-away-sky` |
 | 4 | MIDNIGHT MANOR | Haunted hill. A crooked mansion at midnight, in through the attic, down the grand stair and out through the cellar | Mortimer Gray, a friendly ghost | a dripping candelabra | `bike-away-haunted` |
 | 5 | THE LOST STEPS | Lost temple. Giant stone steps in the desert, sand, torchlit halls. A bridge that falls away behind him | Idris Vale | a golden sun disc | `bike-away-temple` |
 | 6 | TOP BUNK | Giant's toy room. Off the top bunk, down book ramps and toy train track, everything huge | Captain Cog, a wind-up tin rider | a giant wind-up key | `bike-away-toyroom` |

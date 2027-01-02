@@ -4,6 +4,8 @@
    and Tipsey. An ask that a plain stop on its start does not bring (one asked inside a shop, one a stage on) is listed SKIP -- unless it is
    STAGED below the way the game brings it: fv-ollie's ask comes at THE SNAP (Kerb Climb won, Jules jumps the stairs and walks over with the
    halves: fv-ollie@snap) and, after a reload or an ask let go, at Jules's call from the park's gate as Tipsey stops on its street (fv-ollie@gate).
+   A place's own replay ask, not in MISSIONS, is staged too: the Old Seam Mine won, Tipsey stopped at the river adit's mouth has his own idea
+   (old-seam@adit: mnAditAskTick).
    FAILS (exit 1) on any FAULT. Slow (a boot a mission, ~40 min for all): node tools/review/phone_asks.js [--png dir] [--only id,id] */
 const fs = require('fs'), H = require('./harness.js'), path = require('path');
 const ai = process.argv.indexOf('--png'), OUT = ai > 0 ? process.argv[ai + 1] + '/' : null, oi = process.argv.indexOf('--only'), ONLY = oi > 0 ? process.argv[oi + 1].split(',') : null;
@@ -15,15 +17,15 @@ let faults = 0;
   await p.waitForFunction(() => game.scene.getScene('world').state === 'play', null, { timeout: 180000, polling: 500 });
   await p.waitForTimeout(2000);
   /* the asks the game brings another way than a stop on the start: each run as the game runs it (one line each) */
-  const STAGED = { 'fv-ollie': ['fv-ollie@snap', 'fv-ollie@gate'] };
-  const ids = [].concat(...(ONLY || await p.evaluate(() => Object.keys(MISSIONS).filter(k => typeof MISSIONS[k].start === 'function'))).map(k => STAGED[k] || [k]));
+  const STAGED = { 'fv-ollie': ['fv-ollie@snap', 'fv-ollie@gate'], 'old-seam': ['old-seam@adit'] };
+  const ids = [].concat(...(ONLY || (await p.evaluate(() => Object.keys(MISSIONS).filter(k => typeof MISSIONS[k].start === 'function'))).concat(['old-seam'])).map(k => STAGED[k] || [k]));   // (old-seam: a replay at the place, not in MISSIONS)
 
   for(const id of ids){
     await h.boot(); await p.mouse.click(195, 420);
     try { await p.waitForFunction(() => game.scene.getScene('world').state === 'play', null, { timeout: 180000, polling: 500 }); } catch(e){}
     await p.waitForTimeout(2500); await p.evaluate(() => { if(window.garageClose) garageClose(); });
     const r = await p.evaluate(async run => {
-      const [id, how] = run.split('@'), s = game.scene.getScene('world'), wait = ms => new Promise(r => setTimeout(r, ms)), M = MISSIONS[id];
+      const [id, how] = run.split('@'), s = game.scene.getScene('world'), wait = ms => new Promise(r => setTimeout(r, ms)), M = MISSIONS[id] || {};
       /* STAGED: where Tipsey is put (instead of the start) and what the game is set to, so its own code brings the ask */
       const STAGE = {
         /* THE SNAP: Kerb Climb just won (kcFinish's KC.snap, Jules back at his spot by the stairs), Tipsey on the stairs' mat facing the flight */
@@ -32,7 +34,10 @@ let faults = 0;
             KC.snap = { M: { from: KC_SJS, to: KC_SJS, t0: 0, walkMs: 1, leave: -1e9 }, ph: 'back', at: KC_SJS }; } },
         /* JULES CALLS HIM OVER (fvoCallTick): Jules waiting inside the gate, Tipsey come back from away and stopped on the park's street in sight of it */
         'fv-ollie@gate': { at: () => { const g = fvoGate(); return { x: g.x + 40, y: g.y + 330, th: Math.PI, name: 'Driftwood Skate Park (the gate)' }; },
-          go: () => { const D = FV_OLLIE.d; FU.run = null; KC.snap = null; Object.assign(D, { st: 'in', armed: true, nextT: 0, W1: null, W2: null }); JULES_WAIT.on = true; } } }[run];
+          go: () => { const D = FV_OLLIE.d; FU.run = null; KC.snap = null; Object.assign(D, { st: 'in', armed: true, nextT: 0, W1: null, W2: null }); JULES_WAIT.on = true; } },
+        /* BACK IN THE MINE (mnAditAskTick): the run won, Rusty done, Tipsey stopped at the river adit's mouth facing it -- his own idea */
+        'old-seam@adit': { giver: 'Tipsey', at: () => { const A = mnAdits()[0]; return { x: A.mx + 110, y: A.my + 30, th: Math.PI, name: 'Old Seam Mine (the river adit)' }; },
+          go: () => { tpProfile.missionsCompleted.add('old-seam'); MN.ru.stage = 'done'; MN.aa = { armed: true, up: false }; } } }[run];
       if(window.garageClose) garageClose(); hospSayCard(null);
       tpProfile.missionsCompleted = new Set(Object.keys(MISSIONS).filter(k => k !== id)); try { tpSaveProfile(); } catch(e){}
       const W = MISSION_WINDOWS[M.window]; NIGHT_CLOCK.time = W ? (W.from < W.to ? (W.from + W.to)/2 : (W.from + 1) % 24) : 12;
@@ -42,7 +47,7 @@ let faults = 0;
       owStandUpAt(s, st.x, st.y + 500, th); s.ow.vel = 0; zoomSet(3); await wait(2500);
       owStandUpAt(s, st.x, st.y, th); s.ow.vel = 0; if(STAGE){ await wait(300); STAGE.go(); }
       const card = () => { const e = document.getElementById('docCard'); return e && !e.classList.contains('hidden') ? e : null; };
-      const giver = (M.giver || '').split(/[ ,'·]/)[0].toLowerCase();
+      const giver = ((STAGE && STAGE.giver) || M.giver || '').split(/[ ,'·]/)[0].toLowerCase();
       const mine = () => { const e = card(); if(!e) return false; const w = ((e._seq && e._seq.who) || e.textContent || '').toLowerCase(); if(!giver || w.includes(giver)) return true;
         const n = document.getElementById('docNo'); if(n && !n.classList.contains('hidden')) n.click(); else hospSayCard(null); return false; };
       let t = 0; for(; t < 250 && !mine(); t++){ await wait(100); if(window.garageClose) garageClose(); if(t % 20 === 0 && !STAGE){ owStandUpAt(s, st.x, st.y, th); s.ow.vel = 0; } }   // (a staged ask: he is left where he stopped, as the game leaves him)
@@ -62,6 +67,7 @@ let faults = 0;
       const off = A => !!A && (A.l < 0 || A.r > innerWidth || A.t < 0 || A.b > innerHeight);
       const bz = s.botZ || 0, tip = box(s.botX, s.botY, bz + 10, bz + 95, 30);
       let head = null;
+      if(sp && Math.hypot(sp.x - s.botX, sp.y - s.botY) < 8) sp = null;   // (Tipsey's own idea, hung over him: the speaker is him, measured as Tipsey below)
       if(sp){ const gz = Math.max(sp.z || 0, Math.hypot(sp.x - s.botX, sp.y - s.botY) < 600 ? bz : 0); head = box(sp.x, sp.y, gz + 70, gz + 180, 20);
         const f = P(sp.x, sp.y, gz); if(f[0] < 0 || f[0] > innerWidth || f[1] < 0 || f[1] > innerHeight) out.faults.push('speaker off screen'); }
       for(const [nm, A] of [['card', c], ['answer', a], ['not now', n]]){
