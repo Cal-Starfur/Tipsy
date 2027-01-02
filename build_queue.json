@@ -8084,8 +8084,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a golden sun disc."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a golden sun disc. Built: races.md RK42. Test: ?go=away&run=temple."
 },
 {
 "id": "bike-away-toyroom",
@@ -8095,8 +8095,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a giant wind-up key."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a giant wind-up key. Built: races.md RK42. Test: ?go=away&run=toyroom."
 },
 {
 "id": "kart-memory",
