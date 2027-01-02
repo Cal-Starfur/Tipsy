@@ -641,7 +641,7 @@
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs; he walks the woods on the D-pad, and the animals graze, listen and bolt",
+"note": "same rules, guns and best score as before; replaces the flat one; then the animals' gaits made again (no sliding feet) and hands on the guns; straighter legs; he walks the woods on the D-pad, and the animals graze, listen and bolt; the deer, elk and bear go like Carousel Square's ribbon horse, in one skin from rump to poll and down each leg",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=buck-ridge"
 },
 {
@@ -7867,7 +7867,7 @@
 {
 "id": "animal-steps",
 "title": "Every animal's legs",
-"spec": "Every four-legged animal (dogs, cats, wild and farm animals, ponies, horses, zebras, elephants, lions, the small critters, Jackson) walks, trots and runs on jointed legs whose feet stay where they are put; Buck Ridge's deer, elk and bear have hocks, elbows and level hooves and paws.",
+"spec": "Every four-legged animal (dogs, cats, wild and farm animals, ponies, horses, zebras, elephants, lions, the small critters, Jackson) walks, trots and runs on jointed legs whose feet stay where they are put; Buck Ridge's deer, elk and bear: their own one-skin legs (see buck-ridge).",
 "group": "Season 4 -- City map: planned landmarks (by season)",
 "deps": [],
 "status": "done",
