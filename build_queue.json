@@ -7770,6 +7770,16 @@
 "note": "2027-01-01: the three hackers in the 3D yard at the van's open door; at six they pack up, get in and drive it off. The van's view costs about a tenth more to draw (measured in software): look at it on the iPad."
 },
 {
+"id": "streets-monuments",
+"title": "Streets: a monument on every roundabout",
+"spec": "Each of the 13 roundabouts has its own monument, a thing of its hood's, in a paved court with flower beds.",
+"group": "Season 4 -- City map: planned landmarks (by season)",
+"deps": [],
+"status": "done",
+"note": "Done 2027-01-02 (streets.md SP21). Sir: \"For reach round about we should be using that central spot for a monument of some type\".",
+"orig_group": "City map: planned landmarks (by season)"
+},
+{
 "id": "streets-ring-cars",
 "title": "Streets: cars go round the roundabouts",
 "spec": "No car drives over a roundabout's island or the wrong way round it, on any of the plan's 13 roundabouts.",

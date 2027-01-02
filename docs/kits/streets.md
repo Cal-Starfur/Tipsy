@@ -400,3 +400,28 @@ or edge there is no longer drawn. Found by booting with no flag and with `?stree
 - **Ground with no pavement (the Fairgrounds, 2026-12-31):** a ground over several blocks and the streets between them is made after the blocks are dealt (`fairMark`,
   from `indMark`): the streets out by a point on each (`plDropStreets`), the merged face read again, the other blocks and kerbs keeping their numbers (`b.num`, `K.li`:
   street furniture is rolled by its kerb's, so a merge must never renumber them). Inside it `planSurface` is null to the kerb. Copy it for another such ground.
+
+## SP21: a monument on every roundabout (Sir, 2027-01-02: "For reach round about we should be using that central spot for a monument of some type")
+
+A roundabout's island is never bare lawn: a monument stands on it, a thing of its hood's (`MONU_AT`: where, which, its name; `MONU_ART`: how it is drawn), 650 to 1130 high so it can be steered by, on a round stone foot in a
+paved court, six beds of the hood's flowers round it with walks out between them, three floodlights in the paving.
+
+| Roundabout | Monument |
+|---|---|
+| Scooter Row, by Quarterdeck | The Big Wheel, a scooter's wheel stood up |
+| Scooter Row, by Spoke & Wheel Green | Switchback, a ribbon of road round a mast |
+| Old Town | The Turning Stone, a twisted obelisk |
+| Old Town, by Chapel Yard | The Bell Arches |
+| Sunset Terrace | Golden Hour, the sun in bars of enamel |
+| Market Dist. | The Golden Pear |
+| The Bluffs | Updraft, five white wings |
+| Little Harbor | The Fluke, a whale's tail over a pool |
+| Palm Gardens | The Hibiscus |
+| University, by Scholars Grove | Required Reading, books and a mortarboard |
+| University | The Atom |
+| Sugar Hill | The Big Scoop |
+| Meridian Hts. | The Meridian, a globe with its gold line |
+
+- A new one is a real solid (`monuMesh`: `lathe`, `loft`, `box`, `tube`, `sweep`, `ball`, `sheet`, then `flush`), never flat panels: what it stands on first, each part flushed before what stands on or in front of it. Its `mass` (rounds
+  with a height) is what shows Tipsey through it from behind; an open one he is seen through has none. Nothing of it reaches past the foot (`MONU_R`) at the ground. All of it is cached; a street race has it as the solid it is, all round
+  (`monuSolidTo`), so its `draw` asks `M.all` before leaving out a far side by hand.
