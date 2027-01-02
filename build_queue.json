@@ -8301,6 +8301,15 @@
 "deps": [],
 "status": "built",
 "note": "Sir, 2027-01-02: \"Look over all the houses we built and find anomalies\""
+},
+{
+"id": "yards-whole",
+"title": "Every fenced yard takes the rest of its lawn, its garage inside, open at the gate and the drive",
+"spec": "docs/kits/streets.md The house fit kit",
+"group": "Season 1: to build -- Robot races",
+"deps": [],
+"status": "built",
+"note": "Sir, 2027-01-02: \"These fences should give these houses the rest of the available yard ... look to see where we can implement this other places\"; \"You're missing the garage here\""
 }
 ],
 "meta": {

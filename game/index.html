@@ -309431,7 +309431,7 @@ function planHomes(grid){
     /* (in the block, and not in a park or a site whose ground overlaps it) */
     const over = parks.filter(k => k.bb[0] < b.bb[2] && k.bb[2] > b.bb[0] && k.bb[1] < b.bb[3] && k.bb[3] > b.bb[1]), PO = { overs: (P.overs || []).filter(o => { const G = spOverGeo(o, P); spOverST(G, 0, 0, 0); return G.bb[0] - 600 < b.bb[2] && G.bb[2] + 600 > b.bb[0] && G.bb[1] - 600 < b.bb[3] && G.bb[3] + 600 > b.bb[1]; }) },
       inB = (x, y) => indIn(b.poly, x, y) && !over.some(k => indIn(k.poly, x, y)) && !(PO.overs.length && spOverIn(PO, x, y, HM.flyover));   // (nor under a flyover's walls)
-    const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; };
+    const inside = Q => { for(const q of Q) if(!inB(q[0], q[1])) return false; for(let i = 0; i < 4; i++){ const p = Q[i], q = Q[(i + 1) % 4]; for(let t = 1; t < 8; t++) if(!inB(p[0] + (q[0] - p[0])*t/8, p[1] + (q[1] - p[1])*t/8)) return false; } return true; }; if(over.length || PO.overs.length) inside.at = inB;   // (at: where something else's ground lies over the block's -- planYardGrow)
     /* (is a lot's building ground on a street or its walk: a dead end that runs on into the block) */
     const paved = Q => { for(let i = 0; i <= 4; i++) for(let j = 0; j <= 4; j++){ const u = 0.02 + i*0.24, v = 0.16 + j*0.2, l = [Q[0][0] + (Q[3][0] - Q[0][0])*v, Q[0][1] + (Q[3][1] - Q[0][1])*v], r = [Q[1][0] + (Q[2][0] - Q[1][0])*v, Q[1][1] + (Q[2][1] - Q[1][1])*v];
       if(planSurface(P, l[0] + (r[0] - l[0])*u, l[1] + (r[1] - l[1])*u)) return true; } return false; };
@@ -309546,23 +309546,53 @@ function planYards(list, taken, inside, apart, S, R, hold){   // (hold: only the
   for(const g of got){ g.h.yard = planYardOf(g.h, g.eL, g.eR, at, D(g.h), S, R, rings.get(g)); if(rings.get(g)) for(const p of g.h.yard.runs) taken.push(p.quad); }
   for(const h of list) if(!h.host && !h.yard && PLAN_HOMES.fenced.includes(h.blk.key)){ h.yard = planYardOf(h, 0, 0, at, D(h), S, mulberry32(0x3f11), planLotRing(h, list)); for(const p of h.yard.runs) taken.push(p.quad); }
 }
-/* A YARD'S FENCE TAKES IN ITS GROUND (Sir, 2027-01-02: "This fence doesn't pick up the yard beyond the house"): each yard's four corners let out, a step at a
-   time, to the block's edge, the next lot, another yard, or a path or drive across the lawn. Map: the yard -> its corners, lab (a, b), from the front at its low side */
+/* A YARD'S FENCE TAKES IN ALL ITS GROUND (Sir, 2027-01-02: "These fences should give these houses the rest of the available yard ... look to see where we can
+   implement this other places"): each yard starts as far as it may ever go and is cut back, one straight line at a time, by whatever stands in the way -- the
+   lawn's own edge, a house, a garage, a walk or a drive, another yard -- each time by the line that leaves it the most ground. So it runs along the block's
+   edge whatever its shape, and no fence crosses anything. Map: the yard -> its corners, lab (a, b) */
+/* the side of a yard's ring the way in crosses, lab: [its two ends, the one on the g1 side first], or null where no one side takes the whole gap */
+function planYardGate(P, g0, g1){ const m = (g0 + g1)/2; let best = null; for(let k = 0; k < P.length; k++){ const n = (k + 1) % P.length, p = P[k], q = P[n], lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]); if(lo > m || hi < m || hi - lo < 1) continue; const b = p[1] + (q[1] - p[1])*(m - p[0])/(q[0] - p[0]); if(!best || b > best.b) best = { b, lo, hi, k1: p[0] > q[0] ? k : n, k0: p[0] > q[0] ? n : k, s: Math.abs((q[1] - p[1])/(q[0] - p[0])) }; }
+  return best && best.lo <= g0 + 2 && best.hi >= g1 - 2 && best.s < 0.8 ? best : null; }
 function planYardGrow(got, list, taken, inside, apart, at, D){
-  const Y = PLAN_HOMES.yard, i = Y.inset, out = new Map(), st = 20, ways = [];
-  for(const h of list){ let a0 = 0, a1 = h.u.w; if(!h.host){ try { const a = houseDoorOf(h.e, { shop: h.u.shop, w: h.u.w }).al*h.sc/(LIB.get(h.lib).sc || 1); a0 = a - 60; a1 = a + 60; } catch(e){ continue; } }
+  const i = PLAN_HOMES.yard.inset, out = new Map(), ways = [], dr = new Map(), FAR = 1300;
+  for(const h of list){ let a0 = 0, a1 = h.u.w; if(!h.host){ try { const a = houseDoorOf(h.e, { shop: h.u.shop, w: h.u.w }).al*h.sc/(LIB.get(h.lib).sc || 1); a0 = a - 60; a1 = a + 60; dr.set(h, a); } catch(e){ continue; } }
     const q = [at(h, a0, 300), at(h, a1, 300), at(h, a1, 0), at(h, a0, 0)]; q.of = h; ways.push(q); }
-  const pts = (g, k) => { const h = g.h, w = h.u.w, d = D(h), b0 = -i*h.sc; return [[i - k[0], b0], [w - i + k[1], b0], [w - i + k[2], -(d + g.eR) + i - k[3]], [i - k[4], -(d + g.eL) + i - k[5]]]; };
-  const grown = (g, Q, m) => { const cx = (Q[0][0] + Q[1][0] + Q[2][0] + Q[3][0])/4, cy = (Q[0][1] + Q[1][1] + Q[2][1] + Q[3][1])/4; const G = Q.map(q => at(g.h, q[0] + Math.sign(q[0] - cx)*m, q[1] + Math.sign(q[1] - cy)*m)), c = at(g.h, cx, cy); G.m = [c[0], c[1], Math.max(...G.map(q => Math.hypot(q[0] - c[0], q[1] - c[1])))]; return G; };
-  const whole = G => inside(G) && G.every((p, k) => { const q = G[(k + 1) % 4], u = t => [p[0] + (q[0] - p[0])*t, p[1] + (q[1] - p[1])*t]; return inside([p, u(0.35), q, u(0.7)]); });   // (each side asked finely: a long one can cross a notch in the block)
-  const bow = Q => { for(let k = 0; k < 4; k++){ const p = Q[k], q = Q[(k + 1) % 4], v = Q[(k + 2) % 4]; if((q[0] - p[0])*(v[1] - q[1]) - (q[1] - p[1])*(v[0] - q[0]) > -1) return true; } return false; };   // (convex all the way round)
-  const mine = new Map(got.map(g => [g, grown(g, pts(g, [0, 0, 0, 0, 0, 0]), 0)]));
-  const ok = (g, k) => { const Q = pts(g, k); if(bow(Q) || !whole(grown(g, Q, 4))) return false; const C = grown(g, Q, 16);
-    return !taken.some(t => t !== g.h.lotQ && t !== g.q && !apart(t, C)) && !ways.some(t => t.of !== g.h && !apart(t, C)) && !got.some(o => o !== g && !apart(mine.get(o), C)); };
-  for(const g of got){ const k = [0, 0, 0, 0, 0, 0]; if(!ok(g, k)) continue; let any = false;
-    for(let n = 0, mv = true; mv && n < 60; n++){ mv = false;
-      for(const S of [[0, 4], [1, 2], [3, 5], [0], [1], [2], [4], [3], [5]]){ const t = k.slice(); for(const j of S) t[j] += st; if(S.some(j => t[j] > (j === 3 || j === 5 ? 320 : 700)) || !ok(g, t)) continue; for(const j of S) k[j] = t[j]; mv = any = true; } }
-    if(!any) continue; const Q = pts(g, k); mine.set(g, grown(g, Q, 0)); out.set(g, Q); }
+  const area = Q => { let a = 0; for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length]; a += p[0]*q[1] - q[0]*p[1]; } return Math.abs(a)/2; };
+  const cut = (Q, nx, ny, c) => { const O = []; for(let k = 0; k < Q.length; k++){ const p = Q[k], q = Q[(k + 1) % Q.length], u = nx*p[0] + ny*p[1] - c, v = nx*q[0] + ny*q[1] - c; if(u <= 0) O.push(p); if(u*v < 0) O.push([p[0] + (q[0] - p[0])*u/(u - v), p[1] + (q[1] - p[1])*u/(u - v)]); } return O; };   // (kept: nx a + ny b <= c)
+  const span = (Q, nx, ny) => { let lo = Infinity, hi = -Infinity; for(const q of Q){ const t = q[0]*nx + q[1]*ny; if(t < lo) lo = t; if(t > hi) hi = t; } return [lo, hi]; };
+  const axes = Q => Q.map((p, k) => { const q = Q[(k + 1) % Q.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l > 1 ? [(q[1] - p[1])/l, (p[0] - q[0])/l] : null; }).filter(Boolean);
+  /* do the two overlap (by more than m), and the lines that part the yard's first ground B from an obstacle O, c clear of it where there is room */
+  const over = (P, O, m) => { for(const n of axes(P).concat(axes(O))){ const a = span(P, n[0], n[1]), b = span(O, n[0], n[1]); if(a[1] <= b[0] + m || b[1] <= a[0] + m) return false; } return true; };
+  const lines = (B, O, c) => { const L = []; for(const n of axes(B).concat(axes(O))) for(const s of [1, -1]){ const x = n[0]*s, y = n[1]*s, hi = span(B, x, y)[1], lo = span(O, x, y)[0], gap = lo - hi; if(gap >= -0.5) L.push([x, y, lo - Math.max(0, Math.min(c, gap))]); } return L; };
+  const mine = new Map(got.map(g => [g, [at(g.h, i, -i*g.h.sc), at(g.h, g.h.u.w - i, -i*g.h.sc), at(g.h, g.h.u.w - i, -(D(g.h) + g.eR) + i), at(g.h, i, -(D(g.h) + g.eL) + i)]]));
+  for(const g of got){ const h = g.h, e = h.e, w = h.u.w, d = D(h), b0 = -i*h.sc, lab = q => [(q[0] - h.ux)*e.dv.x + (q[1] - h.uy)*e.dv.y, (q[0] - h.ux)*e.rv.x + (q[1] - h.uy)*e.rv.y], B1 = mine.get(g).map(lab);
+    /* its garage is its own ground too (Sir, 2027-01-02: "You're missing the garage here"): taken in with the lawn round it, the fence open across its drive */
+    const gar = list.filter(o => o.host === h.lib && o.e.ox === e.ox && o.e.oy === e.oy && o.blk === h.blk).sort((p, q) => Math.hypot(p.cx - h.cx, p.cy - h.cy) - Math.hypot(q.cx - h.cx, q.cy - h.cy))[0];
+    const ga = gar ? lab([gar.ux, gar.uy])[0] : 0, gw = gar ? gar.u.w : 0, gt = gar && taken.find(t => { const q = t.map(lab); return Math.abs((q[0][0] + q[2][0])/2 - ga - gw/2) < 12 && Math.max(...q.map(v => v[1])) > -30 && Math.max(...q.map(v => v[1])) < 30 && Math.abs(Math.abs(q[2][0] - q[0][0]) - gw) < 40; }), gd = gt ? -Math.min(...gt.map(q => lab(q)[1])) : 0; let GQ = gt && (ga + gw < w*0.5 + 20 ? ga + gw > -140 : ga < w + 140) ? [[ga, -12], [ga + gw, -12], [ga + gw, -gd], [ga, -gd]] : null;
+    const hull = L => { const Q = L.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]), half = R => { const O = []; for(const p of R){ while(O.length > 1 && (O[O.length - 1][0] - O[O.length - 2][0])*(p[1] - O[O.length - 2][1]) - (O[O.length - 1][1] - O[O.length - 2][1])*(p[0] - O[O.length - 2][0]) <= 0) O.pop(); O.push(p); } O.pop(); return O; }; return half(Q).concat(half(Q.slice().reverse())); };
+    let B = B1;
+    const E = h.blk.poly.map(lab), obs = E.map((p, k) => { const q = E[(k + 1) % E.length]; return { Q: [p, q], c: i }; });
+    for(const t of taken) if(t !== h.lotQ && t !== g.q && !got.some(o => o.q === t)) obs.push({ Q: t.map(lab), c: 16, gar: t === gt });
+    for(const t of ways) if(t.of !== h) obs.push({ Q: t.map(lab), c: 10, gar: !!gar && t.of === gar });
+    for(const o of got) if(o !== g) obs.push({ Q: mine.get(o).map(lab), c: 14 });
+    if(GQ){ const H = [B1, B1.slice(0, 2).concat([[w - i, -d - 60], [i, -d - 60]]), B1.slice(0, 2).concat([[w - i, -d], [i, -d]])].map(L => hull(L.concat(GQ))).find(H => obs.every(o => o.gar || !over(H, o.Q, 0.5))); if(H){ B = H; for(let k = obs.length - 1; k >= 0; k--) if(obs[k].gar) obs.splice(k, 1); } else GQ = null; }   // (not where someone else stands between the two)
+    let P = [[-FAR, 260], [w + FAR, 260], [w + FAR, -d - FAR], [-FAR, -d - FAR]]; const mid = [(B1[0][0] + B1[2][0])/2, (B1[0][1] + B1[2][1])/2], B0 = [GQ ? Math.min(i, ga) : i, GQ ? Math.max(w - i, ga + gw) : w - i, Math.max(B1[2][1], B1[3][1]), b0];   // (B0: the square part of B)
+    const near = O => { let m = Infinity; for(let k = 0; k < O.length; k++){ const p = O[k], q = O[(k + 1) % O.length], ux = q[0] - p[0], uy = q[1] - p[1], t = Math.max(0, Math.min(1, ((mid[0] - p[0])*ux + (mid[1] - p[1])*uy)/(ux*ux + uy*uy || 1))); m = Math.min(m, Math.hypot(p[0] + ux*t - mid[0], p[1] + uy*t - mid[1])); } return m; };
+    for(const o of obs) o.d = near(o.Q); obs.sort((p, q) => p.d - q.d);
+    for(const o of obs){ if(!over(P, o.Q, 0.5)) continue; let best = null, ba = 0; for(const n of lines(B, o.Q, o.c)){ const Q = cut(P, n[0], n[1], n[2]), a = Q.length > 2 ? area(Q) : 0; if(a > ba){ ba = a; best = Q; } } if(best) P = best; }
+    /* (what lies over the block that is no house: a flyover's ramp, a park or a site -- cut back from its nearest place, square to the way there) */
+    if(inside.at) for(let n = 0; n < 24; n++){ const xs = P.map(q => q[0]), ys = P.map(q => q[1]); let hit = null, hd = Infinity;
+      const ask = (a, b) => { const k = [Math.max(B0[0], Math.min(B0[1], a)), Math.max(B0[2], Math.min(B0[3], b))], m = Math.hypot(a - k[0], b - k[1]); if(m >= hd || m < 1) return; const q = at(h, a, b); if(!inside.at(q[0], q[1])){ hd = m; hit = [a, b, k]; } };
+      for(let a = Math.min(...xs); a <= Math.max(...xs); a += 45) for(let b = Math.min(...ys); b <= Math.max(...ys); b += 45) if(indIn(P, a, b)) ask(a, b);
+      for(let k = 0; k < P.length; k++){ const p = P[k], q = P[(k + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), c = Math.ceil(l/25); for(let t = 0; t < c; t++) ask(p[0] + (q[0] - p[0])*t/c, p[1] + (q[1] - p[1])*t/c); }
+      if(!hit) break; const x = (hit[0] - hit[2][0])/hd, y = (hit[1] - hit[2][1])/hd; P = cut(P, x, y, x*hit[0] + y*hit[1] - Math.min(hd, 14)); }
+    if(!planYardGate(P, dr.get(h) - 100, dr.get(h) + 100)) P = cut(P, 0, 1, b0);   // (no one side for the gate to stand in before the door: the front stays at the house's own line)
+    /* (corners close together are one; a fence's sharp far point is blunted) */
+    for(let n = 0; n < 4; n++){ let hit = false; for(let k = 0; k < P.length; k++){ const a = P[(k - 1 + P.length) % P.length], b = P[k], c = P[(k + 1) % P.length], l1 = Math.hypot(a[0] - b[0], a[1] - b[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]); if(l1 < 1 || l2 < 1) continue;
+        const t = Math.acos(Math.max(-1, Math.min(1, ((a[0] - b[0])*(c[0] - b[0]) + (a[1] - b[1])*(c[1] - b[1]))/l1/l2))); if(t > 0.75) continue; const r = Math.min(l1*0.6, l2*0.6, 26/Math.sin(t/2)), x = -((a[0] - b[0])/l1 + (c[0] - b[0])/l2), y = -((a[1] - b[1])/l1 + (c[1] - b[1])/l2), m = Math.hypot(x, y) || 1;
+        const C = cut(P, x/m, y/m, (b[0]*x + b[1]*y)/m - r*Math.cos(t/2)); if(span(B, x/m, y/m)[1] > (b[0]*x + b[1]*y)/m - r*Math.cos(t/2)) continue; P = C; hit = true; break; } if(!hit) break; }
+    P = P.filter((p, k) => { const q = P[(k + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 5; });
+    if(P.length < 3 || area(P) < area(B)*1.02) continue; if(GQ) P.gap = [ga - 3, ga + gw + 3]; out.set(g, P); mine.set(g, P.map(q => at(h, q[0], q[1]))); }
   return out; }
 /* the lot of a house in a fenced row (PLAN_HOMES.fenced), lab (a, b): the block's own outline drawn in, cut at its lot's sides where a neighbour stands and run
    on to the block's end where none does (Sir, 2027-01-02: "This fence doesn't pick up the yard beyond the house") */
@@ -309582,17 +309612,22 @@ function planYardOf(h, eL, eR, at, D, S, R, lot){
   if(mir) [g0, g1] = [h.sh.ww - g1, h.sh.ww - g0]; g0 *= sc; g1 *= sc;
   { const m = (g0 + g1)/2, k = Math.max((g1 - g0)/2, 44); g0 = m - k; g1 = m + k; }   // (never narrower than he is: a cottage's)
   const b0 = -9*sc, C = [[g1, b0], [w - i, b0], [w - i, -(D + eR) + i], [i, -(D + eL) + i], [i, b0], [g0, b0]], fence = [], runs = [];
-  if(lot){ /* (from the way in along the front, round the lot and back to it) */ const fr = Math.max(...lot.map(q => q[1])), F = lot.map((q, k) => k).filter(k => lot[k][1] > fr - 14), k1 = F.reduce((m, k) => lot[k][0] > lot[m][0] ? k : m), n = lot.length, step = F.includes((k1 + 1) % n) ? n - 1 : 1; C.length = 0; C.push([g1, lot[k1][1]]); for(let t = 0; t < n; t++) C.push(lot[(k1 + t*step) % n]); C.push([g0, C[C.length - 1][1]]); }
-  for(let k = 0; k < C.length - 1; k++){ const p = C[k], q = C[k + 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/150)); for(let t = 0; t < n; t++) fence.push(at(h, p[0] + (q[0] - p[0])*t/n, p[1] + (q[1] - p[1])*t/n)); }
+  if(lot){ /* (from the way in along the side it crosses, round the lot and back to it) */ const n = lot.length, E = planYardGate(lot, g0, g1) || planYardGate(lot, (g0 + g1)/2, (g0 + g1)/2), on = a => { const p = lot[E.k0], q = lot[E.k1], x = Math.max(E.lo, Math.min(E.hi, a)); return [x, p[1] + (q[1] - p[1])*(x - p[0])/(q[0] - p[0])]; }, step = (E.k1 + 1) % n === E.k0 ? n - 1 : 1;
+    C.length = 0; C.push(on(g1)); for(let t = 0; t < n; t++) C.push(lot[(E.k1 + t*step) % n]); C.push(on(g0)); }
+  const open = new Set(), gap = lot && lot.gap;   // (gap: the garage's drive, no fence across it)
+  if(gap) for(let k = 0; k < C.length - 1; k++){ const p = C[k], q = C[k + 1], l = q[0] - p[0]; if(Math.abs(l) < 1) continue; const T = gap.map(a => (a - p[0])/l).sort((u, v) => u - v), fr = t => p[1] + (q[1] - p[1])*t; if(T[1] <= 0 || T[0] >= 1 || fr(Math.max(0, Math.min(1, (T[0] + T[1])/2))) < -60) continue;
+    const at2 = t => [p[0] + l*t, fr(t)], add = []; if(T[0] > 0.002) add.push(at2(T[0])); if(T[1] < 0.998) add.push(at2(T[1])); C.splice(k + 1, 0, ...add); open.add(add.length && T[0] > 0.002 ? add[0] : p); k += add.length; }
+  const shut = new Set();
+  for(let k = 0; k < C.length - 1; k++){ const p = C[k], q = C[k + 1], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])/150)); if(open.has(p)) for(let t = 0; t < n; t++) shut.add(fence.length + t); for(let t = 0; t < n; t++) fence.push(at(h, p[0] + (q[0] - p[0])*t/n, p[1] + (q[1] - p[1])*t/n)); }
   fence.push(at(h, ...C[C.length - 1]));
-  for(let k = 0; k < fence.length - 1; k++){ const p = fence[k], q = fence[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*7, ny = (q[0] - p[0])/l*7;
+  for(let k = 0; k < fence.length - 1; k++){ if(shut.has(k)) continue; const p = fence[k], q = fence[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1])/l*7, ny = (q[0] - p[0])/l*7;
     runs.push({ leg: k, x: (p[0] + q[0])/2, y: (p[1] + q[1])/2, quad: [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]] }); }
   /* what is in it: a tree and two or three things of a family's, clear of the fence, the house and each other, square to the lot (turned by quarters
      so its faces are the ones the eye sees) */
   const Y = { eL, eR, deep: lot ? Math.max(0, ...fence.map(q => Math.hypot(q[0] - h.cx, q[1] - h.cy) - h.r)) : Math.max(eL, eR), lot: !!lot && !eL && !eR, f, fence, runs, pieces: [], flats: [], trees: [], solids: [] };
   let th = Math.atan2(h.e.dv.y, h.e.dv.x); while(th > Math.PI/4) th -= Math.PI/2; while(th <= -Math.PI/4) th += Math.PI/2;
   const c = Math.cos(th), sn = Math.sin(th), used = [], lab = (x, y) => [(x - h.ux)*h.e.dv.x + (y - h.uy)*h.e.dv.y, (x - h.ux)*h.e.rv.x + (y - h.uy)*h.e.rv.y];
-  const inY = (x, y, m) => { const [a, b] = lab(x, y); return a > i + m && a < w - i - m && b < -D + 10 - m*0.4 && b > -(D + eL + (eR - eL)*a/w) + i + m; };
+  const inY = (x, y, m) => { const [a, b] = lab(x, y); if(lot && !(indIn(lot, a, b) && lot.every((p, k) => { const q = lot[(k + 1) % lot.length]; return Math.abs((q[0] - p[0])*(b - p[1]) - (q[1] - p[1])*(a - p[0])) > m*Math.hypot(q[0] - p[0], q[1] - p[1]); }))) return false; return a > i + m && a < w - i - m && b < -D + 10 - m*0.4 && b > -(D + eL + (eR - eL)*a/w) + i + m; };
   const spot = (B, m) => { for(let t = 0; t < 60; t++){ const [x, y] = at(h, 30 + R()*(w - 60), -D - R()*Math.max(eL, eR)), W = (a, b) => [x + c*a - sn*b, y + sn*a + c*b];
       const Q = [[B[0], B[2]], [B[1], B[2]], [B[1], B[3]], [B[0], B[3]]].map(q => W(q[0], q[1])), r = Math.hypot(B[1] - B[0], B[3] - B[2])/2, mx = (Q[0][0] + Q[2][0])/2, my = (Q[0][1] + Q[2][1])/2;
       if(!Q.every(q => inY(q[0], q[1], m)) || used.some(u => Math.hypot(u[0] - mx, u[1] - my) < u[2] + r + 14)) continue;
