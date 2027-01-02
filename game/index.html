@@ -1075,15 +1075,7 @@
   #brGame .brPanel .brB{display:flex;gap:10px;justify-content:center;margin-top:14px;}
   #brGame .brQuit{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;padding:0;border-radius:22px;
     background:rgba(20,16,30,.75);color:#f6efe0;font-size:20px;}
-  #brGame .brReload{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:96px;height:96px;padding:0;border-radius:48px;
-    background:#ff8a3a;color:#2a1a10;font-size:15px;box-shadow:0 4px 0 #a0501a,0 8px 20px rgba(0,0,0,.4);}
-  #brGame .brReload:active{transform:translateY(3px);box-shadow:0 1px 0 #a0501a;}
-  #brGame .brStick{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:65px;
-    background:rgba(20,16,30,.7);border:3px solid #ffd34a;touch-action:none;}
-  #brGame .brKnob{position:absolute;left:40px;top:40px;width:44px;height:44px;border-radius:22px;background:#e2483d;box-shadow:0 3px 0 #8a2a20,0 6px 14px rgba(0,0,0,.4);pointer-events:none;}
-  #brGame .brDrop{background:#e2483d;color:#fff6e4;box-shadow:0 4px 0 #8a2a20,0 8px 20px rgba(0,0,0,.4);font-size:18px;}
   #brGame .arcO{pointer-events:auto;}
-  #brGame .arcSide{position:absolute;right:calc(128px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:72px;height:72px;padding:0;border-radius:36px;background:#3a3f5a;color:#fff6e4;font-size:13px;line-height:1.1;box-shadow:0 4px 0 #1f2238,0 8px 20px rgba(0,0,0,.4);}
   #brGame .hidden{display:none;}
   /* WHAT SOMEONE TELLS HIM (hospSayCard): the doctor, the officer -- who, what, a code, got it */
   /* A SPEECH BUBBLE NOW (Sir, 2026-10-12: "can we get this dialog to be like
@@ -30842,7 +30834,8 @@ function arcView(cv){
     for(let i = 0; i < 3; i++){ R.V[i*4] = a*Rt[i]; R.V[i*4 + 1] = b*Up[i] + oy*Fw[i]; R.V[i*4 + 2] = k*Fw[i]; R.V[i*4 + 3] = Fw[i]; }
     R.V[12] = a*dt(Rt); R.V[13] = b*dt(Up) + oy*dt(Fw); R.V[14] = k*dt(Fw) + d; R.V[15] = dt(Fw); R.Rt = Rt; R.Up = Up; };
   R.pr = (x, y, z) => { const V = R.V, w = V[3]*x + V[7]*y + V[11]*z + V[15]; return [((V[0]*x + V[4]*y + V[8]*z + V[12])/w + 1)*R.W/2, (1 - (V[1]*x + V[5]*y + V[9]*z + V[13])/w)*R.H/2]; };
-  R.begin = () => { R.look(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.05, 0.04, 0.12, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.useProgram(PM.p); const u = PM.u, l = R.light; for(let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
+  R.begin = over => { R.look(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.05, 0.04, 0.12, 1); gl.clear(over ? gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);   // (over: laid on what is there already)
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.useProgram(PM.p); const u = PM.u, l = R.light; for(let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
     gl.uniformMatrix4fv(u.V, false, R.V); gl.uniform3fv(u.E, R.e); gl.uniform3fv(u.L, l.L); gl.uniform3fv(u.Lc, l.Lc); gl.uniform3fv(u.A, l.A); gl.uniform3fv(u.B, l.B); gl.uniform4fv(u.P, l.P); gl.uniform3fv(u.Q, l.Q); gl.uniform4fv(u.F, l.F); gl.uniform1i(u.X, 0); GL.length = 0; };
   /* the balls that throw a shadow on what is drawn next: [x, y, z, r] each, eight at most */
   R.shade = list => { if(!list || !list.length){ gl.uniform4fv(PM.u.S, none); return; } sph.fill(0); list.slice(0, 8).forEach((s, i) => sph.set(s, i*4)); gl.uniform4fv(PM.u.S, sph); };
@@ -30870,7 +30863,7 @@ function arcRoom(R, fy, opt = {}){
     if(j % 3 === 0){ x.fillStyle = c; for(let r = 0; r < 3; r++) for(let k = 0; k < 6; k++) x.fillRect(12 + k*17, 18 + r*16, 10, 8); x.fillStyle = d; x.fillRect(w/2 - 8, h - 20, 16, 8); x.fillRect(w/2 - 2, h - 48, 4, 14); }
     else if(j % 3 === 1){ x.fillStyle = c; x.fillRect(0, h*0.5, w, h); x.fillStyle = '#2a2a38'; x.beginPath(); x.moveTo(w*0.46, h*0.5); x.lineTo(w*0.54, h*0.5); x.lineTo(w*0.95, h); x.lineTo(w*0.05, h); x.fill(); x.fillStyle = d; x.fillRect(w*0.4, h*0.74, 24, 14); }
     else { x.strokeStyle = c; x.lineWidth = 5; for(const r of [12, 26, 40]){ x.beginPath(); x.arc(w/2, h/2, r, 0.5, 5.6); x.stroke(); } x.fillStyle = d; x.beginPath(); x.arc(w/2, h/2, 6, 0, 7); x.fill(); } }));
-  const sign = SH.cell(900, 110, (x, w, h) => { x.fillStyle = '#2c2258'; x.fillRect(0, 0, w, h); x.shadowColor = '#4fd8ff'; x.shadowBlur = 22; x.fillStyle = '#c8f6ff'; SH.fit(x, 'HIGH TIDE ARCADE', w/2, h/2, w*0.9, 78, ARC_FONT); SH.fit(x, 'HIGH TIDE ARCADE', w/2, h/2, w*0.9, 78, ARC_FONT); });
+  const sign = SH.cell(900, 110, (x, w, h) => { x.fillStyle = '#0e0b26'; x.fillRect(0, 0, w, h); x.strokeStyle = '#ff4fa3'; x.lineWidth = 5; x.strokeRect(6, 6, w - 12, h - 12); x.shadowColor = '#4fd8ff'; x.shadowBlur = 22; x.fillStyle = '#c8f6ff'; SH.fit(x, 'HIGH TIDE ARCADE', w/2, h/2, w*0.9, 78, ARC_FONT); SH.fit(x, 'HIGH TIDE ARCADE', w/2, h/2, w*0.9, 78, ARC_FONT); });
   const moto = SH.cell(560, 90, (x, w, h) => { x.fillStyle = '#ff8ac4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1530'; SH.fit(x, 'MOTO RUSH', w/2, h/2 + 3, w*0.9, 74, 'italic ' + ARC_FONT); });
   const road = SH.cell(240, 180, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h/2); g.addColorStop(0, '#5a2a8a'); g.addColorStop(1, '#ff8a5a'); x.fillStyle = g; x.fillRect(0, 0, w, h/2); x.fillStyle = '#ffd34a'; x.beginPath(); x.arc(w*0.6, h*0.42, 22, 0, 7); x.fill(); x.fillStyle = '#c9975a'; x.fillRect(0, h/2, w, h/2); x.fillStyle = '#33333e'; x.beginPath(); x.moveTo(w*0.48, h/2); x.lineTo(w*0.52, h/2); x.lineTo(w*0.9, h); x.lineTo(w*0.1, h); x.fill(); x.fillStyle = '#ffd34a'; for(let k = 0; k < 5; k++){ const t = (k/5)**2; x.fillRect(w/2 - 1 - t*4, h*(0.52 + t*0.5), 2 + t*8, 3 + t*12); } });
   const puck = SH.cell(200, 120, (x, w, h) => { x.fillStyle = '#e4f6fd'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e2483d'; x.lineWidth = 5; x.beginPath(); x.arc(w/2, h/2, 22, 0, 7); x.moveTo(w/2, 0); x.lineTo(w/2, h); x.stroke(); x.strokeStyle = '#2f6fb0'; for(const s of [0, 1]){ x.beginPath(); x.arc(s*w, h/2, 28, 0, 7); x.stroke(); } });
@@ -31419,8 +31412,8 @@ function skeeGame(onDone){
    of a prize it came down, and what it is (a ball's slippery) -- and a
    loose one can slip out on the way to the chute. Over the chute it lets
    go: a prize. In metres (x across, y up, z in from the glass), built solid
-   (THE ARCADE'S 3D KIT): the pile is round things resting on one another
-   (settle), SIDE VIEW goes round the case to see how far in the claw is. Prizes won are counted
+   (THE ARCADE'S 3D KIT): the pile is round things at rest on one another
+   (settle, relax), and the stick and buttons he uses are the machine's own (desk). Prizes won are counted
    (localStorage, try). */
 const CLAW_WON_KEY = 'tipsyClawWon';
 function clawWon(){ try { return +localStorage.getItem(CLAW_WON_KEY) || 0; } catch(e){ return 0; } }
@@ -31438,18 +31431,20 @@ function sfxClawWhirr(len){
 function clawGame(onDone){
   const wrap = document.createElement('div'); wrap.id = 'brGame';
   wrap.innerHTML = '<canvas class="arcW"></canvas><canvas class="arcO"></canvas><button class="brQuit" aria-label="Walk away">✕</button>' +
-    '<div class="brStick"><div class="brKnob"></div></div><button class="brReload brDrop">DROP</button><button class="arcSide">SIDE<br>VIEW</button><div class="brPanel"></div>';
+    '<div class="brPanel"></div>';
   document.body.appendChild(wrap);
   const cv = wrap.querySelector('.arcO'), ctx = cv.getContext('2d'), panel = wrap.querySelector('.brPanel'), quitBtn = wrap.querySelector('.brQuit');
-  const stick = wrap.querySelector('.brStick'), knob = wrap.querySelector('.brKnob'), dropBtn = wrap.querySelector('.brDrop'), sideBtn = wrap.querySelector('.arcSide');
   const TRIES = 3, AIM_T = 15;
   /* the case */
   const X0 = -0.5, X1 = 0.5, Z0 = 0.3, Z1 = 1.1, TOP = 0.7, CH = { x0: 0.28, z1: 0.54 }, HOME = { x: 0.39, z: 0.42 };
   const HUB = 0.18, TIP = 0.24;                                        // (the claw hangs this far under the gantry: clear of the header)
   const inChute = (x, z) => x > CH.x0 && z < CH.z1;
-  const CAM_Y = 0.95, CAM_Z = -0.9, HEAD = 0.2;                         // (the eye a little over the case: looking down into the pile)
+  const CAM_Y = 0.98, CAM_Z = -0.9, HEAD = 0.2;                         // (the eye a little over the case: looking down into the pile)
   const COLS = [['#e8c3c9', 'Pink'], ['#f3e2a6', 'Cream'], ['#bfe3c9', 'Mint'], ['#c8b2df', 'Lavender'], ['#f2b48a', 'Peach'], ['#6fc3d6', 'Blue'], ['#ff8ac0', 'Hot Pink'], ['#e2483d', 'Red'], ['#7fd36a', 'Green'], ['#ffd34a', 'Yellow']];
-  const KINDS = { bear: { n: 'Bear', grip: 1 }, bunny: { n: 'Bunny', grip: 0.95 }, octo: { n: 'Octopus', grip: 0.9 }, duck: { n: 'Duck', grip: 0.85 }, capsule: { n: 'Capsule', grip: 0.7 }, ball: { n: 'Ball', grip: 0.6 } };
+  /* THE TOY BOX (Sir, 2027-01-02: "The prizes in grabit need to be better ... a nod to Toy Story would be nice"): our own toys, nobody else's -- the little
+     moon critters, arms up, who watch the claw; a tin robot with its key; a rocket; a plush stegosaurus; the bears, bunnies, ducks and octopuses */
+  const KINDS = { critter: { n: 'Moon Critter', grip: 0.95 }, bear: { n: 'Bear', grip: 1 }, robot: { n: 'Robot', grip: 0.8 }, dino: { n: 'Dino', grip: 0.9 }, bunny: { n: 'Bunny', grip: 0.95 }, rocket: { n: 'Rocket', grip: 0.75 }, octo: { n: 'Octopus', grip: 0.9 }, duck: { n: 'Duck', grip: 0.85 } };
+  const BOX = ['critter', 'bear', 'robot', 'critter', 'dino', 'bunny', 'critter', 'rocket', 'octo', 'duck'];
   const KL = Object.keys(KINDS);
   const G = { st: 'title', tries: TRIES, aim: AIM_T, prizes: [], won: [], total: clawWon(), c: { x: HOME.x, z: HOME.z, drop: 0, open: 1, held: null, slip: -1 }, ph: 'idle', phT: 0, joy: { x: 0, y: 0 }, keys: new Set(), fx: [], conf: [] };
   let W = 0, H = 0, dpr = 1, sat = 0, raf = 0, last = 0, dead = false;
@@ -31458,17 +31453,35 @@ function clawGame(onDone){
   const SHT = arcSheet(1024), A = {}, FLOOR = -0.95;
   A.name = SHT.cell(600, 130, (x, w, h) => { x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = '#5a1a4a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic ' + ARC_FONT.replace('#', 108); x.strokeText('GRAB IT', w/2, h/2 + 5); const g = x.createLinearGradient(0, 16, 0, h - 16); g.addColorStop(0, '#fff'); g.addColorStop(0.6, '#ffe28a'); g.addColorStop(1, '#ff8a3a'); x.fillStyle = g; x.fillText('GRAB IT', w/2, h/2 + 5); });
   A.prize = SHT.cell(200, 60, (x, w, h) => { x.fillStyle = '#ff4fa3'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; SHT.fit(x, 'PRIZE', w/2, h/2 + 2, w*0.8, 46, ARC_FONT); });
+  A.drop = SHT.cell(200, 200, (x, w, h) => { x.fillStyle = '#e2382e'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6e4'; SHT.fit(x, 'DROP', w/2, h/2 + 4, w*0.74, 74, ARC_FONT); }); for(const q of ['SIDE', 'FRONT']) A[q] = SHT.cell(160, 160, (x, w, h) => { x.fillStyle = '#2f78c8'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; SHT.fit(x, q, w/2, h*0.4, w*0.72, 46, ARC_FONT); SHT.fit(x, 'VIEW', w/2, h*0.66, w*0.6, 40, ARC_FONT); });
   A.stars = SHT.cell(512, 400, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5a3ab0'); g.addColorStop(1, '#c04a9a'); x.fillStyle = g; x.fillRect(0, 0, w, h); for(let k = 0; k < 34; k++){ const r = 7 + (k % 4)*5; x.save(); x.translate((k*149) % w, (k*97) % h); x.rotate(k); x.globalAlpha = 0.5; x.fillStyle = ARC_NEON[k % 5]; x.beginPath(); for(let q = 0; q < 10; q++){ const t = q*0.628, d = q % 2 ? r*0.45 : r; x.lineTo(Math.cos(t)*d, Math.sin(t)*d); } x.fill(); x.restore(); } });
   const pr = (x, y, z) => R.pr(x, y, z);
   /* the prizes, each of its own soft parts about its middle, a metre round (the draw gives its size and colour) */
-  function toy(kind){ const M = arcMesh(), F = { g: -1, t: 1, n: 16 }, f = { g: -1, n: 12 }, EY = { g: 1, n: 8 }, W1 = '#ffffff', CR = '#fff4e2', eyes = (x, y, z, r) => { for(const s of [-1, 1]){ M.ball(s*x, y, z, r, '#15131a', EY); M.ball(s*x - r*0.3, y + r*0.4, z - r*0.8, r*0.3, W1, { e: 1, n: 5 }); } };
+  function toy(kind){ const M = arcMesh(), F = { g: -1, t: 1, n: 20 }, f = { g: -1, n: 14 }, EY = { g: 1, n: 8 }, W1 = '#ffffff', CR = '#fff4e2', eyes = (x, y, z, r) => { for(const s of [-1, 1]){ M.ball(s*x, y, z, r, '#15131a', EY); M.ball(s*x - r*0.3, y + r*0.4, z - r*0.8, r*0.3, W1, { e: 1, n: 5 }); } };
     if(kind === 'bear' || kind === 'bunny'){ M.ball(0, -0.32, 0, [0.6, 0.62, 0.52], W1, F); M.ball(0, -0.3, -0.2, [0.4, 0.42, 0.36], CR, f); M.ball(0, 0.42, -0.04, [0.56, 0.5, 0.48], W1, F);
       if(kind === 'bear') for(const s of [-1, 1]){ M.ball(s*0.42, 0.84, 0, [0.2, 0.2, 0.12], W1, F); M.ball(s*0.42, 0.83, -0.07, [0.12, 0.12, 0.08], CR, f); } else for(const s of [-1, 1]){ M.ball(s*0.2, 1.2, 0.04, [0.14, 0.52, 0.1], W1, Object.assign({ rz: -s*0.16 }, F)); M.ball(s*0.2, 1.2, -0.04, [0.08, 0.4, 0.06], '#ffb8d0', Object.assign({ rz: -s*0.16 }, f)); }
       M.ball(0, 0.3, -0.44, [0.24, 0.18, 0.16], CR, f); M.ball(0, 0.37, -0.59, [0.08, 0.06, 0.05], kind === 'bear' ? '#3a2420' : '#ff7aa8', EY); eyes(0.22, 0.5, -0.47, 0.07); for(const s of [-1, 1]){ M.ball(s*0.56, -0.12, -0.14, [0.18, 0.34, 0.18], W1, Object.assign({ rz: s*0.6 }, F)); M.ball(s*0.38, -0.78, -0.26, [0.22, 0.2, 0.36], W1, F); M.ball(s*0.38, -0.76, -0.6, [0.13, 0.13, 0.04], CR, f); M.ball(s*0.13, 0.0, -0.5, [0.13, 0.09, 0.05], '#e2483d', Object.assign({ rz: s*0.3 }, f)); } M.ball(0, 0, -0.53, 0.055, '#ffd34a', f); if(kind === 'bunny') M.ball(0, -0.5, 0.55, 0.18, CR, f); }
     else if(kind === 'duck'){ const Yl = '#ffd34a', O = '#ff8a3a'; M.ball(0, -0.3, 0.06, [0.66, 0.52, 0.78], Yl, f); M.ball(0, 0.02, 0.72, [0.26, 0.2, 0.28], Yl, Object.assign({ rx: -0.5 }, f)); M.ball(0, 0.42, -0.3, [0.46, 0.45, 0.44], Yl, Object.assign({}, f, { n: 16 })); M.ball(0, 0.34, -0.76, [0.26, 0.08, 0.24], O, { g: 0.5, n: 12 }); M.ball(0, 0.26, -0.7, [0.2, 0.06, 0.18], '#e0702a', { g: 0.5 }); eyes(0.2, 0.54, -0.66, 0.07); for(const s of [-1, 1]) M.ball(s*0.62, -0.22, 0.12, [0.14, 0.3, 0.44], '#ffc02a', f); }
     else if(kind === 'octo'){ M.ball(0, 0.14, 0, [0.68, 0.66, 0.64], W1, F); eyes(0.24, 0.12, -0.58, 0.1); for(const s of [-1, 1]) M.ball(s*0.42, -0.06, -0.48, [0.1, 0.06, 0.05], '#ff8aa8', f); M.tube([[-0.11, -0.08, -0.61], [0, -0.14, -0.63], [0.11, -0.08, -0.61]], 0.022, '#15131a', { n: 5 }); for(let k = 0; k < 8; k++){ const a = (k + 0.5)*0.7854, c = Math.cos(a), s = Math.sin(a), P = []; for(let j = 0; j <= 6; j++){ const u = j/6, r = 0.35 + 0.62*u; P.push([c*r + Math.sin(u*4)*0.06*s, -0.3 - 0.42*Math.sin(u*2.2) + u*u*0.3, s*r]); } M.tube(P, [0.2, 0.2, 0.18, 0.16, 0.14, 0.11, 0.04], W1, F); } }
-    else if(kind === 'ball'){ M.grid(24, 14, (a, b) => { const t = a*6.28319, h = b*Math.PI; return [0.85*Math.sin(h)*Math.cos(t), 0.85*Math.cos(h), 0.85*Math.sin(h)*Math.sin(t)]; }, W1, { g: 0.9, t: 1 }); for(let k = 0; k < 3; k++) M.ball(0, 0, 0, [0.862, 0.862, 0.16], '#fff6e8', { g: 0.9, n: 22, rz: 0 }); M.ball(0, 0.76, 0, [0.3, 0.12, 0.3], '#fff6e8', { g: 0.9 }); M.ball(0, -0.76, 0, [0.3, 0.12, 0.3], '#fff6e8', { g: 0.9 }); }
-    else { const half = (up, c, o) => M.grid(24, 8, (a, b) => { const t = a*6.28319, h = b*Math.PI/2; return [0.82*Math.sin(h)*Math.cos(t), up*0.82*Math.cos(h), 0.82*Math.sin(h)*Math.sin(t)]; }, c, o); half(1, W1, { g: 1, t: 1 }); half(-1, '#f8f2e6', { g: 1 }); M.ring([0, 0, 0], [1, 0, 0], [0, 0, 1], 0.82, 0.045, '#dfe4ea', { g: 1, n: 24 }); M.ball(0, 0.05, -0.84, [0.1, 0.1, 0.05], '#c8d0da', { g: 1 }); }
+    else if(kind === 'critter'){ const MT = '#7fe0b0', MD = '#4fb88a', SU = { g: 0.35, t: 1, n: 18 };      // a moon critter: eyes on stalks, a space suit with its star, arms up
+      M.ball(0, -0.42, 0, [0.5, 0.5, 0.44], W1, SU); M.ring([0, -0.02, 0], [1, 0, 0], [0, 0, 1], 0.36, 0.07, '#e4e9f0', { g: 1, n: 24 }); M.ball(0, 0.28, 0, [0.5, 0.42, 0.44], MT, { g: 0.35, n: 20 });
+      for(const s of [-1, 1]){ M.tube([[s*0.18, 0.58, 0], [s*0.25, 0.8, -0.04], [s*0.27, 0.92, -0.08]], 0.075, MT, { g: 0.35, n: 8 }); M.ball(s*0.27, 1.0, -0.1, 0.19, '#fbfdff', { g: 1, n: 16 }); M.ball(s*0.38, 0.18, -0.33, [0.09, 0.06, 0.05], '#ff9ab8', { g: 0.2, n: 8 });
+        M.tube([[s*0.4, -0.2, -0.02], [s*0.66, 0.06, -0.08], [s*0.74, 0.4, -0.12]], [0.13, 0.12, 0.1], W1, SU); M.ring([s*0.74, 0.4, -0.12], [1, 0, 0], [0, 0, 1], 0.1, 0.035, '#e4e9f0', { g: 1, n: 12 }); for(const q of [-1, 0, 1]) M.ball(s*0.75 + q*0.08, 0.55 - Math.abs(q)*0.03, -0.13, [0.045, 0.1, 0.05], MT, Object.assign({ n: 8, rz: -q*0.35 }, { g: 0.35 }));
+        M.ball(s*0.24, -0.9, -0.1, [0.2, 0.13, 0.28], '#e4e9f0', { g: 0.7, n: 12 }); }
+      M.tube([[-0.17, 0.25, -0.41], [-0.06, 0.18, -0.435], [0.06, 0.18, -0.435], [0.17, 0.25, -0.41]], 0.025, '#1c4a3a', { n: 6 }); M.ball(0, -0.72, -0.02, [0.46, 0.07, 0.42], '#e4e9f0', { g: 0.8, n: 18 });
+      { const P = k => { const a = k*0.6283 + 1.5708, q = k % 2 ? 0.075 : 0.17; return [Math.cos(a)*q, -0.36 + Math.sin(a)*q, -0.452]; }; for(let k = 0; k < 10; k++) M.tri([0, -0.36, -0.475], P(k), P(k + 1), '#ffd34a', { e: 0.35, g: 0.4 }); } M.ball(0, 0.68, 0.1, 0.05, MD, { n: 6 }); }
+    else if(kind === 'robot'){ const S = { g: 0.9, t: 1, b: 0.06 }, C2 = '#dfe5ec', c2 = { g: 1, b: 0.04 };                       // tin, wound up
+      M.box(-0.42, 0.42, -0.5, 0.16, -0.3, 0.3, W1, S); M.box(-0.36, 0.36, 0.26, 0.84, -0.3, 0.28, W1, S); M.tube([[0, 0.14, 0], [0, 0.28, 0]], 0.14, C2, { g: 1, n: 12 }); M.box(-0.29, 0.29, 0.4, 0.74, -0.335, -0.28, '#1b2030', { g: 1, b: 0.03 });
+      for(const s of [-1, 1]){ M.ball(s*0.14, 0.6, -0.34, [0.085, 0.085, 0.04], '#7ff0ff', { e: 0.9, n: 12 }); M.ball(s*0.4, 0.56, 0, [0.07, 0.13, 0.13], C2, { g: 1, n: 12 }); M.ball(s*0.5, 0.02, 0, 0.13, C2, { g: 1, n: 12 }); M.tube([[s*0.54, 0, 0], [s*0.62, -0.18, -0.06], [s*0.6, -0.36, -0.2]], 0.075, C2, { g: 0.9, n: 10 }); for(const q of [-1, 1]) M.tube([[s*0.6, -0.36, -0.2], [s*0.6 + q*0.1, -0.42, -0.28], [s*0.6 + q*0.05, -0.48, -0.36]], 0.035, '#e2483d', { g: 0.8, n: 6 });
+        M.tube([[s*0.2, -0.48, 0], [s*0.2, -0.74, 0]], 0.1, C2, { g: 0.9, n: 10 }); M.box(s*0.2 - 0.16, s*0.2 + 0.16, -0.94, -0.74, -0.32, 0.18, '#e2483d', { g: 0.8, b: 0.05 }); }
+      M.box(-0.18, 0.18, 0.44, 0.48, -0.345, -0.33, '#7ff0ff', { e: 0.8 }); M.tube([[0, 0.84, 0], [0, 1.02, 0]], 0.025, C2, c2); M.ball(0, 1.07, 0, 0.075, '#ff4a3a', { e: 0.7, n: 10 }); M.ring([-0.18, -0.12, -0.31], [1, 0, 0], [0, 1, 0], 0.12, 0.02, C2, { g: 1, n: 18 }); M.disc([-0.18, -0.12, -0.308], [1, 0, 0], [0, 1, 0], 0.12, '#fff6e4', {}); M.tube([[-0.18, -0.12, -0.32], [-0.11, -0.05, -0.32]], 0.014, '#e2483d', { n: 4 });
+      for(let q = 0; q < 3; q++) M.ball(0.1 + q*0.12, -0.12, -0.31, 0.045, ['#ff4a3a', '#ffd34a', '#7fff6a'][q], { e: 0.6, n: 8 }); M.tube([[0, -0.15, 0.3], [0, -0.15, 0.46]], 0.035, '#ffd34a', c2); for(const s of [-1, 1]) M.ring([s*0.11, -0.15, 0.5], [1, 0, 0], [0, 1, 0], 0.09, 0.032, '#ffd34a', { g: 1, n: 14 }); }
+    else if(kind === 'rocket'){ const pr_ = [[0, 1.08], [0.1, 0.92], [0.24, 0.66], [0.34, 0.32], [0.37, 0], [0.34, -0.34], [0.26, -0.62]], lathe = (a, b, c, o) => M.grid(22, b - a, (u, v) => { const q = pr_[a + Math.round(v*(b - a))], h = u*6.28319; return [q[0]*Math.cos(h), q[1], q[0]*Math.sin(h)]; }, c, o);
+      lathe(0, 2, '#e2483d', { g: 0.9 }); lathe(2, 6, W1, { g: 0.9, t: 1 }); M.ring([0, 0.66, 0], [1, 0, 0], [0, 0, 1], 0.245, 0.03, '#e4e9f0', { g: 1, n: 22 }); M.ring([0, -0.34, 0], [1, 0, 0], [0, 0, 1], 0.345, 0.03, '#e4e9f0', { g: 1, n: 22 }); M.ring([0, 0.26, -0.34], [1, 0, 0], [0, 1, 0], 0.15, 0.04, '#e4e9f0', { g: 1, n: 20 }); M.ball(0, 0.26, -0.33, [0.145, 0.145, 0.05], '#4fc8ff', { g: 1, e: 0.25, n: 14 }); M.tube([[0, -0.6, 0], [0, -0.66, 0], [0, -0.8, 0]], [0.16, 0.17, 0.24], '#8a929c', { g: 1, n: 16 });
+      for(let q = 0; q < 3; q++){ const a = -1.5708 + q*2.0944, c = Math.cos(a), z = Math.sin(a), tx = -z*0.035, tz = c*0.035, P = [[0.3, -0.1], [0.66, -0.56], [0.68, -0.94], [0.52, -0.8], [0.27, -0.6]], at = (k, s) => [c*P[k][0] + s*tx, P[k][1], z*P[k][0] + s*tz]; for(const s of [-1, 1]) for(let k = 1; k < 4; k++) M.tri(at(0, s), at(k, s), at(k + 1, s), '#e2483d', { g: 0.8 }); for(let k = 0; k < 5; k++) M.quad(at(k, -1), at((k + 1) % 5, -1), at((k + 1) % 5, 1), at(k, 1), '#ff7a5a', { g: 0.8 }); M.ball(c*0.68, -0.94, z*0.68, 0.055, '#ffd34a', { g: 0.8, n: 8 }); } }
+    else if(kind === 'dino'){ M.ball(0, -0.3, 0.08, [0.56, 0.54, 0.6], W1, F); M.ball(0, -0.36, -0.16, [0.4, 0.42, 0.42], CR, f); M.ball(0, 0.34, -0.3, [0.4, 0.36, 0.42], W1, F); M.ball(0, 0.22, -0.62, [0.28, 0.2, 0.22], W1, F); M.tube([[0, 0.06, -0.06], [0, 0.2, -0.2]], [0.36, 0.34], W1, F);
+      for(const s of [-1, 1]){ M.ball(s*0.1, 0.3, -0.82, [0.03, 0.022, 0.02], '#3a2a50', EY); M.ball(s*0.46, -0.2, -0.3, [0.14, 0.26, 0.16], W1, Object.assign({ rz: s*0.7 }, F)); M.ball(s*0.38, -0.76, -0.2, [0.22, 0.2, 0.34], W1, F); for(const q of [-1, 0, 1]) M.ball(s*0.38 + q*0.11, -0.84, -0.5, 0.055, CR, f); M.ball(s*0.3, 0.2, -0.6, [0.07, 0.045, 0.05], '#ff9ab8', f); } eyes(0.23, 0.46, -0.62, 0.075); M.tube([[-0.13, 0.13, -0.8], [0, 0.09, -0.835], [0.13, 0.13, -0.8]], 0.018, '#3a2a50', { n: 5 });
+      M.tube([[0, -0.5, 0.5], [0, -0.66, 0.78], [0, -0.66, 1.02], [0, -0.5, 1.18]], [0.3, 0.2, 0.12, 0.04], W1, F); for(const [y, z, q] of [[0.72, -0.28, 0.15], [0.56, 0.06, 0.2], [0.26, 0.46, 0.24], [-0.12, 0.7, 0.2], [-0.46, 0.86, 0.13]]) for(const s of [-1, 1]) M.ball(s*0.07, y, z, [0.045, q*1.15, q*0.8], '#ffb03a', Object.assign({ rz: -s*0.25 }, f)); }
     return R.mesh(M); }
   /* the case: its cabinet, posts of light, the floor, the back with its stars, the header */
   function caseOf(){ const M = arcMesh(), Yl = '#ffc31f', Yd = '#d8950f', g = { g: 0.6, b: 0.02 }, Zf = Z0 - 0.02, Zb = Z1 + 0.03, X = 0.56;
@@ -31482,9 +31495,22 @@ function clawGame(onDone){
     M.box(-X - 0.04, X + 0.04, TOP + 0.01, TOP + 0.1, Zf - 0.03, Zb, Yd, g); M.quad([X0, TOP + 0.008, Z1], [X1, TOP + 0.008, Z1], [X1, TOP + 0.008, Z0], [X0, TOP + 0.008, Z0], '#3a2a6a'); for(const z of [Z0 + 0.04, Z1 - 0.04]) M.tube([[X0, TOP - 0.02, z], [X1, TOP - 0.02, z]], 0.012, '#dfe5ec', { g: 1 });
     for(let k = 0; k < 4; k++) for(const z of [Z0 + 0.2, Z1 - 0.2]) M.ball(-0.36 + k*0.24, TOP, z, [0.035, 0.014, 0.035], '#fff4d8', { e: 1, n: 10 });
     M.box(-X - 0.05, X + 0.05, TOP + 0.02, TOP + HEAD + 0.02, Zf - 0.07, Zf + 0.14, '#e8408e', { g: 0.6, b: 0.03 }); M.quad([-0.46, TOP + HEAD - 0.005, Zf - 0.073], [0.46, TOP + HEAD - 0.005, Zf - 0.073], [0.46, TOP + 0.045, Zf - 0.073], [-0.46, TOP + 0.045, Zf - 0.073], '#ffffff', { uv: A.name, e: 0.9 });
-    /* below: the desk with its stick and button, the prize door */
-    M.box(-X + 0.06, 0.2, -0.17, -0.1, Zf - 0.15, Zf + 0.02, '#3a3054', { g: 0.5, b: 0.02 }); M.tube([[-0.26, -0.1, Zf - 0.08], [-0.26, -0.02, Zf - 0.085]], 0.01, '#dfe5ec', { g: 1 }); M.ball(-0.26, 0, Zf - 0.085, 0.03, '#e2483d', { g: 1 }); M.ball(-0.02, -0.095, Zf - 0.08, [0.045, 0.02, 0.045], '#ff4a3a', { e: 0.5, g: 0.8 });
-    M.box(CH.x0 - 0.02, X1 + 0.02, -0.38, -0.08, Zf - 0.03, Zf + 0.01, '#dfe5ec', { g: 0.9, b: 0.015 }); M.quad([CH.x0 + 0.01, -0.15, Zf - 0.032], [X1 - 0.01, -0.15, Zf - 0.032], [X1 - 0.01, -0.35, Zf - 0.032], [CH.x0 + 0.01, -0.35, Zf - 0.032], '#14101e', { g: 0.8 }); M.quad([CH.x0 + 0.03, -0.095, Zf - 0.033], [X1 - 0.03, -0.095, Zf - 0.033], [X1 - 0.03, -0.14, Zf - 0.033], [CH.x0 + 0.03, -0.14, Zf - 0.033], '#ffffff', { uv: A.prize, e: 0.8 }); return R.mesh(M); }
+    /* below: the prize door, low on the front (the desk is a piece of its own: its controls are the game's) */
+    M.box(CH.x0 - 0.02, X1 + 0.02, -0.72, -0.42, Zf - 0.03, Zf + 0.01, '#dfe5ec', { g: 0.9, b: 0.015 }); M.quad([CH.x0 + 0.01, -0.49, Zf - 0.032], [X1 - 0.01, -0.49, Zf - 0.032], [X1 - 0.01, -0.69, Zf - 0.032], [CH.x0 + 0.01, -0.69, Zf - 0.032], '#14101e', { g: 0.8 }); M.quad([CH.x0 + 0.03, -0.435, Zf - 0.033], [X1 - 0.03, -0.435, Zf - 0.033], [X1 - 0.03, -0.48, Zf - 0.033], [CH.x0 + 0.03, -0.48, Zf - 0.033], '#ffffff', { uv: A.prize, e: 0.8 }); return R.mesh(M); }
+  /* THE MACHINE'S OWN CONTROLS (Sir, 2027-01-02, the desk's stick and button circled: "I'd also like to use the controls on the machine"): a desk sloped to
+     his hands -- the stick, which leans as he drags it, a view button and the big red DROP. deskAt: a place on its slope (v 0 at the glass, 1 at its lip, n out of it) */
+  const DK = { z0: Z0 - 0.03, z1: 0.07, y0: -0.03, y1: -0.15 }, DL = Math.hypot(DK.z0 - DK.z1, DK.y0 - DK.y1), DN = [0, (DK.z0 - DK.z1)/DL, -(DK.y0 - DK.y1)/DL], deskAt = (x, v, n = 0) => [x, DK.y0 + (DK.y1 - DK.y0)*v + DN[1]*n, DK.z0 + (DK.z1 - DK.z0)*v + DN[2]*n];
+  const DSQ = 0.74;                                                    // (rounds drawn shallower down the slope: he looks down on it, and they read round)
+  const STICK = { x: -0.33, v: 0.56 }, BTN = { drop: { x: 0.34, v: 0.52, r: 0.088 }, side: { x: 0.06, v: 0.56, r: 0.058 } }, HIT = {}, press = { drop: 0, side: 0 };
+  function desk(){ const M = arcMesh(), x = 0.57, q = (a, b, v0, v1, n, c, o) => M.quad(deskAt(a, v0, n), deskAt(b, v0, n), deskAt(b, v1, n), deskAt(a, v1, n), c, o), L = deskAt(0, 1), lip = L[1] - 0.085, rnd = { e: [1, 0, 0], w: arcCross(DN, [1, 0, 0]).map(v => v*DSQ) };
+    q(-x, x, 0, 1, 0, '#4a3a8c', { g: 0.1 }); q(-x + 0.03, x - 0.03, 0.06, 0.94, 0.002, '#2a2058', { g: 0.1 }); M.quad([-x, L[1], L[2]], [x, L[1], L[2]], [x, lip, L[2] + 0.03], [-x, lip, L[2] + 0.03], '#ffc31f', { g: 0.6 }); M.quad([-x, lip, L[2] + 0.03], [x, lip, L[2] + 0.03], [x, -0.4, DK.z0], [-x, -0.4, DK.z0], '#d8950f', { g: 0.4 });
+    for(const s of [-1, 1]){ const T = deskAt(s*x, 0), B = deskAt(s*x, 1); M.quad(T, B, [s*x, lip, L[2] + 0.03], [s*x, -0.4, DK.z0], '#d8950f', { g: 0.4 }); M.tube([T, B], 0.012, '#dfe5ec', { g: 1, n: 8 }); } M.tube([[-x, L[1], L[2]], [x, L[1], L[2]]], 0.013, '#dfe5ec', { g: 1, n: 10 }); M.tube([deskAt(-x + 0.03, 0.07, 0.004), deskAt(x - 0.03, 0.07, 0.004)], 0.005, '#4fd8ff', { e: 1, n: 6 });
+    /* the stick's plate and its four arrows; the buttons' rims */
+    const S = deskAt(STICK.x, STICK.v, 0.003); M.disc(S, rnd.e, rnd.w, 0.105, '#14102c', { g: 0.15 }); M.ring(S, rnd.e, rnd.w, 0.105, 0.006, '#ffd34a', { g: 0.8, n: 36 }); for(let k = 0; k < 4; k++){ const a = k*1.5708, P = (d, w) => [0, 1, 2].map(i => S[i] + DN[i]*0.003 + rnd.e[i]*(Math.cos(a)*d - Math.sin(a)*w) + rnd.w[i]*(Math.sin(a)*d + Math.cos(a)*w)); M.tri(P(0.094, 0), P(0.07, 0.018), P(0.07, -0.018), '#ffd34a', { e: 0.6 }); }
+    M.disc(deskAt(STICK.x, STICK.v, 0.005), rnd.e, rnd.w, 0.034, '#3a3f4a', { g: 0.8 }); for(const b of Object.values(BTN)) M.ring(deskAt(b.x, b.v, 0.006), rnd.e, rnd.w, b.r + 0.008, 0.012, '#e6ebf2', { g: 1, n: 36 }); return R.mesh(M); }
+  /* a button's cap, its word on its face (about its own middle; the draw sinks it as it is pressed) */
+  function capOf(r_, c, uv){ const M = arcMesh(), e = [1, 0, 0], w = arcCross(DN, e).map(v => v*DSQ), at = (a, q, n) => [0, 1, 2].map(i => e[i]*Math.cos(a)*q + w[i]*Math.sin(a)*q + DN[i]*n), N = 36; for(let k = 0; k < N; k++){ const a = k/N*6.28319, b = (k + 1)/N*6.28319; M.quad(at(a, r_*0.9, 0.03), at(b, r_*0.9, 0.03), at(b, r_, 0.018), at(a, r_, 0.018), c, { g: 0.7, e: 0.15 }); M.quad(at(a, r_, 0.018), at(b, r_, 0.018), at(b, r_, -0.01), at(a, r_, -0.01), c, { g: 0.5 });
+      const T = a2 => [uv[0] + (uv[2] - uv[0])*(0.5 + Math.cos(a2)*0.48), uv[1] + (uv[3] - uv[1])*(0.5 + Math.sin(a2)*0.48*(w[1] < 0 ? 1 : -1))], i0 = M.v.length; M.tri([0, 1, 2].map(i => DN[i]*0.031), at(a, r_*0.9, 0.03), at(b, r_*0.9, 0.03), '#ffffff', { g: 0.6, e: 0.45 }); [[(uv[0] + uv[2])/2, (uv[1] + uv[3])/2], T(a), T(b)].forEach((q, j) => { M.v[i0 + j*15 + 13] = q[0]; M.v[i0 + j*15 + 14] = q[1]; }); } return R.mesh(M); }
   let MC = null;
   if(R){ const Gs = arcMesh(), gq = (a, b, c, d, al) => Gs.quad(a, b, c, d, '#cfe8ff', { a: al, g: 1 }); gq([X0, TOP, Z0], [X1, TOP, Z0], [X1, 0, Z0], [X0, 0, Z0], 0.05); for(const x of [X0 - 0.04, X1 + 0.04]) gq([x, TOP, Z0], [x, TOP, Z1], [x, 0, Z1], [x, 0, Z0], 0.07); gq([X0, TOP, Z1], [X1, TOP, Z1], [X1, 0.36, Z1], [X0, 0.36, Z1], 0.06);
     for(const [a, b] of [[-0.34, 0.11], [-0.16, 0.035], [0.3, 0.05]]) Gs.quad([a, TOP, Z0 - 0.003], [a + b, TOP, Z0 - 0.003], [a + b - 0.2, 0.02, Z0 - 0.003], [a - 0.2, 0.02, Z0 - 0.003], '#ffffff', { a: 0.07, e: 1 });
@@ -31494,29 +31520,34 @@ function clawGame(onDone){
     const pg = arcMesh(); pg.tube([[0, 0, 0], [0.045, -0.012, 0], [0.066, -0.05, 0], [0.056, -0.088, 0], [0.02, -0.115, 0]], [0.009, 0.0095, 0.0095, 0.008, 0.004], '#eef2f8', { g: 1, n: 8 }); pg.ball(0, 0, 0, 0.012, '#aab2be', { g: 1, n: 8 });
     const ring = arcMesh(); ring.ring([0, 0, 0], [1, 0, 0], [0, 0, 1], 0.06, 0.003, '#ffe86a', { e: 1, n: 30 });
     R.light.L = [0.04, 0.9985, -0.04]; R.light.L = arcNorm([0.03, 1, -0.12]); R.light.Lc = [0.9, 0.84, 0.76]; R.light.A = [0.6, 0.54, 0.68]; R.light.B = [0.3, 0.2, 0.36]; R.light.P = [0, 0.5, -0.1, 0.55, -0.55, 0.5, 0.4, 0.4, 0.55, 0.5, 0.7, 0.4]; R.light.Q = [0.5, 0.46, 0.44, 0.5, 0.2, 0.38, 0.14, 0.36, 0.5]; R.light.F[3] = 0.026;
-    MC = { case: caseOf(), glass: R.mesh(Gs), chute: R.mesh(Ch), tr: R.mesh(tr), rail: R.mesh(rail), cab: R.mesh(cab), hub: R.mesh(hub), pg: R.mesh(pg), ring: R.mesh(ring), toys: {}, sheet: R.tex(SHT.c), room: arcRoom(R, FLOOR) }; for(const k of KL) MC.toys[k] = toy(k); }
-  /* ---- the pile: round things that rest on one another; take one out and the rest come down ---- */
+    MC = { case: caseOf(), glass: R.mesh(Gs), chute: R.mesh(Ch), tr: R.mesh(tr), rail: R.mesh(rail), cab: R.mesh(cab), hub: R.mesh(hub), pg: R.mesh(pg), ring: R.mesh(ring), toys: {}, desk: desk(), cap: capOf(BTN.drop.r, '#e2382e', A.drop), capS: capOf(BTN.side.r, '#2f78c8', A.SIDE), capF: capOf(BTN.side.r, '#2f78c8', A.FRONT), sheet: R.tex(SHT.c), room: arcRoom(R, FLOOR) }; for(const k of KL) MC.toys[k] = toy(k);
+    const st = arcMesh(); st.tube([[0, 0, 0], [0, 0.1, 0]], 0.0115, '#e6ebf2', { g: 1, n: 10 }); st.ball(0, 0.01, 0, [0.026, 0.016, 0.026], '#1c1e28', { g: 0.5, n: 12 }); st.ball(0, 0.118, 0, 0.04, '#e2382e', { g: 1, n: 20 }); MC.stick = R.mesh(st); const pu = arcMesh(); pu.ball(0, 0, 0, 1, '#15131a', { g: 1, n: 8 }); MC.pupil = R.mesh(pu); }
+  /* ---- the pile (Sir, 2027-01-02: "not moving around"): laid to rest before he sees it, and then it is still. Take one out and only what lay on it comes
+     down, once (relax), and is still again ---- */
   const surface = (x, z, not) => { let s = 0; for(const p of G.prizes) if(p !== not && !p.gone && Math.hypot(p.x - x, p.z - z) < p.r*0.95) s = Math.max(s, p.y + p.r*Math.sqrt(Math.max(0, 1 - (Math.hypot(p.x - x, p.z - z)/p.r)**2))); return s; };
-  function settle(dt){
-    const P = G.prizes.filter(p => !p.gone); for(const p of P){ p.ox = p.x; p.oy = p.y; p.oz = p.z; p.vy = (p.vy || 0) - 6*dt; p.y += p.vy*dt; }
-    for(let n = 0; n < 4; n++){ for(let i = 0; i < P.length; i++) for(let j = i + 1; j < P.length; j++){ const a = P[i], b = P[j], R2 = (a.r + b.r)*0.86, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d2 = dx*dx + dy*dy + dz*dz; if(d2 >= R2*R2) continue; const d = Math.sqrt(d2) || 1e-4, k = (R2 - d)/d*0.5; a.x -= dx*k; a.y -= dy*k; a.z -= dz*k; b.x += dx*k; b.y += dy*k; b.z += dz*k; }
-      for(const p of P){ p.y = Math.max(p.r*0.86, p.y); p.x = Math.max(X0 + p.r*0.8, Math.min(X1 - p.r*0.8, p.x)); p.z = Math.max(Z0 + p.r*0.8, Math.min(Z1 - p.r*0.8, p.z)); const ix = p.x - (CH.x0 - p.r*0.85), iz = (CH.z1 + p.r*0.85) - p.z; if(ix > 0 && iz > 0){ if(ix < iz) p.x -= ix; else p.z += iz; } } }
-    for(const p of P){ const mv = Math.hypot(p.x - p.ox, p.y - p.oy, p.z - p.oz); p.vy = Math.max(-1.5, Math.min(0, (p.y - p.oy)/Math.max(dt, 1e-3)*0.5)); if(mv < 0.00025){ p.x = p.ox; p.y = p.oy; p.z = p.oz; } else p.rz += (p.ox - p.x)/p.r*0.6; } }
+  function settle(P, free, n, dt = 1/60){ for(let q = 0; q < n; q++){
+    for(const p of free){ p.oy = p.y; p.vy = (p.vy || 0) - 6*dt; p.y += p.vy*dt; }
+    for(let k = 0; k < 5; k++){ for(let i = 0; i < P.length; i++) for(let j = i + 1; j < P.length; j++){ const a = P[i], b = P[j], fa = free.has(a), fb = free.has(b); if(!fa && !fb) continue; const R2 = (a.r + b.r)*0.96, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d2 = dx*dx + dy*dy + dz*dz; if(d2 >= R2*R2) continue; const d = Math.sqrt(d2) || 1e-4, m = (R2 - d)/d, ka = fa ? fb ? 0.5 : 1 : 0, kb = fb ? 1 - ka : 0; a.x -= dx*m*ka; a.y -= dy*m*ka; a.z -= dz*m*ka; b.x += dx*m*kb; b.y += dy*m*kb; b.z += dz*m*kb; }
+      for(const p of free){ p.y = Math.max(p.r*0.95, p.y); p.x = Math.max(X0 + p.r*0.9, Math.min(X1 - p.r*0.9, p.x)); p.z = Math.max(Z0 + p.r*0.9, Math.min(Z1 - p.r*0.9, p.z)); const ix = p.x - (CH.x0 - p.r*0.95), iz = (CH.z1 + p.r*0.95) - p.z; if(ix > 0 && iz > 0){ if(ix < iz) p.x -= ix; else p.z += iz; } } }
+    for(const p of free) p.vy = Math.max(-1.5, Math.min(0, (p.y - p.oy)/dt*0.5)); } }
+  /* what lay on a place (or the one just dropped there) finds its rest, out of sight, and is then eased to it */
+  function relax(at, only){ const P = G.prizes.filter(p => !p.gone), free = new Set(P.filter(p => only ? p === only : p.y > at.y + 0.03 && Math.hypot(p.x - at.x, p.z - at.z) < p.r + at.r)), was = new Map([...free].map(p => [p, [p.x, p.y, p.z]])); if(!free.size) return; settle(P, free, 90); for(const [p, w] of was){ p.vy = 0; if(Math.hypot(p.x - w[0], p.y - w[1], p.z - w[2]) < 0.004){ [p.x, p.y, p.z] = w; continue; } p.ease = { w, t: 0 }; } }
+  const placeOf = p => { const e = p.ease; if(!e) return [p.x, p.y, p.z]; const u = Math.min(1, e.t/0.45), k = u*u*(3 - 2*u); return [e.w[0] + (p.x - e.w[0])*k, e.w[1] + (p.y - e.w[1])*k, e.w[2] + (p.z - e.w[2])*k]; };
   function fill(){
-    G.prizes = []; const N = 50;
-    for(let i = 0; i < N; i++){ const r = 0.064 + Math.random()*0.02, col = COLS[(Math.random()*COLS.length) | 0], kind = KL[i % KL.length]; let x, z; do { x = X0 + 0.08 + Math.random()*(X1 - X0 - 0.16); z = Z0 + 0.08 + Math.random()*(Z1 - Z0 - 0.16); } while(inChute(x + 0.07, z - 0.07));
-      G.prizes.push({ x, z, r, y: 0.08 + (i/N)*0.45, c: col[0], cn: col[1], kind, gone: false, yaw: (Math.random() - 0.5)*1.8, rx: (Math.random() - 0.5)*0.9, rz: (Math.random() - 0.5)*0.9 }); }
-    for(let k = 0; k < 150; k++) settle(1/60);
+    G.prizes = []; const N = 36, pal = COLS.slice().sort(() => Math.random() - 0.5);
+    for(let i = 0; i < N; i++){ const r = 0.093 + Math.random()*0.014, kind = BOX[i % BOX.length], col = pal[(i*3 + (i/10 | 0)) % pal.length]; let x, z; do { x = X0 + 0.09 + Math.random()*(X1 - X0 - 0.18); z = Z0 + 0.09 + Math.random()*(Z1 - Z0 - 0.18); } while(inChute(x + 0.09, z - 0.09));
+      G.prizes.push({ x, z, r, y: 0.1 + ((i*7) % N)/N*0.8, c: col[0], cn: col[1], kind, gone: false, yaw: (Math.random() - 0.5)*1.1, rx: (Math.random() - 0.5)*0.4 - 0.12, rz: (Math.random() - 0.5)*0.5 }); }
+    settle(G.prizes, new Set(G.prizes), 260); for(const p of G.prizes) p.vy = 0;
   }
   const nameOf = p => (p.kind === 'duck' ? '' : p.cn + ' ') + KINDS[p.kind].n;
   function resize(){
     dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; sat = Math.max(0, quitBtn.offsetTop - 10);
     cv.width = Math.ceil(W*dpr); cv.height = Math.ceil(H*dpr); if(!R) return;
-    const s = Math.min(H*0.8/(TOP + HEAD + 0.12), W*0.94/1.2); R.size(W, H, dpr); R.f = s*(Z0 - CAM_Z); R.hz = H*0.54 - (CAM_Y - (TOP + HEAD)/2)*s;      // (a metre at the glass: the case and its header to fill the screen)
+    const s = Math.min(H*0.87/1.42, W*0.94/1.2); R.size(W, H, dpr); R.f = s*(Z0 - CAM_Z); R.hz = H*(W > H ? 0.55 : 0.57) - 0.7*s;      // (a metre at the glass: the header down to the desk's lip to fill the screen)
   }
   /* ---- a go: aim, down, close, up, to the chute, let go, home ---- */
   const C = () => G.c;
-  function drop(){ if(G.st !== 'play' || G.ph !== 'aim') return; G.ph = 'down'; G.phT = 0; sfxClawWhirr(0.8); }
+  function drop(){ if(G.st !== 'play' || G.ph !== 'aim') return; press.drop = 1; G.ph = 'down'; G.phT = 0; sfxClawWhirr(0.8); }
   function grab(){
     const c = C(), sy = TOP - TIP - c.drop;
     let best = null;
@@ -31524,7 +31555,7 @@ function clawGame(onDone){
       if(d < reach && p.y + p.r > sy - 0.06 && (!best || 1 - d/reach > best.q)) best = { p, q: 1 - d/reach }; }   // (of what it closes on, the one it's most over)
     if(!best) return;
     const p = best.p, chance = Math.min(0.95, (0.22 + 0.75*best.q)*KINDS[p.kind].grip);
-    if(Math.random() < chance){ c.held = p; p.gone = true; c.slip = Math.random() < 0.4*(1 - best.q) + 0.08 ? Math.random() : -1; }
+    if(Math.random() < chance){ c.held = p; p.gone = true; p.ease = null; relax(p); c.slip = Math.random() < 0.4*(1 - best.q) + 0.08 ? Math.random() : -1; }
   }
   function letGo(won){
     const c = C(), p = c.held; c.held = null;
@@ -31536,7 +31567,7 @@ function clawGame(onDone){
     const p = fl.p;
     if(inChute(fl.x, fl.z)){ G.won.push(p); G.total++; clawSaveWon(G.total); win(p); return; }
     p.x = Math.max(X0 + p.r, Math.min(X1 - p.r, fl.x)); p.z = Math.max(Z0 + p.r, Math.min(Z1 - p.r, fl.z));
-    p.y = fl.y; p.vy = 0; p.gone = false;
+    p.y = fl.y; p.vy = 0; p.gone = false; relax(p, p);
     if(typeof sfxThump === 'function') sfxThump(0.1);
   }
   function win(p){
@@ -31546,11 +31577,12 @@ function clawGame(onDone){
   }
   function stepClaw(dt){
     const c = C();
-    G.phT += dt;
+    G.phT += dt; G.lean = [0, 0];
     if(G.ph === 'aim'){
       let vx = G.joy.x, vz = -G.joy.y; const ca = SC.on;
       if(G.keys.has('ArrowLeft') || G.keys.has('a')) vx = -1; if(G.keys.has('ArrowRight') || G.keys.has('d')) vx = 1;
       if(G.keys.has('ArrowUp') || G.keys.has('w')) vz = 1; if(G.keys.has('ArrowDown') || G.keys.has('s')) vz = -1;
+      G.lean = [vx, vz];
       if(ca) [vx, vz] = [vz, -vx];                                       // (from the side, the stick still goes the way he sees)
       c.x = Math.max(X0 + 0.06, Math.min(X1 - 0.06, c.x + vx*0.42*dt)); c.z = Math.max(Z0 + 0.08, Math.min(Z1 - 0.07, c.z + vz*0.42*dt));
       G.aim -= dt; if(G.aim <= 0){ G.aim = 0; drop(); }
@@ -31586,18 +31618,18 @@ function clawGame(onDone){
     panel.innerHTML = html + '<div class="brB"></div>';
     const row = panel.querySelector('.brB');
     for(const [lbl, cls, fn] of btns){ const b = document.createElement('button'); b.className = cls; b.textContent = lbl; b.addEventListener('click', e => { e.stopPropagation(); fn(); }); row.appendChild(b); }
-    panel.classList.remove('hidden'); stick.classList.add('hidden'); dropBtn.classList.add('hidden'); sideBtn.classList.add('hidden');
+    panel.classList.remove('hidden');
   }
   function title(){
     G.st = 'title';
-    show('<h1>GRAB IT</h1><p>Steer the claw with the stick: left and right, in and out. The ring on the pile shows where it is, and SIDE VIEW looks from round the side.</p><p>Press DROP. Come down right on a prize for a good grip. It might still slip out on the way to the chute!</p><p>Three tries.</p>' + (G.total ? '<p style="color:#ffd34a">PRIZES WON: ' + G.total + '</p>' : ''),
+    show('<h1>GRAB IT</h1><p>Drag the machine\'s stick: left and right, in and out. The ring on the pile shows where the claw is.</p><p>Press the red button to drop it. Come down right on a prize for a good grip. It might still slip out on the way to the chute!</p><p>Three tries.</p>' + (G.total ? '<p style="color:#ffd34a">PRIZES WON: ' + G.total + '</p>' : ''),
          [['START', 'brGo', start], ['WALK AWAY', 'brNo', close]]);
   }
   function start(){
     if(!G.prizes.filter(p => !p.gone).length || G.st === 'title') fill();
     Object.assign(G, { st: 'play', tries: TRIES, aim: AIM_T, won: [], ph: 'aim', phT: 0, fx: [], conf: [] });
     Object.assign(G.c, { x: HOME.x, z: HOME.z, drop: 0, open: 1, held: null, slip: -1 });
-    panel.classList.add('hidden'); stick.classList.remove('hidden'); dropBtn.classList.remove('hidden'); sideBtn.classList.remove('hidden'); side(false);
+    panel.classList.add('hidden'); side(false);
   }
   function over(){
     G.st = 'over';
@@ -31614,7 +31646,8 @@ function clawGame(onDone){
   /* ---- a frame ---- */
   function step(dt){
     if(G.st === 'play') stepClaw(dt);
-    settle(Math.min(dt, 1/30));
+    for(const p of G.prizes) if(p.ease && (p.ease.t += dt) > 0.45) p.ease = null;
+    for(const k in press) press[k] = Math.max(0, press[k] - dt*5);
     for(const x of G.fx){
       if(x.k === 'fall'){ x.vy -= 9.8*dt; x.y += x.vy*dt; const fl = inChute(x.x, x.z) ? -0.3 : surface(x.x, x.z, x.p) + x.p.r*0.85; if(x.y <= fl){ x.done = true; landed(x); } }
       else { x.t += dt; if(x.t > 2.2) x.done = true; }
@@ -31630,21 +31663,29 @@ function clawGame(onDone){
   function eye(dt){ if(!R) return; const c = C(), k = 1 - Math.exp(-dt*3.5); SC.t += dt; SC.side += ((SC.on && G.st === 'play' ? 1 : 0) - SC.side)*(1 - Math.exp(-dt*6)); SC.x += (c.x*0.32 - SC.x)*k;
     const mx = (c.x - SC.lx)/Math.max(dt, 1e-3), mz = (c.z - SC.lz)/Math.max(dt, 1e-3); SC.lx = c.x; SC.lz = c.z; for(const [s, v, m] of [['sx', 'vx', mx], ['sz', 'vz', mz]]){ SC[v] += (-60*SC[s] - 3.2*SC[v] - m*3.2)*Math.min(dt, 0.033); SC[s] = Math.max(-0.5, Math.min(0.5, SC[s] + SC[v]*Math.min(dt, 0.033))); }
     const idle = G.st === 'title' ? Math.sin(SC.t*0.5)*0.24 : 0, a = SC.side*1.12 + idle, cz = (Z0 + Z1)/2, D = cz - CAM_Z, x = SC.x*(1 - SC.side); R.e = [x - Math.sin(a)*D, CAM_Y + 0.08*SC.side - c.drop*0.12, cz - Math.cos(a)*D]; R.yaw = a - x*0.35; }
-  const toyAt = (p, x, y, z, s) => arcAt(x, y, z, p.r*(s || 1), p.yaw + SC.side*0.2, p.rx, p.rz);
+  const toyAt = (p, x, y, z, s) => arcAt(x, y, z, p.r*(s || 1), p.yaw, p.rx, p.rz);
+  /* a critter's two eyes look at the claw */
+  const gaze = (m, at) => { for(const s of [-1, 1]){ const w = [0, 1, 2].map(i => m[i]*s*0.27 + m[i + 4]*1.0 - m[i + 8]*0.1 + m[i + 12]), r_ = Math.hypot(m[0], m[1], m[2]), d = arcNorm(arcSub(at, w)), q = 0.125*r_; R.draw(MC.pupil, null, arcAt(w[0] + d[0]*q, w[1] + d[1]*q, w[2] + d[2]*q, 0.085*r_)); } };
   function world(){
     const M = MC, c = C(), hy = TOP - HUB - c.drop, L = HUB + c.drop, tilt = [c.x + Math.sin(SC.sx)*L*0.5, hy, c.z + Math.sin(SC.sz)*L*0.5], live = G.prizes.filter(p => !p.gone), falls = G.fx.filter(x => x.k === 'fall'), clawS = [[tilt[0], hy - 0.05, tilt[2], 0.055]].concat(falls.map(x => [x.x, x.y, x.z, x.p.r*0.8])); if(c.held) clawS.push([tilt[0], hy - 0.1, tilt[2], c.held.r*0.8]);
     R.begin(); M.room.draw(); R.shade(clawS); R.draw(M.case, M.sheet);
-    for(const p of live){ const s = clawS.slice(0, 2); for(const q of live) if(q !== p && s.length < 8){ const d = (q.x - p.x)**2 + (q.y - p.y)**2 + (q.z - p.z)**2; if(d < 0.032) s.push([q.x, q.y, q.z, q.r*0.72]); } R.shade(s); R.draw(M.toys[p.kind], null, toyAt(p, p.x, p.y, p.z), p.c); }
-    R.shade(); for(const x of falls) R.draw(M.toys[x.p.kind], null, toyAt(x.p, x.x, x.y, x.z), x.p.c);
+    for(const p of live){ const s = clawS.slice(0, 2); for(const q of live) if(q !== p && s.length < 8){ const d = (q.x - p.x)**2 + (q.y - p.y)**2 + (q.z - p.z)**2; if(d < 0.046) s.push([q.x, q.y, q.z, q.r*0.72]); } R.shade(s); const q = placeOf(p), m = toyAt(p, q[0], q[1], q[2]); R.draw(M.toys[p.kind], null, m, p.c); if(p.kind === 'critter') gaze(m, [tilt[0], hy - 0.08, tilt[2]]); }
+    R.shade(); for(const x of falls){ const m = toyAt(x.p, x.x, x.y, x.z); R.draw(M.toys[x.p.kind], null, m, x.p.c); if(x.p.kind === 'critter') gaze(m, [x.x, 2, x.z]); }
     /* the rail at its depth, the trolley, the cable, the hub and its three fingers; what they hold */
     R.draw(M.rail, null, arcAt(0, TOP - 0.02, c.z)); R.draw(M.tr, null, arcAt(c.x, TOP - 0.03, c.z)); const cl = Math.hypot(tilt[0] - c.x, L - 0.05, tilt[2] - c.z); R.draw(M.cab, null, arcAt(c.x, TOP - 0.05, c.z, [1, Math.max(0.02, L - 0.09), 1], 0, -Math.atan2(tilt[2] - c.z, L)*-1, Math.atan2(tilt[0] - c.x, L)));
-    R.draw(M.hub, null, arcAt(tilt[0], hy, tilt[2])); for(let k = 0; k < 3; k++){ const a = Math.PI/2 + k*2.0944, o = 0.62*c.open - 0.12 + (c.held ? 0.3*(1 - c.open) : 0), ca = Math.cos(a), sa = Math.sin(a), co = Math.cos(o), so = Math.sin(o); R.draw(M.pg, null, new Float32Array([ca*co, so, sa*co, 0, -ca*so, co, -sa*so, 0, -sa, 0, ca, 0, tilt[0] + ca*0.024, hy - 0.016, tilt[2] + sa*0.024, 1])); }
-    if(c.held) R.draw(M.toys[c.held.kind], null, toyAt(c.held, tilt[0], hy - 0.07 - c.held.r*0.55, tilt[2]), c.held.c);
+    R.draw(M.hub, null, arcAt(tilt[0], hy, tilt[2])); for(let k = 0; k < 3; k++){ const a = Math.PI/2 + k*2.0944, o = 0.62*c.open - 0.12 + (c.held ? 0.3*(1 - c.open) : 0), ca = Math.cos(a), sa = Math.sin(a), co = Math.cos(o), so = Math.sin(o); const g = 1.3; R.draw(M.pg, null, new Float32Array([ca*co*g, so*g, sa*co*g, 0, -ca*so*g, co*g, -sa*so*g, 0, -sa*g, 0, ca*g, 0, tilt[0] + ca*0.024, hy - 0.016, tilt[2] + sa*0.024, 1])); }
+    if(c.held){ const m = toyAt(c.held, tilt[0], hy - 0.09 - c.held.r*0.6, tilt[2]); R.draw(M.toys[c.held.kind], null, m, c.held.c); if(c.held.kind === 'critter') gaze(m, [tilt[0], hy + 1, tilt[2] - 0.6]); }
     if(G.st === 'play' && G.ph === 'aim') R.draw(M.ring, null, arcAt(c.x, surface(c.x, c.z) + 0.012, c.z, 1 + Math.sin(SC.t*6)*0.08));
     R.clear(true); R.draw(M.chute); R.draw(M.glass); R.clear(false);
     for(let k = 0; k < 17; k++){ const on = (k + Math.floor(SC.t*(SC.win ? 16 : 6))) % 3 === 0; R.glow(-0.58 + k*1.16/16, TOP + HEAD + 0.02, Z0 - 0.09, on ? 0.045 : 0.02, '#ffe6a0', on ? 0.9 : 0.4); }
+    /* his desk, always before him: when the eye goes round the side his hands stay where they are */
+    R.end(); const E = R.e, yw = R.yaw; if(G.st !== 'title'){ R.e = [SC.x, CAM_Y - c.drop*0.12, CAM_Z]; R.yaw = -SC.x*0.35; } R.begin(true); R.shade(); R.draw(M.desk, M.sheet);
+    const ln = G.st === 'play' && G.lean || [0, 0], sw = SC.ln = (SC.ln || [0, 0]).map((v, i) => v + (ln[i] - v)*0.3), sb = deskAt(STICK.x, STICK.v, 0.004), base = Math.atan2(DN[2], DN[1]), up = (v, d) => deskAt(v.x, v.v, d), lit = G.st === 'play' && G.ph === 'aim';
+    R.draw(M.stick, null, arcAt(sb[0], sb[1], sb[2], 1, 0, base + sw[1]*0.5, -sw[0]*0.5)); for(const [k, m] of [['drop', M.cap], ['side', SC.on ? M.capF : M.capS]]){ const q = up(BTN[k], -0.018*Math.min(1, press[k]*1.6)); R.draw(m, M.sheet, arcAt(q[0], q[1], q[2])); }
+    if(lit){ const a = 0.3 + 0.25*Math.sin(SC.t*6); for(let k = 0; k < 14; k++){ const q = up({ x: BTN.drop.x + Math.cos(k*0.4488)*0.1, v: BTN.drop.v + Math.sin(k*0.4488)*0.1*DSQ/DL }, 0.02); R.glow(q[0], q[1], q[2], 0.03, '#ff8a5a', a); } }
+    HIT.stick = pr(...sb); HIT.knob = pr(...deskAt(STICK.x, STICK.v, 0.118)); HIT.drop = pr(...up(BTN.drop, 0.02)); HIT.side = pr(...up(BTN.side, 0.02)); HIT.u = R.f/(deskAt(0, 0.5)[2] - CAM_Z);
     /* what he won, held up before him, turning */
-    const w = G.fx.find(x => x.k === 'txt'); SC.win = w || null; if(w){ const u = Math.min(1, w.t/0.35), e = 1 - (1 - u)**3, D = 0.75, hx = R.e[0] + Math.sin(R.yaw)*D, hz = R.e[2] + Math.cos(R.yaw)*D, y = R.e[1] - (H*0.64 - R.hz)/R.f*D; R.gl.clear(R.gl.DEPTH_BUFFER_BIT); for(let k = 0; k < 12; k++){ const a = k*0.5236 + SC.t; R.glow(hx + Math.cos(a)*0.13, y + Math.sin(a)*0.13, hz + 0.1, 0.09, ARC_NEON[k % 5], 0.35*e); } R.draw(M.toys[w.p.kind], null, arcAt(hx, y, hz, Math.min(0.085, W/R.f*0.2)*e*(w.t > 1.95 ? (2.2 - w.t)*4 : 1), Math.sin(w.t*3)*0.9 + R.yaw), w.p.c); }
+    const w = G.fx.find(x => x.k === 'txt'); SC.win = w || null; if(w){ const u = Math.min(1, w.t/0.35), e = 1 - (1 - u)**3, D = 0.75, hx = R.e[0] + Math.sin(R.yaw)*D, hz = R.e[2] + Math.cos(R.yaw)*D, y = R.e[1] - (H*0.64 - R.hz)/R.f*D; for(let k = 0; k < 12; k++){ const a = k*0.5236 + SC.t; R.glow(hx + Math.cos(a)*0.13, y + Math.sin(a)*0.13, hz + 0.1, 0.09, ARC_NEON[k % 5], 0.35*e); } const wm = arcAt(hx, y, hz, Math.min(0.085, W/R.f*0.2)*e*(w.t > 1.95 ? (2.2 - w.t)*4 : 1), Math.sin(w.t*3)*0.9 + R.yaw); R.draw(M.toys[w.p.kind], null, wm, w.p.c); if(w.p.kind === 'critter') gaze(wm, R.e); }
     R.end();
   }
   function draw(){
@@ -31667,17 +31708,17 @@ function clawGame(onDone){
     raf = requestAnimationFrame(frame);
   }
   /* ---- input: the stick, DROP, the keys ---- */
-  let sp = null;
-  const knobAt = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
-  const stickMove = e => { const r = stick.getBoundingClientRect(), R = r.width/2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), d = Math.hypot(dx, dy), k = d > R*0.8 ? R*0.8/d : 1;
-    knobAt(dx*k, dy*k); G.joy.x = Math.max(-1, Math.min(1, dx/(R*0.7))); G.joy.y = Math.max(-1, Math.min(1, dy/(R*0.7))); if(Math.abs(G.joy.x) < 0.15) G.joy.x = 0; if(Math.abs(G.joy.y) < 0.15) G.joy.y = 0; };
-  stick.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sp = e.pointerId; try { stick.setPointerCapture(sp); } catch(err){} stickMove(e); });
-  stick.addEventListener('pointermove', e => { if(e.pointerId === sp) stickMove(e); });
-  const stickUp = e => { if(e.pointerId !== sp) return; sp = null; G.joy.x = G.joy.y = 0; knobAt(0, 0); };
-  stick.addEventListener('pointerup', stickUp); stick.addEventListener('pointercancel', stickUp);
-  function side(on){ SC.on = on; sideBtn.innerHTML = on ? 'FRONT<br>VIEW' : 'SIDE<br>VIEW'; }
-  sideBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); side(!SC.on); });
-  dropBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); drop(); });
+  const near = (e, q, r_) => { const b = cv.getBoundingClientRect(); return q && Math.hypot(e.clientX - b.left - q[0], e.clientY - b.top - q[1]) < r_; };
+  let sp = null, s0 = null;
+  function side(on){ SC.on = on; }
+  const stickMove = e => { const Q = Math.max(34, HIT.u*0.13), dx = (e.clientX - s0[0])/Q, dy = (e.clientY - s0[1])/Q, d = Math.max(1, Math.hypot(dx, dy)); G.joy.x = Math.abs(dx) < 0.15 ? 0 : dx/d; G.joy.y = Math.abs(dy) < 0.15 ? 0 : dy/d; };
+  const stickUp = e => { if(e.pointerId !== sp) return; sp = null; G.joy.x = G.joy.y = 0; };
+  cv.style.cursor = 'pointer';
+  cv.addEventListener('pointerdown', e => { if(G.st !== 'play') return;
+    if(near(e, HIT.drop, Math.max(40, HIT.u*0.115))){ press.drop = 1; drop(); } else if(near(e, HIT.side, Math.max(30, HIT.u*0.08))){ press.side = 1; side(!SC.on); }
+    else if(sp === null && (near(e, HIT.stick, Math.max(64, HIT.u*0.19)) || near(e, HIT.knob, Math.max(50, HIT.u*0.12)))){ sp = e.pointerId; s0 = [e.clientX, e.clientY]; try { cv.setPointerCapture(sp); } catch(err){} } });
+  cv.addEventListener('pointermove', e => { if(e.pointerId === sp) stickMove(e); });
+  cv.addEventListener('pointerup', stickUp); cv.addEventListener('pointercancel', stickUp);
   quitBtn.addEventListener('click', e => { e.stopPropagation(); close(); });
   for(const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel']) wrap.addEventListener(ev, e => e.stopPropagation());
   cv.addEventListener('pointerdown', e => e.preventDefault());
@@ -31685,14 +31726,14 @@ function clawGame(onDone){
     if(e.key === 'Escape'){ close(); e.preventDefault(); e.stopPropagation(); return; }
     if(e.key === ' ' || e.key === 'Enter'){ drop(); e.preventDefault(); e.stopPropagation(); return; }
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if(k === 'v'){ side(!SC.on); e.preventDefault(); e.stopPropagation(); return; }
+    if(k === 'v'){ press.side = 1; side(!SC.on); e.preventDefault(); e.stopPropagation(); return; }
     if(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k)){ G.keys.add(k); e.preventDefault(); e.stopPropagation(); }
   }
   function onKeyUp(e){ const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if(G.keys.delete(k)){ e.preventDefault(); e.stopPropagation(); } }
   window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKeyUp, true);
   window.addEventListener('resize', resize);
   resize(); fill(); if(R){ title(); raf = requestAnimationFrame(frame); } else arcNoGL(panel, 'GRAB IT', close);
-  return { G, R, drop, start, close };
+  return { G, R, SC, HIT, drop, start, close };
 }
 /* ==================== MOTO RUSH, IN 3D (Sir, 2027-01-02: "We've got to go in and upgrade our motorcycle ... the arcade to be like our 3d games
    and use our controls") ====================
