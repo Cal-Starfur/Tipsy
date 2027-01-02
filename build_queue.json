@@ -646,12 +646,12 @@
 },
 {
 "id": "moto-rush",
-"title": "MOTO RUSH in 3D: the arcade's motorcycle racer rebuilt like the 3D side games, on the races' own controls",
+"title": "MOTO RUSH in 3D: six levels, eleven riders, fought like Road Rash, on the races' own controls",
 "spec": "Sir, 2027-01-02: \"We've got to go in and upgrade our motorcycle Aron the arcad to be like our 3d games and use our controls can we do that?\"",
 "deps": [],
 "status": "built",
 "group": "Arcade games",
-"note": "same run to the pier, 32 billboards, 14 roadside attractions and five riders; D-pad, GAS, BRAKE, and TURBO in hop's place; then fought like Road Rash (Sir, 2027-01-02): FIGHT in look back's place, punches, kicks, a club and a chain to take, riders knocked off; then the bikes and riders sculpted afresh (Sir, 2027-01-02: 'The characters and bikes need an art pass'); a new best time; replaces the flat one",
+"note": "same run to the pier, 32 billboards, 14 roadside attractions and five riders; D-pad, GAS, BRAKE, and TURBO in hop's place; then fought like Road Rash (Sir, 2027-01-02): FIGHT in look back's place, punches, kicks, a club and a chain to take, riders knocked off; then the bikes and riders sculpted afresh (Sir, 2027-01-02: 'The characters and bikes need an art pass'); a new best time; replaces the flat one; then six levels and six new riders (Sir, 2027-01-02: 'let's give the game multipl levels with more riders of this caliber probably 6 will do'): Sunset Pier, Redwood Run, Snowblind Pass, Heartland Highway, Neon City, The Baron's Mountain; top three opens the next, all open on the test link",
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=moto-rush"
 },
 {
