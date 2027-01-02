@@ -8054,8 +8054,8 @@
 "deps": [
 "bike-runs-away"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a dripping candelabra."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Build all the suggested tracks\". Prize: a dripping candelabra. Built: races.md RK42. Test: ?go=away&run=haunted."
 },
 {
 "id": "bike-away-temple",
