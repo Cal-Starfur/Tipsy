@@ -61,6 +61,42 @@ graph LR
   mt-kit --> mt-range-lakes
   rr-kit --> rr-boardwalk
   rr-kit --> rr-mall
+  ghost-maze --> arc-fatal-fists
+  alien-raid --> arc-fatal-fists
+  reef-run --> arc-fatal-fists
+  ghost-maze --> arc-shell-squad
+  alien-raid --> arc-shell-squad
+  reef-run --> arc-shell-squad
+  ghost-maze --> arc-iron-tourney
+  alien-raid --> arc-iron-tourney
+  reef-run --> arc-iron-tourney
+  ghost-maze --> arc-alley-kings
+  alien-raid --> arc-alley-kings
+  reef-run --> arc-alley-kings
+  ghost-maze --> arc-kraken
+  alien-raid --> arc-kraken
+  reef-run --> arc-kraken
+  ghost-maze --> arc-blaster
+  alien-raid --> arc-blaster
+  reef-run --> arc-blaster
+  ghost-maze --> arc-turbo
+  alien-raid --> arc-turbo
+  reef-run --> arc-turbo
+  ghost-maze --> arc-galaxy
+  alien-raid --> arc-galaxy
+  reef-run --> arc-galaxy
+  ghost-maze --> arc-shark
+  alien-raid --> arc-shark
+  reef-run --> arc-shark
+  ghost-maze --> arc-pixel
+  alien-raid --> arc-pixel
+  reef-run --> arc-pixel
+  ghost-maze --> arc-rally
+  alien-raid --> arc-rally
+  reef-run --> arc-rally
+  ghost-maze --> arc-air-hockey
+  alien-raid --> arc-air-hockey
+  reef-run --> arc-air-hockey
   rr-kit --> rr-harbor
   rr-kit --> rr-airfield
   rr-kit --> rr-mirador
@@ -549,6 +585,21 @@ graph LR
 - [?] `hoops` HOOPS in 3D: the arcade's basketball machine built solid (same flick, rules and best score; the arcade and its people behind; the net moves with the ball, the eye follows a shot; replaces the flat one; gameplay dialed in (2027-01-02, "let's dial in the game play of each now 1 by 1"): smoother aim help, a miss says SHORT / LONG / LEFT / RIGHT, on fire each basket adds a second (10 at most), the hoop slides for the last 15 seconds, a shot in the air at the buzzer counts) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=hoops) [Sir, 2027-01-02: "Let's do the skew ball hoops and grab it 3d in a quick pass"]
 - [?] `skee-ball` SKEE-BALL in 3D: the lane, the raised rings and the row built solid (same flick, rules and best score; the eye runs up the lane after the ball; replaces the flat one) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=skee-ball) [Sir, 2027-01-02: "Let's do the skew ball hoops and grab it 3d in a quick pass"]
 - [?] `grab-it` GRAB IT in 3D: the claw machine built solid (same grip odds and prize count; 50 prizes that rest on one another and fall in when one is taken; a SIDE VIEW button; the prize won is held up; replaces the flat one) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=grab-it) [Sir, 2027-01-02: "Let's do the skew ball hoops and grab it 3d in a quick pass"]
+- [?] `ghost-maze` GHOST MAZE in 3D: three haunted mazes of sparks, four ghosts (the front row's cabinet; Dash, Flash, Hop, Map; The Graveyard, The Manor, The Crypt; 1 credit a go, a best score, no trophy) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=ghost-maze) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run]
+- [?] `alien-raid` ALIEN RAID in 3D: a hover tank behind four walls, five waves and the mothership (the front row's cabinet; Fire, Rockets, Hop, Shield; 1 credit a go, a best score, no trophy) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=alien-raid) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run]
+- [?] `reef-run` REEF RUN in 3D: a clownfish from the garden to the wreck, a shark behind (the back wall's cabinet, past SKEE-BALL, its own picture on its screen; Dart, Bubble, Spin, Look back; 1 credit a go, a best score, no trophy) [test](https://cal-starfur.github.io/Tipsy/game/index.html?test=reef-run) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-fatal-fists` FATAL FISTS in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-shell-squad` SHELL SQUAD in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-iron-tourney` IRON TOURNEY in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-alley-kings` ALLEY KINGS in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-kraken` KRAKEN in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-blaster` BLASTER in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-turbo` TURBO in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-galaxy` GALAXY in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-shark` SHARK! in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-pixel` PIXEL in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-rally` RALLY in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
+- [ ] `arc-air-hockey` AIR HOCKEY in 3D: its own game at its own cabinet (waits on his word on the first three) [Sir, 2027-01-02: "I want to make a 3d game out of all the games in the arcade that don't have games yet" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run]
 
 ## Season 1: to build -- House apart rollout (Sir, 2026-12-23; one block at a time, Mensah House the exemplar)
 - [?] `ha-7-7` Block 7,7: Tweakers, Kapoor, Pereira, Salazar -- house apart: yard art into the street yard kit first (no bare dirt), then the room's yard out; house and garage rooms apart and kept big, every door mapped, side doors where the hall was, garage door shut/rolls up onto its room, view 1 on going in [CLAUDE.md HOUSE APART + docs/kits/walkin-house-recipe.md (H1-H13, rollout order)]

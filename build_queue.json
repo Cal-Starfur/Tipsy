@@ -685,6 +685,192 @@
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=grab-it"
 },
 {
+"id": "ghost-maze",
+"title": "GHOST MAZE in 3D: three haunted mazes of sparks, four ghosts",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "the front row's cabinet; Dash, Flash, Hop, Map; The Graveyard, The Manor, The Crypt; 1 credit a go, a best score, no trophy",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=ghost-maze"
+},
+{
+"id": "alien-raid",
+"title": "ALIEN RAID in 3D: a hover tank behind four walls, five waves and the mothership",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "the front row's cabinet; Fire, Rockets, Hop, Shield; 1 credit a go, a best score, no trophy",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=alien-raid"
+},
+{
+"id": "reef-run",
+"title": "REEF RUN in 3D: a clownfish from the garden to the wreck, a shark behind",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: Ghost Maze, Alien Raid and Reef Run",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "the back wall's cabinet, past SKEE-BALL, its own picture on its screen; Dart, Bubble, Spin, Look back; 1 credit a go, a best score, no trophy",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=reef-run"
+},
+{
+"id": "arc-fatal-fists",
+"title": "FATAL FISTS in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-shell-squad",
+"title": "SHELL SQUAD in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-iron-tourney",
+"title": "IRON TOURNEY in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-alley-kings",
+"title": "ALLEY KINGS in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-kraken",
+"title": "KRAKEN in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-blaster",
+"title": "BLASTER in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-turbo",
+"title": "TURBO in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-galaxy",
+"title": "GALAXY in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-shark",
+"title": "SHARK! in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-pixel",
+"title": "PIXEL in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-rally",
+"title": "RALLY in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
+"id": "arc-air-hockey",
+"title": "AIR HOCKEY in 3D: its own game at its own cabinet",
+"spec": "Sir, 2027-01-02: \"I want to make a 3d game out of all the games in the arcade that don't have games yet\" -- one each, a few first: the rest once he has played Ghost Maze, Alien Raid and Reef Run",
+"deps": [
+"ghost-maze",
+"alien-raid",
+"reef-run"
+],
+"status": "pending",
+"group": "Arcade games",
+"note": "waits on his word on the first three"
+},
+{
 "id": "rr-harbor",
 "title": "Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip",
 "spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
