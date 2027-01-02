@@ -8277,6 +8277,28 @@
 "note": "Found 2027-01-02 while the stop signs came down; cars stuck there before that too."
 },
 {
+"id": "twk-fight-cluster",
+"title": "Tweakers' brawl: Gideon's four fight buttons in the street cluster's look (hand, shield, fist, boot) and the races' d-pad to walk him",
+"deps": [
+"street-button-cluster"
+],
+"status": "built",
+"note": "Sir, 2027-01-02: \"Can I see the buttons Gideon gets when he's fighting the teekers? I want to make them match our game\"; \"He should get the s pad when fighting\". KGP_BTN's places and KGP_ROUND's look; KGP_DPAD bottom left; the map and top chips away while he fights.",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
+},
+{
+"id": "twk-fight-3d",
+"title": "Tweakers' brawl in 3D (KGV, as Center Ring / Dead Air): OPEN DECISION -- a big build, reported before starting",
+"deps": [
+"twk-fight-cluster"
+],
+"status": "pending",
+"note": "Sir, 2027-01-02: \"I think it should go into 3d too\". No ready-made 3D mode carries a fight: each 3D game builds its own scene. Reusable: KGV canvas/camera/pad, the 3D person rig (daCrewMesh/crLimb), 3D Gideon (tdrBody/kglRobot(gideonParts())), a van mesh (daHVan). To build: the hideout yard in 3D (house, garage, junk, palm, their van), the three tweakers' looks in 3D, all 22 FIGHT_MOVES re-keyed as 3D poses, the carry/throw/hug/drill/knockdown states, hit sparks, the way in and out of KGV. Awaiting Sir's go.",
+"group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)",
+"orig_group": "Built, awaiting your test -- Season One: favours and skills (docs/favours-plan.md)"
+},
+{
 "id": "night-watch-3d",
 "title": "Night Watch remade in 3D, the way Dead Air plays",
 "spec": "Sir, 2027-01-02: \"before we go any further with this version in 3d let's remake the original in 3d\" (Night Watch), \"Like Dead Air\": the same night and rules (critters at lenses scared by the floodlight, porch pirates at the parcels, pairs, jump scares, 6 AM), but the feeds are live 3D views of the real Sierra Vista, and Send bot takes him out to drive a patrol bot himself on the 3D pad (d-pad, Gas, Brake, Net, Shock), chasing and catching the pirates. Dead Air's further work waits on this.",

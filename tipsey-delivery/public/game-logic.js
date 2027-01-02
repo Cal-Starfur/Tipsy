@@ -215424,6 +215424,7 @@ function twkAlive(){ return TWK.gang.filter(m => m.f && m.f.hp > 0); }
    while he throws a blow, takes one, blocks or is held */
 function twkBrawlStep(scene, ow, sx, sy, mag, dt){
   const R = TWK, B = R.brawl; if(R.stage !== 'brawl' || !B) return false;
+  if(TWK_PAD.x || TWK_PAD.y){ sx = TWK_PAD.x; sy = TWK_PAD.y; mag = 1; }   // (THE PAD held: it walks him, over the stick)
   const busy = B.act || B.held || B.blk || B.hp <= 0;
   let moving = false;
   if(!busy && mag > 0){
@@ -215712,29 +215713,62 @@ function twkBrawlTick(scene, ow, now, dt){
   if(!alive.length){ if(!B.over) B.over = now; else if(now - B.over > T.winAt){ twkWin(); } return; }
   if(B.hp <= 0 && now - B.kd > T.loseAt){ twkLose({ x: ow.px, y: ow.py, th: ow.yaw }); }
 }
-/* the brawl's screen: health along the top (Gideon's, then each of theirs), the buttons on the right, big for a thumb; any button a heave while held */
+/* the brawl's screen: health along the top (Gideon's, then each of theirs), the pad on the left, the buttons on the right (the street cluster's); any button a heave while held */
+/* THE FOUR, ON THE CLUSTER'S PLACES (KGP_BTN: Grab on Look's, Block on Brake's, Punch on Hop's, Kick on Gas's -- the diamond as it was), each in its own colour,
+   with its sign (the cluster's 52 box, white): an open hand, a shield, a fist, a boot; held, the punch is an elbow, and carrying one the grab is a throw */
+const TWK_FIGHT_BTN = [['grab', 'look', '#2f9a55', 'Grab'], ['block', 'brake', '#3b6fd0', 'Block'], ['punch', 'hop', '#e0453a', 'Punch'], ['kick', 'gas', '#ff7a1a', 'Kick']];
+const TWK_FIGHT_SIGN = {
+  grab: '<path d="M15.5 27V13.5M21.5 25V9.5M27.5 25V10M33.5 27V14" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/><path d="M13 24h23.5v9.5c0 7.6-5.4 12.5-12.3 12.5c-5.4 0-8.5-2.4-10.9-6.3L7.2 30.5c-1.3-2 .9-4.6 3.2-3.4L13 29z" fill="#fff"/>',
+  throw: '<path d="M11 45c0-15 9-27 24-30" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M29 6l14 8-10 12z" fill="#fff"/><circle cx="12" cy="45" r="5" fill="#fff"/>',
+  block: '<path d="M26 5l18 6.5v12c0 11.5-7.8 19.6-18 23.5C15.8 43.1 8 35 8 23.5v-12z" fill="#fff"/><path d="M26 11.5v29" stroke="#3b6fd0" stroke-width="3.6" stroke-linecap="round"/>',
+  punch: '<path d="M9 21c0-3.3 2.4-5.8 5.6-5.8h23c3.3 0 5.4 2.5 5.4 5.8v12.6c0 7.5-5.5 12.4-12.6 12.4h-8.6C14.2 46 9 41 9 33.6z" fill="#fff"/><path d="M18.4 15.6v8.6M26 15.6v8.6M33.6 15.6v8.6" stroke="#e0453a" stroke-width="3" stroke-linecap="round"/><path d="M12.5 30.5h13c2.6 0 3.6 2.6 1.9 4.6" stroke="#e0453a" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  elbow: '<path d="M11 11l15 24 16-15" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="35" r="6.5" fill="#fff"/>',
+  kick: '<path d="M14 5h14v21.5l12.5 5.2c3.2 1.3 5 4 5 7.3V44H8V9c0-2.2 1.8-4 4-4z" fill="#fff"/><path d="M8 38.5h37.5" stroke="#ff7a1a" stroke-width="3"/><path d="M28 18h-6M28 24h-6" stroke="#ff7a1a" stroke-width="2.8" stroke-linecap="round"/>' };
+/* THE PAD (Sir, 2027-01-02: "He should get the [d] pad when fighting"): the races' KGP_DPAD, down the left where theirs is, walking him round the fight (twkBrawlStep takes it
+   over the stick): the way the thumb is from its middle, eight ways, as the races' pad reads it. Its fingers are the screen's own list (targetTouches), so a lift the
+   phone swallows never leaves him walking (as kgpTouches); a mouse by pointer */
+const TWK_PAD = { x: 0, y: 0 };
+function twkPadRead(el, L){ TWK_PAD.x = TWK_PAD.y = 0; const b = el.getBoundingClientRect(); let l = 0, r = 0, u = 0, d = 0;
+  for(const q of L){ const x = (q.clientX - b.left)/b.width - 0.5, y = (q.clientY - b.top)/b.height - 0.5; if(Math.hypot(x, y) < 0.07) continue;
+    if(Math.abs(x) > Math.abs(y)*0.5){ if(x < 0) l = 1; else r = 1; } if(Math.abs(y) > Math.abs(x)*0.5){ if(y < 0) u = 1; else d = 1; } }
+  const sx = r - l, sy = d - u, m = Math.hypot(sx, sy) || 1; if(sx || sy){ TWK_PAD.x = sx/m; TWK_PAD.y = sy/m; }
+  for(const p of el.querySelectorAll('[data-k]')) p.classList.toggle('on', !!{ l, r, u, d }[p.dataset.k]); }
 function twkFightUi(on){
   let el = document.getElementById('twkFight');
-  if(!on){ if(el) el.classList.add('hidden'); return; }
+  document.body.classList.toggle('twkFightUp', !!on);
+  if(!on){ if(el){ el.classList.add('hidden'); const pd = el.querySelector('.tfPad'); if(pd) twkPadRead(pd, []); for(const b of el.querySelectorAll('button')) b.classList.remove('on'); } return; }
   if(!el){ el = document.createElement('div'); el.id = 'twkFight'; el.className = 'hidden';
+    const css = document.createElement('style'); css.textContent = KGP_ROUND('#twkFight .tfBtns button'); document.head.appendChild(css);
+    const px = v => `calc(${v}px*var(--k))`, spot = k => KGP_BTN.find(q => q[0] === k);
     el.innerHTML = '<div class="tfBars"><div class="tfBar tfMe"><span>G1D30N</span><i><b></b></i></div><div class="tfFoes"></div></div>'
-      + '<div class="tfMash">Elbow him!</div>'
-      + '<div class="tfBtns"><button data-k="grab">Grab</button><button data-k="block">Block</button><button data-k="punch">Punch</button><button data-k="kick">Kick</button></div>';
+      + '<div class="tfMash">Elbow him!</div><div class="tfPad">' + KGP_DPAD + '</div>'
+      + '<div class="tfBtns">' + TWK_FIGHT_BTN.map(([k, at, c, name]) => { const [, x, y, r] = spot(at);
+        return `<button data-k="${k}" data-s="${k}" aria-label="${name}" style="left:${px(x - r)};top:${px(y + 20 - r)};width:${px(r*2)};height:${px(r*2)};background:${c}"><svg viewBox="0 0 52 52">${TWK_FIGHT_SIGN[k]}</svg></button>`
+          + `<div class="tfT" style="left:${px(x - 55)};top:${px(at === 'look' ? y - 46 : y + (at === 'gas' ? 79 : 72))}">${name}</div>`; }).join('') + '</div>';
     document.body.appendChild(el);
     for(const b of el.querySelectorAll('button')){ const k = b.dataset.k;
       const dn = e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); twkFightBtn(k, true); }, up = e => { e.preventDefault(); e.stopPropagation(); b.classList.remove('on'); twkFightBtn(k, false); };
       b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
       for(const ev of ['touchstart', 'touchend', 'touchmove', 'mousedown', 'click', 'dblclick']) b.addEventListener(ev, e => { e.stopPropagation(); if(ev !== 'mousedown' && e.cancelable) e.preventDefault(); }, { passive: false }); }   // (and no page zoom: below)
+    { const pd = el.querySelector('.tfPad'), P = new Map();
+      for(const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) pd.addEventListener(ev, e => { e.stopPropagation(); if(e.cancelable) e.preventDefault(); twkPadRead(pd, e.targetTouches); }, { passive: false });
+      pd.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(e.pointerType === 'touch') return; try { pd.setPointerCapture(e.pointerId); } catch(_){} P.set(e.pointerId, e); twkPadRead(pd, [...P.values()]); });
+      pd.addEventListener('pointermove', e => { if(!P.has(e.pointerId)) return; e.preventDefault(); P.set(e.pointerId, e); twkPadRead(pd, [...P.values()]); });
+      for(const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pd.addEventListener(ev, e => { if(P.delete(e.pointerId)) twkPadRead(pd, [...P.values()]); });
+      pd.addEventListener('mousedown', e => e.stopPropagation()); pd.addEventListener('contextmenu', e => e.preventDefault()); }
     /* (NO PAGE ZOOM WHILE HE FIGHTS -- Sir, 2026-11-30, the iPad: "the view gets to tight during the fight": Safari took a quick second tap of
        Punch as a double-tap and zoomed the whole page in. The touches on the buttons and round them are the fight's: their default is stopped,
        which is what Safari's double-tap zoom and its pinch hang on) */
     for(const ev of ['touchstart', 'touchend', 'touchmove', 'dblclick']) el.addEventListener(ev, e => { if(e.cancelable) e.preventDefault(); }, { passive: false });
     for(const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => { if(TWK.stage === 'brawl' && e.cancelable) e.preventDefault(); }, { passive: false });
-    const keys = { j: 'punch', k: 'kick', l: 'block', i: 'grab' };
-    window.addEventListener('keydown', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl' && !e.repeat){ twkFightBtn(k, true); } });
-    window.addEventListener('keyup', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl') twkFightBtn(k, false); }); }
+    const keys = { j: 'punch', k: 'kick', l: 'block', i: 'grab' }, lit = (k, on) => { const b = el.querySelector('[data-k=' + k + ']'); if(b) b.classList.toggle('on', on); };
+    window.addEventListener('keydown', e => { const k = keys[(e.key || '').toLowerCase()]; if(k && TWK.stage === 'brawl' && !e.repeat){ lit(k, true); twkFightBtn(k, true); } });
+    window.addEventListener('keyup', e => { const k = keys[(e.key || '').toLowerCase()]; if(k){ lit(k, false); if(TWK.stage === 'brawl') twkFightBtn(k, false); } });
+    addEventListener('blur', () => { const pd = el.querySelector('.tfPad'); if(pd) twkPadRead(pd, []); }); }
+  { const kk = kgpScale().toFixed(3); if(el._k !== kk){ el._k = kk; el.style.setProperty('--k', kk); } }
   const fo = el.querySelector('.tfFoes'); fo.innerHTML = '';
   TWK.gang.forEach((m, i) => { const d = document.createElement('div'); d.className = 'tfBar tfFoe'; d.innerHTML = '<span>' + (m === (TWK.brawl && TWK.brawl.drill) ? 'DRILLER' : 'TWEAKER') + '</span><i><b></b></i>'; fo.appendChild(d); });
+  el.classList.remove('go'); el._t0 = null;   // (their names up as it starts, faded after: the races' cluster's way)
   el.classList.remove('hidden');
 }
 function twkFightUiTick(B, now){
@@ -215742,8 +215776,11 @@ function twkFightUiTick(B, now){
   const me = el.querySelector('.tfMe b'); if(me) me.style.width = (100*B.hp/TWK_BRAWL.gHp).toFixed(1) + '%';
   const fs = el.querySelectorAll('.tfFoe b'); TWK.gang.forEach((m, i) => { if(fs[i] && m.f) fs[i].style.width = (100*m.f.hp/TWK_BRAWL.fHp).toFixed(1) + '%'; });
   el.classList.toggle('held', !!B.held);
-  const pb = el.querySelector('[data-k=punch]'), lb = B.held ? 'Elbow' : 'Punch'; if(pb && pb.textContent !== lb) pb.textContent = lb;   // (held: the punch is an elbow)
-  const gb = el.querySelector('[data-k=grab]'), lg = B.carry ? 'Throw' : 'Grab'; if(gb && gb.textContent !== lg) gb.textContent = lg;   // (carrying one: the grab is the throw)
+  { const kk = kgpScale().toFixed(3); if(el._k !== kk){ el._k = kk; el.style.setProperty('--k', kk); } }
+  if(el._t0 == null) el._t0 = now; el.classList.toggle('go', now - el._t0 > 2600);
+  const sign = (k, s, name) => { const b = el.querySelector('[data-k=' + k + ']'); if(b && b.dataset.s !== s){ b.dataset.s = s; b.innerHTML = '<svg viewBox="0 0 52 52">' + TWK_FIGHT_SIGN[s] + '</svg>'; b.setAttribute('aria-label', name); } };
+  sign('punch', B.held ? 'elbow' : 'punch', B.held ? 'Elbow' : 'Punch');   // (held: the punch is an elbow)
+  sign('grab', B.carry ? 'throw' : 'grab', B.carry ? 'Throw' : 'Grab');   // (carrying one: the grab is the throw)
 }
 /* CUT SCENE 3, GIDEON WINS (Sir, 2026-11-30): the three go down where they stand -- knocked back off their feet, and they stay down; one groans
    "Okay, okay! Take your toaster."; the garage door rolls up on their van, its side door slides open, and Tipsey rolls out of the garage, down the
