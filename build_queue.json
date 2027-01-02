@@ -7985,7 +7985,7 @@
 "bike-run-oldtown"
 ],
 "status": "built",
-"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Flurry the yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1."
+"note": "The owner, 2027-01-02: \"One of the champions needs to be a Bigfoot like creature one in the snow should be a yeti\". They take Junie Vance's and Cruz Hadley's places; scores to beat unchanged. Built: Teddy Yeti holds WHITEOUT, Burl the Bigfoot THE OLD FLUME. Test: ?go=54160,-24520&view=3&free=1 and ?go=60560,-24720&view=3&free=1. The owner, 2027-01-02: \"One of they guys needs to be called Teddy Yeti\": the yeti (was Flurry)."
 },
 {
 "id": "bike-run-tricks2",
@@ -7995,8 +7995,8 @@
 "deps": [
 "bike-run-champion"
 ],
-"status": "pending",
-"note": "The owner, 2027-01-02: \"Let's add tricks like truck driver 720 and other big hill jumps like a bike flip\"."
+"status": "built",
+"note": "The owner, 2027-01-02: \"Let's add tricks like truck driver 720 and other big hill jumps like a bike flip\". Built: 18 of them, races.md RK37 and RK41."
 },
 {
 "id": "bike-runs-away",
