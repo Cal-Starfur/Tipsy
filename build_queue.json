@@ -655,6 +655,36 @@
 "test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=moto-rush"
 },
 {
+"id": "hoops",
+"title": "HOOPS in 3D: the arcade's basketball machine built solid",
+"spec": "Sir, 2027-01-02: \"Let's do the skew ball hoops and grab it 3d in a quick pass\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same flick, rules and best score; the arcade and its people behind; the net moves with the ball, the eye follows a shot; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=hoops"
+},
+{
+"id": "skee-ball",
+"title": "SKEE-BALL in 3D: the lane, the raised rings and the row built solid",
+"spec": "Sir, 2027-01-02: \"Let's do the skew ball hoops and grab it 3d in a quick pass\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same flick, rules and best score; the eye runs up the lane after the ball; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=skee-ball"
+},
+{
+"id": "grab-it",
+"title": "GRAB IT in 3D: the claw machine built solid",
+"spec": "Sir, 2027-01-02: \"Let's do the skew ball hoops and grab it 3d in a quick pass\"",
+"deps": [],
+"status": "built",
+"group": "Arcade games",
+"note": "same grip odds and prize count; 50 prizes that rest on one another and fall in when one is taken; a SIDE VIEW button; the prize won is held up; replaces the flat one",
+"test": "https://cal-starfur.github.io/Tipsy/game/index.html?test=grab-it"
+},
+{
 "id": "rr-harbor",
 "title": "Harbor Quay Sprint vs Barnacle (heavy cargo build, bull bar): along Pelican Harbor's quays past the Fish Market's crates, over the side is out. Mod: BULL BAR -- crates, cones and hay shoved aside without losing speed, and much harder to tip",
 "spec": "Sir, 2026-12-02: \"These races should all be with upgraded tipsy style robots. The race will involve modified features for tipsey and it's a way to earn upgrades not just skins\"",
