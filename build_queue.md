@@ -410,6 +410,7 @@ graph LR
 
 ## Season 1: to build -- Season One: The Flats (build in order)
 - [!] `so-timed` Timed playthrough: time each story start to finish (before release) (Sir plays it (Sir, 2026-12-28: "give me the link and i can play story times"). Play the season on the iPad, then DEBUG on, Story times, Copy report, and send the list: which stories feel too long or short?) [https://claude.ai/artifact/1n7FdMS3foaRZJftf4YH2e]
+- [?] `missions-no-flag` Missions: the purple flag gone from every beacon -- each mission's start and steps float its own keepsake (KEEPSAKES) or award (AWARDS) (Sir, 2027-01-02: "Get rid of the purple flag icon ... it should be something else". missionIcon(id) names the item; every mission already had one, so no new item was drawn. The 'flag' and 'story' violet pennants are out of SHOP_ICONS; Old Seam's start had been showing the violet pennant and now floats the miner's lamp. The Lighthouse Run's beacon over Tipsey is lifted clear of his head (lift). The Purple Flag keepsake (KEY_ITEMS, later) stays, given by nothing.) [docs/kits/trophies.md (TR11)]
 
 ## Season 1: to build -- Season One: favours and skills (docs/favours-plan.md)
 - [?] `fv-balance` Favour: Mele calls him over -- skill Better Balance (tip meter less sensitive) [docs/favours-plan.md]
