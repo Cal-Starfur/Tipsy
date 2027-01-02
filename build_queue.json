@@ -8245,6 +8245,16 @@
 "orig_group": "Unlock: Season 1 build-out (in unlock order)",
 "status": "pending",
 "note": "Found 2027-01-02 while the stop signs came down; cars stuck there before that too."
+},
+{
+"id": "civic-no-theme",
+"title": "Institutions past the Flats wear no hood's theme colours: banks stone, stations and Gingerbell Elementary brick, stone or plain",
+"spec": "docs/kits/streets.md (PLAN_CIVIC, STN_LOOK)",
+"group": "Season 1: to build -- Unlock: Season 1 build-out (in unlock order)",
+"deps": [],
+"orig_group": "Unlock: Season 1 build-out (in unlock order)",
+"status": "built",
+"note": "Sir, 2027-01-02: \"Any institutions need to be exempt\"."
 }
 ],
 "meta": {

@@ -104,7 +104,7 @@ The north hood is **Sugar Hill** (Sir, 2026-12-26: "Sugar hill"); the Boardwalk 
     University): three floors, gym, running track and bleachers. **Girderworks Technical High** `plb47438,45900` (487, Warehouse Dist.): saw-toothed workshops.
   - Cable Hill and Lanterngate front a canal, so their drive runs across the block from one side street to the other.
   - **Gingerbell Elementary** `plb38634,10098` (494, Sugar Hill; built 2027-01-02, Sir: "Build both, 3 homes go": the three homes and their garages that stood there are
-    gone, the block in the houses' `keep`): pink boards and white cut-wood under plum roofs, the bell in an open belfry over the door, a lilac library. Its section is
+    gone, the block in the houses' `keep`): red brick and white cut-wood under slate roofs (2027-01-02, Sir: "Any institutions need to be exempt" from the hoods' colours), the bell in an open belfry over the door, a cream library. Its section is
     SUGAR HILL'S SCHOOL AND ITS MID-RISE (`SUG_SITES`), straight below the civic blocks.
 - **Scooter Row's downtown, built** (2027-01-01, the section DOWNTOWN, straight below the schools: `DT_SITES`, added to `CV_SITES`; outside only, doors shut,
   the rooms seen through the glass): the map's tallest, tower, parking-garage and Scooter Row mid-rise blocks.
